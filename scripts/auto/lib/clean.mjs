@@ -4,11 +4,9 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import { presence } from './presence.mjs';
 import * as state from './state.mjs';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const DAY = 864e5;
 export const LOG_DAYS = 30;
 export const ROW_DAYS = 90;
@@ -66,7 +64,7 @@ export function parseWork(text) {
 }
 
 /** Runs the cleanup unless the owner is at the machine; returns the published row, or null when it stood down. */
-export function cleanNow({ root = ROOT, now = Date.now(), log = console.log } = {}) {
+export function cleanNow({ root = state.ROOT, now = Date.now(), log = console.log } = {}) {
   const p = presence();
   if (p.busy) { log(`clean: skipped, owner is using this machine: ${p.why.join('; ')}`); return null; }
   try { os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL); } catch { /* not allowed here */ }

@@ -2,8 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { localParts, POLICY } from './governor.mjs';
-import { lastReset } from './merge-policy.mjs';
+import { tableRows } from './dashboard.mjs';
+import { lastReset, localParts, pacificDate, POLICY } from './governor.mjs';
 import { readJsonl } from './state.mjs';
 
 const TOP_UP_ROWS = 2;
@@ -14,7 +14,7 @@ const ID = /\b[A-Z]{1,3}\d+\b/g;
 // A row waits only when it names the row it waits on; the bare word "after" in prose means nothing. The name may be a
 // list ("after E22, L22 and L33"), and every row in it counts.
 const WAITS = /\b(?:[Aa]fter|[Ww]aits for|[Ww]ith) ([A-Z]{1,3}\d+\b(?:(?:, and |, | and )[A-Z]{1,3}\d+\b)*)/g;
-const NEEDS_BUILDER = /^changes requested|^failed checks|merge state is (BEHIND|DIRTY|CONFLICTING)/;
+const NEEDS_BUILDER = /^changes requested|^failed checks|^red once merged|^conflicts with main|merge state is (BEHIND|DIRTY|CONFLICTING)/;
 const TUESDAY = 2;
 
 // An empty queue used to mean "stop" and a night did nothing; now it means "look for work", in a fixed order.
@@ -64,18 +64,12 @@ export function unstartedPieces(queueRows, openPRs, mergedPRs, branches, open = 
 
 // Rows in Next, Structure and Big files with an empty Branch cell that do not wait on a row still in the tracker.
 export function readyRows(todoMd, sections = ['Next', 'Structure', 'Big files']) {
-  const lines = String(todoMd).split(/\r?\n/);
   const open = openIds(todoMd);
   const waits = (text) => [...text.matchAll(WAITS)].some((m) => m[1].match(ID).some((id) => open.has(id)));
   const out = [];
   for (const name of sections) {
-    const at = lines.findIndex((l) => l.trim().toLowerCase() === `## ${name}`.toLowerCase());
-    if (at < 0) continue;
-    const end = lines.findIndex((l, i) => i > at && l.startsWith('## '));
-    for (const l of lines.slice(at + 1, end < 0 ? undefined : end)) {
-      if (!l.trim().startsWith('|')) continue;
-      const cells = l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
-      if (cells.length < 5 || /^(#|:?-+:?)$/.test(cells[0])) continue;
+    for (const cells of tableRows(todoMd, name)) {
+      if (cells.length < 5 || cells[0] === '#') continue;
       if (cells[cells.length - 1] === '' && !waits(cells.slice(1).join(' '))) out.push({ id: cells[0], section: name, what: cells[1].slice(0, 120), why: cells[2] });
     }
   }
@@ -93,22 +87,21 @@ const rank = (r) => (/data loss|corruption/i.test(r.why) ? 0 : covered(r) >= 2 ?
 export const needsBuilder = (pr) => String(pr.headRefName).startsWith('agent/') && (pr.reasons || []).some((r) => NEEDS_BUILDER.test(r))
   && !(pr.reasons || []).some((r) => /^labelled hold|^draft/.test(r));
 
-const ptDay = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: POLICY.tz }).format(d);
 const dayNumber = (s) => Date.parse(`${s}T00:00:00Z`) / 86400e3;
 
 // A hunt shows in three places: a note a run wrote, an open hunt pull request and a hunt folder on main. Each gives
 // a Pacific calendar date (a folder's name already is one), and the dates are deduplicated, so one hunt counts once.
 export function huntDates({ folders = [], runs = [], prs = [] }) {
   const named = folders.map((n) => /^(\d{4}-\d{2}-\d{2})-hunt-\d+/.exec(n)?.[1]);
-  const noted = runs.filter((r) => r.event === 'note' && ['hunt', 'small-hunt', 'targeted-hunt'].includes(r.kind)).map((r) => ptDay(new Date(r.at)));
-  const open = prs.filter((p) => p.createdAt && p.headRefName.startsWith('agent/hunt-')).map((p) => ptDay(new Date(p.createdAt)));
+  const noted = runs.filter((r) => r.event === 'note' && ['hunt', 'small-hunt', 'targeted-hunt'].includes(r.kind)).map((r) => pacificDate(r.at));
+  const open = prs.filter((p) => p.createdAt && p.headRefName.startsWith('agent/hunt-')).map((p) => pacificDate(p.createdAt));
   return [...new Set([...named, ...noted, ...open].filter(Boolean))].sort();
 }
 
 // A hunt belongs to this week when its date is after the reset's date.
 export function huntFacts(dates, now) {
-  const today = ptDay(now);
-  const since = ptDay(lastReset(now));
+  const today = pacificDate(now);
+  const since = pacificDate(lastReset(now));
   return { daysSinceHunt: dates.length ? dayNumber(today) - dayNumber(dates.at(-1)) : null, huntsThisWeek: dates.filter((d) => d > since).length, huntToday: dates.includes(today) };
 }
 

@@ -6,56 +6,49 @@ import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 
-const REPO_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
-/** The checks of `pnpm check` that read files alone, and need no package but `typescript`. */
+/**
+ * The checks of `pnpm check` that read files alone, and need no package but `typescript`. They run as the merged tree has
+ * them, not as `main` does: a pull request that moves code changes a check's own list with it (one in five does), and
+ * `main`'s copy would hold it for good. So this runs the pull request's code as whoever runs the gate, and it is no
+ * sandbox: a script could find that login. What it trusts is what the merge trusts, since it comes last, when the same
+ * code would be on `main` a moment later and the nightly run would execute it on this machine.
+ */
 export const FILE_CHECKS = ['boundaries', 'one-parse', 'text-owner', 'tokens', 'csp', 'commonplace', 'listeners', 'coupling', 'shell-can',
   'scale', 'whole-store', 'path-holders'].map((name) => `scripts/check-${name}.mjs`);
-/** What those checks read. */
-const READ = ['package.json', 'scripts', 'apps', 'packages', 'docs'];
-const LIMIT_MS = 120_000;
-// The checks are the pull request's own code, so they get what Node needs to start and none of the gate's tokens.
-const ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(path|systemroot|windir|temp|tmp|tmpdir|home|userprofile)$/i.test(k)));
-const words = (text) => String(text ?? '').replace(/\s+/g, ' ').trim().slice(0, 900);
+// What Node needs to start, so that no token of the gate is handed over or printed by a check that fails.
+const ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(path|systemroot|windir|temp|tmp|tmpdir)$/i.test(k)));
+// One line. The temporary folder's path goes, because it can hold a home folder's name and the dashboard is public.
+const words = (text) => String(text ?? '').replace(/(file:\/\/\/?)?([a-z]:)?[\\/][^'"()\n]*marxy-merged-\w+([\\/]tree)?[\\/]?/gi, '').replace(/\s+/g, ' ').trim().slice(0, 900);
 
 /**
  * Why merging `head` into `base` has to wait, in one line, or null when the merged tree passes every check. Both are full
- * commit ids that this clone already has. It never throws.
+ * commit ids that the clone at `repo` already has. It never throws.
  */
-export function mergedTreeHold({ base, head, repo = REPO_ROOT, checks = FILE_CHECKS, read = READ, limitMs = LIMIT_MS, tmp = os.tmpdir() }) {
+export function mergedTreeHold({ base, head, repo, checks = FILE_CHECKS, limitMs = 120_000, tmp = os.tmpdir() }) {
   const until = Date.now() + limitMs;
   let dir;
   const run = (cmd, args, opts) => {
     const timeout = until - Date.now();
     if (timeout <= 0) throw Object.assign(new Error('out of time'), { code: 'ETIMEDOUT' });
-    return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 64 << 20, windowsHide: true, killSignal: 'SIGKILL', ...opts, timeout });
+    return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 << 20, windowsHide: true, killSignal: 'SIGKILL', ...opts, timeout });
   };
   try {
+    for (const id of [base, head]) if (!/^[0-9a-f]{40}$/i.test(String(id))) return `merged tree not checked: no commit id (${words(id)})`;
     dir = fs.mkdtempSync(path.join(tmp, 'marxy-merged-'));
-    const tree = path.join(dir, 'tree');
-    fs.mkdirSync(path.join(dir, 'objects'));
-    fs.mkdirSync(tree);
-    const objects = path.resolve(repo, run('git', ['rev-parse', '--git-path', 'objects'], { cwd: repo }).trim());
+    const [tree, made] = ['tree', 'objects'].map((name) => path.join(dir, name));
+    for (const d of [tree, made]) fs.mkdirSync(d);
+    const [gitDir, objects] = run('git', ['rev-parse', '--path-format=absolute', '--git-dir', '--git-path', 'objects'], { cwd: repo }).trim().split('\n');
     // The merge's new objects and its index live in the temporary folder too, so the clone is left as it was.
-    const env = { ...process.env, GIT_OBJECT_DIRECTORY: path.join(dir, 'objects'), GIT_ALTERNATE_OBJECT_DIRECTORIES: objects, GIT_INDEX_FILE: path.join(dir, 'index') };
-    const git = (args, input) => run('git', ['-c', 'core.longpaths=true', ...args], { cwd: repo, env, input });
-    for (const id of [base, head]) {
-      if (!/^[0-9a-f]{40}$/i.test(String(id))) return `merged tree not checked: no commit id (${words(id)})`;
-      try { git(['cat-file', '-e', `${id}^{commit}`]); } catch (e) {
-        if (e.code === 'ETIMEDOUT') throw e;
-        return `merged tree not checked: this clone has no commit ${id.slice(0, 8)}; run \`git fetch origin\` and try again`;
-      }
-    }
+    const env = { ...process.env, GIT_DIR: gitDir, GIT_WORK_TREE: tree, GIT_INDEX_FILE: path.join(dir, 'index'), GIT_OBJECT_DIRECTORY: made, GIT_ALTERNATE_OBJECT_DIRECTORIES: objects };
+    const git = (...args) => run('git', ['-c', 'core.longpaths=true', ...args], { cwd: tree, env });
     let merged;
-    try { merged = git(['merge-tree', '--write-tree', '--name-only', '--no-messages', base, head]); } catch (e) {
+    try { merged = git('merge-tree', '--write-tree', '--name-only', '--no-messages', base, head); } catch (e) {
       const [id, ...files] = String(e.stdout ?? '').split('\n').filter(Boolean);
       if (e.status === 1 && /^[0-9a-f]{40}$/.test(id)) return `conflicts with main in ${words(files.join(', '))}`;
       throw e;
     }
-    git(['read-tree', merged.trim()]);
-    const files = git(['ls-files', '-z', '--', ...read]);
-    git(['checkout-index', '-z', '--stdin', `--prefix=${tree.split(path.sep).join('/')}/`], files);
+    git('read-tree', '--reset', '-u', merged.trim());
     // A copy and not a link: deleting a folder that holds a link into the clone's packages is not a risk worth taking.
     const from = path.dirname(createRequire(import.meta.url).resolve('typescript/package.json'));
     for (const f of ['package.json', 'lib/typescript.js']) fs.cpSync(path.join(from, f), path.join(tree, 'node_modules/typescript', f));

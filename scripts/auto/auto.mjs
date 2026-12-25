@@ -2,7 +2,10 @@
 // Entry point for the standing automation: budget gate, merge gate, dashboard, results.
 import fs from 'node:fs';
 import path from 'node:path';
-import { readJsonl, appendJsonl, publish, attribution, stateDir } from './lib/state.mjs';
+import * as board from './lib/dashboard.mjs';
+import { mergePR, upsertDashboardIssue } from './lib/github.mjs';
+import { decide, fromGetUsage, lastReset, pacificDate } from './lib/governor.mjs';
+import { ROOT, readJsonl, appendJsonl, publish, attribution, stateDir } from './lib/state.mjs';
 
 const out = (o) => console.log(JSON.stringify(o, null, 2));
 const flag = (args, name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
@@ -10,8 +13,6 @@ const first = (e) => String(e.stderr || e.message).split('\n')[0];
 const newestUsage = () => readJsonl('usage', { limit: 20 }).filter((r) => r.usage).pop() || null;
 
 async function decideNow(usage, job, now = new Date()) {
-  const { decide } = await import('./lib/governor.mjs');
-  const { lastReset } = await import('./lib/merge-policy.mjs');
   const ownerUsedPct = usage ? attribution(readJsonl('runs'), usage.weekly.pct, lastReset(now)).ownerPct : null;
   const d = decide({ now, usage, ownerUsedPct, profile: job });
   // The owner at the machine (typing, a game, a full-screen app) outranks the budget: start nothing new,
@@ -21,7 +22,6 @@ async function decideNow(usage, job, now = new Date()) {
 }
 
 async function usage(args) {
-  const { fromGetUsage } = await import('./lib/governor.mjs');
   const src = flag(args, '--json') ?? '-';
   const raw = JSON.parse(fs.readFileSync(src === '-' ? 0 : src, 'utf8'));
   // get_usage's own `plan` object carries a `plan: "Max"` string, so unwrap only an object that holds the meters.
@@ -57,32 +57,24 @@ function note(job, runId, args) {
 }
 
 async function status(args = []) {
-  const { collect, newestWeek, ROOT } = await import('./lib/dashboard.mjs');
-  const d = await collect();
+  const d = await board.collect();
   const { gatherFacts, nextSteps, resumable } = await import('./lib/next.mjs');
   const facts = gatherFacts(d, { root: ROOT, runId: flag(args, '--run') });
   let saved = null;
   try { saved = JSON.parse(fs.readFileSync(path.join(stateDir(), 'run-state.json'), 'utf8')); } catch { /* none saved */ }
-  out({ prs: d.prs, devices: d.devices, plan: newestWeek(), resume: resumable(saved, readJsonl('runs'), flag(args, '--job')), next: { facts, steps: nextSteps(facts) } });
+  out({ prs: d.prs, devices: d.devices, plan: board.newestWeek(), resume: resumable(saved, readJsonl('runs'), flag(args, '--job')), next: { facts, steps: nextSteps(facts) } });
 }
 
 async function merge(args) {
   const dry = args.includes('--dry-run');
   const only = flag(args, '--pr'); // one pull request now, as after the owner's override
-  const { evaluatedPRs } = await import('./lib/dashboard.mjs');
-  const { mergePR, gh, REPO } = await import('./lib/github.mjs');
-  const { mergedTreeHold } = await import('./lib/merged-tree.mjs');
   // One merge per tick: the next pull request is judged again against the new main half an hour later.
   let merged = false;
-  for (const pr of await evaluatedPRs()) {
+  for (const pr of await board.evaluatedPRs()) {
     if (only && String(pr.number) !== String(only)) continue;
     const row = { at: new Date().toISOString(), number: pr.number, merge: pr.merge && !merged, reasons: pr.merge && merged ? ['one merge per tick'] : pr.reasons, dryRun: dry, override: pr.override };
-    if (row.merge) {
-      // GitHub's word for where `main` is, not this clone's: an old `main` would pass a tree that nobody will get.
-      let held;
-      try { held = mergedTreeHold({ base: gh(['api', `repos/${REPO}/commits/main`, '--jq', '.sha']).trim(), head: pr.headRefOid }); } catch (e) { held = `merged tree not checked: ${first(e)}`; }
-      if (held) Object.assign(row, { merge: false, reasons: [held] });
-    }
+    const held = row.merge && board.treeHold(pr);
+    if (held) Object.assign(row, { merge: false, reasons: [held] });
     if (row.merge && !dry) {
       try { mergePR(pr); merged = true; } catch (e) { Object.assign(row, { merge: false, reasons: [`merge failed: ${first(e)}`] }); }
     } else if (row.merge) merged = true;
@@ -92,10 +84,9 @@ async function merge(args) {
 }
 
 async function dashboard(args) {
-  const { collect, render } = await import('./lib/dashboard.mjs');
-  const md = render(await collect());
+  const md = board.render(await board.collect());
   if (args.includes('--dry-run')) return console.log(md);
-  (await import('./lib/github.mjs')).upsertDashboardIssue(md);
+  upsertDashboardIssue(md);
   publish({ 'dashboard.md': md }, 'dashboard');
 }
 
@@ -113,7 +104,7 @@ async function tick() {
 
 function record([kind, file]) {
   if (!kind || !file) throw new Error('record <kind> <file>');
-  const rel = `nights/${new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles' }).format(new Date())}-${kind}.md`;
+  const rel = `nights/${pacificDate()}-${kind}.md`;
   publish({ [rel]: fs.readFileSync(file, 'utf8') }, `record ${kind}`);
   console.log(rel);
 }

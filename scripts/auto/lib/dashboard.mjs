@@ -2,13 +2,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import * as co from './codeowners.mjs';
+import * as gh from './github.mjs';
+import { lastReset, pacificDate, POLICY } from './governor.mjs';
+import * as policy from './merge-policy.mjs';
+import { mergedTreeHold } from './merged-tree.mjs';
+import * as state from './state.mjs';
 
-const TZ = 'America/Los_Angeles';
-export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const OWNER_REASON = /owner|hold|reset|changes requested|review.*change|plan/i;
-const ptDay = (d) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(d));
-const ptStamp = (d) => `${new Intl.DateTimeFormat('en-US', { timeZone: TZ, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(d))} PT`;
+const ptStamp = (d) => `${new Intl.DateTimeFormat('en-US', { timeZone: POLICY.tz, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(d))} PT`;
 
 export function age(from, now) {
   const m = from ? Math.max(0, Math.round((new Date(now) - new Date(from)) / 60000)) : null;
@@ -53,7 +55,7 @@ function changelog(d) {
   const out = [];
   let day = '';
   for (const p of rows) {
-    if (ptDay(p.mergedAt) !== day) { day = ptDay(p.mergedAt); out.push(`**${day}**`); }
+    if (pacificDate(p.mergedAt) !== day) { day = pacificDate(p.mergedAt); out.push(`**${day}**`); }
     out.push(`- #${p.number} ${p.title}`);
   }
   return out.length ? out : ['none'];
@@ -114,7 +116,7 @@ export function lastRuns(files, read) {
 
 function lastRunLines(d) {
   const day = (f) => /^\d{4}-\d{2}-\d{2}/.exec(f)?.[0];
-  const ago = (f) => { const n = Math.round((new Date(ptDay(d.now)) - new Date(day(f))) / 86400e3); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n}d ago`; };
+  const ago = (f) => { const n = Math.round((new Date(pacificDate(d.now)) - new Date(day(f))) / 86400e3); return n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n}d ago`; };
   return (d.lastRuns?.length ? d.lastRuns : JOB_KINDS.map((job) => ({ job }))).map((r) => (r.file && day(r.file)
     ? `- ${r.job}: ${short(r.line || '(empty summary)', 140)} (${ago(r.file)}, [summary](${REPO_URL}/${r.file}))` : `- ${r.job}: no run yet`));
 }
@@ -138,10 +140,7 @@ export function render(d) {
 const quiet = (f, fallback) => { try { return f(); } catch (e) { console.error(`dashboard: ${String(e.message).split('\n')[0]}`); return fallback; } };
 
 // Open PRs with the gate's verdict; shared by merge, status and the dashboard.
-export async function evaluatedPRs({ root = ROOT, now = new Date() } = {}) {
-  const gh = await import('./github.mjs');
-  const policy = await import('./merge-policy.mjs');
-  const co = await import('./codeowners.mjs');
+export async function evaluatedPRs({ root = state.ROOT, now = new Date() } = {}) {
   // The owner paths come from main as GitHub has it, never from a pull request or a stale checkout; if they
   // cannot be read the gate holds everything rather than treating every path as unowned.
   let rules = null;
@@ -150,7 +149,7 @@ export async function evaluatedPRs({ root = ROOT, now = new Date() } = {}) {
     rules = co.parseCodeowners(execFileSync('git', ['-C', root, 'show', 'origin/main:.github/CODEOWNERS'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
     if (!rules.length) rules = null;
   } catch { /* held below */ }
-  const lastResetAt = policy.lastReset(now);
+  const lastResetAt = lastReset(now);
   // Read once for every pull request; a failure to read holds them all.
   let mainHold;
   try { mainHold = policy.mainRedReason(gh.mainCi({ completed: true })); } catch { mainHold = policy.mainRedReason(null, false); }
@@ -164,7 +163,30 @@ export async function evaluatedPRs({ root = ROOT, now = new Date() } = {}) {
   });
 }
 
-export function newestWeek(root = ROOT) {
+/**
+ * The last question of the gate: why the tree this merge would make holds it back, or null. What it compares is GitHub's
+ * own word for both ends, fetched by id, because a clone's old `main` would pass a tree that nobody will get.
+ */
+export function treeHold(pr) {
+  try {
+    const base = gh.gh(['api', `repos/${gh.REPO}/commits/main`, '--jq', '.sha']).trim();
+    execFileSync('git', ['-C', state.ROOT, 'fetch', '-q', 'origin', base, pr.headRefOid], { stdio: ['ignore', 'ignore', 'pipe'] });
+    return mergedTreeHold({ repo: state.ROOT, base, head: pr.headRefOid });
+  } catch (e) { return `merged tree not checked: ${String(e.stderr || e.message).split('\n')[0]}`; }
+}
+
+/** The verdicts as they stand now, with the merged tree asked about those that pass, as far as the next to merge. */
+export function withTreeHolds(prs, hold = treeHold) {
+  // The first that passes merges next and moves `main`, so what stands behind it is judged again then.
+  let next = false;
+  return prs.map((p) => {
+    const held = p.merge && !next && hold(p);
+    next ||= p.merge && !held;
+    return held ? { ...p, merge: false, reasons: [held] } : p;
+  });
+}
+
+export function newestWeek(root = state.ROOT) {
   try {
     const dir = path.join(root, 'work', 'weeks');
     const f = fs.readdirSync(dir).filter((n) => n.endsWith('.md')).sort().pop();
@@ -172,19 +194,13 @@ export function newestWeek(root = ROOT) {
   } catch { return null; }
 }
 
-export async function collect({ root = ROOT, now = new Date() } = {}) {
-  const gh = await import('./github.mjs');
-  const state = await import('./state.mjs');
-  const policy = await import('./merge-policy.mjs');
+export async function collect({ root = state.ROOT, now = new Date() } = {}) {
   let prs = [], offline = false;
-  try { prs = await evaluatedPRs({ root, now }); } catch (e) { offline = true; console.error(`dashboard: ${e.message.split('\n')[0]}`); }
+  try { prs = withTreeHolds(await evaluatedPRs({ root, now })); } catch (e) { offline = true; console.error(`dashboard: ${e.message.split('\n')[0]}`); }
   const weekFile = newestWeek(root);
   const read = (file, fallback) => quiet(() => fs.readFileSync(path.join(root, file), 'utf8'), fallback);
-  // The nightly and device runs publish their newest result per OS as devices/<os>.json.
-  const devices = {};
-  for (const os of ['windows', 'macos', 'linux']) devices[os] = quiet(() => JSON.parse(state.readPublished(`devices/${os}.json`)), null);
-  const clean = {};
-  for (const os of ['windows', 'macos', 'linux']) clean[os] = quiet(() => JSON.parse(state.readPublished(`clean/${os}.json`)), null);
+  // The nightly, device and clean runs publish their newest result per OS as <kind>/<os>.json.
+  const newest = (kind) => Object.fromEntries(['windows', 'macos', 'linux'].map((os) => [os, state.readResult(`${kind}/${os}.json`)]));
   const usage = state.readJsonl('usage', { limit: 1 }).pop() || null;
   return {
     now: now.toISOString(),
@@ -195,10 +211,10 @@ export async function collect({ root = ROOT, now = new Date() } = {}) {
     queue: weekFile ? { week: path.basename(weekFile, '.md'), rows: tableRows(fs.readFileSync(weekFile, 'utf8'), 'Queue') } : null,
     waitingOnOwner: tableRows(read('work/todo.md', ''), 'Waiting on '),
     ci: quiet(() => gh.mainCi(), null),
-    devices,
-    clean,
+    devices: newest('devices'),
+    clean: newest('clean'),
     usage,
-    budget: state.attribution(state.readJsonl('runs'), usage?.usage?.weekly?.pct, policy.lastReset(now)),
+    budget: state.attribution(state.readJsonl('runs'), usage?.usage?.weekly?.pct, lastReset(now)),
     lastRuns: quiet(() => lastRuns(state.listPublished('nights'), (f) => state.readPublished(`nights/${f}`)), []),
     jobs: JSON.parse(read('scripts/auto/schedule.json', '{"jobs":[]}')).jobs,
   };

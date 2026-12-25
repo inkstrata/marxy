@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { render, tableRows, age, lastRuns } from './dashboard.mjs';
+import { render, tableRows, age, lastRuns, withTreeHolds } from './dashboard.mjs';
+import { needsBuilder } from './next.mjs';
 
 const now = '2026-11-28T18:00:00Z';
 const todo = [
@@ -104,4 +105,15 @@ test('Asks shows each open ask with its state, before Next up', () => {
 test('Waiting for you leads with the open plan pull request', () => {
   const out = render({ ...fixture, prs: [...fixture.prs, { number: 60, title: 'plan(week)', headRefName: 'agent/plan-2026-12-04', merge: false, reasons: [] }] });
   assert.match(out, /## Waiting for you\n- Decisions to tick in the plan: #60/);
+});
+
+test('the merged tree is asked about what the rules let through, as far as the next to merge', () => {
+  const pr = (number, merge, reasons = []) => ({ number, merge, reasons, headRefName: `agent/p${number}` });
+  const prs = [pr(1, false, ['draft']), pr(2, true), pr(3, true), pr(4, true)];
+  const asked = [];
+  const out = withTreeHolds(prs, (p) => { asked.push(p.number); return p.number === 2 ? 'red once merged with main: check-lines: 12 lines, over 10' : null; });
+  assert.deepEqual(asked, [2, 3], 'not the draft, and nothing behind the one that merges next');
+  assert.deepEqual(out.map((p) => p.merge), [false, false, true, true]);
+  assert.deepEqual([out[0].reasons, out[1].reasons], [['draft'], ['red once merged with main: check-lines: 12 lines, over 10']]);
+  assert.equal(needsBuilder(out[1]), true, 'a run is told to repair it');
 });

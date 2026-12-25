@@ -51,9 +51,9 @@ test('a text conflict is held, and names the file', () => {
 });
 
 test('what it cannot tell is held: a commit this clone lacks, no commit id, a check that is not there, no repository', () => {
-  assert.match(hold({ head: 'a'.repeat(40) }), /not checked: this clone has no commit aaaaaaaa; run `git fetch origin`/);
+  assert.match(hold({ head: 'a'.repeat(40) }), /^merged tree not checked: .*a{40}/);
   for (const head of [undefined, '', 'main', '--help']) assert.match(hold({ head }), /not checked: no commit id/);
-  assert.match(hold({ head: five, checks: ['scripts/check-gone.mjs'] }), /^red once merged with main: check-gone: .*Cannot find module/);
+  assert.match(hold({ head: five, checks: ['scripts/check-gone.mjs'] }), /^red once merged with main: check-gone: .*Cannot find module 'scripts.check-gone\.mjs'/, 'and not where the temporary folder is');
   assert.match(hold({ head: five, repo: tmp }), /^merged tree not checked: /);
 });
 

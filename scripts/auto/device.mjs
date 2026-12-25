@@ -8,12 +8,12 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { constants, setPriority, tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { git, workspace } from '../lib/workspace.mjs';
+import { pacificDate } from './lib/governor.mjs';
 import { presence } from './lib/presence.mjs';
+import * as state from './lib/state.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const MIN = 60e3;
 const HOUR = 3600e3;
 const FRESH_HOURS = 20;
@@ -22,11 +22,6 @@ const WIN = process.platform === 'win32';
 const BUSY = 'owner using the machine';
 
 // ---- pure helpers (tested) -------------------------------------------------------------------------------------------
-
-/** Pacific calendar date (YYYY-MM-DD) of `d`; the owner's day, whatever zone the machine runs in. */
-export function pacificDate(d = new Date()) {
-  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Los_Angeles', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-}
 
 /** True when `pmset -g batt` says the Mac draws from the wall. */
 export function macOnAc(text) {
@@ -142,7 +137,8 @@ export function timeoutReason(r, minutes) {
 
 /**
  * Runs a command, appending its output to `log`; resolves { code, out, timedOut } with the last 200 KB of output.
- * At `timeoutMs` the whole process tree is killed (a shell or caffeinate wrapper would otherwise leave its child).
+ * At `timeoutMs` the whole process tree is killed (a shell or caffeinate wrapper would otherwise leave its child), and
+ * `timedOut` says that the command itself was still running then.
  */
 export function exec(cmd, args, { cwd, env, log, shell = false, timeoutMs } = {}) {
   return new Promise(done => {
@@ -156,9 +152,12 @@ export function exec(cmd, args, { cwd, env, log, shell = false, timeoutMs } = {}
     child.stdout.on('data', sink);
     child.stderr.on('data', sink);
     const timer = timeoutMs ? setTimeout(() => {
-      timedOut = true;
+      // Still running, not only a leftover that holds its output open.
+      timedOut = child.exitCode === null && child.signalCode === null;
       if (WIN) spawnSync('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore' });
       else { try { process.kill(-child.pid, 'SIGKILL'); } catch { child.kill('SIGKILL'); } }
+      // Not left to `close`: something that got out of the process tree could hold the output open for good.
+      done({ code: child.exitCode ?? 1, out, timedOut });
     }, timeoutMs) : null;
     child.on('error', e => done({ code: -1, out: String(e), timedOut }));
     child.on('close', code => { clearTimeout(timer); done({ code: code ?? 1, out, timedOut }); });
@@ -170,9 +169,9 @@ function lowerPriority() {
   try { setPriority(constants.priority.PRIORITY_BELOW_NORMAL); } catch {}
 }
 
-/** The reason the owner is using the machine, or null. `deps.presence` lets tests stand in. */
-function ownerBusy(deps = {}) {
-  const p = (deps.presence ?? presence)();
+/** The reason the owner is using the machine, or null. */
+function ownerBusy() {
+  const p = presence();
   return p.busy ? p.why.join('; ') : null;
 }
 
@@ -180,13 +179,9 @@ function readJson(file) {
   try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; }
 }
 
-async function loadState(deps) {
-  return deps.state ?? await import('./lib/state.mjs');
-}
-
-async function publishResult(state, result, date) {
+function publishResult(result, date) {
   const body = `${JSON.stringify(result, null, 2)}\n`;
-  await state.publish({ [`nightly/${date}-${result.os}.json`]: body, [`devices/${result.os}.json`]: body }, `${result.os} install check ${date}`);
+  state.publish({ [`nightly/${date}-${result.os}.json`]: body, [`devices/${result.os}.json`]: body }, `${result.os} install check ${date}`);
 }
 
 function lastLine(text) {
@@ -222,15 +217,14 @@ function installedExe() {
   return join(dir, 'marxy.exe');
 }
 
-export async function nightly(args = [], deps = {}) {
-  if (!WIN) { console.log('nightly: Windows only'); return 0; }
+export async function nightly() {
+  if (!WIN) { console.log('nightly: Windows only'); return; }
   lowerPriority();
-  const stop = ownerBusy(deps);
-  if (stop) { console.log(`nightly: stopped, ${stop}`); return 0; }
-  const state = await loadState(deps);
+  const stop = ownerBusy();
+  if (stop) { console.log(`nightly: stopped, ${stop}`); return; }
   const startedAt = new Date();
   const date = pacificDate(startedAt);
-  const ws = workspace(ROOT);
+  const ws = workspace(state.ROOT);
   const wt = join(ws.worktrees, 'nightly');
   const logs = join(state.stateDir(), 'logs', `nightly-${date}`);
   mkdirSync(logs, { recursive: true });
@@ -252,7 +246,7 @@ export async function nightly(args = [], deps = {}) {
   if (i.code !== 0) i = await pnpm(['install']);
   // Checked again before each long step; once the owner is back, the rest is skipped and tomorrow retries it.
   let busy = null;
-  const halted = () => (busy ||= ownerBusy(deps));
+  const halted = () => (busy ||= ownerBusy());
   const skipped = [];
   let verify;
   let reruns = [];
@@ -300,25 +294,19 @@ export async function nightly(args = [], deps = {}) {
   }
   const result = makeResult({ os: 'windows', sha, startedAt, finishedAt: new Date(), verify, reruns, install, skipped });
   // Nothing ran: there is nothing to publish.
-  if (skipped.includes('verify') && skipped.includes('install')) { console.log(`nightly: stopped, ${busy}`); return 0; }
-  await publishResult(state, result, date);
+  if (skipped.includes('verify') && skipped.includes('install')) { console.log(`nightly: stopped, ${busy}`); return; }
+  publishResult(result, date);
   console.log(`nightly: ${sha.slice(0, 7)} verify ${verify.ok ? 'ok' : 'red'}, ${reruns.length} rerun(s), install ${install.ok === null ? 'skipped' : install.ok ? 'ok' : 'failed'}`);
-  return 0;
 }
 
 // ---- device (macOS, Linux) ---------------------------------------------------------------------------------------------
 
-function pmsetLog() {
-  const r = spawnSync('pmset', ['-g', 'log'], { encoding: 'utf8', maxBuffer: 1 << 29 });
-  return r.stdout ?? '';
-}
-
 async function macCheck(prev, logs, halted) {
-  const ws = workspace(ROOT);
+  const ws = workspace(state.ROOT);
   const main = ws.main;
   const awake = (...a) => ['caffeinate', ['-dimsu', ...a]];
   let slept = false;
-  const sleptIn = (a, b) => sleepInWindow(pmsetLog(), a, b).length > 0;
+  const sleptIn = (a, b) => sleepInWindow(spawnSync('pmset', ['-g', 'log'], { encoding: 'utf8', maxBuffer: 1 << 29 }).stdout ?? '', a, b).length > 0;
 
   const startedAt = new Date();
   // Pull only a checkout that is on a clean main; anything else is run as it stands.
@@ -375,34 +363,6 @@ async function macCheck(prev, logs, halted) {
   return result;
 }
 
-function findFile(dir, re) {
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
-    const p = join(dir, e.name);
-    if (e.isDirectory()) { const f = findFile(p, re); if (f) return f; } else if (re.test(e.name)) return p;
-  }
-  return null;
-}
-
-/** Starts the AppImage and resolves { alive, out }: alive when still running after `waitMs`. */
-function launchAppImage(bin, extra, env, inhibit, waitMs = 15_000) {
-  return new Promise(done => {
-    const cmd = inhibit ? ['systemd-inhibit', '--what=sleep:idle', '--why=marxy install check', bin, ...extra] : [bin, ...extra];
-    const child = spawn(cmd[0], cmd.slice(1), { env: { ...process.env, ...env }, detached: true, stdio: ['ignore', 'pipe', 'pipe'] });
-    let out = '';
-    let exited = false;
-    const sink = d => { out = (out + d).slice(-20_000); };
-    child.stdout.on('data', sink);
-    child.stderr.on('data', sink);
-    child.on('error', e => { exited = true; done({ alive: false, out: String(e) }); });
-    child.on('exit', () => { exited = true; clearTimeout(timer); done({ alive: false, out }); });
-    const timer = setTimeout(() => {
-      if (exited) return;
-      try { process.kill(-child.pid, 'SIGKILL'); } catch {}
-      done({ alive: true, out });
-    }, waitMs);
-  });
-}
-
 async function linuxCheck() {
   const startedAt = new Date();
   const tmp = mkdtempSync(join(tmpdir(), 'marxy-auto-'));
@@ -416,25 +376,28 @@ async function linuxCheck() {
     } else {
       sha = run.headSha;
       const dl = spawnSync('gh', ['run', 'download', String(run.databaseId), '-R', 'inkstrata/marxy', '-n', 'linux-appimage', '-D', tmp], { encoding: 'utf8', timeout: 15 * MIN });
-      const bin = dl.status === 0 ? findFile(tmp, /\.AppImage$/) : null;
-      if (!bin) {
+      const file = dl.status === 0 && readdirSync(tmp, { recursive: true }).find(f => f.endsWith('.AppImage'));
+      if (!file) {
         install = { ok: false, notes: `download of run ${run.databaseId} failed (gh exit ${dl.status})` };
       } else {
+        const bin = join(tmp, file);
         spawnSync('chmod', ['+x', bin]);
         const inhibit = spawnSync('systemd-inhibit', ['--version']).status === 0;
-        const env = { MARXY_DATA_DIR: join(tmp, 'data') };
-        let l = await launchAppImage(bin, [], env, inhibit);
+        const [cmd, ...args] = [...(inhibit ? ['systemd-inhibit', '--what=sleep:idle', '--why=marxy install check'] : []), bin];
+        // The app is alive when the limit had to stop it.
+        const launch = (...extra) => exec(cmd, [...args, ...extra], { env: { MARXY_DATA_DIR: join(tmp, 'data') }, timeoutMs: 15_000 });
+        let l = await launch();
         let how = 'direct';
-        if (!l.alive && /fuse/i.test(l.out)) {
+        if (!l.timedOut && /fuse/i.test(l.out)) {
           how = 'extract-and-run (no FUSE)';
-          l = await launchAppImage(bin, ['--appimage-extract-and-run'], env, inhibit);
+          l = await launch('--appimage-extract-and-run');
         }
         spawnSync(bin, ['--appimage-extract'], { cwd: tmp, stdio: 'ignore', timeout: 2 * MIN });
         const root = join(tmp, 'squashfs-root');
         const desktop = existsSync(root) && readdirSync(root).some(f => f.endsWith('.desktop'));
         install = {
-          ok: l.alive && desktop,
-          notes: `run ${run.databaseId}; launched ${how}; ${l.alive ? 'alive after 15s' : `exited early: ${lastLine(l.out)}`}; .desktop entry ${desktop ? 'present' : 'missing'}; inhibit ${inhibit ? 'on' : 'unavailable'}`,
+          ok: l.timedOut && desktop,
+          notes: `run ${run.databaseId}; launched ${how}; ${l.timedOut ? 'alive after 15s' : `exited early: ${lastLine(l.out)}`}; .desktop entry ${desktop ? 'present' : 'missing'}; inhibit ${inhibit ? 'on' : 'unavailable'}`,
         };
       }
     }
@@ -444,14 +407,11 @@ async function linuxCheck() {
   return makeResult({ os: 'linux', sha, startedAt, finishedAt: new Date(), install, slept: false });
 }
 
-export async function device(args = [], deps = {}) {
+export async function device(args = []) {
   lowerPriority();
   const os = process.platform === 'darwin' ? 'macos' : process.platform === 'linux' ? 'linux' : null;
-  if (!os) { console.log('device: macOS and Linux only'); return 0; }
-  const state = await loadState(deps);
-  const prevText = state.readPublished(`devices/${os}.json`);
-  let prev = null;
-  try { prev = prevText ? JSON.parse(prevText) : null; } catch {}
+  if (!os) { console.log('device: macOS and Linux only'); return; }
+  const prev = state.readResult(`devices/${os}.json`);
   const onPower = os === 'macos' ? macOnAc(spawnSync('pmset', ['-g', 'batt'], { encoding: 'utf8' }).stdout ?? '') : linuxOnExternalPower();
   const lowPower = os === 'macos' && macLowPower(spawnSync('pmset', ['-g'], { encoding: 'utf8' }).stdout ?? '');
   const d = shouldRun({ force: args.includes('--force'), onPower, lowPower, prev });
@@ -459,24 +419,16 @@ export async function device(args = [], deps = {}) {
   const sweep = async () => {
     if (!onPower || lowPower) return;
     const { cleanDue, cleanNow } = await import('./lib/clean.mjs');
-    if (cleanDue(JSON.parse(state.readPublished(`clean/${os}.json`) ?? 'null'))) (deps.clean ?? cleanNow)();
+    if (cleanDue(state.readResult(`clean/${os}.json`))) cleanNow();
   };
-  if (!d.run) { console.log(`device: skip, ${d.why}`); await sweep(); return 0; }
-  const stop = ownerBusy(deps);
-  if (stop) { console.log(`device: stopped, ${stop}`); return 0; }
+  if (!d.run) { console.log(`device: skip, ${d.why}`); await sweep(); return; }
+  const stop = ownerBusy();
+  if (stop) { console.log(`device: stopped, ${stop}`); return; }
   const date = pacificDate();
   const logs = join(state.stateDir(), 'logs', `device-${date}`);
   mkdirSync(logs, { recursive: true });
-  const result = os === 'macos' ? await macCheck(prev, logs, () => ownerBusy(deps)) : await linuxCheck();
-  await publishResult(state, result, date);
+  const result = os === 'macos' ? await macCheck(prev, logs, ownerBusy) : await linuxCheck();
+  publishResult(result, date);
   console.log(`device: ${os} ${result.sha.slice(0, 7)} install ${result.install.ok === null ? 'inconclusive (slept)' : result.install.ok ? 'ok' : 'failed'}`);
   await sweep();
-  return 0;
-}
-
-if (import.meta.main) {
-  const [cmd, ...rest] = process.argv.slice(2);
-  const fn = { nightly, device }[cmd];
-  if (!fn) { console.error('usage: node scripts/auto/device.mjs nightly|device [--force]'); process.exit(2); }
-  try { process.exit(await fn(rest)); } catch (e) { console.error(`${cmd}: ${e.stack ?? e}`); process.exit(1); }
 }
