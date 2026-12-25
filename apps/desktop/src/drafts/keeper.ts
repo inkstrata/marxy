@@ -411,7 +411,8 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     for (const [view, kept] of [...doc.apart]) {
       if (look.drafts.some((d) => d.view === view)) continue;
       if (views.includes(view) || doc.discarded) await empty(doc, kept);
-      else unheld(kept);
+      // Not wanted here any more, emptied or not.
+      unheld(kept);
       doc.apart.delete(view);
     }
   }
@@ -634,8 +635,11 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     const had = doc.main;
     doc.main = { slot, back: true };
     void step(doc, async () => {
-      if (await stays(had)) unheld(had);
-      else await empty(doc, had);
+      try {
+        if (!(await stays(had))) await empty(doc, had);
+      } finally {
+        unheld(had);
+      }
     });
     touch(doc, true);
     return true;

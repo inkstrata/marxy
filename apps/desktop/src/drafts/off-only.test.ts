@@ -553,6 +553,8 @@ async function undone(app: Running): Promise<void> {
   await app.keeper.flush();
 }
 const rows = async (app: Running): Promise<string[]> => (await app.offer.left()).map((l) => `${l.name} · ${l.facts} · ${l.answer?.label}`);
+/** The questions that stand. */
+const asked = (app: Running): string[] => app.texts().filter((t) => /were (?:not )?saved/.test(t));
 
 run('put back, undone and closed: listed, and turned on and off in Settings it goes, by name and with an Undo', ['a.md'], async (app) => {
   await undone(app);
@@ -566,6 +568,27 @@ run('put back, undone and closed: listed, and turned on and off in Settings it g
   assert.deepEqual(app.kept(), []);
   app.press(TURNED_OFF, 'Undo');
   await until('it is back', () => app.kept().length === 1);
+  await app.idle();
+  assert.deepEqual([asked(app), await rows(app)], [[], ['a.md · 1 place · put back']], 'listed again, and nothing asked');
+}, OFF);
+
+run('undone and closed, thrown away in Versions and that undone: listed, never asked about as if Marxy had closed', ['a.md'], async (app) => {
+  await undone(app);
+  await app.close();
+  (await app.row('a.md')).throwAway!();
+  await app.said('Thrown away');
+  assert.deepEqual([app.kept(), await rows(app)], [[], []]);
+  app.press('Thrown away', 'Undo');
+  await until('it is back', () => app.kept().length === 1);
+  await app.idle();
+  assert.deepEqual([asked(app), await rows(app)], [[], ['a.md · 1 place · put back']]);
+  // Asked to go back while something of the reader's is in the way: asked about, in words that are so.
+  app.doors.open = false;
+  (await app.row('a.md')).answer!.run();
+  await app.said('Your changes to a.md were not saved · 1 place');
+  app.doors.open = true;
+  app.press('Your changes to a.md were not saved', 'Put them back');
+  await app.said('Your changes are back in a.md');
 }, OFF);
 
 run('the same, thrown away in Settings; or put back once more, and saved', ['a.md'], async (app) => {
@@ -594,6 +617,41 @@ run('a second draft of the file goes back in place of the first: the first is li
   await app.said(`${TURNED_OFF} · what was kept of a.md is thrown away`);
   await until('neither is kept', () => app.kept().length === 0);
 }, OFF);
+
+run('with keeping on, the first cannot be emptied as a second goes back in its place: listed, and thrown away later', ['a.md', 'a.md'], async (app) => {
+  app.hooks.before = (path, bytes) => {
+    if (path.startsWith('/data/') && bytes.length === 0) throw refused('io');
+  };
+  await undone(app);
+  await app.said('your changes to a.md were saved');
+  app.press('your changes to a.md were saved', 'Put them back');
+  await until('the second is back', () => app.store()!.snapshot().dirty);
+  await app.keeper.flush();
+  await app.idle();
+  app.hooks.before = () => undefined;
+  assert.equal((await app.store()!.save()).result, 'saved');
+  await app.close();
+  assert.deepEqual([app.kept().length, app.offer.waits().drafts, (await rows(app)).length], [1, 1, 1]);
+  assert.deepEqual(await app.offer.throwAll(), { thrown: 1, errors: [] });
+  assert.deepEqual(app.kept(), []);
+});
+
+run('saved, and its draft could not be emptied: listed as in the file already, with nothing to put back, and thrown away', ['a.md'], async (app) => {
+  app.doors.open = true;
+  await app.said('your changes to a.md');
+  app.press('your changes to a.md', 'Put them back');
+  await app.said('Your changes are back in a.md');
+  app.hooks.before = (path, bytes) => {
+    if (path.startsWith('/data/') && bytes.length === 0) throw refused('io');
+  };
+  assert.equal((await app.store()!.save()).result, 'saved');
+  await app.close();
+  assert.equal(app.offer.waits().drafts, 1);
+  assert.deepEqual(await rows(app), ['a.md · in the file already · undefined']);
+  app.hooks.before = () => undefined;
+  (await app.row('a.md')).throwAway!();
+  await until('it is gone', () => app.kept().length === 0);
+});
 
 run('undone and closed, and its file renamed, then deleted: listed as it is now', ['a.md'], async (app) => {
   await undone(app);

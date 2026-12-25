@@ -667,7 +667,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     button.type = 'button';
     button.dataset.marxyClear = 'drafts-ask';
     button.disabled = drafts === 0;
-    if (drafts === 0) button.title = f.items === 0 ? 'Nothing is kept' : listed > 0 ? 'What waits was kept by a newer Marxy, and is left for it' : 'What is kept is of the documents open now: save or close them first, or turn off Keep unsaved changes';
+    if (drafts === 0) button.title = f.items === 0 ? 'Nothing is kept' : listed > 0 ? 'What waits was kept by a newer Marxy, and is left for it' : 'What is kept is of the documents open now: close them first, or turn off Keep unsaved changes';
     button.addEventListener('click', () => {
       confirmThrow = true;
       render();

@@ -67,6 +67,8 @@ interface Waiting {
   shown: boolean;
   /** Off the shelf, with `slot.bytes` for the Undo beside "Thrown away". */
   thrown: boolean;
+  /** Let go of by a document of this start, and so listed and never asked about unasked: Marxy did not close before it was saved. */
+  readonly closedHere: boolean;
   readonly key: string;
   /** Said when it could not go back over the reader's own changes; the next press says it again in its place. */
   refusal?: HTMLElement;
@@ -104,16 +106,16 @@ function beginning(text: Uint8Array): string {
   return chars.length <= 24 ? `“${line}”, ` : `“${chars.slice(0, 24).join('').replace(/\s+\S*$/, '')}…”, `;
 }
 
-/** The question about a draft of `name`, whose file is `now`. */
-export function question(draft: Draft, name: string, now: Exclude<FileNow, 'saved'>): string {
+/** The question about a draft of `name`, whose file is `now`; `closedHere`: of a document the reader closed in this start. */
+export function question(draft: Draft, name: string, now: Exclude<FileNow, 'saved'>, closedHere = false): string {
   const last = `last typed ${typedWhen(draft.time)}`;
   const whole = wholeOf(draft);
   if (draft.over === null) return `Marxy closed before ${name} was saved · ${beginning(whole!)}${lengthOf(whole!)}, ${last}`;
   const facts = `${plural(draft.places.length, 'place')}, ${last}`;
-  if (now === 'same') return `Marxy closed before your changes to ${name} were saved · ${facts}`;
+  if (now === 'same') return `${closedHere ? `Your changes to ${name} were not saved` : `Marxy closed before your changes to ${name} were saved`} · ${facts}`;
   const text = whole === null ? facts : `the whole text as you had it is kept, ${lengthOf(whole)}, ${last}`;
   if (now === 'changed') return `${name} has changed on disk, so your unsaved changes cannot go back into it · ${text}`;
-  return `${WHY[now](name)}, and Marxy closed before your changes to it were saved · ${text}`;
+  return `${WHY[now](name)}, and ${closedHere ? 'your changes to it were not saved' : 'Marxy closed before your changes to it were saved'} · ${text}`;
 }
 
 /** The documents `drafts` are of, by name, each once: files, then new documents. */
@@ -289,7 +291,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
                   break;
                 }
                 Object.assign(w, { slot: put.slot, thrown: false });
-                waiting.push(w);
+                if (!w.closedHere) waiting.push(w);
               }
               tell();
               soon();
@@ -505,7 +507,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
       actions = [throwIt('Throw it away')];
     } else {
       const { draft } = w.read;
-      text = question(draft, name!, now);
+      text = question(draft, name!, now, w.closedHere);
       const whole = wholeOf(draft);
       const goes = draft.over !== null && now === 'same';
       actions =
@@ -634,7 +636,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
   const offUnheld = keeper.onUnheld((slot) => void inTurn(async () => {
     const read = await decodeDraft(slot.bytes);
     if (stopped) return;
-    shelved.add({ slot, read, path: pathIn(read), goingBack: false, shown: false, thrown: false, key: `closed-${++unheld}` });
+    shelved.add({ slot, read, path: pathIn(read), goingBack: false, shown: false, thrown: false, closedHere: true, key: `closed-${++unheld}` });
     tell();
   }));
 
@@ -647,7 +649,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
       if (stopped) return;
       // Written since this start began.
       if (read.result === 'ok' && read.draft.run === keeper.run) continue;
-      const w: Waiting = { slot, read, path: pathIn(read), goingBack: false, shown: false, thrown: false, key: String(slot.number) };
+      const w: Waiting = { slot, read, path: pathIn(read), goingBack: false, shown: false, thrown: false, closedHere: false, key: String(slot.number) };
       waiting.push(w);
       shelved.add(w);
     }
@@ -698,8 +700,9 @@ export function offerDrafts(deps: OfferDeps): Offer {
     }
     const { draft } = read;
     const now = draft.over === null ? 'same' : await fileNow(draft, shownIn(w)?.store ?? null);
-    if (now === 'saved') return null;
     const name = nameOf(draft);
+    // Of an earlier start, it is emptied when its file is looked at; of this one, it could not be, and is still there to throw away.
+    if (now === 'saved') return w.closedHere ? { key, path, name, facts: 'in the file already', when: typedWhen(draft.time), answer: null, throwAway: throwIt } : null;
     const whole = wholeOf(draft);
     const goes = draft.over !== null && now === 'same';
     const label = goes ? 'put back' : whole !== null ? 'open it' : 'open what you typed';

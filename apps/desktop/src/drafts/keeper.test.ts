@@ -30,10 +30,10 @@ function harness(files: Record<string, string> = {}, opts: { pause?: number; bur
     if (opts.slow) await new Promise((r) => setTimeout(r, opts.slow!()));
   };
   const disk = new Map(Object.entries(files).map(([p, t]) => [p, enc(t)] as const));
-  const state = { fail: null as null | ((path: string) => Error | null), writes: [] as string[], onWrite: null as null | ((path: string) => void | Promise<void>) };
+  const state = { fail: null as null | ((path: string, bytes: Uint8Array) => Error | null), writes: [] as string[], onWrite: null as null | ((path: string) => void | Promise<void>) };
   const write = async (path: string, bytes: Uint8Array): Promise<void> => {
     await wait();
-    const e = state.fail?.(path);
+    const e = state.fail?.(path, bytes);
     if (e) throw e;
     state.writes.push(path);
     disk.set(path, bytes.slice());
@@ -867,6 +867,25 @@ test('text held apart in a second pane is handed on when that pane goes, told or
     assert.deepEqual(handed, [2], String(told));
     assert.equal((await h.drafts()).length, 2);
   }
+});
+
+test('text held apart is the document\'s own again, and its draft cannot be emptied: handed on, not forgotten', async () => {
+  const h = harness({ [PLAN]: 'one two' });
+  const handed: number[] = [];
+  h.keeper.onUnheld(({ number }) => handed.push(number));
+  const store = h.open(PLAN);
+  h.open(PLAN, 1, store);
+  const before = store.snapshot().buffer;
+  await put(store, 0, 3, 'ONE');
+  h.type([{ start: 7, end: 7, text: enc('!') }], 1, before);
+  await h.keeper.flush();
+  assert.equal((await h.drafts()).length, 2);
+  h.views[1]!.text = null;
+  h.state.fail = (path, bytes) => (path === '/data/draft-02' && bytes.length === 0 ? refused('io') : null);
+  await put(store, 0, 0, '-');
+  await h.keeper.flush();
+  assert.deepEqual(handed, [2]);
+  assert.equal((await h.drafts()).length, 2);
 });
 
 test('turned off by hand after a draft was written: a save writes nothing newer into it', async () => {
