@@ -2,9 +2,11 @@
 // folder on the path, the one under the cursor opening in the next at once, and at the end a file's facts. Rows are the
 // drawer's, drawn a window at a time (left/row-window.ts), so a folder of 100,000 names keeps a few dozen rows in the page.
 // Each column is a listbox with its own keys. The page asks the shell only through the kit context's `files` (listing a
-// folder the reader went into; nothing is read from a file), and opens a file or another address through `open`.
+// folder the reader went into), and reads nothing from a file but, in a folder of a place, the title of an agent's session
+// whose row is in view (`names`); it opens a file or another address through `open`.
 import { composing, mayAct } from '../keys/event.ts';
 import { carryHold } from '../keys/held.ts';
+import { derivesTranscript } from '@marxy/core/src/derive/session-title.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { filesPageOf, filesSubjectOf } from '../document/page-address.ts';
 import type { BrowseListing, Computer } from '@marxy/shell-api';
@@ -15,6 +17,8 @@ import { viewerGlyphOf } from '../kind-icons/viewer-glyphs.ts';
 import { inPlace, type KitContext } from '../kits/context.ts';
 import { describeRow } from '../left/aria.ts';
 import { windowRows, type RowWindow } from '../left/row-window.ts';
+import { sessionRows, type SessionRows } from '../left/session-rows.ts';
+import { spokenText } from '../frame/model/metadata-marks.ts';
 import { row as drawRow } from '../left/ui.ts';
 import {
   chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, HEAD_BYTES, iconKindOf, listingRows, longestName,
@@ -73,6 +77,8 @@ interface Col {
   manual: number | null;
   /** The small pictures of a folder of images; null for any other column. */
   pictures: ReturnType<typeof columnPictures> | null;
+  /** The rows drawn that name a session; null for a folder outside the places, where no file is read for its row. */
+  sessions: SessionRows | null;
   /** Whether this column is a folder of images: its image rows carry pictures, served inside a place and read on rest elsewhere. */
   pictured: PictureHow | null;
   /** Drawn as the table (the last column, in table view) rather than as a column. */
@@ -252,8 +258,12 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       post.append(chev);
     }
     const pre = c.pictures && r.entry && isImage(r.entry) && !r.entry.onlineOnly ? c.pictures.box(r.entry) : iconOf(r);
-    const node = drawRow({ nm: r.name, pre, post, cls: r.dim ? 'dim' : '', ...(c.tabular ? { title: r.name } : {}) });
+    const title = r.kind === 'file' ? kit.names.titleOf(r.path) : undefined;
+    const node = drawRow({ nm: title ?? r.name, pre, post, cls: r.dim ? 'dim' : '', ...(title !== undefined ? { small: r.name, title: `${spokenText(title)}\n${r.name}` } : c.tabular ? { title: r.name } : {}) });
     node.classList.add('marxy-l-prow', 'marxy-ex-row');
+    node.dataset.marxyExName = title ?? r.name;
+    const { entry } = r;
+    if (c.sessions && entry && !entry.isDir && !entry.onlineOnly) c.sessions.watch(node, r.path, () => kit.names.ask(r.path, entry));
     if (c.tabular) {
       node.classList.add('marxy-ex-trow');
       node.querySelector('.marxy-l-nm')?.setAttribute('role', 'gridcell');
@@ -272,6 +282,21 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     });
     node.addEventListener('dblclick', () => activate(cols.indexOf(c), r));
     return node;
+  }
+
+  /** A session's title was learned: each row drawn that now goes by another name is drawn again in its place. */
+  function rename(c: Col): void {
+    for (const node of c.body.querySelectorAll<HTMLElement>('.marxy-ex-row[data-marxy-ex-row]')) {
+      if (!derivesTranscript(node.dataset.marxyExRow)) continue;
+      const i = c.win?.indexOf(node.dataset.marxyExRow!) ?? -1;
+      const r = c.rows[i];
+      if (!r || (kit.names.titleOf(r.path) ?? r.name) === node.dataset.marxyExName) continue;
+      const fresh = rowEl(c, r);
+      // The name alone changes: the row keeps its place in the list, its cursor and what is said of it.
+      node.querySelector('.marxy-l-nm')?.replaceWith(fresh.querySelector('.marxy-l-nm')!);
+      node.title = fresh.title;
+      node.dataset.marxyExName = fresh.dataset.marxyExName;
+    }
   }
 
   /** Whether `c` is drawn as the table: table view, and the column that lists the folder the page is on. */
@@ -320,6 +345,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     c.win = null;
     c.pictures?.dispose();
     c.pictures = null;
+    c.sessions?.stop();
+    c.sessions = c.dir !== null && inPlace(c.dir, kit.places()) ? sessionRows() : null;
     c.body.replaceChildren();
     c.body.removeAttribute('aria-activedescendant');
     c.el.dataset.marxyExState = c.state;
@@ -1048,9 +1075,12 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   else cols[active]!.body.focus({ preventScroll: true });
   reveal();
 
+  const offNames = kit.names.onChange(() => cols.forEach(rename));
+
   const destroy = (): void => {
     destroyed = true;
     offMenu();
+    offNames();
     if (glanceWanted) void closeGlance();
     sizes.disconnect();
     dropRest();
@@ -1061,6 +1091,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       c.abort.abort();
       c.win?.stop();
       c.pictures?.dispose();
+      c.sessions?.stop();
     }
   };
   return {

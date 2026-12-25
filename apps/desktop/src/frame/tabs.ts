@@ -1,5 +1,6 @@
 // What a tab is named, how a name too long for its tab is cut, how wide the row's tabs are, and whether a document
 // outlives its tab. The row itself is window-tabs.ts; tab-row.ts measures and draws.
+import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { isUntitled } from '../document/untitled.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { isAppPage } from '../document/page-address.ts';
@@ -124,14 +125,18 @@ export function cutName(name: string, room: number, width: (text: string) => num
 
 /**
  * For open paths that share a file name, the shortest run of folders at the end of each one's folder that no other
- * with that name shares (`docs`, `api/docs`). Paths with a name of their own are not in the map.
+ * with that name shares (`docs`, `api/docs`). Paths with a name of their own are not in the map. Files that go by the same
+ * title (`titleOf`: sessions named alike) are told apart by the start of their file names instead.
  */
-export function folderHints(paths: readonly string[]): Map<string, string> {
+export function folderHints(paths: readonly string[], titleOf: (path: string) => string | undefined = () => undefined): Map<string, string> {
   const out = new Map<string, string>();
   const byName = new Map<string, { path: string; segs: string[] }[]>();
+  const byTitle = new Map<string, string[]>();
   for (const path of new Set(paths)) {
     const segs = path.split(/[\\/]/).filter((x) => x !== '');
-    if (segs.length < 2) continue;
+    const title = titleOf(path);
+    if (title !== undefined) byTitle.set(title, [...(byTitle.get(title) ?? []), path]);
+    if (segs.length < 2 || title !== undefined) continue;
     const name = segs[segs.length - 1]!;
     byName.set(name, [...(byName.get(name) ?? []), { path, segs }]);
   }
@@ -144,5 +149,6 @@ export function folderHints(paths: readonly string[]): Map<string, string> {
       out.set(path, suffix(segs, k));
     }
   }
+  for (const group of byTitle.values()) if (group.length > 1) for (const path of group) out.set(path, basename(path).replace(/\.[^.]*$/, '').slice(0, 8));
   return out;
 }

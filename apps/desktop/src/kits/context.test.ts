@@ -9,6 +9,7 @@ import type { KitPanelContext, KitPanelDef, PanelDef } from '../left/types.ts';
 import { KIT_FOLDER_KEYS } from './context-folder.ts';
 import { KIT_GLANCE_KEYS } from './context-glance.ts';
 import { KIT_LOOK_KEYS } from './context-look.ts';
+import { KIT_NAMES_KEYS } from './context-names.ts';
 import { KIT_SIDE_KEYS } from './context-side.ts';
 import { inPlace, KIT_CONTEXT_KEYS, KIT_FILES_KEYS, kitContextOf, type KitContext } from './context.ts';
 
@@ -57,6 +58,8 @@ test('the kit context has its members, is frozen, and holds nothing that is the 
   assert.ok(Object.isFrozen(kit));
   assert.deepEqual(Object.keys(kit.files).sort(), [...KIT_FILES_KEYS].sort(), 'the explorer’s calls, and no others');
   assert.ok(Object.isFrozen(kit.files));
+  assert.deepEqual(Object.keys(kit.names).sort(), [...KIT_NAMES_KEYS].sort(), 'what a file goes by, and no more');
+  assert.ok(Object.isFrozen(kit.names));
   assert.deepEqual(Object.keys(kit.glance).sort(), [...KIT_GLANCE_KEYS].sort(), 'the glance’s calls, and no others');
   assert.ok(Object.isFrozen(kit.glance));
   assert.deepEqual(Object.keys(kit.folder).sort(), [...KIT_FOLDER_KEYS].sort(), 'the folder’s acts, and no others');
@@ -226,8 +229,8 @@ test('a page of the app’s own reaches the app only through what it is given', 
 
 test('a kit’s modules and a kit’s panels reach the app only through what they are given', () => {
   const read = (rel: string): string => readFileSync(new URL(rel, import.meta.url), 'utf8');
-  // The context itself, and `context-glance.ts`, `context-side.ts`, `context-folder.ts`, `context-look.ts` and `side.ts`, built from the handle for the glance, a kit's panel and the Side they share, are where the handle becomes the context.
-  const kits = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && !['context.ts', 'context-glance.ts', 'context-side.ts', 'side.ts', 'context-folder.ts', 'context-look.ts'].includes(f));
+  // The context itself, and `context-glance.ts`, `context-side.ts`, `context-folder.ts`, `context-look.ts`, `context-names.ts` and `side.ts`, built from the handle for the glance, a kit's panel and the Side they share, are where the handle becomes the context.
+  const kits = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && !['context.ts', 'context-glance.ts', 'context-side.ts', 'side.ts', 'context-folder.ts', 'context-look.ts', 'context-names.ts'].includes(f));
   // Look's two panels are modules of their own folder, given the context and the look painter.
   const look = readdirSync(new URL('../look/kit/', import.meta.url)).filter((f) => f.endsWith('.ts'));
   assert.ok(look.includes('looks.ts') && look.includes('dials.ts'));

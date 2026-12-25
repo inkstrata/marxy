@@ -7,7 +7,7 @@
 // what each pane lands on (a refused open leaves no tab) and leads only through the pane set's own open, so unsaved
 // edits are always asked about.
 import { basename } from '@marxy/core/src/index-model/paths.ts';
-import { hasMarks, markedNode } from './model/metadata-marks.ts';
+import { hasMarks, markedNode, spokenText } from './model/metadata-marks.ts';
 import type { AppHandle } from '../app-types.ts';
 import { discardAll } from '../changes/page.ts';
 import { splitSame } from '../commands/pane-split-same.ts';
@@ -49,8 +49,6 @@ function button(className: string, label: string, child?: Node): HTMLButtonEleme
   b.addEventListener('mousedown', (e) => e.preventDefault());
   return b;
 }
-
-const nameOf = (path: string): string => (isTransient(path) ? documentName(path) : basename(path) || path);
 
 /** What the fit needs to know of a tab's name: its text, and whether it is set in italic (a glance). */
 interface NameInfo {
@@ -115,6 +113,8 @@ const folderOf = (path: string): string => {
 export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
   const model = new WindowTabs();
   const panes = () => handle.panes();
+  /** What a tab is called: a session by its own title, any other file by its name. */
+  const nameOf = (path: string): string => (isTransient(path) ? documentName(path) : (handle.index.sessionTitle(path) ?? (basename(path) || path)));
   const el = document.createElement('div');
   el.className = 'marxy-tabbar';
 
@@ -303,6 +303,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
       offMenu();
       offPanes();
       offProposals();
+      offIndex();
       resized?.disconnect();
       // The panes' hosts outlive the row (a second start reuses them): their drop listeners go with it.
       for (const off of paneDrops.values()) off();
@@ -384,7 +385,8 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     node.dataset.marxyTab = String(tab.id);
     node.dataset.marxyTabPath = path;
     const dirty = dirtyPath(path);
-    node.title = isTransient(path) ? documentName(path) : `${path}${dirty ? '\nUnsaved changes' : ''}${visible ? '\nShown in the other pane' : ''}${tab.glance ? '\nA glance: the next one replaces it' : ''}`;
+    const title = handle.index.sessionTitle(path);
+    node.title = isTransient(path) ? documentName(path) : `${title === undefined ? '' : `${spokenText(title)}\n`}${path}${dirty ? '\nUnsaved changes' : ''}${visible ? '\nShown in the other pane' : ''}${tab.glance ? '\nA glance: the next one replaces it' : ''}`;
     if (tab.glance) node.dataset.marxyGlance = '';
     if (proposalOn('drag')) {
       node.draggable = true;
@@ -689,6 +691,10 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     void splitSame(buildAppContext(handle));
   });
 
+  /** The names the row was last drawn with: a session's title is learned, and changes, after its tab is there. */
+  let namesDrawn = '[]';
+  const namesNow = (): string => JSON.stringify(model.tabs.map((t) => nameOf(t.path)));
+
   function render(): void {
     // An edit keeps a glance: it is no longer a look.
     for (const t of model.tabs) if (t.glance && dirtyPath(t.path)) model.keep(t.id);
@@ -696,7 +702,10 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     const list = model.tabs;
     // A closed tab's warm store goes with it: its encoding, read record and watch are forgotten as the store closes.
     panes().stores.retain(list.map((t) => t.path));
+    namesDrawn = namesNow();
+    for (const t of list) if (!isTransient(t.path)) handle.index.askTitle(t.path);
     const state = JSON.stringify([
+      namesDrawn,
       list.map((t) => [t.id, t.path, t.glance, t.pair, t === model.current, panes().panes.some((p) => p.path() === t.path), dirtyPath(t.path)]),
       panes().panes.map((p) => [p.host.hasAttribute(GONE), isTransient(p.path() ?? '') ? p.content.scratchLabel() : '']),
       panes().panes.length,
@@ -705,7 +714,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     ]);
     if (state !== drawn) {
       drawn = state;
-      hints = folderHints(list.map((t) => t.path).filter((p) => !isTransient(p)));
+      hints = folderHints(list.map((t) => t.path).filter((p) => !isTransient(p)), (p) => handle.index.sessionTitle(p));
       const focusedId = strip.contains(document.activeElement) ? (document.activeElement as HTMLElement).closest<HTMLElement>('.marxy-tab')?.dataset.marxyTab : undefined;
       strip.replaceChildren(...list.map((t) => tabNode(t, list.length === 1)));
       if (focusedId !== undefined) focusTab(strip.querySelector<HTMLElement>(`.marxy-tab[data-marxy-tab="${focusedId}"]`) ?? strip.querySelector<HTMLElement>('.marxy-tab[aria-selected="true"]'));
@@ -808,6 +817,10 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
   const offProposals = onProposals((now, before) => {
     if (!now.glance && before.glance) for (const t of model.tabs) model.keep(t.id);
     render();
+  });
+  const offIndex = handle.index.subscribe(() => {
+    for (const t of model.tabs) if (!isTransient(t.path)) handle.index.askTitle(t.path);
+    if (namesNow() !== namesDrawn) render();
   });
   const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => fit());
   resized?.observe(el);

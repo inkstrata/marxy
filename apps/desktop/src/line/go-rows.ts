@@ -47,7 +47,7 @@ export function tabRows(q: string, here: string | null): LineRow[] {
   const rows: { row: LineRow; score: number }[] = [];
   for (const t of tabs) {
     if (t.path === here) continue;
-    const name = nameOf(t.path);
+    const name = handle?.index.sessionTitle(t.path) ?? nameOf(t.path);
     const m = q === '' ? { idx: [] as number[], score: 0 } : fuzzy(q, name);
     if (!m) continue;
     rows.push({
