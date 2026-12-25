@@ -30,7 +30,7 @@ export interface LinksState {
   readonly allFiles: Set<string>;
   peek?: HTMLElement | null;
   /** The links that lead nowhere, as the panel last worked them out: the rail's badge reads it, and works nothing out. */
-  dead?: { readonly path: string; readonly version: number; readonly n: number };
+  dead?: { readonly path: string; readonly version: number; readonly n: number; /** Those the disk has not been asked for: some of them may be more. */ readonly unlooked: number };
   /** Takes the wait for a large page's links off: set while the panel says it is finding them. */
   offFound?: () => void;
   /** How many of a file's links are looked for on the disk, when the reader asked for more than the first. */
@@ -38,7 +38,7 @@ export interface LinksState {
   /** The group that is open because it was first, so that another coming before it later does not shut it. */
   led?: { readonly path: string; readonly to: string };
   /** What the last draw would have looked for, until it is taken up, and whether a look is under way. */
-  wants?: { readonly path: string; readonly asks: readonly Asked[] } | undefined;
+  wants?: { readonly path: string; readonly asks: readonly Asked[]; readonly body: HTMLElement } | undefined;
   looking?: boolean;
   /** The file whose repository has been asked for: what a link may lead to depends on where that begins. */
   rooted?: string;
@@ -130,24 +130,51 @@ function firstAsks(xs: readonly PlacedLink[], room: number, into: Map<string, As
 }
 const askKey = (a: Asked): string => `${a.by}:${a.written}`;
 
-/** Looks for what the last draw wants, one look at a time, and draws again when that changed what is known. */
-async function lookFor(ctx: Ctx, body: HTMLElement): Promise<void> {
+/** Whether the panel is still the one shown in `body`, which every panel is drawn in: not when another is, or the drawer is shut. */
+const shownIn = (body: HTMLElement): boolean => body.dataset.marxyLeft === 'links' && body.offsetParent !== null;
+
+/** Looks for what the last draw wants, one look at a time, and draws again when that changed what is known. It ends when the panel is left. */
+async function lookFor(ctx: Ctx): Promise<void> {
   const { st, handle } = ctx;
   if (st.looking) return;
   st.looking = true;
   try {
     while (st.wants) {
-      const { path, asks } = st.wants;
+      const { path, body } = st.wants;
+      // A look before this one may have heard of some since they were wanted.
+      const asks = notLooked(handle.names, path, st.wants.asks);
       st.wants = undefined;
       const { turn } = lookedFrom(handle.names, path);
       const root = handle.names.root(path);
       const rooted = await handle.names.rootSoon(path);
-      await lookAhead(handle.names, path, asks, () => st.wants !== undefined && st.wants.path !== path);
-      if ((lookedFrom(handle.names, path).turn !== turn || rooted !== root) && ctx.pane()?.path() === path) redrawInPlace(ctx, body);
+      await lookAhead(handle.names, path, asks, () => !shownIn(body) || (st.wants !== undefined && st.wants.path !== path));
+      if (shownIn(body) && (lookedFrom(handle.names, path).turn !== turn || rooted !== root) && ctx.pane()?.path() === path) redrawInPlace(ctx, body);
     }
   } finally {
     st.looking = false;
   }
+}
+
+/**
+ * Copies where each link that leads nowhere is written. Those the disk has not been asked for are looked for first: a list
+ * that left some out would not say so once it is pasted.
+ */
+async function copyDead(ctx: Ctx, pane: PaneView, path: string): Promise<void> {
+  const { handle } = ctx;
+  const placed = (place: PlacedLink['place']): PlacedLink[] => (linksOfPane(handle, pane, path)?.all ?? []).filter((x) => x.place === place);
+  const version = pane.content.store()?.snapshot().version;
+  const left = (): boolean => pane.path() !== path || pane.content.store()?.snapshot().version !== version;
+  const asks = new Map<string, Asked>();
+  firstAsks(placed('unlooked'), Number.POSITIVE_INFINITY, asks);
+  if (asks.size > LOOKS) notify({ kind: 'info', fades: true, text: `Looking for ${nf(asks.size)} files on the disk before copying…` });
+  await lookAhead(handle.names, path, [...asks.values()], left);
+  if (left()) {
+    notify({ kind: 'refused', fades: true, text: 'The page changed while its links were looked for: nothing was copied.' });
+    return;
+  }
+  const ds = placed('dead').map((x) => `${path}:${x.line}  ${x.w}`);
+  copyText(handle, ds.join('\n'), `Copied ${nf(ds.length)} ${ds.length === 1 ? 'link' : 'links'}`);
+  if (asks.size > 0) ctx.redraw();
 }
 
 /** A redraw the reader did not ask for: what they are looking at stays where it is, and so does a peek. */
@@ -194,7 +221,8 @@ const panel: PanelDef<LinksState> = {
     const d = ctx.st.dead;
     const pane = ctx.pane();
     if (!d || d.n === 0 || !pane || pane.path() !== d.path || (pane.content.store()?.snapshot().version ?? -1) !== d.version) return null;
-    return { text: String(d.n), tone: 'warn', say: `${d.n} ${d.n === 1 ? 'link leads' : 'links lead'} nowhere` };
+    const more = d.unlooked === 0 ? '' : `, and ${nf(d.unlooked)} more ${d.unlooked === 1 ? 'is' : 'are'} not looked for yet`;
+    return { text: `${d.n}${more && '+'}`, tone: 'warn', say: `${nf(d.n)} ${d.n === 1 ? 'link leads' : 'links lead'} nowhere${more}` };
   },
   menu(ctx) {
     const pane = ctx.pane();
@@ -208,10 +236,7 @@ const panel: PanelDef<LinksState> = {
           const ps = [...new Set(all().filter((x) => x.place === 'file').map((x) => x.path!))];
           copyText(ctx.handle, ps.join('\n'), `Copied ${ps.length} ${ps.length === 1 ? 'path' : 'paths'}`);
         } },
-        { title: 'Copy the links that lead nowhere', group: 'copy', run: () => {
-          const ds = all().filter((x) => x.place === 'dead').map((x) => `${path}:${x.line}  ${x.w}`);
-          copyText(ctx.handle, ds.join('\n'), `Copied ${ds.length} ${ds.length === 1 ? 'link' : 'links'}`);
-        } },
+        { title: 'Copy the links that lead nowhere', group: 'copy', run: () => void copyDead(ctx, pane, path) },
       ],
     };
   },
@@ -273,7 +298,7 @@ const panel: PanelDef<LinksState> = {
     const qs = words(st.q);
     const matches = (...t: (string | undefined)[]): boolean => qs.length === 0 || qs.every((w) => t.some((x) => (x ?? '').toLowerCase().includes(w)));
     const all = found.all;
-    st.dead = { path, version: pane.content.store()?.snapshot().version ?? -1, n: all.filter((x) => x.place === 'dead').length };
+    st.dead = { path, version: pane.content.store()?.snapshot().version ?? -1, n: all.filter((x) => x.place === 'dead').length, unlooked: all.filter((x) => x.place === 'unlooked').length };
     const several = all.filter((x) => x.place === 'several' && matches(x.w));
     const file = all.filter((x) => x.place === 'file' && matches(x.w, x.path));
     const dead = all.filter((x) => x.place === 'dead' && matches(x.w));
@@ -297,9 +322,9 @@ const panel: PanelDef<LinksState> = {
     const asks = notLooked(handle.names, path, [...asked.values()]);
     if (asks.length > 0 || st.rooted !== path) {
       st.rooted = path;
-      st.wants = { path, asks };
+      st.wants = { path, asks, body };
       // After this draw: the first look may be over before it is.
-      setTimeout(() => void lookFor(ctx, body), 0);
+      setTimeout(() => void lookFor(ctx), 0);
     }
     const isAsked = (x: PlacedLink): boolean => x.ask !== undefined && asked.has(askKey(x.ask));
     const lookMore = (k: string, text: string): HTMLElement => hit('', text, { k, what: text, go: 'look for them', run: () => {

@@ -526,6 +526,76 @@ test('a page of thousands of links asks the disk for the first of them, holds th
   });
 });
 
+test('past the first two hundred dead links, the badge says that more are to be looked for, and copying them looks and leaves none out', async () => {
+  const dead = '/s/docs/dead.md';
+  const text = `# Dead\n\n${Array.from({ length: 300 }, (_, i) => `[l${i}](gone-${i}.md)`).join('\n')}\n[made](made/report.md)\n`;
+  await withFrame({ files: { ...SITE_FILES, [dead]: text }, open: [SITE] }, async (page) => {
+    await page.waitForFunction(() => window.__marxyHandle.index.entries().some((e) => e.path === '/s/README.md'));
+    await page.evaluate((p) => {
+      const { shell } = window.__marxyHandle;
+      const real = shell.realPath.bind(shell);
+      window.__asked = [];
+      shell.realPath = (q) => { if (/gone-/.test(q)) window.__asked.push(q); return real(q); };
+      return window.__marxyHandle.open(p);
+    }, dead);
+    await showPanel(page, 'links');
+    const label = () => page.getAttribute('.marxy-rail .marxy-l-rb[data-marxy-left="links"]', 'aria-label');
+    await page.waitForFunction(() => /200 links lead nowhere/.test(document.querySelector('.marxy-rail .marxy-l-rb[data-marxy-left="links"]').getAttribute('aria-label')));
+    assert.equal(await label(), 'Links, 200 links lead nowhere, and 101 more are not looked for yet');
+    assert.equal(await page.textContent('.marxy-rail .marxy-l-rb[data-marxy-left="links"] .marxy-l-badge'), '200+');
+    await page.click('.marxy-drawer [title="Copy what this file names"]');
+    await page.locator('[role="menu"] [role="menuitem"]', { hasText: 'Copy the links that lead nowhere' }).click();
+    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((n) => /^Copied 300 links/.test(n.textContent)));
+    const lines = (await page.evaluate(() => {
+      const call = window.__marxyHandle.shell.calls.filter((c) => c.method === 'clipboardWriteItem').at(-1);
+      return new TextDecoder().decode(new Uint8Array(call.args[0][0].bytes));
+    })).split('\n');
+    assert.equal(lines.length, 300);
+    assert.equal(lines[299], `${dead}:302  gone-299.md`);
+    assert.ok(!lines.some((l) => l.includes('report.md')), 'the file git ignores is there');
+    await page.waitForFunction(() => document.querySelector('.marxy-rail .marxy-l-rb[data-marxy-left="links"]').getAttribute('aria-label') === 'Links, 300 links lead nowhere');
+    assert.equal(await page.evaluate(() => new Set(window.__asked).size), await page.evaluate(() => window.__asked.length), 'none is asked for twice');
+  });
+});
+
+test('a look for a page’s links ends when the panel is left, and a filter typed while it runs asks for none again', async () => {
+  const many = '/s/docs/many.md';
+  const text = `# Many\n\n${Array.from({ length: 150 }, (_, i) => `[l${i}](gone-${i}.md)`).join('\n')}\n`;
+  await withFrame({ files: { ...SITE_FILES, [many]: text }, open: [SITE] }, async (page) => {
+    await page.waitForFunction(() => window.__marxyHandle.index.entries().some((e) => e.path === '/s/README.md'));
+    // The disk answers one turn of the look each time the test lets it.
+    await page.evaluate(() => {
+      const { shell } = window.__marxyHandle;
+      const real = shell.realPath.bind(shell);
+      window.__asked = [];
+      window.__held = [];
+      window.__let = () => { const now = window.__held; window.__held = []; now.forEach((r) => r()); };
+      shell.realPath = async (p) => {
+        if (/gone-/.test(p)) {
+          window.__asked.push(p);
+          await new Promise((r) => window.__held.push(r));
+        }
+        return real(p);
+      };
+    });
+    await page.evaluate((p) => window.__marxyHandle.open(p), many);
+    await showPanel(page, 'links');
+    const turn = (n) => page.waitForFunction((k) => window.__asked.length === k && window.__held.length > 0, n);
+    await turn(8);
+    await page.fill('.marxy-drawer .marxy-l-body[data-marxy-left="links"] ~ * input, .marxy-drawer input[placeholder="Filter links"]', 'gone');
+    await page.evaluate(() => window.__let());
+    await turn(16);
+    await showPanel(page, 'outline');
+    await page.evaluate(() => window.__let());
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    assert.equal(await page.evaluate(() => window.__asked.length), 16, 'nothing more is asked for once the panel is left');
+    await page.evaluate(() => { window.__let = null; const { shell } = window.__marxyHandle; const held = shell.realPath; shell.realPath = (p) => { const q = held(p); window.__held.splice(0).forEach((r) => r()); return q; }; });
+    await showPanel(page, 'links');
+    await page.waitForFunction(() => /Lead nowhere · 150/.test(document.querySelector('.marxy-drawer .marxy-l-body[data-marxy-left="links"]').textContent));
+    assert.equal(await page.evaluate(() => window.__asked.length), 150, 'each address once');
+  });
+});
+
 test('p peeks at where a link leads without going; o opens the target at the line the link cites', async () => {
   await withFrame({ files: FILES, open: [PLAN] }, async (page) => {
     await showPanel(page, 'links');
