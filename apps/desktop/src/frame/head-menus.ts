@@ -7,7 +7,7 @@ import type { AppHandle } from '../app-types.ts';
 import { writeCopy } from '../commands/copy-write.ts';
 import { asTyped } from '../commands/edits.ts';
 import { pageText } from '../document/encoding.ts';
-import { bufferOfParse } from '../document/store.ts';
+import { bufferOfParse, type DocumentStore } from '../document/store.ts';
 import { depthsOf, toggleFold } from '../depths/dress.ts';
 import type { ContextMenu } from '../menu/context.ts';
 import { buildAppContext } from '../selection/bind.ts';
@@ -49,39 +49,52 @@ function headingFrom(ast: Document, start: number): Heading | null {
   return null;
 }
 
-/**
- * The menu of a heading, on the spine or in the address: go to it, copy its section as written, fold it on the page (or
- * open it again). Source may hold typing the parse has not, now or by the press: going and copying fold it in first and
- * find the heading again.
- */
-export function headingMenu(handle: AppHandle, pane: FramePane, heading: HeadingMark): ContextMenu | null {
+/** A heading of a parse, in the document as the reader has it at the press; none, said, when it cannot be told for sure. */
+async function again(
+  handle: AppHandle,
+  store: DocumentStore,
+  ast: Document,
+  heading: HeadingMark,
+  undone: string,
+): Promise<{ readonly mark: HeadingMark; readonly ast: Document; readonly bytes: Uint8Array } | null> {
+  const buffer = bufferOfParse(ast);
+  const now = await asTyped(store);
+  const find = (): HeadingMark | null | undefined => {
+    if (now.ast === ast) return heading;
+    const rows = headingsOf(ast);
+    return buffer && headingAgain({ rows, buffer }, rows.findIndex((h) => h.start === heading.start), { rows: headingsOf(now.ast), buffer: now.buffer });
+  };
+  const mark = find();
+  if (mark) return { mark, ast: now.ast, bytes: now.buffer.bytes };
+  buildAppContext(handle).showNotice(`${headingGone(heading.text)} · ${undone}`, { kind: 'info', fades: true });
+  return null;
+}
+
+/** To `heading` of the parse `ast`, wherever typing since has put it. */
+export async function goToHeading(handle: AppHandle, pane: FramePane, ast: Document, heading: HeadingMark): Promise<void> {
   const path = pane.path();
   const store = pane.content.store();
-  const ast = pane.view.document()?.ast;
-  if (path === null || !store || !ast) return null;
-  const drawn = headingsOf(ast);
-  const buffer = bufferOfParse(ast);
-  const place = drawn.findIndex((h) => h.start === heading.start);
-  /** The heading in the document as the reader has it at the press; none, said, when it cannot be told for sure. */
-  const again = async (undone: string): Promise<{ readonly node: Heading; readonly ast: Document; readonly bytes: Uint8Array } | null> => {
-    const now = await asTyped(store);
-    const mark = buffer && headingAgain({ rows: drawn, buffer }, place, { rows: headingsOf(now.ast), buffer: now.buffer });
-    const node = mark ? headingFrom(now.ast, mark.start) : null;
-    if (node) return { node, ast: now.ast, bytes: now.buffer.bytes };
-    buildAppContext(handle).showNotice(`${headingGone(heading.text)} · ${undone}`, { kind: 'info', fades: true });
-    return null;
-  };
+  if (path === null || !store) return;
+  focus(handle, pane);
+  const now = await again(handle, store, ast, heading, 'the page stays where it is');
+  if (now) await handle.open(path, { at: now.mark.start });
+}
+
+/**
+ * The menu of a heading of the parse `ast`, on the spine or in the address: go to it, copy its section as written, fold it
+ * on the page (or open it again). Source may hold typing the parse has not, now or by the press: going and copying fold it
+ * in first and find the heading again.
+ */
+export function headingMenu(handle: AppHandle, pane: FramePane, ast: Document | null | undefined, heading: HeadingMark): ContextMenu | null {
+  const store = pane.content.store();
+  if (pane.path() === null || !store || !ast) return null;
   const rows: VerbMenuRow[] = [
     {
       command: null,
       title: 'Go to it',
       key: 'heading.go',
       group: 'do',
-      run: async () => {
-        focus(handle, pane);
-        const now = await again('the page stays where it is');
-        if (now) await handle.open(path, { at: now.node.src.start });
-      },
+      run: () => goToHeading(handle, pane, ast, heading),
     },
   ];
   const node = headingFrom(ast, heading.start);
@@ -92,9 +105,10 @@ export function headingMenu(handle: AppHandle, pane: FramePane, heading: Heading
       key: 'heading.copy',
       group: 'copy',
       run: async () => {
-        const now = await again('nothing was copied · the file is unchanged');
-        if (!now) return;
-        const { start, end } = sectionRange(now.ast, now.node);
+        const now = await again(handle, store, ast, heading, 'nothing was copied · the file is unchanged');
+        const found = now && headingFrom(now.ast, now.mark.start);
+        if (!now || !found) return;
+        const { start, end } = sectionRange(now.ast, found);
         await writeCopy(buildAppContext(handle), { text: pageText(now.bytes.subarray(start, end)) }, `Copied “${heading.text}” as written`);
       },
     });
