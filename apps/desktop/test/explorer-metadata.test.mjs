@@ -86,8 +86,7 @@ test('with the glance focused, Metadata reads the glanced document as it reads a
     // The explorer's row had the file's name as its hero; the document's own account has its reading there, and its name in the head.
     await named(p, 'Markdown');
     assert.equal(await p.textContent('.marxy-drawer .marxy-l-subject'), 'a.md');
-    const first = await account(p);
-    assert.equal(first.facts.Kind, 'Markdown');
+    assert.match((await account(p)).facts.Size, /line.*word/, 'the size, lines and words are counted from the document');
     assert.equal(await p.evaluate(() => window.__marxyHandle.document()?.snapshot().path), `${DIR}/a.md`, 'the focused pane holds the document Metadata reads');
   });
 });
