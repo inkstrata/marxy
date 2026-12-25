@@ -205,10 +205,18 @@ test('r lists a local folder again at once, without the beat, and a folder that 
     const LATE = '/Users/ada/Late';
     await p.evaluate((x) => window.__marxyHandle.open(x), `marxy:files:${LATE}`);
     await state(p, LATE, 'failed');
+    await p.evaluate(() => {
+      const { shell } = window.__marxyHandle;
+      const mark = shell.markBrowsed.bind(shell);
+      window.__marked = [];
+      shell.markBrowsed = (dir) => (window.__marked.push(dir), mark(dir));
+    });
     await disk(p, { make: { [`${LATE}/in.txt`]: 'i' } });
     await p.focus(`${col(LATE)} .marxy-ex-body`);
     await p.keyboard.press('r');
     await shows(p, LATE, 'in.txt');
+    // The whole disk is a chosen root here, so nothing is refused: what the shell on a real disk needs is the asking.
+    assert.ok((await p.evaluate(() => window.__marked)).includes(LATE), 'the shell is told the reader browses it');
   });
 });
 
