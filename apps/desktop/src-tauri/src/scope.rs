@@ -692,18 +692,17 @@ pub fn hold_parent(
 /// Records a file the reader opened. Its spelling is kept even when it is not there (a document from the layout that was
 /// deleted), so its read says `not-found` rather than `outside`; a file not there yet is held by its folder's canonical
 /// path and its name, which is how a Save as names its destination.
-pub fn open_file(set: &RwLock<OpenedSet>, raw: &str) {
+pub fn open_file(set: &RwLock<OpenedSet>, raw: &str) -> Option<PathBuf> {
     let path = Path::new(raw);
-    let Some(spelled) = spelling(path) else {
-        return;
-    };
+    let spelled = spelling(path)?;
     let canonical = resolved(path, Need::Write).ok();
     if let Ok(mut set) = set.write() {
         set.add_file_spelling(spelled);
-        if let Some(c) = canonical {
-            set.add_file(path, c);
+        if let Some(c) = &canonical {
+            set.add_file(path, c.clone());
         }
     }
+    canonical
 }
 
 /// An existing folder that may be a place: never a drive's or a share's root.
@@ -774,23 +773,23 @@ pub fn open_app_folder(set: &RwLock<OpenedSet>, path: &Path) {
 }
 
 /// The reader opened `path` (a file), or chose it as a folder for the index (`root`). The page calls it before it reads
-/// what it opens: a link followed, a document from history or the restored layout, Compare's other side.
+/// what it opens: a link followed, a document from history or the restored layout, Compare's other side. For a file the
+/// answer is the path it resolved to, each name as the disk spells it: the page files what it keeps under one spelling.
 #[tauri::command]
 pub async fn mark_opened(
     path: String,
     root: Option<bool>,
     indexed: Option<bool>,
-) -> Result<(), ShellError> {
+) -> Result<Option<String>, ShellError> {
     crate::commands::fs::absolute(&path)?;
     let shown = path.clone();
     crate::commands::fs::off_main(move || {
         if indexed.unwrap_or(false) {
-            open_index_root(opened(), &path).map(drop)
+            open_index_root(opened(), &path).map(|_| None)
         } else if root.unwrap_or(false) {
-            open_root(opened(), &path).map(drop)
+            open_root(opened(), &path).map(|_| None)
         } else {
-            open_file(opened(), &path);
-            Ok(())
+            Ok(open_file(opened(), &path).and_then(|c| c.to_str().map(String::from)))
         }
     })
     .await

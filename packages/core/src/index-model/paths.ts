@@ -37,7 +37,8 @@ const VERBATIM = /^\/\/\?\/(UNC\/|[A-Za-z]:(\/|$))/;
  * A Windows path: slashes and the verbatim prefix as `comparablePath`, empty and `.` segments dropped and `..` taken back
  * a segment (Windows resolves them by spelling, never through a link, and not above the drive or share), and letters
  * folded to one case. A letter folds only when its upper case is one unit that comes back to it (`é`/`É`); one that
- * would merge with another letter (`ı`, `ſ`) or grow (`ß`) stays exact, so two files are never taken for one.
+ * would merge with another letter (`ı`, `ſ`) or grow (`ß`) stays exact, so two files are never taken for one. In a Linux
+ * folder served to Windows (`\\wsl.localhost\Ubuntu\home`) case tells files apart: only the server and the share fold.
  *
  * Any other absolute path: empty and `.` segments dropped; the case and `..` (which a link can send elsewhere) are kept.
  * Anything else is its own key.
@@ -65,12 +66,58 @@ export function fileKey(path: string): string {
     if (segment === '..') kept.pop();
     else kept.push(segment);
   }
+  if (/^\/\/wsl(\.localhost|\$)\//i.test(root)) return `${foldUnits(root)}/${kept.join('/')}`;
   return foldUnits(`${root}/${kept.join('/')}`);
 }
 
 /** Whether `a` and `b` name one file by their spelling (`fileKey`). */
 export function sameFilePath(a: string, b: string): boolean {
   return a === b || fileKey(a) === fileKey(b);
+}
+
+/** A path with everything two spellings of one file can differ in taken out: slashes, the verbatim prefix, case, composed accents. */
+const looseKey = (path: string): string => comparablePath(path).normalize('NFC').toLowerCase();
+
+/** Whether no spelling of `path` is longer or shorter: no letter past ASCII, no verbatim prefix. */
+const plainSpelling = (path: string): boolean => !/[\u0080-\uffff]/.test(path) && !/^[\\/]{2}\?/.test(path);
+
+/**
+ * The paths of `paths` that may be `path` spelled another way. A question for the disk and never an answer: on Linux, and in
+ * some folders anywhere, two of them are two files.
+ */
+export function otherSpellings(path: string, paths: Iterable<string>): string[] {
+  const key = looseKey(path);
+  const plain = plainSpelling(path);
+  const out = new Set<string>();
+  for (const other of paths) {
+    // Thousands are asked about at each open: among plain names a spelling never changes the length.
+    if (other === path || (other.length !== path.length && plain && plainSpelling(other))) continue;
+    if (looseKey(other) === key) out.add(other);
+  }
+  return [...out];
+}
+
+/**
+ * `asked` spelled as the disk writes it, given `real`, the path the system resolved it to. Names are taken from the end for as
+ * long as the two differ only in spelling, so a folder reached through a link keeps the reader's way to it. `whole` says every name
+ * was met; else a link is somewhere in it, the last names may be its target's, and only the disk can say that the answer
+ * names the same file. A path with `..` is given back as it is.
+ */
+export function respelled(asked: string, real: string): { readonly path: string; readonly whole: boolean } {
+  const from = normalizePath(asked);
+  const same = { path: from, whole: true };
+  // A share or a long path that was normalised once begins with two slashes.
+  const windows = (path: string): boolean => isWindowsPath(path) || path.startsWith('//');
+  if (windows(asked) !== windows(real) || !(windows(asked) || asked.startsWith('/'))) return { path: asked, whole: true };
+  const prefix = /^(\/\/\?\/UNC\/|\/\/\?\/|\/\/|\/)?/.exec(from)![0];
+  const named = (path: string): string[] => path.split('/').filter((s) => s !== '' && s !== '.');
+  const names = named(from.slice(prefix.length));
+  const disk = named(comparablePath(real));
+  if (names.includes('..') || names.length === 0) return same;
+  let i = names.length - 1;
+  let j = disk.length - 1;
+  for (; i >= 0 && j >= 0 && looseKey(names[i]!) === looseKey(disk[j]!); i--, j--) names[i] = disk[j]!;
+  return { path: `${prefix}${names.join('/')}`, whole: i < 0 && j < 0 };
 }
 
 function foldUnits(path: string): string {

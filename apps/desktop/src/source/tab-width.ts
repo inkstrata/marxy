@@ -37,7 +37,7 @@ async function applyTabWidth(width: number | null): Promise<void> {
 
 export async function updateTabWidthResolver(
   filePath: string,
-  shell: Pick<Shell, 'readFile'> & Partial<Pick<Shell, 'readDir'>> & { markOpened?(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<void> },
+  shell: Pick<Shell, 'readFile'> & Partial<Pick<Shell, 'readDir'>> & { markOpened?(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<unknown> },
 ): Promise<void> {
   if (isUntitled(filePath)) {
     applying++;

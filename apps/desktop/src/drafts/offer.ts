@@ -30,7 +30,7 @@ export interface OfferDeps {
   readonly keeper: Keeper;
   readonly shell: EncodingShell & {
     peekFile(path: string): Promise<Uint8Array>;
-    markOpened?(path: string): Promise<void>;
+    markOpened?(path: string): Promise<unknown>;
   };
   readonly panes: { readonly panes: readonly OfferPane[]; readonly focused: OfferPane };
   /** The store a view holds for `path`, whatever its spelling; null when none does. */
