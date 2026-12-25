@@ -128,7 +128,7 @@ find: show only what matches), Tab keeps the result in its panel, Mod+. pins a f
 | `g ]` / `g [`, Mod+Alt+] / Mod+Alt+[ | open the next / previous file in this file's folder, in the column page's order, in the same tab; none past either end (the chords are left to a Source editor, where Cmd+Alt+[ and ] fold on macOS) |
 | Alt+W | close the tab |
 | Mod+Shift+T | reopen the last tab closed |
-| Mod+= or Mod++ (the number pad's too) / Mod+- / Mod+0 | text larger / smaller / default (a PDF in front zooms instead) |
+| Mod+= or Mod++ (the number pad's too) / Mod+- / Mod+0 | text larger / smaller / default, in the look on the page or, with none, in config.toml (a PDF in front zooms instead; a page with no text of that size, such as a picture or a sheet, leaves them) |
 | Mod+Alt+N | focus the newest notice |
 
 ## Looks

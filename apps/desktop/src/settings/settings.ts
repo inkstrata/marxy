@@ -29,6 +29,8 @@ import { kitOn } from '../kits/rail.ts';
 import { KITS } from '../kits/registry.ts';
 import type { KitDef } from '../kits/types.ts';
 import { composing } from '../keys/event.ts';
+import { looksOn, onLookChange, turnLooksOff } from '../look/store.ts';
+import { setByLook, valueWords, type SetByLook } from './by-look.ts';
 
 /** The proposals that switch a kit: switched in Kits, with the other kits, not listed among the ways of working here. */
 const KIT_PROPOSALS: ReadonlySet<string> = new Set((KITS as readonly KitDef[]).flatMap((k) => (k.proposal === undefined ? [] : [k.proposal])));
@@ -151,6 +153,11 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     // A file that is not TOML is never written to, from any category: the page says so once, and the control stays where the file says.
     if (read.unparseable) {
       sayUnreadable();
+      render();
+      return false;
+    }
+    // A look came to paint the page while the control was in hand: the row says so in its place.
+    if (row.byLook === true && looksOn()) {
       render();
       return false;
     }
@@ -391,17 +398,19 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
 
   function buildRow(state: SettingState, via?: string): HTMLElement {
     const { row } = state;
+    const byLook = setByLook(state, handle.panes().focused);
     const id = `marxy-setting-${row.key}`;
     const r = el('div', 'marxy-setting');
     r.dataset.marxySetting = row.key;
     if (state.changed) r.dataset.marxyChanged = 'true';
-    if (state.disabled !== null) r.dataset.marxyDisabled = 'true';
+    if (state.disabled !== null && byLook === null) r.dataset.marxyDisabled = 'true';
     // A control that wants room (a slider, a row of choices) sits under the words; a switch, a menu and a field sit beside them.
-    if (row.control.kind === 'range' || row.control.kind === 'text' || (row.control.kind === 'choice' && row.control.options.length <= 4)) r.dataset.marxyWide = 'true';
+    if (byLook || row.control.kind === 'range' || row.control.kind === 'text' || (row.control.kind === 'choice' && row.control.options.length <= 4)) r.dataset.marxyWide = 'true';
 
     // The dot: a changed value carries it; it is a button, and clicking it resets the key. Never colour alone: it has a name and a title.
+    // A value that is not in force has none: taking its line out would change nothing the reader sees.
     const dotCell = el('div', 'marxy-setting-dot-cell');
-    if (state.changed) {
+    if (state.changed && byLook === null && state.disabled === null) {
       const dot = el('button', 'marxy-setting-dot');
       dot.type = 'button';
       dot.dataset.marxyDot = row.key;
@@ -424,8 +433,8 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     const meta = el('p', 'marxy-setting-meta');
     meta.append(el('code', 'marxy-setting-key', row.key));
     const bits: string[] = [];
-    if (row.resettable) bits.push(state.changed ? `Changed · default: ${row.defaultLabel}` : `Default: ${row.defaultLabel}`);
-    if (state.invalid) bits.push('the file’s value is not one this key takes, so the default is in force');
+    if (row.resettable && byLook === null) bits.push(state.changed ? `Changed · default: ${row.defaultLabel}` : `Default: ${row.defaultLabel}`);
+    if (state.invalid && byLook === null) bits.push(`the file’s value is not one this key takes, so ${row.control.kind === 'range' ? valueWords(row, state.value) : 'the default'} is in force`);
     if (via === 'key' || via === 'words') bits.push(via === 'key' ? `Matches the key ${row.key}` : 'Matches a word of its name');
     meta.append(document.createTextNode(bits.length ? ` · ${bits.join(' · ')}` : ''));
     text.append(meta);
@@ -435,17 +444,39 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       describedBy.push(note.id);
       text.append(note);
     }
-    if (state.disabled !== null) {
-      const why = el('p', 'marxy-setting-why', state.disabled);
+    const reason = byLook?.why ?? state.disabled;
+    if (reason !== null) {
+      const why = el('p', 'marxy-setting-why', reason);
       why.id = `${id}-why`;
       describedBy.push(why.id);
       text.append(why);
     }
 
     const control = el('div', 'marxy-setting-control');
-    control.append(buildControl(state, id, describedBy.join(' ')));
+    control.append(byLook ? lookControl(row, byLook, id, describedBy.join(' ')) : buildControl(state, id, describedBy.join(' ')));
     r.append(dotCell, text, control);
     return r;
+  }
+
+  /** A row a look sets: what it has, the way to it, and for the theme the way back to one. */
+  function lookControl(row: SettingRow, by: SetByLook, id: string, describedBy: string): HTMLElement {
+    const wrap = el('div', 'marxy-settings-look-control');
+    const out = el('span', 'marxy-settings-table-summary', by.now);
+    out.id = id;
+    out.tabIndex = -1;
+    out.dataset.marxyControl = row.key;
+    out.setAttribute('aria-describedby', describedBy);
+    const open = marxyButton('Open Look');
+    open.type = 'button';
+    open.addEventListener('click', () => void runCommand(handle, 'look.open'));
+    wrap.append(out, open);
+    if (row.key === 'theme') {
+      const theme = marxyButton('Use the theme');
+      theme.type = 'button';
+      theme.addEventListener('click', () => turnLooksOff());
+      wrap.append(theme);
+    }
+    return wrap;
   }
 
   /** A row per proposal that `q` names (by its name, its words or its key; every one for an empty query or "proposals"). */
@@ -965,11 +996,19 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     if (stored !== null) void refreshStored();
   });
 
+  // The rows a look sets say whose look it is: drawn again as the look changes, and as the reader goes to a page in another.
+  const offLook = onLookChange(() => render());
+  const offFocus = handle.panes().onChange((e) => {
+    if (e.kind === 'focus' && looksOn()) render();
+  });
+
   let gone = false;
   void start();
   return () => {
     gone = true;
     offMenu();
+    offLook();
+    offFocus();
     offLeft?.();
     for (const off of teardown) off();
     teardown = [];
