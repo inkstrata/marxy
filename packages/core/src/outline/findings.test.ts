@@ -53,6 +53,8 @@ test('a line about another id keeps its own, and a list or a range of ids has no
     ['MT-01\uff1a', 'MT-01\uff1a'],
     ['MT-01\u2014the page', 'MT-01\u2014'],
     ['MT-01\u2014CM6 on a phone', 'MT-01\u2014'],
+    ['MT-01\u2014\u2014\u8aac\u660e', 'MT-01\u2014\u2014'],
+    ['MT-01 \u2014 3 files are lost', 'MT-01 \u2014'],
     ['MT-01 -- the page', 'MT-01'],
     ['MT-01 -- CM6 on a phone', 'MT-01'],
     ['MT-01 -- 3 files are lost', 'MT-01'],
@@ -69,6 +71,8 @@ test('a line about another id keeps its own, and a list or a range of ids has no
     ['F63--F70', null],
     ['F63\u2014F70: the rows left', null],
     ['F63\u201470: the rows left', null],
+    ['F63\u201470\uff1a\u8aac\u660e', null],
+    ['F63\u2014\u2014F70\uff1a\u8aac\u660e', null],
     ['F63\u2013F70', null],
   ];
   for (const [text, gives] of table) {
