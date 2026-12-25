@@ -41,6 +41,8 @@ const sheetIn = (page) =>
       for (const s of [...document.styleSheets, ...document.adoptedStyleSheets]) turn(s.cssRules);
       const main = document.querySelector('#marxy-main');
       const had = main.getAttribute('style');
+      // The window laid out as a sheet is shorter than its place: WebKit takes it to the top, and it goes back after.
+      const top = document.scrollingElement.scrollTop;
       main.style.cssText = `position: absolute; left: 0; top: 0; width: ${sheet}px;`;
       try {
         return read();
@@ -48,6 +50,7 @@ const sheetIn = (page) =>
         if (had === null) main.removeAttribute('style');
         else main.setAttribute('style', had);
         for (const [rule, media] of turned) rule.media.mediaText = media;
+        document.scrollingElement.scrollTop = top;
       }
     };
   }, SHEET);

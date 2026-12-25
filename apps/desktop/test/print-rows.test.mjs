@@ -29,7 +29,9 @@ const paper = (page) =>
 
 /** The page in the window: its markup, its place, the reader's selection, and the rows a reader could see. */
 const windowNow = (page) =>
-  page.evaluate(() => {
+  page.evaluate(async () => {
+    // What a change of layout sets going (a scroll, rows drawn for it) has happened.
+    for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
     const sel = getSelection();
     const rows = [...document.querySelectorAll('.marxy-article :is(tbody tr, .marxy-lines-row)')].filter((el) => el.checkVisibility());
     return { html: document.querySelector('.marxy-article').innerHTML, top: document.scrollingElement.scrollTop, height: document.scrollingElement.scrollHeight, selected: sel.toString(), rows: rows.length, sheets: document.adoptedStyleSheets.length };
@@ -51,6 +53,13 @@ test('a long sheet prints every row, as wide as its widest needs, and the window
     await print(page);
     const during = await windowNow(page);
     assert.deepEqual([during.top, during.height, during.selected, during.rows], [before.top, before.height, before.selected, before.rows], 'the window shows nothing of the print');
+    // The system lays the page out for paper while the window stands.
+    await page.emulateMedia({ media: 'print' });
+    await windowNow(page);
+    await page.emulateMedia({ media: 'screen' });
+    await over(page);
+    assert.deepEqual(await windowNow(page), before, 'the reader is where they were');
+    await print(page);
     const seen = await paper(page);
     assert.deepEqual(seen.rows, range(ROWS, (r) => r));
     assert.deepEqual(seen.heads, ['id', 'city', 'note']);
