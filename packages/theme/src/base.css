@@ -309,7 +309,7 @@ html, body { margin: 0; background: var(--marxy-color-bg); color: var(--marxy-co
    and removed on close, so nothing here applies at rest. Existing tokens only. */
 .marxy-verb-menu {
   position: fixed;
-  /* Over every surface it can be opened from: a drawer or a page over the window, the look at hand, Export (frame.css, to 60). */
+  /* Over every surface it can be opened from: a drawer, the look at hand, Export (frame.css, to 60). */
   z-index: 70;
   min-width: 14em;
   max-width: min(24em, calc(100vw - 8px));

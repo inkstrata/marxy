@@ -18,8 +18,8 @@ chord asks it. Three listeners hear the keys, in this order:
 Whether a key is the page's at all is asked of `keyOwner` (`apps/desktop/src/keys/owner.ts`): an open menu, the Line, a
 sheet or a modal has the keyboard while it is up. The pane chords, the command registry, Enter on a selection, the
 frame's two Escapes, the left section's keys and the archive filter's Escape ask it. Not every handler does yet: a log's
-level filter and the peek in Links hear Escape on the whole document without asking, and an app page, the viewers' keys
-and paging look at what is around the key's target instead.
+level filter and the peek in Links hear Escape on the whole document without asking, and the viewers' keys and paging
+look at what is around the key's target instead.
 
 The menu key and Shift+F10 are a command's like any other (`menu.open`): outside a field and under no dialog, they open
 the menu of what has the focus, asked of its surface by the right-click's owner (`apps/desktop/src/menu/context.ts`): a
@@ -213,7 +213,7 @@ a panel row's letter as its foot shows it. A file's menu is the same wherever th
 open beside, `r` read as, `c` copy path, `e` export, `~` compare, `i` its metadata, `m` pin, `d` take off the list,
 Space tick) and on the columns page (`o` or Enter, `O`, `c`, `~`, Space glance), each the key the row already had.
 
-A link, and a name in the text that leads to a file here, takes the focus: Shift+Tab walks them (Tab alone hands the keys to
+A link, and a name in the text (a page's, a session's turn, a big file's line) that leads to a file here, takes the focus: Shift+Tab walks them (Tab alone hands the keys to
 the open panel), Enter follows the one with the focus, and the menu key or Shift+F10 opens a name's own menu.
 
 In a verb menu: ↑ ↓ Home End move (never onto its head), Enter or Space run, Esc or Tab close. In a second menu (one a

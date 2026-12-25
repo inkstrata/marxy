@@ -44,3 +44,14 @@ test('only a name that leads to another file, or to a line, is marked, and its t
   assert.deepEqual(mark('a.md:4'), { how: 'one', says: 'docs/a.md · line 4' });
   for (const none of ['a.md', 'gone.ts', '.github', 'example.com']) assert.equal(mark(none), null, none);
 });
+
+test('a match a search tool printed is the file and its line, whatever the line says', () => {
+  const names = (text: string): string[] => {
+    const at = namesIn(text);
+    return Array.from({ length: at.length / 2 }, (_, i) => text.slice(at[2 * i], at[2 * i + 1]));
+  };
+  assert.deepEqual(names('src/app.ts:212:const n = 1'), ['src/app.ts:212']);
+  assert.deepEqual(names('src/app.ts:212:7:const n = 1'), ['src/app.ts:212:7']);
+  assert.deepEqual(names('see src/app.ts:212: it fails'), ['src/app.ts:212']);
+  assert.deepEqual(names('C:\\work\\app.ts:3:x'), ['C:\\work\\app.ts:3']);
+});
