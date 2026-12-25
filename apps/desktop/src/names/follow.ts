@@ -3,9 +3,9 @@
 // asked what else its name leads to (leads-to.ts), inside the same repository. Every caller gets one answer: open this,
 // choose among these, or the words that say why neither. `linkHere` is the same question asked of the index alone, for what
 // is drawn before anyone follows it (the Links panel, a menu).
-import { isInsideImageRoot, normalizePath } from '@marxy/core';
-import { leadsTo, type FilesHere, type From, type Lead } from './leads-to.ts';
-import { localLinkTarget } from './link-target.ts';
+import { dirname, isInsideImageRoot, normalizePath } from '@marxy/core';
+import { leadsTo, readName, type FilesHere, type From, type Lead } from './leads-to.ts';
+import { fromTheTop, localLinkTarget } from './link-target.ts';
 import { lookAt, NOT_THERE, type LookShell } from './there.ts';
 
 /** Where the names in a window's pages are looked for (`AppHandle.names`, made in here.ts). */
@@ -43,17 +43,20 @@ function citedLine(href: string): { readonly bare: string; readonly fragment: st
   return { bare, fragment: `L${cited[1]}${cited[2] === undefined ? '' : `-L${cited[2]}`}` };
 }
 
-export type LinkRead = { readonly target: string; readonly name: string; readonly fragment?: string } | { readonly refused: string };
+/** `unless` is why the address is refused when nothing is at `target`: as it stands it leads out, and it was read from the repository's top. */
+export type LinkRead = { readonly target: string; readonly name: string; readonly fragment?: string; readonly unless?: string } | { readonly refused: string };
 
 /** Where a link in `doc` points, by its spelling alone, with its path as a name to look for elsewhere. */
 export function readLink(doc: string, href: string, root: string): LinkRead {
   const cited = citedLine(href);
   const bare = cited?.bare ?? href;
-  const local = localLinkTarget(doc, bare, root);
-  if ('refused' in local) return local;
+  const asWritten = localLinkTarget(doc, bare, root);
+  const fromTop = 'refused' in asWritten && asWritten.outside ? fromTheTop(doc, bare, root) : null;
+  const local = fromTop !== null && 'target' in fromTop ? fromTop : asWritten;
+  if ('refused' in local) return { refused: local.refused };
   const fragment = cited?.fragment ?? local.fragment;
   // Decodes: `localLinkTarget` refuses an address that does not.
-  return { target: local.target, name: decodeURIComponent(bare.split(/[?#]/, 1)[0]!), ...(fragment ? { fragment } : {}) };
+  return { target: local.target, name: decodeURIComponent(bare.split(/[?#]/, 1)[0]!), ...(fragment ? { fragment } : {}), ...('refused' in asWritten ? { unless: asWritten.refused } : {}) };
 }
 
 /** What else a link's name leads to, inside the repository it may not leave. */
@@ -67,7 +70,9 @@ export function linkHere(doc: string, href: string, root: string, here: FilesHer
   const link = readLink(doc, href, root);
   if ('refused' in link) return link;
   const at = here.at(here.fold(link.target));
-  return { leads: at ? [at] : elsewhere(link.name, doc, root, here), ...(link.fragment ? { fragment: link.fragment } : {}) };
+  const leads = at ? [at] : elsewhere(link.name, doc, root, here);
+  if (leads.length === 0 && link.unless !== undefined) return { refused: link.unless };
+  return { leads, ...(link.fragment ? { fragment: link.fragment } : {}) };
 }
 
 /** What following the link `href` in `doc` comes to. */
@@ -79,9 +84,38 @@ export async function followLinkFrom(names: Names, doc: string, href: string): P
   if (!('refused' in there)) return { kind: 'open', open: there.open, path: link.target, folder: there.folder, elsewhere: false, ...landing(there.folder, link.fragment) };
   if (there.refused !== NOT_THERE) return { kind: 'none', say: there.refused };
   const leads = elsewhere(link.name, doc, root, names.here());
-  if (leads.length === 0) return { kind: 'none', say: there.refused };
+  if (leads.length === 0) return { kind: 'none', say: link.unless ?? there.refused };
   if (leads.length > 1) return { kind: 'choose', name: link.name, among: leads, root, ...landing(false, link.fragment) };
   return openLead(names, leads[0]!, root, link.fragment);
+}
+
+/**
+ * What following a name written in `doc` comes to (a path in a code span or in plain words, never a link's address): what
+ * the index says it leads to, and when that is nothing, one look for a file it has not heard of or leaves out (`dist/`),
+ * beside the page and from the repository's top. Such a look is refused whatever a link there is refused.
+ */
+export async function followNameFrom(names: Names, doc: string, written: string): Promise<Answer> {
+  const name = readName(written);
+  const none: Answer = { kind: 'none', say: `Nothing here is called ${name?.path ?? written} · nothing was opened.` };
+  if (name === null) return none;
+  const root = await names.rootSoon(doc);
+  const fragment = name.line === undefined ? name.anchor : `L${name.line}${name.to === undefined ? '' : `-L${name.to}`}`;
+  const leads = leadsTo(name.path, fromOf(names, doc), names.here());
+  if (leads.length > 1) return { kind: 'choose', name: name.path, among: leads, root, ...landing(false, fragment) };
+  if (leads.length === 1) return openLead(names, leads[0]!, topOver(names, leads[0]!, root), fragment);
+  const address = name.path.split(/[\\/]/).map(encodeURIComponent).join('/');
+  for (const at of [localLinkTarget(doc, address, root), fromTheTop(doc, `/${address}`, root)]) {
+    if (at === null || 'refused' in at) continue;
+    const there = await lookAt(names.shell, at.target, root);
+    if (!('refused' in there)) return { kind: 'open', open: there.open, path: at.target, folder: there.folder, elsewhere: false, ...landing(there.folder, fragment) };
+  }
+  return none;
+}
+
+/** The folder a lead may not lead out of: the page's repository, or, for one found in another of the reader's places, that place. */
+export function topOver(names: Names, lead: Lead, root: string): string {
+  const { fold } = names.here();
+  return [root, ...names.places()].find((top) => isInsideImageRoot(fold(lead.path), fold(normalizePath(top)))) ?? dirname(lead.path);
 }
 
 /** What to open for `lead`, looked at on the disk: the index may be behind it, and a symlink may lead out of `root`. */

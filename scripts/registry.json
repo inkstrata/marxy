@@ -57,6 +57,7 @@
   ],
   "dataAttributes": [
     "data-marxy-s",
+    "data-marxy-name",
     "data-marxy-e",
     "data-marxy-done",
     "data-marxy-mode",
