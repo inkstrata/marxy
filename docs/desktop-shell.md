@@ -117,6 +117,7 @@ The previous list is kept once as `mimeapps.list.pre-marxy`. `--uninstall` remov
 | Tables and Outlook messages | `rusqlite` (bundled SQLite), `calamine`, `zip`, `quick-xml`, `cfb` |
 | Fonts | `skrifa`, `wuff` |
 | Network (remote images only) | `ureq` |
+| Linux | `webkit2gtk` (a player's file) |
 | Windows | `webview2-com`, `windows-core` (file drops), `windows` (clipboard) |
 | macOS | `objc2`, `objc2-app-kit`, `objc2-foundation` (pasteboard, menu) |
 
@@ -213,6 +214,7 @@ header. Errors serialise as `{code, message, path?}` with codes `not-found`, `in
 | `tables_open`, `tables_rows`, `tables_blob` | open a SQLite database or a workbook; page through rows; read a BLOB | `commands/tables.rs`, `tables/` |
 | `font_facts`, `font_glyph` | a font's faces, tables, axes and coverage; one glyph's outline | `commands/font.rs`, `font/` |
 | `media_facts`, `media_envelope` | container facts of audio and video; a PCM WAV's waveform | `commands/media.rs`, `facts/` |
+| `media_choose` | Linux only: gives the page's marked file input the file its player plays ([below](#sound-and-film-on-linux)) | `commands/media.rs`, `media_linux.rs` |
 | `char_name` | a character's Unicode name | `commands/chars.rs` |
 | `decode_text`, `encode_text`, `encoding_readings` | bytes to UTF-8 with a byte map (for a multi-byte encoding, runs of equal steps with an index every 64 records, about the size of the changes, not of the file); UTF-8 to an encoding; each candidate encoding's reading of a sample, with unreadable bytes counted in the first 1 MB of the file | `encoding/` |
 | `mail_from_msg` | an Outlook message's bytes (a raw body the page already read) as the message it would be as it travels, framed after its facts; nothing read from disk | `outlook/` |
@@ -299,7 +301,7 @@ Paths compare with one separator, without the `\\?\` prefix, and in one case on 
 | `write_file_atomic` | **Write**: a file opened (a Save as name included), or inside a picked folder or Marxy's folder |
 | `write_file_new` | **Create**: Write, or a new name beside a file opened (Fork); the name is judged, not a link at it |
 | `note_recent` | Read; otherwise not recorded |
-| `image_facts`, `list_archive`, `read_archive_*`, `tables_*`, `font_*`, `media_*`, `open_with_system`, `reveal_in_editor`, `run_command`'s folder, `marxy-file://` | the **served** set: files opened, and what is under a scoped folder that is no dot name and not under a dot or denied folder there (roots, picked folders and Marxy's folders are not served) |
+| `image_facts`, `list_archive`, `read_archive_*`, `tables_*`, `font_*`, `media_*` (a player's file on Linux among them), `open_with_system`, `reveal_in_editor`, `run_command`'s folder, `marxy-file://` | the **served** set: files opened, and what is under a scoped folder that is no dot name and not under a dot or denied folder there (roots, picked folders and Marxy's folders are not served) |
 | `allow_asset_scope`, `mark_opened` | add to the set; a drive or share root (and for `allow_asset_scope` the home folder or above) is refused |
 | `mark_browsed` | adds a browsed folder; a relative path, a file and a share named by its server (`\\server\share`, refused by its spelling before any lookup) are refused; a drive's or a volume's root is accepted |
 | `open_dialog`, `save_dialog`, `args`, `take_pending_opens` | record what they return (a picked folder as a picked folder) |
@@ -457,6 +459,26 @@ handle, which must be open on the very file the canonical check resolved. Ranges
 64 MB needs a range. `?decoded` answers PNG from the first decoder that reads the file (an SVGZ's unpacked SVG, as `image/svg+xml`), cached on disk under a name ending in what it holds (`.png`, `.svg`). A decoder that panics on a hostile file refuses that file (422), and any panic in answering a request is a 500: the request always completes.
 The archive, table, font and media commands open their file through the same rule and handle check
 (`served::open_judged`); `open_with_system` and `run_command`'s working folder are limited to the same set.
+
+#### Sound and film on Linux
+
+WebKitGTK plays media through GStreamer, which before WebKitGTK 2.54.5 fetches `http:`, `blob:` and `file:` addresses and
+refuses any other scheme, so on Linux nothing plays from `marxy-file://`. A player there is given a blob over the file on
+the disk, which WebKit reads a part at a time, whatever the file's size (`viewers/play-linux.ts`, `src/media_linux.rs`):
+
+1. The page makes a hidden file input marked with a random type in its `accept`, and calls `media_choose` with the file and
+   the mark.
+2. The command judges the file as `marxy-file://` would (`served::open_judged`), and opens the input's picker.
+3. WebKitGTK asks the app to choose a file. The app answers with that one, once, and no dialog is shown. Any other
+   file input, such as one on a page the reader runs, has the system's dialog. A `%` in the path is escaped, since
+   WebKitGTK decodes what it is given: unescaped, a name could spell another file than the one judged.
+
+The page asks for one file at a time, because WebKit drops a picker opened while another waits.
+
+The page is given no path, and no scheme or folder is opened to it. The file is judged once, when it is asked for;
+WebKit then reads it by its path while it plays. A window started to be driven by WebDriver answers every file picker
+itself, with no file, so nothing plays in one: this is seen in a window opened as a reader opens it. On every other
+system the player plays from `marxy-file://`, and Linux will too when 2.54.5 is the oldest WebKitGTK Marxy runs on.
 
 ## History (`src/history/`)
 
