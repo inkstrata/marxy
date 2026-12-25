@@ -90,7 +90,8 @@ test('apps/desktop/src/shell exports only the shell object and the memory factor
   // `invoke` as an argument; it holds no IPC handle. `pathsOnce` keeps the answer of a `configPaths` it is
   // handed; it holds none either. `runFrame` and `headsFrame` parse run_command's and read_archive_heads' answers from bytes
   // they are handed. `volumeRoot` turns a volume's path into the form the browser lists, from a string it is handed.
-  const allowed = ['shell', 'createMemoryShell', 'eventsForWatch', 'refusalForWatch', 'createEarlyBuffer', 'EARLY_LIMIT', 'isNotWatching', 'clipboard', 'pathsOnce', 'runFrame', 'headsFrame', 'volumeRoot'];
+  // `listen` hears one of the shell's own events by name, and hands out nothing but the way to stop.
+  const allowed = ['shell', 'createMemoryShell', 'eventsForWatch', 'refusalForWatch', 'createEarlyBuffer', 'EARLY_LIMIT', 'isNotWatching', 'clipboard', 'pathsOnce', 'runFrame', 'headsFrame', 'volumeRoot', 'listen'];
   const exported = files
     .filter(f => f.rel.startsWith(shellDir + sep))
     .flatMap(f => valueExports(f.text).map(name => ({ name, rel: f.rel })));
@@ -128,7 +129,7 @@ function handlerCommandNames(mainText) {
   const names = [];
   for (const part of block.split(',')) {
     const token = part.trim().replace(/\s+/g, ' ');
-    const scoped = /(?:commands::[a-z_]+|pasteboard|detect|remote|scope|encoding::commands|outlook::commands|legacy_office)::(\w+)/.exec(token);
+    const scoped = /(?:commands::[a-z_]+|events|pasteboard|detect|remote|scope|encoding::commands|outlook::commands|legacy_office)::(\w+)/.exec(token);
     if (scoped) names.push(scoped[1]);
     else if (/^[a-z][a-z0-9_]*$/.test(token)) names.push(token);
   }
@@ -170,19 +171,23 @@ test('build.rs declares an app manifest of exactly the commands in generate_hand
   assert.deepEqual([...declared].sort(), [...handlerCommandNames(main)].sort());
 });
 
-test('the one capability is the main window\'s: listen, unlisten and each app command, no plugin and no core:default', () => {
+test('the one capability is the main window\'s: each app command, no plugin and nothing of core\'s', () => {
   assert.deepEqual(readdirSync(join(srcTauri, 'capabilities')), ['main.json']);
   const cap = JSON.parse(readFileSync(join(srcTauri, 'capabilities', 'main.json'), 'utf8'));
   const commands = manifestCommandNames(readFileSync(join(srcTauri, 'build.rs'), 'utf8'));
   assert.equal(cap.identifier, 'main');
   assert.deepEqual(cap.windows, ['main']);
   assert.equal(cap.remote, undefined, 'no remote origin may call the app');
-  assert.deepEqual(cap.permissions, [
-    'core:event:allow-listen',
-    'core:event:allow-unlisten',
-    ...commands.map((c) => `allow-${c.replaceAll('_', '-')}`),
-  ]);
-  assert.ok(!cap.permissions.some((p) => /^(dialog|clipboard-manager|fs|shell|opener):|^core:default$/.test(p)));
+  assert.deepEqual(cap.permissions, commands.map((c) => `allow-${c.replaceAll('_', '-')}`));
+  // Tauri answers a plugin's command itself, before own_address.rs could refuse it to a page that is not the app's.
+  assert.ok(!cap.permissions.some((p) => p.includes(':')));
+});
+
+test('every command is answered to the app\'s own page only', () => {
+  const main = stripComments(readFileSync(join(srcTauri, 'src', 'main.rs'), 'utf8'));
+  assert.equal(main.match(/\.invoke_handler\(/g)?.length, 1);
+  // What it refuses is cargo test's (own_address.rs); this holds that the commands go through it.
+  assert.match(main, /\.invoke_handler\(own_address::answer_only_the_app\(tauri::generate_handler!\[/);
 });
 
 test('the explorer\'s three commands are granted, and only the shell and the kit context\'s files reach them', () => {

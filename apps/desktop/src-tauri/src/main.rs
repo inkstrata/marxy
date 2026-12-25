@@ -10,12 +10,14 @@ mod detect;
 mod drop_windows;
 mod encoding;
 mod error;
+mod events;
 mod facts;
 mod file_scheme;
 mod font;
 mod history;
 mod legacy_office;
 mod outlook;
+mod own_address;
 mod pasteboard;
 mod remote;
 mod scope;
@@ -35,7 +37,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
-use tauri::{Emitter, Manager, RunEvent, WindowEvent};
+use tauri::{Manager, RunEvent, WindowEvent};
 
 use crate::atomic_write::WriteErrorKind;
 use crate::error::ShellError;
@@ -690,8 +692,8 @@ fn fs_watch_refusal_payload(key: &str, reason: &str) -> serde_json::Value {
     serde_json::json!({ "key": key, "events": [], "refused": reason })
 }
 
-fn emit_fs_watch(app: &tauri::AppHandle, key: &str, events: Vec<watch::WatchEvent>) {
-    let _ = app.emit("fs-watch", fs_watch_payload(key, &events));
+fn emit_fs_watch(key: &str, batch: Vec<watch::WatchEvent>) {
+    events::tell(events::FS_WATCH, fs_watch_payload(key, &batch));
 }
 
 /// Starts (or shares) one `notify` thread per table key and returns the key; events go to
@@ -700,7 +702,6 @@ fn emit_fs_watch(app: &tauri::AppHandle, key: &str, events: Vec<watch::WatchEven
 /// thread run on the blocking pool; the table is not locked while a tree is scanned.
 #[tauri::command]
 async fn watch_root(
-    app: tauri::AppHandle,
     root: String,
     recursive: Option<bool>,
     ignore: Option<Vec<String>>,
@@ -724,7 +725,6 @@ async fn watch_root(
                 "{root}: a folder on a network volume is not watched"
             ));
         }
-        let emit_app = app.clone();
         start_watch(
             watch_table(),
             raw_watch_roots(),
@@ -735,10 +735,8 @@ async fn watch_root(
                 .into_iter()
                 .map(PathBuf::from)
                 .collect(),
-            move |key, events| emit_fs_watch(&emit_app, &key, events),
-            move |payload| {
-                let _ = app.emit("fs-watch", payload);
-            },
+            |key, events| emit_fs_watch(&key, events),
+            |payload| events::tell(events::FS_WATCH, payload),
             watch_notify::spawn_tree_thread_ignoring,
         )
     })
@@ -999,24 +997,14 @@ fn navigation_guard<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
         .build()
 }
 
-/// The app's own origin only; a debug build also loads from the dev server, on whatever port it was given. In a
-/// release build a page on localhost is some other local server, never the app.
+/// The app's own address only (own_address.rs), and one more:
 ///
 /// On macOS the guard is also asked about every frame inside the page: WebKit puts a frame's navigation to it as it
 /// does the window's, by the address alone. The HTML and mail viewers draw a page into a frame from its own text
 /// (`srcdoc`, `viewers/sandbox.ts`), whose address is `about:srcdoc`; refused, that frame stays empty. The address
 /// loads nothing from anywhere, only the text the app gave the frame, so it is let through, and only it.
 fn navigation_allowed(url: &tauri::Url, debug: bool) -> bool {
-    match url.scheme() {
-        "about" => url.as_str() == "about:srcdoc",
-        "tauri" => url.host_str() == Some("localhost"),
-        "http" | "https" => match url.host_str() {
-            Some("tauri.localhost") => url.port().is_none(),
-            Some("localhost") | Some("127.0.0.1") => debug,
-            _ => false,
-        },
-        _ => false,
-    }
+    url.as_str() == "about:srcdoc" || own_address::is_own(url, debug)
 }
 
 /// A harness launch saves nothing: the startup measurement may run on the reader's own data folder.
@@ -1064,7 +1052,7 @@ fn deliver_open_files(app: &tauri::AppHandle, paths: Vec<String>) {
     }
     focus_main_window(app);
     if OPENS_LISTENER_READY.load(Ordering::SeqCst) {
-        let _ = app.emit("marxy:open-files", paths);
+        events::tell(events::OPEN_FILES, paths);
     } else {
         enqueue_open_files(paths);
     }
@@ -1514,9 +1502,7 @@ fn request_close_of_main(app: &tauri::AppHandle) {
         close_request_decision(previous, now),
         app.get_webview_window("main"),
     ) {
-        (CloseRequest::AskWebview, Some(window)) => {
-            let _ = window.emit("marxy:close-requested", ());
-        }
+        (CloseRequest::AskWebview, Some(_)) => events::tell(events::CLOSE_REQUESTED, ()),
         // A repeat, or no window to ask: the reader has asked twice, or there is nothing to protect.
         _ => quit_now(app, 0),
     }
@@ -1535,7 +1521,7 @@ fn on_app_menu_event(app: &tauri::AppHandle, event: tauri::menu::MenuEvent) {
         Some(action) if action.asks_the_webview_first() => request_close(app),
         Some(app_menu::Action::OpenFile) => open_file_via_dialog(app.clone()),
         Some(app_menu::Action::ToWebview) => {
-            let _ = app.emit("marxy:menu", event.id().as_ref());
+            events::tell(events::MENU, event.id().as_ref());
         }
         _ => {}
     }
@@ -1619,7 +1605,10 @@ fn main() {
             _app.set_menu(build_app_menu(_app.handle())?)?;
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![
+        // Every command goes through here, so none can be added that another page could call.
+        .invoke_handler(own_address::answer_only_the_app(tauri::generate_handler![
+            events::listen_event,
+            events::unlisten_event,
             args,
             read_file,
             write_file_atomic,
@@ -1684,7 +1673,7 @@ fn main() {
             encoding::commands::encoding_readings,
             outlook::commands::mail_from_msg,
             legacy_office::office_from_ole,
-        ])
+        ]))
         .build(context)
         .expect("error while building marxy")
         .run(|app, event| {
@@ -1697,8 +1686,6 @@ fn main() {
                 api.prevent_close();
                 if label == "main" {
                     request_close_of_main(app);
-                } else if let Some(window) = app.get_webview_window(label) {
-                    let _ = window.emit("marxy:close-requested", ());
                 }
             }
             // A quit from outside the app (Dock Quit, Log Out, Apple event) asks like the close box does.
