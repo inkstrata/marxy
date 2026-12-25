@@ -233,7 +233,8 @@ test('what a player plays from is let go when its page is, and a file the shell 
     assert.deepEqual(await page.evaluate(() => window.__played), ['held']);
     await page.evaluate(() => window.__marxyHandle.open('/r/media/chime.flac'));
     await page.waitForSelector('[data-marxy-viewer="media"] .marxy-media-noplay');
-    assert.match(await page.textContent('.marxy-media-said'), /The player said: the shell said no\.$/);
+    assert.equal(await page.textContent('.marxy-media-title'), 'This file did not reach the player');
+    assert.equal(await page.textContent('.marxy-media-said'), 'Marxy could not hand it over: the shell said no.', 'no decoder is blamed: none was asked');
     await page.waitForFunction(() => window.__played.join() === 'let go');
   });
 });

@@ -19,7 +19,7 @@ import type { ArchiveEntryRef, ArchiveHead, ArchiveListing, BrowseListing, Compu
 import { clipboard } from './clipboard.ts';
 import { listen } from './events.ts';
 import { createEarlyBuffer, eventsForWatch, isNotWatching, refusalForWatch } from './watch-filter.ts';
-import { playFromDisk } from '../viewers/play-linux.ts';
+import { diskPlayer } from '../viewers/play-linux.ts';
 import type { CommandRun, Playable } from '../app-types.ts';
 import type { HistoryLog } from '../versions/history.ts';
 import type { FontFacts, GlyphFacts } from '@marxy/core/src/viewer/font.ts';
@@ -28,6 +28,9 @@ import { pushAll } from '@marxy/core/src/util/spread.ts';
 
 /** Session-only `marxy-file:` roots. Rust also records each one; this copy is the app's check. */
 const assetScopes = new Set<string>();
+
+/** Plays a file on Linux. One for the page: its files are handed over one at a time. */
+const playFromDisk = diskPlayer();
 
 const PLATFORM = navigator.platform.startsWith('Mac') ? 'macos' : navigator.platform.startsWith('Win') ? 'windows' : 'linux';
 

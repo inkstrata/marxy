@@ -2,7 +2,9 @@
 // of it can only be seen in the app's own window.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { playFromDisk } from './play-linux.ts';
+import { diskPlayer } from './play-linux.ts';
+
+const playFromDisk = diskPlayer();
 
 class Input extends EventTarget {
   type = '';
@@ -46,4 +48,27 @@ test('a refusal is what the caller hears, and a picker that gave nothing is one 
   await assert.rejects(playFromDisk(async () => Promise.reject(new Error('outside'))), /outside/);
   await assert.rejects(playFromDisk(give(null)), /not handed over/);
   assert.equal(inputs.length, 0);
+});
+
+test('two files asked for at once are handed over one after the other, and a refusal holds up neither', async () => {
+  // WebKit's own: a picker opened while another waits is dropped, with no event.
+  let open = false;
+  const asked: string[] = [];
+  const webkit = (name: string) => async (mark: string) => {
+    asked.push(name);
+    if (name === 'refused') throw new Error('outside');
+    if (open) return;
+    open = true;
+    setTimeout(() => {
+      open = false;
+      void give(new File([name], name))(mark);
+    }, 5);
+  };
+  const [first, refused, second] = await Promise.allSettled(['one', 'refused', 'two'].map((name) => playFromDisk(webkit(name))));
+  assert.equal(refused!.status, 'rejected');
+  for (const [got, name] of [[first, 'one'], [second, 'two']] as const) {
+    assert.equal(got!.status, 'fulfilled', name);
+    if (got!.status === 'fulfilled') assert.equal(await (await fetch(got.value.url)).text(), name);
+  }
+  assert.deepEqual(asked, ['one', 'refused', 'two']);
 });

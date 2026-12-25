@@ -1,5 +1,5 @@
-// Audio and video: the webview's own player over the file (`marxy-file://`, served
-// a range at a time), never started on its own, its place never kept. The facts come from the container's header, read by
+// Audio and video: the webview's own player over the file (`shell.playable`: `marxy-file://`, or on
+// Linux a blob over the file, read a part at a time), never started on its own, its place never kept. The facts come from the container's header, read by
 // the shell. A PCM WAV's waveform is read from its samples; other audio under 20 MB and 10 minutes is decoded once by the
 // webview for one. A click on the waveform plays from there, and a line follows the playhead. When this system cannot play
 // the codec (asked first, then told by the player's error), the page is a card of the facts with the way out, and the head
@@ -129,6 +129,8 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
   const asked = probeType(facts, ext);
   let failed = !canPlay((t) => probe.canPlayType(t), asked);
   let failure = '';
+  /** The shell did not hand the file over: no decoder was asked, so none is blamed. */
+  let withheld = false;
   let host: HTMLElement | null = null;
   let mode: ViewMode = 'rendered';
   let hex: HexView | null = null;
@@ -295,6 +297,7 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
     } catch (err) {
       if (player !== p) return;
       failed = true;
+      withheld = true;
       failure = err instanceof Error ? err.message : String(err);
       draw();
       viewerChanged();
@@ -444,14 +447,15 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
     if (!isArchiveEntry(path)) col.append(fileActions(shell, path, () => host?.closest<HTMLElement>('section.marxy-pane') ?? undefined));
     if (facts) col.append(el('p', 'marxy-media-line', mediaLine(facts)));
     const box = el('div', 'marxy-media-noplay');
-    box.append(el('p', 'marxy-media-kicker', 'Facts only'), el('h2', 'marxy-media-title', cannotPlayTitle(facts, ext)));
-    const said = facts ? cannotPlayWords(facts) : 'Its container is not one the app reads, and this system has no decoder for it.';
-    box.append(el('p', 'marxy-media-said', failure ? `${said} The player said: ${failure}.` : said));
+    box.append(el('p', 'marxy-media-kicker', 'Facts only'), el('h2', 'marxy-media-title', withheld ? 'This file did not reach the player' : cannotPlayTitle(facts, ext)));
+    const said = withheld ? `Marxy could not hand it over: ${failure.replace(/\.$/, '')}.` : facts ? cannotPlayWords(facts) : 'Its container is not one the app reads, and this system has no decoder for it.';
+    box.append(el('p', 'marxy-media-said', failure && !withheld ? `${said} The player said: ${failure}.` : said));
     const acts = el('div', 'marxy-media-acts');
     const anyway = el('button', 'marxy-btn', 'Try to play it anyway');
     anyway.type = 'button';
     anyway.addEventListener('click', () => {
       failed = false;
+      withheld = false;
       failure = '';
       letGo();
       draw();
@@ -537,7 +541,7 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
         body.append(el('p', 'marxy-card-note', 'Its container is not one the app reads: the player shows what the webview can.'));
         return;
       }
-      for (const [k, v] of mediaRows(facts, file.size, !failed)) body.append(factRow(k, v));
+      for (const [k, v] of mediaRows(facts, file.size, !failed || withheld)) body.append(factRow(k, v));
     },
   };
 
@@ -584,7 +588,7 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
     passing: (m) => (m === 'source' || asCard ? [byte] : []),
     headSay() {
       if (file.guessed) return { text: `${kindWord} · guessed`, tone: 'guess', title: 'Read from its first bytes: its name does not say what it is · Metadata says why' };
-      if (showsFacts()) return { text: 'Facts only · cannot play here', tone: 'tier', title: 'This system has no decoder for it · Metadata says what else' };
+      if (showsFacts()) return { text: 'Facts only · cannot play here', tone: 'tier', title: withheld ? 'The file did not reach the player · Metadata says what else' : 'This system has no decoder for it · Metadata says what else' };
       return null;
     },
     // The player's own controls keep their keys while it has focus; the page binds none of its own.

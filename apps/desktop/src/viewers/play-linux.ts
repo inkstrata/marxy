@@ -6,12 +6,24 @@ const TYPE = 'application/x-marxy-play-';
 const ANSWER_MS = 10_000;
 
 /**
+ * `playFromDisk`, one file at a time: WebKit drops a picker opened while another waits for its answer, and says nothing of it.
+ */
+export function diskPlayer(): typeof playFromDisk {
+  let last: Promise<unknown> = Promise.resolve();
+  return (choose) => {
+    const next = last.then(() => playFromDisk(choose));
+    last = next.catch(() => undefined);
+    return next;
+  };
+}
+
+/**
  * Something to play from a file on the disk, on Linux. WebKitGTK's player reads no scheme of ours before 2.54.5, but it does
  * read a blob, and a blob of a chosen file stays on the disk and is read a part at a time. So `choose` has the shell give the
  * file to an input made for it: the input is found by its random mark, and the shell says no for a file that is not served.
  * No longer needed once WebKitGTK 2.54.5 is the oldest Marxy runs on.
  */
-export async function playFromDisk(choose: (mark: string) => Promise<void>): Promise<Playable> {
+async function playFromDisk(choose: (mark: string) => Promise<void>): Promise<Playable> {
   const mark = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
   const input = document.createElement('input');
   input.type = 'file';

@@ -454,7 +454,10 @@ the disk, which WebKit reads a part at a time, whatever the file's size (`viewer
    the mark.
 2. The command judges the file as `marxy-file://` would (`served::open_judged`), and opens the input's picker.
 3. WebKitGTK asks the app to choose a file. The app answers with that one, once, and no dialog is shown. Any other
-   file input, such as one on a page the reader runs, has the system's dialog.
+   file input, such as one on a page the reader runs, has the system's dialog. A `%` in the path is escaped, since
+   WebKitGTK decodes what it is given: unescaped, a name could spell another file than the one judged.
+
+The page asks for one file at a time, because WebKit drops a picker opened while another waits.
 
 The page is given no path, and no scheme or folder is opened to it. The file is judged once, when it is asked for;
 WebKit then reads it by its path while it plays. A window started to be driven by WebDriver answers every file picker

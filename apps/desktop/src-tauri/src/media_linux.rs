@@ -8,10 +8,10 @@
 //! allowed nothing more than before. Any other file input (one on a page the reader runs) has the system's dialog as ever.
 //!
 //! The file is judged when the page asks, not at each read as `marxy-file://` is: WebKit reads it by its path while it
-//! plays, and refuses it once its date has changed.
+//! plays, and refuses it once its date, in whole seconds, has changed.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Mutex, RwLock};
 
 use tauri::WebviewWindow;
@@ -56,6 +56,12 @@ fn take(types: &[impl AsRef<str>]) -> Option<PathBuf> {
     judged(|files| files.remove(mark))
 }
 
+/// `path` as `select_files` must have it to give that very file. WebKitGTK decodes percent escapes in what it is given, so a
+/// file named `%2E%2E%2Fb.wav`, judged under its own name, would be read as the `b.wav` one folder up.
+fn handed(path: &Path) -> Option<String> {
+    Some(path.to_str()?.replace('%', "%25"))
+}
+
 /// Has the page's input marked `mark` be given `raw`. A picker opens only for the reader's own click or a script of the
 /// host's, which is why the page does not open it itself.
 pub fn choose(
@@ -82,8 +88,8 @@ pub fn answer(window: &WebviewWindow) {
             .inner()
             .connect_run_file_chooser(|_, request| match take(&request.mime_types()) {
                 Some(path) => {
-                    match path.to_str() {
-                        Some(path) => request.select_files(&[path]),
+                    match handed(&path) {
+                        Some(path) => request.select_files(&[&path]),
                         None => request.cancel(),
                     }
                     true
@@ -152,6 +158,62 @@ mod tests {
         assert_eq!(take(&accepts(&MARK.replace('0', "1"))), None);
         assert_eq!(take(&accepts(MARK)), Some(inside.join("a.wav")));
         assert_eq!(take(&accepts(MARK)), None, "given once");
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// What WebKitGTK makes of a path it is given: each percent escape decoded, once.
+    fn as_webkit_reads(given: &str) -> PathBuf {
+        let bytes = given.as_bytes();
+        let (mut out, mut at) = (Vec::new(), 0);
+        while at < bytes.len() {
+            let escape = given.get(at + 1..at + 3).filter(|_| bytes[at] == b'%');
+            match escape.and_then(|hex| u8::from_str_radix(hex, 16).ok()) {
+                Some(byte) => {
+                    out.push(byte);
+                    at += 3;
+                }
+                None => {
+                    out.push(bytes[at]);
+                    at += 1;
+                }
+            }
+        }
+        PathBuf::from(String::from_utf8(out).unwrap())
+    }
+
+    #[test]
+    fn the_file_read_is_the_file_judged_whatever_its_name_holds() {
+        let dir = std::env::temp_dir().join(format!("marxy-media-names-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("inside")).unwrap();
+        let dir = dunce::canonicalize(&dir).unwrap();
+        let inside = dir.join("inside");
+        // What the first two names would be read as, were they not escaped.
+        fs::write(dir.join("private.wav"), "private").unwrap();
+        fs::write(inside.join("a b.wav"), "its neighbour").unwrap();
+        let mut set = OpenedSet::default();
+        set.add_folder(&inside, inside.clone());
+        let set = RwLock::new(set);
+        for name in [
+            "%2E%2E%2Fprivate.wav",
+            "a%20b.wav",
+            "a%2520b.wav",
+            "100%.wav",
+            "%zz.wav",
+            "a#b?c.wav",
+            "café 50%.wav",
+        ] {
+            fs::write(inside.join(name), name).unwrap();
+            let raw = inside.join(name).to_string_lossy().into_owned();
+            let mark = "fedcba9876543210fedcba9876543210";
+            admit(&set, &raw, mark).unwrap();
+            let given = handed(&take(&[format!("{TYPE}{mark}")]).unwrap()).unwrap();
+            assert_eq!(
+                fs::read_to_string(as_webkit_reads(&given)).unwrap(),
+                name,
+                "{given}"
+            );
+        }
         let _ = fs::remove_dir_all(&dir);
     }
 }
