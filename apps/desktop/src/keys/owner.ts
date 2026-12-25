@@ -1,7 +1,8 @@
-// Who has the keyboard now: the one answer every handler asks before it takes a key that may belong to something over the
-// page. A surface that takes the keyboard says so by what it is (a `<dialog>` that is open, a `role="dialog"` with
-// `aria-modal="true"`, a `role="menu"`) and is found here; no handler looks for one with a selector of its own. Read from
-// the document in one walk, when a key is pressed; nothing is kept, so nothing can be left behind by a surface that goes.
+// Who has the keyboard now: the one answer to ask before taking a key that may belong to something over the page. A surface
+// that takes the keyboard says so by what it is (a `<dialog>` that is open, a `role="dialog"` with `aria-modal="true"`, a
+// `role="menu"`) and is found here, so a handler needs no selector of its own (`docs/keys.md` names those that still have
+// one). Read from the document in one walk, when a key is pressed; nothing is kept, so nothing can be left behind by a
+// surface that goes.
 
 /**
  * What holds the keyboard over the page: the Line; a sheet, any other open `<dialog>` (a transform's result, Replace, the
