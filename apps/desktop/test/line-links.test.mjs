@@ -9,7 +9,7 @@ import { showCardPanel, showPanel, skip, withFrame } from './support/frame.mjs';
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
 // Every even line is a paragraph of its own, so a line has one place on the page and line 68 is well below the first screen.
-const PLAN_TEXT = `# Plan\n\n${Array.from({ length: 100 }, (_, i) => `\nParagraph on line ${2 * i + 4}. ${'It says what is to be done. '.repeat(8)}\n`).join('')}`;
+const PLAN_TEXT = `# Plan\n\n${Array.from({ length: 100 }, (_, i) => `\nParagraph on line ${2 * i + 4}. ${'It says what is to be done. '.repeat(8)}\n`).join('')}\n## The last part\n\n${'The end. '.repeat(400)}\n`;
 const lineOf = (n) => PLAN_TEXT.split('\n')[n - 1];
 const PLAN = '/r/docs/plan.md';
 const NOTE = '/r/docs/note.md';
@@ -22,7 +22,7 @@ const FILES = {
   '/r/docs/index.md': '# Index\n',
   [PLAN]: PLAN_TEXT,
   [NOTE]: `# Note\n\n${LINKS}.\n\n${REFUSED.map((href, i) => `[refused ${i}](${href})`).join(' ')}\n`,
-  [PAGE]: `<!doctype html><title>Page</title><p><a href="plan.md:68">to the line</a> <a href="javascript:1">refused</a></p>\n`,
+  [PAGE]: `<!doctype html><title>Page</title><p><a href="plan.md:68">to the line</a> <a href="plan.md#the-last-part">to a heading</a> <a href="javascript:1">refused</a></p>\n`,
   [ZIP]: storedZip([['pack/README.md', `# Pack\n\n${LINKS}.\n`], ['pack/plan.md', PLAN_TEXT]]),
 };
 
@@ -71,7 +71,7 @@ const inView = (page, within) =>
     const at = p?.getBoundingClientRect();
     return at !== undefined && at.height > 0 && at.top >= 0 && at.top < window.innerHeight;
   }, within);
-const link = (page, text, root = 'article#doc') => page.locator(`${root} a`, { hasText: new RegExp(`^${text}$`) });
+const link = (page, text, root = 'article#doc') => page.locator(`${root} a`, { hasText: new RegExp(`^${text.replaceAll(' ', '\\s')}$`) });
 const back = async (page, to) => {
   await page.evaluate(() => window.__marxyHandle.selection.back());
   await page.waitForFunction((p) => window.__marxyHandle.panes().focused.path() === p, to);
@@ -83,7 +83,7 @@ test('a Markdown page: a click on a file\'s name with a line opens the file at t
   await withFrame({ files: FILES, open: [NOTE] }, async (page) => {
     await page.waitForSelector('article#doc a');
     // What the browser holds: a path beside the page, whatever it would make of the address as written.
-    const given = await page.evaluate(() => [...document.querySelectorAll('article#doc a')].map((a) => [a.textContent, a.getAttribute('href'), a.href.startsWith(`${location.origin}/`)]));
+    const given = await page.evaluate(() => [...document.querySelectorAll('article#doc a')].map((a) => [a.textContent.replace(/\s/g, ' '), a.getAttribute('href'), a.href.startsWith(`${location.origin}/`)]));
     assert.deepEqual(given, [
       ['to the line', './plan.md:68', true],
       ['its column', './plan.md:68:3', true],
@@ -105,10 +105,19 @@ test('an HTML page: its link to a line is in the Links card, and a press on it t
     await page.waitForSelector('iframe.marxy-sandbox');
     await page.waitForFunction(() => document.querySelector('iframe.marxy-sandbox').contentDocument?.querySelector('a'));
     const inside = await page.evaluate(() => [...document.querySelector('iframe.marxy-sandbox').contentDocument.querySelectorAll('a')].map((a) => [a.textContent, a.getAttribute('href'), a.getAttribute('data-marxy-href')]));
-    assert.deepEqual(inside, [['to the line', null, './plan.md:68'], ['refused', null, null]]);
+    assert.deepEqual(inside, [['to the line', null, './plan.md:68'], ['to a heading', null, 'plan.md#the-last-part'], ['refused', null, null]]);
+    const press = (text) => page.click(`.marxy-drawer [data-marxy-card="links"] .marxy-link-row:has-text("${text}")`);
     await showCardPanel(page, 'links');
-    await page.click('.marxy-drawer [data-marxy-card="links"] .marxy-link-row:has-text("to the line")');
+    await press('to the line');
     await atLine68(page);
+    // A heading is landed on the same way.
+    await page.evaluate((p) => window.__marxyHandle.open(p), PAGE);
+    await showCardPanel(page, 'links');
+    await press('to a heading');
+    await page.waitForFunction(() => {
+      const top = document.querySelector('article#doc h2')?.getBoundingClientRect().top;
+      return top !== undefined && top > 0 && top < window.innerHeight;
+    });
   });
 });
 

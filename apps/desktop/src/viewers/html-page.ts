@@ -4,7 +4,7 @@
 // account above the page says exactly what was left out. Read is this page; Source is the code, the store's text, one key
 // away, and the only place it is edited.
 import { accountBeside } from '../frame/account.ts';
-import { goToLink } from '../names/go.ts';
+import { goToLink, openLanding } from '../names/go.ts';
 import { hasScheme } from '../names/link-target.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { cleanPage, leftOutLine, type CleanedPage } from '@marxy/core/src/page/clean.ts';
@@ -87,7 +87,7 @@ export function createPageViewer(o: PageOptions): PaneViewer {
     }
     // A relative link: the Markdown page's rule decides where it leads, and whether it may be followed at all.
     const handle = appHandle();
-    if (handle) void goToLink(handle.names, path, href, { at: row, open: (to) => handle.open(to.open) });
+    if (handle) void goToLink(handle.names, path, href, { at: row, open: (to) => openLanding(handle, to) });
   }
 
   function codeButton(): HTMLButtonElement {

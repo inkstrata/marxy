@@ -5,7 +5,6 @@ import type { ArchiveEntry } from '@marxy/shell-api';
 import { el, plural } from '../frame/dom.ts';
 import { setMarked } from '../frame/model/metadata-marks.ts';
 import { partsGoTo } from '../parts/cursor.ts';
-import { unitAt } from '../line/go.ts';
 import { entryShell } from './archive-entries.ts';
 import { folderTiles } from './archive-sheet.ts';
 import { createEmbed, type EmbedLink } from './embed.ts';
@@ -35,8 +34,7 @@ export function createPreview(c: ArchiveCtx): PreviewApi {
     if (!to || !n || !c.focused()) return;
     landing = null;
     if (idOf(n) !== to.id) return;
-    const entry = c.api.entryParts().find(to.id);
-    const unit = unitAt({ top: () => c.innerParts.spliced(entry, to.id) }, null, to.line);
+    const unit = c.innerParts.onLine(c.single ? null : c.api.entryParts().find(to.id), to.id, to.line);
     if (unit) partsGoTo(unit.id);
   }
 
