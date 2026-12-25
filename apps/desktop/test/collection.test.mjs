@@ -5,7 +5,7 @@ import { strict as assert } from 'node:assert';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { extname, join } from 'node:path';
+import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
 import { parseCollection } from '@marxy/core/src/index-model/collection.ts';
@@ -413,19 +413,25 @@ test('a file written temp-then-rename into a watched folder is listed after the 
     });
     assert.deepEqual(denied, { listed: false, read: false }, '**/drafts/** is denied for a patch as for a walk');
 
-    // A change inside the nested declared folder patches both roots that hold it; the palette lists it once.
+    // A change inside the nested declared folder patches both roots that hold it; the index and the palette list it once.
     await page.evaluate(async () => {
       const h = window.__h;
       await h.shell.writeFileAtomic('/c/docs/guide.md', new TextEncoder().encode('# Field guide\n'));
       h.shell.emit([{ kind: 'modified', path: '/c/docs/guide.md' }]);
-      await window.__until(() => h.index.entries().filter((e) => e.title === 'Field guide').length === 2, 'both roots');
+      await window.__until(() => h.index.entries().some((e) => e.title === 'Field guide'), 'the nested root');
+      await h.index.settled();
     });
+    const guides = () => page.evaluate(() => window.__h.index.entries().filter((e) => e.path === '/c/docs/guide.md').map((e) => [e.root, e.title]));
+    assert.deepEqual(await guides(), [['/c/docs', 'Field guide']]);
     assert.deepEqual(await search(page, mod, 'field guide'), ['Field guide']);
     // What the palette searches holds each path once, and the earliest root in scope (/c, current) wins.
     const scoped = await page.evaluate(() => window.__h.palette.feed.entries().map((e) => [e.path, e.root]));
     const paths = scoped.map(([p]) => p);
     assert.equal(new Set(paths).size, paths.length, `one entry per path: ${JSON.stringify(scoped)}`);
     assert.deepEqual(scoped.filter(([p]) => p === '/c/docs/guide.md'), [['/c/docs/guide.md', '/c']]);
+    // The nested folder let go: the repository was patched as well, and has the file as it is now.
+    await page.evaluate(() => window.__h.index.dropRoot('/c/docs'));
+    assert.deepEqual(await guides(), [['/c', 'Field guide']]);
   } finally {
     await browser.close();
   }
@@ -514,6 +520,8 @@ test('a folder that leaves collection.toml but stays a recent root keeps its ent
       await page.fill('#marxy-palette .marxy-palette-query', query);
       await page.keyboard.press('Enter');
       await page.waitForFunction((p) => window.__h.currentPath() === p, path);
+      // The page is shown before its folder is the index's current one, which is watched whatever collection.toml says.
+      await page.waitForFunction((root) => window.__h.index.roots()[0] === root, dirname(path));
     }
     const trees = await page.evaluate(async (first) => {
       const h = window.__h;

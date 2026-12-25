@@ -67,13 +67,18 @@ function elsewhere(name: string, doc: string, root: string, here: FilesHere): re
   return leadsTo(name, { doc, root, places: [] }, here).filter((l) => isInsideImageRoot(here.fold(l.path), top));
 }
 
-/** What a link leads to by the index alone, nothing asked of the disk: refused, or none, one or several. */
-export function linkHere(doc: string, href: string, root: string, here: FilesHere): { readonly leads: readonly Lead[]; readonly fragment?: string } | { readonly refused: string } {
+/**
+ * What a link leads to by the index alone, nothing asked of the disk: refused, or none, one or several. `unlessThere`: it is
+ * refused only as long as nothing is on the disk where it points.
+ */
+export type LinkHere = { readonly leads: readonly Lead[]; readonly fragment?: string } | { readonly refused: string; readonly unlessThere?: true };
+
+export function linkHere(doc: string, href: string, root: string, here: FilesHere): LinkHere {
   const link = readLink(doc, href, root);
   if ('refused' in link) return link;
   const at = here.at(here.fold(link.target));
   const leads = at ? [at] : elsewhere(link.name, doc, root, here);
-  if (leads.length === 0 && link.unless !== undefined) return { refused: link.unless };
+  if (leads.length === 0 && link.unless !== undefined) return { refused: link.unless, unlessThere: true };
   return { leads, ...(link.fragment ? { fragment: link.fragment } : {}) };
 }
 

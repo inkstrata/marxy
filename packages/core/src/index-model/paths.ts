@@ -28,6 +28,21 @@ export function comparablePath(path: string): string {
   return p;
 }
 
+/**
+ * What names a watched file as the one who asked for the watch names it: `asked` is the folder as they gave it, `folder` as the
+ * shell resolved it and as its events name it (through every link, a share by its verbatim name, in the disk's own case).
+ * One that is not in the folder, where a document linked in it is, keeps the shell's name, with `/` between its parts.
+ */
+export function spelledAsAsked(asked: string, folder: string): (path: string) => string {
+  const inside = (dir: string): string => (dir.endsWith('/') ? dir : `${dir}/`);
+  const theirs = inside(normalizePath(asked));
+  const real = inside(comparablePath(folder));
+  return (path) => {
+    const at = comparablePath(path);
+    return at.startsWith(real) ? theirs + at.slice(real.length) : normalizePath(path);
+  };
+}
+
 /** A verbatim Windows path once normalised, as a listing or a watch of a share or a long path names it. */
 const VERBATIM = /^\/\/\?\/(UNC\/|[A-Za-z]:(\/|$))/;
 

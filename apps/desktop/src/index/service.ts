@@ -10,6 +10,7 @@
 // subscribers get the patch `{ root, upserted, removed }` rather than a rebuild.
 // A home-sized root (`home-sized.ts`) is walked under a directory budget with one notice when it is hit,
 // never lists the home folders macOS guards, and a recent one is served from its snapshot only.
+// Roots held one inside the other each keep all they hold; a file is published once, under the nearest (`nested.ts`).
 import type { IndexEntry } from '@marxy/core';
 import type { OwnFolderShell } from '../app-types.ts';
 import { INDEX_LIMITS } from '@marxy/core/src/contracts/index-entry.ts';
@@ -37,7 +38,8 @@ import { whenIdle, type MarkShell } from '../startup/idle-work.ts';
 import { textOfHead } from '../document/encoding.ts';
 import { createSessionTitles, type FileVersion } from './session-titles.ts';
 import { rootFor as detectRoot, walkRoot, type IndexLoadShell } from './walk.ts';
-import { derivesTranscript, sessionTitleOf } from '@marxy/core';
+import { onePerFile } from './nested.ts';
+import { derivesTranscript, sameFilePath, sessionTitleOf } from '@marxy/core';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 
 /**
@@ -151,7 +153,10 @@ export interface IndexService {
   indexing(): boolean;
   /** `cb` is called when `watchState()` or `indexing()` changes; returns the unsubscribe. */
   onStatusChange(cb: () => void): () => void;
-  /** Every indexed root's entries, the most recently ensured root first. */
+  /**
+   * Every indexed root's entries, the most recently ensured root first. A file is here once, whatever roots hold it: its
+   * `root` is the nearest of them that lists it.
+   */
   entries(): readonly IndexEntry[];
   /**
    * The title the agent's session at `path` gives itself, as last read; undefined for a session that says none or was not
@@ -551,7 +556,7 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
   };
 
   const publish = (patch?: IndexPatch) => {
-    published = order.flatMap((root) => roots.get(root)?.entries ?? []);
+    published = onePerFile(order.map((root) => ({ root, entries: roots.get(root)?.entries ?? [] })));
     sessions = undefined;
     for (const cb of subscribers) cb(published, patch);
   };
@@ -592,11 +597,10 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
     state.abort?.abort();
     const abort = (state.abort = new AbortController());
     try {
+      // A file a root inside or around this one has read, and that is as it was then, is not read again.
+      const known = [...(state.snapshot?.entries ?? state.entries), ...published.filter((entry) => isUnder(entry.path, root) && !sameFilePath(entry.root, root))];
       const previous: IndexSnapshot | undefined =
-        state.snapshot ??
-        (state.entries.length > 0
-          ? { version: INDEX_SNAPSHOT_VERSION, root, generatedAtMs: Date.now(), entries: state.entries }
-          : undefined);
+        known.length > 0 ? { version: INDEX_SNAPSHOT_VERSION, root, generatedAtMs: Date.now(), entries: known } : undefined;
       for (const entry of previous?.entries ?? []) titles.remember(entry);
       const deny = await denyRules();
       const policy = await policyFor(root);
@@ -672,8 +676,8 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
   };
 
   /**
-   * Every root is keyed by its canonical path: the shell lists and watches canonical paths, so a root kept under a
-   * symlink's spelling would index nothing, never match a watch event, and appear twice beside its real path. `spelled`
+   * Every root is keyed by its canonical path: the shell lists canonical paths, and names what a watch hears from the root it
+   * was asked for, so a root kept under a symlink's spelling would index nothing and appear twice beside its real path. `spelled`
    * remembers which spelling the reader used, so `dropRoot(link)` still finds the root `ensureRoot(link)` made.
    */
   const spelled = new Map<string, string>();
@@ -686,6 +690,8 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
     } catch {
       // A root the shell cannot resolve (it is gone, or unreadable) keeps the spelling it was given.
     }
+    // One folder is one root, whatever case or slashes it was asked for in: the spelling it is held under stands.
+    real = [...roots.keys()].find((held) => sameFilePath(held, real)) ?? real;
     spelled.set(root, real);
     return real;
   };

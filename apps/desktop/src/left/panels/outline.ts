@@ -16,6 +16,7 @@ import { setLogLevel } from '../../commands/log.ts';
 import { depthsOf, setFoldsOn } from '../../depths/dress.ts';
 import { foldTreeTo } from '../../parts/tree-folds.ts';
 import { anchorBelow, openMenu } from '../../frame/menu.ts';
+import { sectionHere } from '../../frame/section-here.ts';
 import { outlineModelFor, runOutlineAction, type HeadingRow, type OutlineAction } from '../../frame/model/outline.ts';
 import { levelOf, LEVELS } from '../../kinds/log-filter.ts';
 import { notify } from '../../notices/index.ts';
@@ -45,6 +46,8 @@ export interface OutlineState {
   offs?: () => void;
   /** Where each marked row starts, by its key, for `light`. */
   starts: Map<string, number>;
+  /** The marked rows are the document's headings: the row of the section the reader is in, else of the place alone. */
+  headed?: boolean;
   /** Where each row of a list drawn a window at a time starts, in the window's order, for `light`. */
   order?: number[];
   /** The key of the row last marked current: the panel follows the page only when the mark moves to another row. */
@@ -259,6 +262,7 @@ function renderMarkdown(ctx: Ctx, pane: PaneView, body: HTMLElement, top: HTMLEl
     }
     shown.push(r);
     st.starts.set(`h:${r.key}`, r.start);
+    st.headed = true;
   }
   const placeOf = new Map(shown.map((r, i) => [r.key, i]));
   const make = (r: SectionRow): HTMLElement => {
@@ -773,7 +777,9 @@ function markAt(ctx: Ctx, body: HTMLElement, follow = false): void {
   };
   const byteHere = (): number => {
     const sel = ctx.handle.selection.state().selection;
-    return sel.kind === 'section' ? sel.heading.src.start : sel.kind === 'node' ? sel.node.src.start : pane.view.position().byteOffset;
+    if (sel.kind === 'section') return sel.heading.src.start;
+    if (sel.kind === 'node') return sel.node.src.start;
+    return st.headed ? sectionHere(pane).start : pane.view.position().byteOffset;
   };
   const win = windowOf(body);
   if (win && st.order) {
@@ -853,6 +859,7 @@ const panel: PanelDef<OutlineState> = {
     const { st } = ctx;
     st.offs ??= followSignals(ctx, { cursor: 'light' });
     st.starts.clear();
+    st.headed = false;
     st.units.clear();
     const pane = ctx.pane();
     const path = pane?.path() ?? null;

@@ -1,7 +1,7 @@
 // In-memory Shell for the app harness: a recorded filesystem keyed by POSIX path.
 import { imageSizeFromBytes, isInsideImageRoot } from '@marxy/core/src/render/images.ts';
 import { isDeniedName } from '@marxy/core/src/index-model/deny.ts';
-import { basename, dirname, extensionOf, fileKey, isWindowsPath, normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import { basename, dirname, extensionOf, fileKey, isWindowsPath, normalizePath, spelledAsAsked } from '@marxy/core/src/index-model/paths.ts';
 import { searchContent, searchablePaths } from '@marxy/core/src/index-model/content-search.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { imageFactsFromBytes, imageFormatOf } from '@marxy/core/src/viewer/image-facts.ts';
@@ -1067,8 +1067,9 @@ export function createMemoryShell(
       // A folder's own watch also hears where the documents linked in it are.
       const linked = recursive ? [] : [...fileLinks].filter(([from]) => dirname(from) === top).map(([from]) => dirname(followed(from)));
       const seen = watchScope(top, recursive, opts?.ignore ?? [], linked);
+      const asked = spelledAsAsked(root, top);
       const hear = (events: readonly WatchEvent[]): void => {
-        const mine = seen.of(events);
+        const mine = seen.of(events).map((e) => (e.to === undefined ? { ...e, path: asked(e.path) } : { ...e, path: asked(e.path), to: asked(e.to) }));
         if (mine.length > 0) onEvents(mine);
       };
       watches.add(hear);
@@ -1078,7 +1079,7 @@ export function createMemoryShell(
           if (!recursive || !watches.has(hear)) return;
           const before = watchScope(top, recursive, seen.ignored());
           seen.ignore(ignore);
-          const back = [...store.keys()].filter((path) => seen.holds(path) && !before.holds(path)).map((path) => ({ kind: 'created' as const, path }));
+          const back = [...store.keys()].filter((path) => seen.holds(path) && !before.holds(path)).map((path) => ({ kind: 'created' as const, path: asked(path) }));
           if (back.length > 0) onEvents(back);
         },
         close() {

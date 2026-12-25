@@ -7,7 +7,7 @@
  * view's business; `pnpm gate:fidelity` fails if this directory starts converting.
  */
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
-import { fileKey, normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import { fileKey, normalizePath, spelledAsAsked } from '@marxy/core/src/index-model/paths.ts';
 import { isInsideImageRoot } from '@marxy/core/src/render/images.ts';
 import { searchablePaths } from '@marxy/core/src/index-model/content-search.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
@@ -766,6 +766,7 @@ export const shell: Pick<
       pending = [];
       onEvents(batch);
     };
+    let asked = normalizePath;
     const receive = (payload: unknown, key: string) => {
       const refusal = refusalForWatch(payload, key);
       if (refusal !== undefined) {
@@ -774,8 +775,7 @@ export const shell: Pick<
         opts?.onRefused?.(refusal);
         return;
       }
-      // Spelled as `readDir` and `realPath` spell a path: Rust names a Windows file with backslashes.
-      const mine = eventsForWatch(payload, key).map((e) => (e.to === undefined ? { ...e, path: normalizePath(e.path) } : { ...e, path: normalizePath(e.path), to: normalizePath(e.to) }));
+      const mine = eventsForWatch(payload, key).map((e) => (e.to === undefined ? { ...e, path: asked(e.path) } : { ...e, path: asked(e.path), to: asked(e.to) }));
       if (mine.length === 0) return;
       pushAll(pending, mine);
       if (timer !== undefined) clearTimeout(timer);
@@ -791,8 +791,9 @@ export const shell: Pick<
       else receive(payload, key);
     });
     let id: number;
+    let folder: string;
     try {
-      ({ key, id } = await invoke<{ key: string; id: number }>('watch_root', {
+      ({ key, folder, id } = await invoke<{ key: string; folder: string; id: number }>('watch_root', {
         root,
         recursive,
         ignore: recursive ? (opts?.ignore ?? []).filter(isPathOnDisk) : [],
@@ -801,6 +802,7 @@ export const shell: Pick<
       stop();
       throw err;
     }
+    asked = spelledAsAsked(root, folder);
     for (const payload of early.drain()) receive(payload, key);
     return {
       setIgnore: async (folders) => {
@@ -900,7 +902,7 @@ export const shell: Pick<
     await invoke('clipboard_write', { text: data.text, html: data.html ?? null });
   },
   ...clipboard.tauri(invoke),
-  configPaths: () => invoke<{ config: string; data: string }>('config_paths'),
+  configPaths: () => invoke<{ config: string; data: string }>('config_paths').then(({ config, data }) => ({ config: normalizePath(config), data: normalizePath(data) })),
   readDir: async (dir) => {
     onDiskOnly(dir);
     return (await invoke<FileStat[]>('read_dir', { dir })).map((s) => ({ ...s, path: normalizePath(s.path) }));
