@@ -124,7 +124,7 @@ The verb bar at the foot of the pane shows the part's address (`notes.md:12–18
 quote with its source (`C`), edit it in place (`e`), tick a task (`t`), see it as stored (`x`) or with
 its markup put back (`X`), fold (`z`), show only it (`v`), open it alone (`o`), read it another way
 (`r`), move it (Alt+↑/↓), promote or demote a heading (`<` `>`), remove it (`d`), collect it into the
-tray (`y`) or write a margin note on it (`n`). Enter, a right-click, the menu key or Shift+F10 opens the part's menu, the same one each way: the operations and the bar's verbs together. On a link its own verbs lead: *Go* (a link to a file or a heading), *Open in the browser* (a web address) and *Copy address*; a right-click selects the link and never follows it. `e` puts the caret at the end of the block's text, after a list or quote marker. In the Line, Mod+P again selects what is typed; Esc closes it.
+tray (`y`) or write a margin note on it (`n`). Enter, a right-click, the menu key or Shift+F10 opens the part's menu, the same one each way: the operations and the bar's verbs together. On a link its own verbs lead: *Go* (a link to a file or a heading, or a file's name in the text), *Open in the browser* (a web address) and *Copy address*; a right-click selects the link and never follows it. `e` puts the caret at the end of the block's text, after a list or quote marker. In the Line, Mod+P again selects what is typed; Esc closes it.
 While the bar shows, the page keeps a foot as tall as it, in the page's ground, so no line of the page is under the bar, and a part the cursor moves to is scrolled clear of it.
 
 **Lenses** show only the parts that hold something: headings only, open tasks, code and fenced parts,
@@ -142,7 +142,16 @@ on Windows, the names of devices.
 repository's top, then as the end of a path in the repository: `src/app.ts` is found from any folder's page. One file opens.
 When several files end so, you are given the list to choose from, and when none does Marxy says so. A click, the Links panel, the
 links of an HTML page or a Word document, and a reference typed in the Line all answer alike; the Line then looks in your other
-places too. A link that opened a file it did not point at says so, and a link may cite a line (`src/app.ts:40`).
+places too. A link that opened a file it did not point at says so, and a link may cite a line (`src/app.ts:40`, `plan.md:68`)
+or start at the repository's top (`/docs/plan.md`).
+
+**Names in the text.** A path, a path with a line or a file's name does not have to be a link to be followed. When one written
+in a sentence, in a code span or in a table leads to a file here, a row of dots stands under it, and pointing at it says where it
+leads. A click, or Enter when it has the focus, opens it in the other pane at its line, so the page that names it stays in
+sight; where two columns do not fit it opens in this pane, with Back to the page. One that could be several files gives the list. A name that
+leads nowhere has no dots and is text like any other: *Go* in its menu looks once more, on the disk as well, and says so
+when nothing is there. A right-click gives the file's menu; Alt+click selects a code span without following it. The names inside a
+block of code are left alone, and so is a word that is neither a path nor a file's name (`docs`).
 
 ## The Line
 

@@ -1,5 +1,5 @@
 // One table of names, asked every way a reader can ask: typed in the Line, listed in the Links panel, followed as a link
-// (a Markdown page, an HTML page and a Word document follow by the same call).
+// (a Markdown page, an HTML page and a Word document follow by the same call), and written in the page's text.
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { AppHandle } from '../app-types.ts';
@@ -7,8 +7,9 @@ import { setAppHandle } from '../commands/app-handle.ts';
 import { placeLinks } from '../left/doc-model.ts';
 import { referenceNotice, referenceRows } from '../line/go-rows.ts';
 import { rememberImageRoot } from '../render/images.ts';
-import { followLinkFrom, readLink, type Names } from './follow.ts';
+import { followLinkFrom, followNameFrom, readLink, type Answer, type Names } from './follow.ts';
 import { createNames } from './here.ts';
+import { hasScheme } from './link-target.ts';
 import { LEADS_OUT, NOT_THERE } from './there.ts';
 
 const DOC = '/r/docs/guide/start.md';
@@ -45,10 +46,10 @@ const inPanel = (n: Names, url: string): string[] => {
   const [p] = placeLinks({ docPath: DOC, links: [{ url, line: 1 }], written: [], here: n.here(), root: n.root(DOC), places: n.places() });
   return p!.place === 'file' ? [p!.path!] : p!.place === 'several' ? p!.among!.map((l) => l.path) : [];
 };
-const followed = async (n: Names, href: string): Promise<string[]> => {
-  const a = await followLinkFrom(n, DOC, href);
+const pathsOf = (a: Answer): string[] => {
   return a.kind === 'open' ? [a.path] : a.kind === 'choose' ? a.among.map((l) => l.path) : [];
 };
+const followed = async (n: Names, href: string): Promise<string[]> => pathsOf(await followLinkFrom(n, DOC, href));
 
 const CASES: readonly (readonly [says: string, name: string, leads: readonly string[], href?: string])[] = [
   ['beside the page', 'setup.md', ['/r/docs/guide/setup.md']],
@@ -64,18 +65,19 @@ const CASES: readonly (readonly [says: string, name: string, leads: readonly str
   ['climbing to nothing', '../nope/setup.md', []],
 ];
 
-test('a name leads to the same place from the Line, the Links panel and a followed link', async () => {
+test('a name leads to the same place from the Line, the Links panel, a followed link and the page’s text', async () => {
   const n = names();
   for (const [says, name, leads, href = name] of CASES) {
     assert.deepEqual(inLine(n, name), leads, `the Line, ${says}`);
     assert.deepEqual(inPanel(n, href), leads, `the panel, ${says}`);
     assert.deepEqual(await followed(n, href), leads, `a link, ${says}`);
+    assert.deepEqual(pathsOf(await followNameFrom(n, DOC, name)), leads, `the text, ${says}`);
   }
 });
 
 test('a link keeps its refusals: nothing is looked for once its spelling leads out', async () => {
   const n = names([...FILES, '/etc/x.md']);
-  for (const href of ['../../../p/other.md', '..%2F..%2F..%2Fp%2Fother.md', '//host/share/setup.md', 'a/D:/setup.md', '/etc/x.md']) {
+  for (const href of ['../../../p/other.md', '..%2F..%2F..%2Fp%2Fother.md', '//host/share/setup.md', 'a/D:/setup.md', '/../x.md']) {
     const a = await followLinkFrom(n, DOC, href);
     assert.equal(a.kind, 'none', href);
     assert.doesNotMatch(a.kind === 'none' ? a.say : '', new RegExp(NOT_THERE), href);
@@ -86,6 +88,47 @@ test('a link keeps its refusals: nothing is looked for once its spelling leads o
   assert.match(climbs!.why!, /outside this repository/);
   assert.deepEqual(await followed(n, 'other.md'), [], 'a file of another place is not in this repository');
   assert.deepEqual(inLine(n, 'other.md'), ['/p/other.md'], 'the Line looks in every place');
+});
+
+test('an address from the repository’s top leads there, as GitHub has it, and one that names nothing there stays refused', async () => {
+  const n = names([...FILES, '/etc/x.md']);
+  const outside = 'That link points outside this repository and was not opened.';
+  assert.deepEqual(await followLinkFrom(n, DOC, '/docs/plan.md#rollback'), { kind: 'open', open: '/r/docs/plan.md', path: '/r/docs/plan.md', folder: false, elsewhere: false, fragment: 'rollback' });
+  assert.deepEqual(await followLinkFrom(n, DOC, '/etc/x.md'), { kind: 'none', say: outside }, 'the disk’s own /etc is not the repository’s');
+  assert.ok(!n.looked.includes('/etc/x.md'), 'and it is not looked at');
+  const panel = (url: string) => placeLinks({ docPath: DOC, links: [{ url, line: 1 }], written: [], here: n.here(), root: '/r', places: ['/r'] })[0]!;
+  assert.equal(panel('/docs/plan.md').path, '/r/docs/plan.md');
+  for (const href of ['//host/x.md', '/../x.md', '/D:/x.md']) assert.ok('refused' in readLink(DOC, href, '/r'), href);
+});
+
+test('a bare file name with a line is a file to a link, and what only looks like one is still a scheme', async () => {
+  const n = names([...FILES, '/r/docs/guide/plan.md']);
+  assert.deepEqual(await followLinkFrom(n, DOC, 'plan.md:68'), { kind: 'open', open: '/r/docs/guide/plan.md', path: '/r/docs/guide/plan.md', folder: false, elsewhere: false, fragment: 'L68' });
+  for (const href of ['plan.md:68', 'plan.md:68-70', 'plan.md:6:2', 'C:/r/plan.md', 'docs/plan.md:68']) assert.equal(hasScheme(href), false, href);
+  for (const href of ['example.com:8080/x', 'mailto:a@b.c', 'javascript:1', 'localhost:3000', 'plan.md:x', 'data:text/html,1']) assert.equal(hasScheme(href), true, href);
+  const places = (url: string) => placeLinks({ docPath: DOC, links: [{ url, line: 1 }], written: [], here: n.here(), root: '/r', places: ['/r'] })[0]!;
+  assert.deepEqual([places('plan.md:68').place, places('plan.md:68').at], ['file', 68]);
+  assert.equal(places('example.com:8080/x').place, 'web');
+});
+
+test('a name in the text lands on its line, is looked for once on the disk, and says when it is nowhere', async () => {
+  const at = async (n: Names, name: string) => {
+    const a = await followNameFrom(n, DOC, name);
+    return a.kind === 'open' ? [a.path, a.fragment ?? null] : a.kind === 'none' ? a.say : a.among.length;
+  };
+  assert.deepEqual(await at(names(), 'src/app.ts:12-18'), ['/r/src/app.ts', 'L12-L18']);
+  assert.deepEqual(await at(names(), '`../plan.md#rollback`'), ['/r/docs/plan.md', 'rollback']);
+  assert.deepEqual(await at(names(), 'other.md'), ['/p/other.md', null], 'a file of another of the reader’s places');
+  // The index leaves `dist` out, and has not heard of the newest file: neither is marked, and asked outright each opens.
+  const n = names(FILES, [...FILES, '/r/dist/app.js', '/r/docs/guide/new.md']);
+  assert.deepEqual(await at(n, 'dist/app.js:3'), ['/r/dist/app.js', 'L3']);
+  assert.deepEqual(await at(n, 'new.md'), ['/r/docs/guide/new.md', null]);
+  assert.equal(await at(n, 'src/gone.ts:4'), 'Nothing here is called src/gone.ts · nothing was opened.');
+  n.looked.length = 0;
+  for (const name of ['//host/share/x.md', '\\\\host\\share\\x.md', '../../../etc/x.md', 'C:/x/y.md', 'a/NUL\0.md']) assert.match(String(await at(n, name)), /^Nothing here is called/, name);
+  assert.deepEqual(n.looked, [], 'another machine, a drive or a folder outside is never looked at');
+  const away = names(FILES, [...FILES, '/else/app.ts'], { '/r/src/app.ts': '/else/app.ts' });
+  assert.equal(await at(away, 'src/app.ts'), LEADS_OUT, 'nor does a symlink take a name out of the repository');
 });
 
 test('the disk is asked before the index, and a symlink out of the repository stays refused', async () => {

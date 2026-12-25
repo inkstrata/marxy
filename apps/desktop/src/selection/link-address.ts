@@ -1,5 +1,6 @@
 // What a selected link leads to, read from its node: the page's menu names it in its head and offers the verbs it can
 // run (Go, Open in the browser, Copy address). Pure: nothing here follows a link or reads a file.
+import { hasScheme } from '../names/link-target.ts';
 import type { Selection } from './selection.ts';
 
 /** Where a link leads: inside this document, to the web (or mail), to a file beside it, or by a scheme Marxy never opens. */
@@ -15,9 +16,7 @@ export function selectedLinkUrl(sel: Selection): string | null {
 export function linkKind(url: string): LinkKind {
   if (url.startsWith('#')) return 'inside';
   if (/^(https?:|mailto:)/i.test(url)) return 'web';
-  // A drive letter (`C:/x`) is a path, not a scheme; any other `name:` is a scheme.
-  if (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^[a-z]:[\\/]/i.test(url)) return 'other';
-  return 'file';
+  return hasScheme(url) ? 'other' : 'file';
 }
 
 /** What a link is called in a head: `#install`, the host of a web address (or the mail address), a file's name. */
