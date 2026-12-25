@@ -268,7 +268,7 @@ fn data_end<R: Read>(entry: &mut Entry<'_, R>) -> Option<u64> {
 /// What stopped a walk, in the app's words: the crate's own name its insides.
 const ENDS_EARLY: &str = "the archive ends before its last entry does";
 
-/// `packed` is a compressed archive: there, an error the crate does not raise about a header is the decoder's.
+/// `packed` is a compressed tar: there, an error the crate does not raise about a header is the decoder's.
 fn damage_words(e: &io::Error, packed: bool) -> &'static str {
     let said = e.to_string();
     let says = |part: &str| said.contains(part);
@@ -278,10 +278,14 @@ fn damage_words(e: &io::Error, packed: bool) -> &'static str {
         _ if says("entire block") || says("unexpected EOF") || says("no future member") => {
             ENDS_EARLY
         }
-        _ if packed && !(says("header") || says("numeric field") || says("sparse")) => {
-            "its packed data is damaged"
+        _ if !packed
+            || ["header", "numeric field", "sparse", "same member"]
+                .iter()
+                .any(|w| says(w)) =>
+        {
+            "an entry's header is damaged"
         }
-        _ => "an entry's header is damaged",
+        _ => "its packed data is damaged",
     }
 }
 
@@ -302,7 +306,12 @@ struct Walked {
     ordinals: u32,
 }
 
-fn walk<R: Read>(mut entries: Entries<'_, R>, limits: &Limits, stream: Option<&Stream>) -> Walked {
+fn walk<R: Read>(
+    mut entries: Entries<'_, R>,
+    limits: &Limits,
+    stream: Option<&Stream>,
+    packed: bool,
+) -> Walked {
     let mut walked = Walked {
         entries: Vec::new(),
         slots: Vec::new(),
@@ -340,7 +349,7 @@ fn walk<R: Read>(mut entries: Entries<'_, R>, limits: &Limits, stream: Option<&S
                         commas(walked.entries.len() as u64)
                     ));
                 } else {
-                    walked.damage = Some(damage_words(&e, stream.is_some()));
+                    walked.damage = Some(damage_words(&e, packed));
                 }
                 break;
             }
@@ -459,7 +468,7 @@ pub fn list_slots(
     let Some(comp) = comp else {
         let (mut archive, state) = plain(file)?;
         let entries = archive.entries_with_seek().map_err(fail)?;
-        let mut walked = walk(entries, limits, Some(&state));
+        let mut walked = walk(entries, limits, Some(&state), false);
         // A walk that seeks past the end of the file finds nothing there, as at a tar's true end.
         if walked.damage.is_none() && walked.end.is_some_and(|end| end > size) {
             walked.damage = Some(ENDS_EARLY);
@@ -468,7 +477,7 @@ pub fn list_slots(
     };
     let (reader, state) = counting(file, whole(comp), limits)?;
     let mut archive = Archive::new(reader);
-    let walked = walk(archive.entries().map_err(fail)?, limits, Some(&state));
+    let walked = walk(archive.entries().map_err(fail)?, limits, Some(&state), true);
     // Padding after the end blocks still counts toward the stream; its end is the tar stream's length.
     let ended = matches!(walked.stop, Stop::End) && walked.damage.is_none();
     let unpacked = if ended {
@@ -503,7 +512,7 @@ pub fn list_inner(
     let entries = archive
         .entries()
         .map_err(|e| Fault::Invalid(format!("The listing could not be read: {e}.")))?;
-    let walked = walk(entries, limits, Some(&state));
+    let walked = walk(entries, limits, Some(&state), inner.comp.is_some());
     let ordinals = walked.ordinals;
     let (listing, _) = finish(Format::Tar(inner.comp), walked, inner.span.len, None)?;
     Ok((listing, ordinals, state.count.get()))
@@ -1282,6 +1291,26 @@ mod tests {
         );
         drop(file);
         let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// Two long-name headers for one entry are the crate's error about a header, in a plain tar and in a packed one.
+    #[test]
+    fn a_tar_with_two_long_names_for_one_entry_blames_a_header_packed_or_not() {
+        let one = with_extension(::tar::EntryType::GNULongName, b"long.txt\0");
+        let whole = testkit::tar(&[(b"first.txt", T::File, b"x")]);
+        let mut tar = whole[..1024].to_vec();
+        tar.extend_from_slice(&one[..1024]);
+        tar.extend_from_slice(&one);
+        for (comp, bytes) in [(None, tar.clone()), (Some(Comp::Gz), testkit::gzip(&tar))] {
+            let (dir, file, size) = temp("two-names", &bytes);
+            let l = list(&file, comp, size, &Limits::DEFAULT).unwrap();
+            assert_eq!(
+                l.truncated.as_deref(),
+                Some("The listing stopped at a damaged part: an entry's header is damaged.")
+            );
+            drop(file);
+            let _ = std::fs::remove_dir_all(dir);
+        }
     }
 
     /// Cut inside the last entry's bytes, inside a header, or at a block's edge: each says the archive ends early, in the
