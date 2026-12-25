@@ -6,6 +6,7 @@
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { looksLikeMessage } from '@marxy/core/src/mail/sniff.ts';
+import { startsAsRtf } from '@marxy/core';
 import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import type { DocumentStore } from './store.ts';
 
@@ -236,7 +237,11 @@ export function entrySignals(path: string): ContentSignals | null {
   if (head.length === 0) return { class: 'empty' };
   const magic = magicOf(head);
   const format = magic ? FORMAT_EXT[magic.format] : undefined;
-  if (format || textTest(head).nul > 0) return { class: 'binary', format };
+  // As detect.rs: a PNM header under a PNM name is the picture, though P1 to P3 are text throughout.
+  if (/\.(pbm|pgm|ppm|pnm|pam)$/i.test(e.name) && head[0] === 0x50 && head[1]! >= 0x31 && head[1]! <= 0x37 && [0x09, 0x0a, 0x0c, 0x0d, 0x20].includes(head[2]!)) return { class: 'binary', format: 'pnm' };
+  const rtf = startsAsRtf(head);
+  if (format || textTest(head).nul > 0) return { class: 'binary', format: rtf ? 'rtf' : format };
+  if (rtf) return { class: 'text', lang: 'rtf' };
   // An attached message (message/rfc822) is mail by its headers whatever it was called.
   if (!/\.[^./]+$/.test(e.name.slice(e.name.lastIndexOf('/') + 1)) && looksLikeMessage(head)) return { class: 'text', lang: 'eml' };
   return { class: 'text' };
