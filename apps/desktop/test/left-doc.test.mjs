@@ -384,7 +384,7 @@ test('Links of the plan: 1 to a file here, 1 nowhere, 1 within, 1 outside, a wri
 
 // Headings whose ids a looser rule than the page's gets wrong, each named by a link the way a click reads it.
 const ANCHORS = '/w/notes/anchors.md';
-const ANCHOR_LINKS = ['#snake_case-name', '#a----b', '#repeat-1', '#my-id', '#caf%C3%A9', '#nowhere'];
+const ANCHOR_LINKS = ['#snake_case-name', '#a----b', '#repeat-1', '#my-id', '#caf%C3%A9', '#L9', '#nowhere'];
 const ANCHORS_TEXT = [
   ANCHOR_LINKS.map((to, i) => `[l${i}](${to})`).join(' '),
   '## snake_case name\n\nOne.',
@@ -395,7 +395,7 @@ const ANCHORS_TEXT = [
   '## Café\n\nSix.\n',
 ].join('\n\n');
 
-test('Within this file finds the heading a link lands on: an underscore, two hyphens, a repeat, an {#id}, percent-encoded', async () => {
+test('Within this file finds the heading a link lands on: an underscore, two hyphens, a repeat, an {#id}, percent-encoded, and a line', async () => {
   await withFrame({ files: { '/w/.git/HEAD': 'ref: refs/heads/main\n', [ANCHORS]: ANCHORS_TEXT }, open: [ANCHORS] }, async (page) => {
     await showPanel(page, 'links');
     await page.waitForSelector('.marxy-drawer [data-marxy-left-row^="a:"]');
@@ -418,6 +418,111 @@ test('a file pointing at the plan is listed, and a click opens it at its line', 
     const at = await page.evaluate(() => window.__marxyHandle.panes().focused.view.position().byteOffset);
     const line4 = Buffer.from('# Ref\n\nSee\n', 'utf8').length;
     assert.ok(at <= line4 + 2, `the page is at line 4: ${at}`);
+  });
+});
+
+// A repository with a folder git ignores, and links of every sort, some in the page's own HTML.
+const SITE = '/s/docs/page.md';
+const SITE_LINKS = ['made/report.md', 'gone.md', '../README.md'];
+const SITE_FILES = {
+  '/s/.git/HEAD': 'ref: refs/heads/main\n',
+  '/s/.gitignore': 'made/\n',
+  '/s/README.md': '# Read me\n',
+  '/s/docs/made/report.md': '# Report\n',
+  '/s/docs/made/table.md': '# Table\n\none\n\ntwo\n',
+  [SITE]: `# Page\n\n${SITE_LINKS.map((to) => `[md ${to}](${to})`).join(' ')}\n\nIn a line: <a href="made/report.md">html made</a>.\n\n<ul>\n<li><a href="made/table.md#L3">html table</a></li>\n<li><a href="lost.md">html lost</a></li>\n<li><a href="https://a.example/x">html web</a></li>\n</ul>\n`,
+};
+const settled = (page) => page.waitForFunction(() => {
+  const t = document.querySelector('.marxy-drawer .marxy-l-body[data-marxy-left="links"]')?.textContent ?? '';
+  return /each one checked/.test(t) && !/on the disk…/.test(t);
+});
+
+test('Links says of each link what a click does: a file git ignores is found, and links in the page’s own HTML are listed', async () => {
+  await withFrame({ files: SITE_FILES, open: [SITE] }, async (page) => {
+    await page.waitForFunction(() => window.__marxyHandle.index.entries().some((e) => e.path === '/s/README.md'));
+    assert.ok(!(await page.evaluate(() => window.__marxyHandle.index.entries().some((e) => e.path.includes('/made/')))), 'the index leaves the folder out');
+    await showPanel(page, 'links');
+    await settled(page);
+    assert.deepEqual((await secs(page)).slice(0, 4), ['To files here · 4', 'Lead nowhere · 2', 'Within this file · 0', 'Outside · 1']);
+    assert.deepEqual(await page.$$eval('.marxy-drawer .marxy-l-hit .marxy-l-red', (els) => els.map((x) => x.textContent)), ['gone.md', 'lost.md']);
+    // The same of a click on each.
+    for (const [name, to] of [['md made/report.md', '/s/docs/made/report.md'], ['html made', '/s/docs/made/report.md'], ['md gone.md', null], ['html lost', null]]) {
+      await page.locator('article#doc a', { hasText: name }).first().click();
+      if (to === null) await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((n) => /Nothing could be found/.test(n.textContent)));
+      else await page.waitForFunction((p) => window.__marxyHandle.panes().focused.path() === p, to);
+      await page.evaluate((p) => { document.querySelectorAll('.marxy-notice').forEach((n) => n.remove()); return window.__marxyHandle.open(p); }, SITE);
+      await page.waitForFunction((p) => window.__marxyHandle.panes().focused.path() === p, SITE);
+    }
+    await showPanel(page, 'links');
+    await settled(page);
+    // A link of the page's HTML has the verbs of the others: its row is keyed by its own line, which `w` goes to.
+    await row(page, 't:/s/docs/made/table.md').locator('.marxy-l-tw').click();
+    await goRow(page, 'p:/s/docs/made/table.md:8:0');
+    const foot = await page.textContent('.marxy-drawer .marxy-l-foot');
+    for (const word of ['peek', 'copy', 'where it is written']) assert.ok(foot.includes(word), `${word} in: ${foot}`);
+    await page.keyboard.press('p');
+    await page.waitForSelector('.marxy-drawer .marxy-l-peek');
+    assert.equal(await page.textContent('.marxy-drawer .marxy-l-peek > b'), 'table.md:3');
+    await page.keyboard.press('o');
+    await page.waitForFunction(() => window.__marxyHandle.panes().focused.path() === '/s/docs/made/table.md');
+  });
+});
+
+test('Links of a page in a glance: a link to the file beside it is found, in a folder no index holds', async () => {
+  const dir = '/Users/ada/Loose';
+  await withFrame({ files: { ...SITE_FILES, [`${dir}/a.md`]: '# A\n\n[b](b.md) and [none](none.md)\n', [`${dir}/b.md`]: '# B\n' }, open: [SITE] }, async (page) => {
+    await page.evaluate((a) => window.__marxyHandle.open(a), `marxy:files:${dir}`);
+    await page.click(`[data-marxy-ex-col="${dir}"] [role="option"]:has-text("a.md")`);
+    await page.focus(`[data-marxy-ex-col="${dir}"] .marxy-ex-body`);
+    await page.keyboard.press('Space');
+    await page.waitForFunction((p) => window.__marxyHandle.panes().panes[1]?.path() === p, `${dir}/a.md`);
+    await page.evaluate(() => window.__marxyHandle.panes().focus(window.__marxyHandle.panes().panes[1]));
+    await showPanel(page, 'links');
+    await settled(page);
+    assert.ok(!(await page.evaluate((d) => window.__marxyHandle.index.entries().some((e) => e.path.startsWith(d)), dir)), 'the folder is not in the index');
+    assert.deepEqual((await secs(page)).slice(0, 2), ['To files here · 1', 'Lead nowhere · 1']);
+    assert.equal(await page.locator(`.marxy-drawer [data-marxy-left-row="t:${dir}/b.md"]`).count(), 1);
+  });
+});
+
+test('a page of thousands of links asks the disk for the first of them, holds the reader’s place, and looks for more when asked', async () => {
+  const many = '/s/docs/many.md';
+  const to = (i) => (i % 2 ? `made/n${i}.md` : `gone-${i}.md`);
+  const text = `# Many\n\n${Array.from({ length: 60 }, (_, i) => `[r${i}](../README.md)`).join('\n')}\n\n${Array.from({ length: 3000 }, (_, i) => `[l${i}](${to(i)})`).join('\n')}\n\n${Array.from({ length: 90 }, (_, i) => `[w${i}](https://a.example/${i})`).join('\n')}\n`;
+  const made = Object.fromEntries(Array.from({ length: 1500 }, (_, i) => [`/s/docs/made/n${i * 2 + 1}.md`, '# N\n']));
+  await withFrame({ files: { ...SITE_FILES, ...made, [many]: text }, open: [SITE] }, async (page) => {
+    await page.waitForFunction(() => window.__marxyHandle.index.entries().some((e) => e.path === '/s/README.md'));
+    // The disk answers when the test lets it.
+    await page.evaluate(() => {
+      const { shell } = window.__marxyHandle;
+      const real = shell.realPath.bind(shell);
+      window.__asked = new Set();
+      window.__let = null;
+      const until = new Promise((r) => { window.__let = r; });
+      shell.realPath = async (p) => {
+        if (/n\d+\.md$|gone-/.test(p)) window.__asked.add(p);
+        await until;
+        return real(p);
+      };
+    });
+    await page.evaluate((p) => window.__marxyHandle.open(p), many);
+    await showPanel(page, 'links');
+    const body = '.marxy-drawer .marxy-l-body[data-marxy-left="links"]';
+    await page.waitForFunction((b) => /Looking for 200 more on the disk…/.test(document.querySelector(b)?.textContent ?? ''), body);
+    assert.ok((await secs(page)).includes('Lead nowhere · …'), 'none is said to lead nowhere before it is looked for');
+    // The reader is among the links outside when the disk answers: rows come in above, and what they read stays put.
+    const read = '[data-marxy-left-row^="w:"]';
+    const top = () => page.evaluate(([b, r]) => Math.round(document.querySelector(`${b} ${r}`).getBoundingClientRect().top), [body, read]);
+    await page.evaluate(([b, r]) => document.querySelector(`${b} ${r}`).scrollIntoView({ block: 'start' }), [body, read]);
+    const was = await top();
+    await page.evaluate(() => window.__let());
+    await page.waitForFunction((b) => !/on the disk…/.test(document.querySelector(b).textContent), body);
+    assert.ok(Math.abs((await top()) - was) <= 1, `what was read moved from ${was} to ${await top()}`);
+    assert.equal(await page.evaluate(() => window.__asked.size), 200, 'the first two hundred, not three thousand');
+    assert.ok((await secs(page)).includes('Lead nowhere · 100'));
+    await page.click(`${body} [data-marxy-left-row="look:dead"]`);
+    await page.waitForFunction(() => window.__asked.size === 2200);
+    await page.waitForFunction((b) => /Lead nowhere · 1100/.test(document.querySelector(b).textContent), body);
   });
 });
 
