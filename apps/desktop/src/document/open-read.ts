@@ -330,6 +330,7 @@ export function createReading(c: OpenCtx) {
       viewer: textViewer,
       first,
       onMounted: () => {
+        s.pageIn?.();
         const tell = (): void => {
           for (const follow of [...s.followers]) follow(opened);
         };

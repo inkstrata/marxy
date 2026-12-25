@@ -369,6 +369,35 @@ test('an idle chunk counts what its blocks get as they go in: the elements put i
   }
 });
 
+test('blocks put in down to a far place come nearest it first, those far above it named as such, and stand in order', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+    await boot(page, { '/docs/small.md': b64(SMALL) }, ['/docs/small.md']);
+    const r = await page.evaluate(async () => {
+      const { mountProgressively } = await import('/src/render/progressive.ts');
+      const host = document.createElement('article');
+      document.body.appendChild(host);
+      const html = Array.from({ length: 4_000 }, (_, i) => `<p data-marxy-s="${i * 100}" data-marxy-e="${i * 100 + 99}">${i}</p>`).join('\n');
+      const seen = [];
+      const mount = mountProgressively(host, html, { start: new Promise(() => {}), entering: (blocks, far) => seen.push([Number(blocks.textContent), far === true]) });
+      const first = seen.length;
+      mount.ensureThrough(350_000);
+      const jump = seen.slice(first, first + 3_501 - first);
+      const order = [...host.children].map((el) => Number(el.textContent));
+      const same = host.innerHTML === html.slice(0, host.innerHTML.length);
+      mount.cancel();
+      host.remove();
+      return { first, from: jump[0], to: jump.at(-1), down: jump.every(([i], k) => k === 0 || i === jump[k - 1][0] - 1), far: jump.filter(([, far]) => far).length, near: jump.findIndex(([, far]) => far), order: order.every((n, i) => n === i), last: order.at(-1), same };
+    });
+    assert.ok(r.first > 0 && r.last >= 3_500, `${r.first} blocks first, then through ${r.last}`);
+    assert.deepEqual([r.from, r.to, r.down, r.order, r.same], [[3_500, false], [r.first, true], true, true, true]);
+    assert.ok(r.near >= 1_990 && r.near <= 2_010 && r.far === 3_501 - r.first - r.near, `${r.near} near, ${r.far} far`);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('a dense Markdown file under a megabyte opened alone is parsed in the worker and mounted in slices: first text with the first screens, then the whole page', async () => {
   // Bytes say little of what a page costs: 400 KB of short blocks is a quarter of a million elements, and made whole in
   // one task it held the window for seconds before first text. Such a file is parsed, rendered and put in the page in
