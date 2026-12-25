@@ -4,7 +4,7 @@
 import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeKit, frames, skip, until, WAIT_MS, withApp } from './support/kit.mjs';
-import { digestOf, encodeDraft, keptPlaces } from '../src/drafts/record.ts';
+import { decodeDraft, digestOf, encodeDraft, keptPlaces, sha256 } from '../src/drafts/record.ts';
 
 const test = (name, fn) => nodeTest(name, { skip }, fn);
 after(closeKit);
@@ -230,7 +230,11 @@ test('killed between the write of the file and the emptying of the draft: nothin
 test('a damaged draft is said and can be thrown away, a newer Marxy\'s is left alone, and a file that is gone is offered as a page', async () => {
   const damaged = await draftOf();
   damaged[damaged.length - 1] ^= 1;
-  const newer = Buffer.from((await draftOf({ path: '/w/later.md' })).toString('latin1').replace('"version":1', '"version":2'), 'latin1');
+  // A newer format keeps the sum (drafts/record.ts), which is how it is told from a damaged one.
+  const whole = (await draftOf({ path: '/w/later.md' })).toString('latin1').replace('"version":1', '"version":2');
+  const [, head, body] = /^(.*),"sum":"[0-9a-f]{64}"\}\n([^]*)$/.exec(whole);
+  const newer = Buffer.from(`${head},"sum":"${await sha256(Buffer.from(head + body, 'latin1'))}"}\n${body}`, 'latin1');
+  assert.equal((await decodeDraft(new Uint8Array(newer))).result, 'newer');
   const files = { [PLAN]: TEXT, '/data/draft-01': damaged, '/data/draft-02': newer, '/data/draft-03': await draftOf({ path: '/w/gone.md' }) };
   await withApp({ files, open: [PLAN] }, async (page, app) => {
     await asked(page, 'are damaged and could not be read');
