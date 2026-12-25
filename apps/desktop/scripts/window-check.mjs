@@ -135,8 +135,9 @@ export const CASES = [
       await m.press('Mod+k');
       await m.lineOpen();
       await m.type('#quillwort');
-      const rows = await until(() => m.ev(() => [...document.querySelectorAll('#marxy-palette .marxy-palette-row')].map((r) => r.textContent)), (r) => r.some((t) => t.includes('by the slip')));
-      need(rows.length === 1 && rows[0].startsWith('A quillwort by the slip.'), `the rows are ${quote(rows)}`);
+      const found = (rows) => rows.length === 1 && rows[0].startsWith('A quillwort by the slip.');
+      const rows = await until(() => m.ev(() => [...document.querySelectorAll('#marxy-palette .marxy-palette-row')].map((r) => r.textContent)), found);
+      need(found(rows), `the rows are ${quote(rows)}`);
       await m.press('Escape');
     },
   ],
