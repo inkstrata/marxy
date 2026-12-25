@@ -187,11 +187,29 @@ test('line endings alone are nothing to see, and a file replaced has no places t
   w.show({ store });
   await store.reload(enc.encode(doc(20).replace(/\n/g, '\r\n')));
   w.settle();
-  assert.deepEqual(w.since.of(PATH)?.found, { whole: false, spacing: true });
+  assert.deepEqual(w.since.of(PATH)?.found, { whole: false, spacing: true, exact: true });
   assert.equal(w.since.step(PATH, 0).kind, 'spacing');
   await store.reload(enc.encode(Array.from({ length: 30 }, (_, i) => `Another file, line ${i}.`).join('\n')));
   assert.equal(w.since.step(PATH, 0).kind, 'whole');
   assert.equal(w.since.of(PATH)?.at, null);
+});
+
+test('a save of a file no pane shows is the reader’s own; over a change they were not told of, that change is still new', () => {
+  const w = world();
+  const first = open(doc(6));
+  const other = open('other\n', '/r/other.md');
+  w.show({ store: first });
+  w.show({ store: other });
+  w.since.saved(PATH, enc.encode(doc(6)), enc.encode(doc(6, { 3: 'Mine.' })));
+  w.show({ store: open(doc(6, { 3: 'Mine.' })) });
+  w.settle();
+  assert.equal(w.since.of(PATH), null);
+  w.show({ store: other });
+  w.since.saved(PATH, enc.encode(doc(6, { 1: 'Theirs.', 3: 'Mine.' })), enc.encode(doc(6, { 1: 'Theirs.', 3: 'Mine again.' })));
+  const back = open(doc(6, { 1: 'Theirs.', 3: 'Mine again.' }));
+  w.show({ store: back });
+  w.settle();
+  assert.equal(w.since.of(PATH)?.unseen, true);
 });
 
 test('a file rewritten while its tab was behind says so on the way back; a closed tab forgets', async () => {

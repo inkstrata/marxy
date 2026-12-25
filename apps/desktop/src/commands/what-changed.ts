@@ -33,40 +33,52 @@ export function placeWords(place: Pick<SincePlace, 'kind' | 'added' | 'removed'>
 }
 
 
-/** Brings `place` into the reader's view with the cursor on its part, scrolling only when it is not wholly in it. */
-async function goTo(place: SincePlace): Promise<void> {
+/**
+ * Brings `place` into the reader's view with the cursor on its part, scrolling only when it is not wholly in it. False when
+ * the page draws nothing for it (a comment, a link's definition).
+ */
+async function goTo(place: SincePlace): Promise<boolean> {
   const handle = appHandle();
   const pane = handle?.panes().focused;
   const store = pane?.content.store();
-  if (!handle || !pane || !store) return;
+  if (!handle || !pane || !store) return true;
   const bytes = store.snapshot().buffer.bytes;
   // What was taken out at the end of the file has nothing after it: its place is the last part.
   let byte = Math.min(place.start, Math.max(0, bytes.length - 1));
   while (byte > 0 && place.start >= bytes.length && bytes[byte]! <= 0x20) byte--;
   const lines = linesViewIn(pane.article);
   lines?.ensureThrough(byte);
-  if (!marksOn(pane)) return void (await landAt(byte));
+  if (!marksOn(pane)) {
+    await landAt(byte);
+    return true;
+  }
   pane.view.mountThrough(byte);
   const range = { start: byte, end: Math.max(byte + 1, place.end) };
   // The part the first bar stands beside: a word changed in a list's item puts the cursor on the item.
+  // A note is drawn after the rest of the page, wherever it is written.
+  if (!lines && elementsAt(pane.article, range, bytes).length === 0) pane.view.mountThrough(bytes.length);
   const part = elementsAt(pane.article, range, bytes)[0];
   const own = part ? rangeAttr(part) : null;
   if (!own || !(await landAt(own.start, own.end - own.start))) await landAt(byte);
   const found = elementsAt(pane.article, range, bytes);
   const first = found[0]?.getBoundingClientRect();
   const last = found[found.length - 1]?.getBoundingClientRect();
-  if (!first || !last) return void lines?.showByte(byte);
+  if (!first || !last) {
+    lines?.showByte(byte);
+    return lines !== null;
+  }
   const { scroller } = pane.view;
   const whole = scroller === document.documentElement;
   const head = pane.host.querySelector(':scope > .marxy-head')?.getBoundingClientRect().bottom ?? 0;
   const top = Math.max(head, whole ? 0 : scroller.getBoundingClientRect().top) + EDGE;
   const foot = (whole ? window.innerHeight : scroller.getBoundingClientRect().bottom) - FOOT;
-  if (first.top >= top && last.bottom <= foot) return;
+  if (first.top >= top && last.bottom <= foot) return true;
   // A place taller than the view starts at its top; any other sits a third of the way down, with what led to it above.
   const room = foot - top;
   const at = last.bottom - first.top > room * 0.6 ? top : top + room / 3;
-  if (first.top >= top && first.top <= at) return;
+  if (first.top >= top && first.top <= at) return true;
   scroller.scrollTop += first.top - at;
+  return true;
 }
 /** Kept clear at the top of the view, and at its foot, where the verb bar floats. */
 const EDGE = 12;
@@ -91,8 +103,9 @@ export function whatChangedCommands(): readonly Command[] {
           if (since.of(path)?.base) return showSinceLastSeen(ctx);
         }
         const step = since.step(path, pane.view.position().byteOffset);
-        if (step.kind === 'place') await goTo(step.place);
-        else if (step.kind !== 'end') {
+        if (step.kind === 'place') {
+          if (!(await goTo(step.place))) ctx.showNotice(`This change is in text the page does not show · ${commandKeyText(handle.keymap(), 'compare.since-reload')} shows both sides`, { transient: true });
+        } else if (step.kind !== 'end') {
           const both = step.kind === 'whole' ? ` · ${commandKeyText(handle.keymap(), 'compare.since-reload')} shows both sides` : '';
           ctx.showNotice(`${WORDS[step.kind]}${both}`, { transient: true });
         }

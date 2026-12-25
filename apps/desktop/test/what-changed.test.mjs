@@ -223,6 +223,55 @@ test('by touch: the word is a button that does what the key does, with both side
     assert.deepEqual(await written(page), []);
   }, { hasTouch: true }));
 
+test('words cut from the end of a line, and a note written in the middle of the file, are marked where they show', () => {
+  const page_ = ({ para = 'Keep this. And drop this.', item = 'one with a note', head = 'A long title', note = 'As it was.', last = 'Three.' } = {}) =>
+    `# ${head}\n\n${para}\n\n- ${item}\n- two\n\nCalled here[^a].\n\n[^a]: ${note}\n\nTwo.\n\n${last}\n`;
+  /** The element the current bar stands beside: its tag and how it begins. */
+  const beside = (page) =>
+    page.evaluate(() => {
+      const y = document.querySelector('.marxy-since-mark[data-marxy-since-at]').getBoundingClientRect();
+      const el = [...document.querySelectorAll('.marxy-article :is(h1, p, li)')].find((e) => Math.abs(e.getBoundingClientRect().top - y.top) < 2 && Math.abs(e.getBoundingClientRect().bottom - y.bottom) < 2);
+      return el ? `${el.localName} ${el.textContent.trim().slice(0, 10)}` : null;
+    });
+  return withApp({ [PLAN]: page_() }, async (page) => {
+    let now = {};
+    for (const [change, want] of [[{ para: 'Keep this.' }, 'p Keep this.'], [{ item: 'one' }, 'li one'], [{ head: 'A long' }, 'h1 A long'], [{ last: 'Three new.' }, 'p Three new.'], [{ note: 'As it is.' }, 'li As it is.']]) {
+      now = { ...now, ...change };
+      await rewrite(page, PLAN, page_(now));
+      await chipSays(page, 'Changed · 1 place');
+      await page.keyboard.press('w');
+      await page.waitForSelector('.marxy-since-mark[data-marxy-since-at]');
+      assert.equal(await beside(page), want);
+      await page.keyboard.press('w');
+      await noChip(page);
+    }
+  });
+});
+
+test('a change the page draws nothing for says so', () =>
+  withApp({ [PLAN]: '# Plan\n\n<!-- as it was -->\n\nThe end.\n' }, async (page) => {
+    await rewrite(page, PLAN, '# Plan\n\n<!-- as it is -->\n\nThe end.\n');
+    await chipSays(page, 'Changed · 1 place');
+    await page.keyboard.press('w');
+    await page.waitForFunction(() => document.body.textContent.includes('This change is in text the page does not show'));
+  }));
+
+test('changes staged into a file no pane shows, and saved from there, are no outside change on the way back', () =>
+  withApp({ [PLAN]: plan(), '/r/other.md': '# Other\n' }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.open('/r/other.md'));
+    await page.waitForFunction(() => window.__marxyHandle.currentPath() === '/r/other.md');
+    await page.evaluate(async (path) => {
+      const { storeToStage, saveHeld } = await import('/src/left/held.ts');
+      const store = await storeToStage(window.__marxyHandle, path);
+      await store.apply({ range: { start: 0, end: 0 }, replacement: 'Mine.\n\n', label: 'edit' });
+      await saveHeld(store);
+    }, PLAN);
+    await page.evaluate((p) => window.__marxyHandle.open(p), PLAN);
+    await page.waitForFunction(() => document.querySelector('.marxy-article')?.textContent.includes('Mine.'));
+    assert.equal(await page.evaluate((p) => window.__marxyHandle.panes().since.of(p), PLAN), null);
+    assert.equal(await chip(page), null);
+  }));
+
 test('in Source the word puts the caret on the change', () =>
   withApp({ [PLAN]: plan() }, async (page) => {
     await page.evaluate(() => window.__marxyHandle.panes().focused.view.setMode('source'));

@@ -90,8 +90,10 @@ export function createPanes(deps: PanesDeps): AppPanes {
   const moved = createMoved();
   /** Stores whose folder could not be watched: nothing would tell a warm one its file changed. */
   const unwatched = new WeakSet<DocumentStore>();
+  let savedHere: SinceTracker['saved'] | null = null;
   const stores = createStoreRegistry({
     onClosed: (path) => shell.forgetRead?.(path),
+    onSaved: (path, was, now) => savedHere?.(path, was, now),
     warm: {
       limit: WARM_STORES,
       keeps(store) {
@@ -235,6 +237,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
     }),
     onAnyDocumentChange: (cb) => followAnyDocument(panes, cb),
   });
+  savedHere = since.saved;
   // Its earlier copies are filed under the new name when a file is renamed (the key is made from the path).
   const offMoved = [
     moved.register('reading place', (move) => deps.open.persistence.moved(move)),

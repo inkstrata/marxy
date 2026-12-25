@@ -7,6 +7,7 @@ import type { AppHandle } from '../app-types.ts';
 import type { Since } from '../since/since.ts';
 import { NEXT_CHANGE, placeWords } from '../commands/what-changed.ts';
 import { commandKeyText } from './branch-info.ts';
+import { PLACES_MAX } from '../since/marks.ts';
 import { verbKeyLabel } from '../selection/verb-bar.ts';
 import { chip, runIn } from './chip.ts';
 import type { FramePane } from './types.ts';
@@ -32,7 +33,8 @@ export function sinceWords(now: Since | null): string | null {
   if (found?.whole) return 'Rewritten';
   if (now.lost !== null || !places || found === null) return 'Changed';
   if (places.length === 0) return null;
-  return `Changed · ${places.length.toLocaleString('en-US')} ${places.length === 1 ? 'place' : 'places'}`;
+  // A comparison that ran out of time holds every change, some of them together in one place.
+  return `Changed · ${found.exact ? '' : 'about '}${places.length.toLocaleString('en-US')} ${places.length === 1 ? 'place' : 'places'}`;
 }
 
 /** The key that does what the button does, drawn on it as the verb bar draws a verb's: here is where it is learnt. */
@@ -89,7 +91,7 @@ export function mountSinceChip(pane: FramePane, handle: AppHandle): SinceChip {
     label(bothKey, handle.keymap().shown('compare.since-reload'));
     const up = now?.at ?? null;
     next.setAttribute('aria-pressed', String(up !== null));
-    next.title = up !== null ? `Go to the next change · ${key}, and Esc puts the marks away` : `Another program changed this file · ${key} shows where`;
+    next.title = up !== null ? `Go to the next change · ${key}, and Esc puts the marks away${(now?.places?.length ?? 0) > PLACES_MAX ? ` · the ${PLACES_MAX} places nearest this one are marked` : ''}` : `Another program changed this file · ${key} shows where`;
     next.setAttribute('aria-label', `${text}. ${up !== null ? 'Go to the next change' : 'Show where'}`);
     both.title = `The file as you last saw it against the file now · ${commandKeyText(handle.keymap(), 'compare.since-reload')}`;
     if (up !== null) {

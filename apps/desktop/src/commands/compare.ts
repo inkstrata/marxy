@@ -220,26 +220,33 @@ async function show(
   against: string,
   beside: boolean,
   card: Comparison,
-): Promise<void> {
+): Promise<boolean> {
   await yieldToUi();
   const name = isUntitled(snap.path) ? documentName(snap.path) : basename(snap.path);
   const result = changesDocument(name, before, after, against);
-  if (result.kind === 'too-large') return say(TOO_LARGE, { kind: 'refused' });
-  if (result.kind === 'none') return say(NO_DIFFERENCE, { kind: 'done' });
+  if (result.kind !== 'document') {
+    if (result.kind === 'too-large') say(TOO_LARGE, { kind: 'refused' });
+    else say(NO_DIFFERENCE, { kind: 'done' });
+    return false;
+  }
   if (beside) {
     // Over unsaved edits the diff must not replace the document (the reader would be asked to save or
     // discard just to look): it opens beside it, as the second pane the window can hold, or says why not.
     const panes = appHandle()?.panes();
     if (panes && panes.panes.length === 1) {
       const refusal = splitRefusal(panes);
-      if (refusal !== null) return say(refusal, { kind: 'refused' });
+      if (refusal !== null) {
+        say(refusal, { kind: 'refused' });
+        return false;
+      }
       const path = panes.focused.path();
-      if (path === null) return;
+      if (path === null) return false;
       await panes.openIn('other', path, { at: panes.focused.view.position().byteOffset });
       // Focus stays on the document: the diff is looked at, not worked in.
     }
   }
   await openComparison(result.text, name, card, false);
+  return true;
 }
 
 /** The local day of `time` in words, beside its hour: "today", "yesterday", or "on 12 Oct". */
@@ -268,7 +275,7 @@ export async function showVersionChanges(snap: DocumentSnapshot, copy: Uint8Arra
   const shell = handle?.shell ?? {};
   const before = await textOfFileBytes(shell, path, copy);
   const label = `${basename(path)}, the copy of ${hourMinute(time)}`;
-  return show(say, snap, before, snap.buffer.bytes, `the copy from ${dateWords(time)} (the − lines) against the file as it is now (the + lines)`, snap.dirty, {
+  await show(say, snap, before, snap.buffer.bytes, `the copy from ${dateWords(time)} (the − lines) against the file as it is now (the + lines)`, snap.dirty, {
     before: side('the copy', dateWords(time), before),
     after: side('the file', 'as it is now', snap.buffer.bytes),
     actions: [
@@ -303,12 +310,13 @@ export async function showSinceLastSeen(ctx: AppContext): Promise<void> {
   const snap = ctx.document?.snapshot();
   const before = lastSeen(ctx);
   if (!snap?.disk || !before) return;
-  appHandle()?.panes().since.seen(snap.path);
-  await show(ctx.showNotice, snap, before, snap.disk, 'the file as you last saw it (the − lines) against the file on disk now (the + lines)', false, {
+  const shown = await show(ctx.showNotice, snap, before, snap.disk, 'the file as you last saw it (the − lines) against the file on disk now (the + lines)', false, {
     before: side('before', 'as you last saw it', before),
     after: side('on disk', 'as it is now', snap.disk),
     actions: [],
   });
+  // A comparison refused as too large has shown nothing: the word stays.
+  if (shown) appHandle()?.panes().since.seen(snap.path);
 }
 
 export function compareCommands(): readonly Command[] {

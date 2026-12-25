@@ -40,6 +40,15 @@ test('a value changed in a file of one line is that value', () => {
   assert.deepEqual(said('caf\u00e9 au lait\n', 'caf\u00e8 au lait\n'), ['changed \u00e8']);
 });
 
+test('words only taken out are a place in the line that lost them, never on its ending', () => {
+  const at_ = (after: string): string[] => said(doc, after);
+  assert.deepEqual(at_(doc.replace('One is here.', 'One is')), ['changed s'], 'cut from the end');
+  assert.deepEqual(at_(doc.replace('One is here.', 'is here.')), ['changed i'], 'from the start');
+  assert.deepEqual(at_(doc.replace('One is here.', 'One here.')), ['changed h'], 'from the middle');
+  assert.deepEqual(said('Caf\u00e9 noir\n\nEnd\n', 'Caf\u00e9\n\nEnd\n'), ['changed \u00e9'], 'a whole character');
+  assert.deepEqual(said('One two', 'One'), ['changed e'], 'with no ending');
+});
+
 test('line endings and blank lines alone are spacing, never a place', () => {
   for (const after of [doc.replace(/\n/g, '\r\n'), doc.replace(/\n/g, '\r'), doc.replace('\n\n', '\n\n\n'), doc.trimEnd()]) {
     assert.deepEqual({ ...at(doc, after), grew: false }, { places: [], whole: false, spacing: true, exact: true, grew: false }, JSON.stringify(after));

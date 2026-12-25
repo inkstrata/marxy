@@ -9,8 +9,8 @@ import { elementsAt } from './elements.ts';
 import type { DocumentStore } from '../document/store.ts';
 
 const LAYER = 'marxy-since-layer';
-/** The most places drawn; the spine shows as many. */
-const PLACES_MAX = 600;
+/** The most places drawn, those round the one the reader is at; the spine shows as many, and the word says so. */
+export const PLACES_MAX = 600;
 /** How far into the margin a bar stands from the text, and from a page of lines, whose own gutter is narrow. */
 const BAR_PX = 36;
 const LINES_BAR_PX = 9;
@@ -62,13 +62,14 @@ export function followSinceMarks(pane: SincePane, since: SinceTracker): () => vo
       : Math.max(page.left + parseFloat(style.paddingLeft) - gap, paneBox.left + EDGE_PX);
     const bars: { top: number; height: number; kind: string; at: boolean }[] = [];
     // Every box is read before any bar is written, so all of them cost one layout.
-    for (const [i, place] of now.places.slice(0, PLACES_MAX).entries()) {
+    const from = Math.max(0, Math.min(now.at - PLACES_MAX / 2, now.places.length - PLACES_MAX));
+    for (const [k, place] of now.places.slice(from, from + PLACES_MAX).entries()) {
       const found = elementsAt(article, place, bytes);
       if (found.length === 0) continue;
       const first = found[0]!.getBoundingClientRect(); // scale: at most PLACES_MAX places, reads only
       const last = found[found.length - 1]!.getBoundingClientRect(); // scale: as the line above
       if (first.height === 0 && last.height === 0) continue;
-      const at = i === now.at;
+      const at = from + k === now.at;
       // At the end of the file nothing follows what was taken out: the tick stands under the last part.
       const top = place.kind === 'removed' && place.start >= bytes.length ? last.bottom : first.top;
       bars.push(place.kind === 'removed' ? { top, height: 0, kind: 'removed', at } : { top, height: last.bottom - top, kind: place.kind, at });

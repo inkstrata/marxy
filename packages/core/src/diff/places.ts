@@ -188,6 +188,21 @@ export function changedPlaces(before: Uint8Array, after: Uint8Array, opts: DiffL
     }
     while (start < end && blankByte(after[start])) start++;
     while (end > start && blankByte(after[end - 1])) end--;
+    if (start === end) {
+      // Words only taken out: the place is the character they followed, or on a line now begun later the one they led to,
+      // so it is in the part that lost them and never on the line's ending.
+      const first = b.starts[run.b0]!;
+      const last = b.starts[run.b1]!;
+      while (start > first && blankByte(after[start - 1])) start--;
+      end = start;
+      if (start > first) start--;
+      else {
+        while (start < last && blankByte(after[start])) start++;
+        end = Math.min(last, start + 1);
+      }
+      for (let k = 0; k < 3 && start > 0 && continues(after[start]); k++) start--;
+      for (let k = 0; k < 3 && continues(after[end]); k++) end++;
+    }
     places.push({ start, end, kind: gone === 0 ? 'added' : 'changed', added: come, removed: gone });
   }
 

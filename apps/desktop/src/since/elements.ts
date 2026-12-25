@@ -4,11 +4,14 @@ import { rangeAttr } from '../depths/dress.ts';
 import type { Range } from '../depths/depth-maths.ts';
 
 const BLOCKS = 'p,h1,h2,h3,h4,h5,h6,ul,ol,li,blockquote,pre,table,thead,tbody,tr,dl,dt,dd,hr,div,figure,section,details,summary,aside,.marxy-tree-leaf,.marxy-tree-branch,.marxy-written-line,.marxy-lines-row';
-/** The most elements one place is drawn as; a longer one is drawn from its first to its last. */
+/** The most elements one place is read as; a longer one ends with its last. */
 const MOST = 200;
+const NOTES = 'marxy-footnotes';
 
 /** Where `el` starts in the file: its own range, or its first carrier's. Null for one with none (a note in the margin). */
 function startOf(el: Element): number | null {
+  // The notes are drawn after the page, wherever in the file each is written: they are asked by themselves.
+  if (el.classList.contains(NOTES)) return null;
   const own = el.getAttribute('data-marxy-s') ?? el.querySelector('[data-marxy-s]')?.getAttribute('data-marxy-s') ?? null;
   return own === null ? null : Number(own);
 }
@@ -36,6 +39,9 @@ function childAt(kids: HTMLCollection, byte: number): number {
   return Math.max(found, kids.length > 0 ? 0 : -1);
 }
 
+/** Where the last line asked for in a block starts from: places come in the file's order, and each counts on from the one before. */
+const counted = new WeakMap<HTMLElement, { readonly bytes: Uint8Array; readonly byte: number; readonly line: number }>();
+
 /** The lines of a code block that hold `range`: its lines carry no ranges, and are counted from the block's first byte. */
 function codeLines(code: HTMLElement, range: Range, bytes: Uint8Array): HTMLElement[] {
   const own = rangeAttr(code);
@@ -48,7 +54,10 @@ function codeLines(code: HTMLElement, range: Range, bytes: Uint8Array): HTMLElem
     return n;
   };
   const start = Math.max(range.start, own.start);
-  const first = lineOf(start, own.start, 0);
+  const was = counted.get(code);
+  const on = was && was.bytes === bytes && was.byte >= own.start && was.byte <= start ? was : { byte: own.start, line: 0 };
+  const first = lineOf(start, on.byte, on.line);
+  counted.set(code, { bytes, byte: start, line: first });
   const last = Math.min(lineOf(Math.min(range.end, own.end) - 1, start, first), first + MOST);
   const out: HTMLElement[] = [];
   for (let i = first; i <= last && i < lines.length; i++) out.push(lines[i] as HTMLElement);
@@ -94,5 +103,16 @@ export function elementsAt(root: HTMLElement, range: Range, bytes: Uint8Array): 
     if (out.length === had && own && own.start < wide.end && own.end > wide.start) out.push(el);
   };
   visit(root);
+  if (out.length === 0) {
+    // scale: one look at each note, for a place the page itself does not hold
+    for (const note of root.getElementsByClassName(NOTES)[0]?.children ?? []) {
+      const own = rangeAttr(note);
+      if (own && own.start < wide.end && own.end > wide.start) out.push(note as HTMLElement);
+    }
+  }
+  if (out.length >= MOST && wide.end - wide.start > 1) {
+    const last = elementsAt(root, { start: wide.end - 1, end: wide.end }, bytes).at(-1);
+    if (last && !out.includes(last)) out.push(last);
+  }
   return out;
 }

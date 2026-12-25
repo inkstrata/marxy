@@ -44,7 +44,7 @@ export interface Since {
   readonly unseen: boolean;
   /** Null until worked out, and when the two are too different in size or lines to compare. */
   readonly places: readonly SincePlace[] | null;
-  readonly found: Pick<ChangedPlaces, 'whole' | 'spacing'> | null;
+  readonly found: Pick<ChangedPlaces, 'whole' | 'spacing' | 'exact'> | null;
   /** The places are being worked out; the ones here are of an older version of the file. */
   readonly working: boolean;
   /** While the marks are up: the place the reader is at, in `places`. */
@@ -70,6 +70,12 @@ export interface SinceTracker {
   putAway(path: string): boolean;
   /** The reader has read what is new another way (the page of two sides). */
   seen(path: string): void;
+  /**
+   * Marxy wrote `now` over `was` in the file at `path`. In a pane its own transitions say so; one no pane shows (changes
+   * staged across files, saved from its tab) is the reader's own text, and nothing new when they come back to it. Over
+   * another program's change they have not been told of, that change is still new.
+   */
+  saved(path: string, was: Uint8Array | null, now: Uint8Array): void;
   /** `cb` hears the path of a file whose answer may have changed. */
   onChange(cb: (path: string) => void): () => void;
   /** The tabs' files now: what is kept for any other goes. */
@@ -174,7 +180,7 @@ export function createSince(deps: SinceDeps): SinceTracker {
     if (!r.base || !r.held || !snap) return;
     const was = r.walk && r.places ? r.places[r.walk.at] : null;
     const found = changedPlaces(r.base, r.held, { maxMs: COMPARE_MS });
-    r.found = found && { whole: found.whole, spacing: found.spacing };
+    r.found = found && { whole: found.whole, spacing: found.spacing, exact: found.exact };
     const page = snap.buffer.bytes;
     const edited = page !== r.held && !sameBytes(page, r.held);
     r.places = found && placesOnPage(found.places, edited ? { before: r.held, after: page } : null);
@@ -427,6 +433,13 @@ export function createSince(deps: SinceDeps): SinceTracker {
       if (!r || !(r.unseen || r.walk)) return;
       away(r);
       tell(path);
+    },
+    saved(path, was, now) {
+      const r = records.get(path);
+      if (!r || r.store || !was || r.unseen || !asHeld(r, was)) return;
+      settle(r);
+      hold(r, now);
+      trim();
     },
     onChange(cb) {
       listeners.add(cb);
