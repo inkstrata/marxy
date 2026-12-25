@@ -866,6 +866,15 @@ test('a dirty buffer and an external write: kept, the change is held for a choic
   assert.deepEqual(io.writes, []);
 });
 
+test('a document that has no file any more has no change on disk to choose about, and keeps its text and its history', async () => {
+  const { store } = await conflicted(enc.encode('one\n'), { start: 0, end: 3, replacement: 'two' }, enc.encode('three\n'));
+  await store.rename('untitled');
+  assert.equal(store.conflict(), null);
+  assert.equal(dec.decode(store.snapshot().buffer.bytes), 'two\n');
+  await store.undo();
+  assert.equal(dec.decode(store.snapshot().buffer.bytes), 'one\n');
+});
+
 test('no conflict, no choice: resolving does nothing', async () => {
   const store = openDocumentStore(folderIo(new Map([[PATH, enc.encode('one\n')]])), PATH, enc.encode('one\n'));
   assert.equal(store.conflict(), null);

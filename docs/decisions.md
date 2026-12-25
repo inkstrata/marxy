@@ -16,6 +16,8 @@ came to be and bind nobody.
 - A save replaces the file in one step, and is refused when the file changed on disk since it was read.
 - Typed text lost without a word is the most serious kind of bug, whatever caused it. (18 Dec 2026)
 - A document is held once per window: two panes on one file share its unsaved changes.
+- An open file moved onto the path of another open one is that path's document. The one before it is let go, or, when it was
+  typed in, kept as a new document with no file; neither is written over the other. (25 Dec 2026)
 - What is typed and not saved is kept in Marxy's own folder until it is saved, undone or let go, and offered at the next
   start. It is never put over bytes it was not typed on, and nothing about it writes to the reader's file. (24 Dec 2026)
 - An earlier copy is kept before Marxy saves over a file and before an outside change replaces it, and at no

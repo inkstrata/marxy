@@ -42,7 +42,9 @@ What happens on open (`document/open.ts`):
    was removed, and stays with its text, when the file left the project or went to another volume, was copied and then
    removed, was moved onto a name that already had a file, or had gone on from its new name to where no watch hears. A file
    moved while Marxy was saving it is not followed: the save made the old name again, the page stays there, and a notice says
-   the moved file has the text from before. A file
+   the moved file has the text from before. When an open file is moved onto the path of another open one, the page and the tab
+   there are the moved file's; what you had typed in the other and not saved stays on screen as a new document, *Your version of*
+   that file, with a notice, read as the file was; it keeps a tab until it is saved or let go, and Save asks where it goes. A file
    whose tab is behind another follows the same way when Marxy hears of the rename: in the folder of a page it still holds (the
    pages shown and the last three tabs left), and anywhere in the project of the open document or in a watched folder. A tab
    renamed elsewhere, moved out of what is watched, or renamed while Marxy was closed is not followed: the tab says nothing is
