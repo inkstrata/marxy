@@ -258,7 +258,8 @@ attaches it (`startTypeset`) to the rendered article.
   page below it); a paragraph holding the selection or a highlight, and every paragraph while a find
   is open, is split in place instead, so those ranges stay on their characters. A paragraph that overflows after setting is reverted;
   one with a piece wider than the measure may break after `/` inside inline code
-  (`src/slash-break.ts`).
+  (`src/slash-break.ts`). A line may end after a word's hyphen, never after one inside an id, a date or a range (`MT-02`,
+  `2026-11-26`, `221-229`): a hyphen or an en dash between a digit or a capital and a number (`src/runs.ts`, every kind).
 - **What is set**: `p`, `li` (without block children), `dd` and `figcaption` with byte provenance.
   Verse, paragraphs with inline objects, preformatted white space, right-to-left text, paragraphs
   over 16,384 characters and mostly-CJK text are left to the browser.
@@ -288,6 +289,14 @@ attaches it (`startTypeset`) to the rendered article.
   only after a slash; a piece over 32 characters is left to the engine. The rows are off the half line and the table's
   whole height is on it. The marks go in as blocks go on the page, so a long report costs what its screen does. Each rule
   weighs what the rule for every table does, so a theme's own `td` rule still wins.
+- **A report's findings** (the same two files; the rule is core's, in [file types, kinds and readings](file-kinds.md#a-finding-in-a-report)):
+  in a list and in a heading the id hangs in the margin, in the mono face at 0.75 of the body and in the secondary colour; a tag
+  after it is 0.82 of its text, weight 500, secondary; a separator between them is out of sight. The box is a float as wide as
+  the list's longest id and half an em, with a negative margin as wide, so it takes no room in the line, and the typesetter
+  leaves its text out (`HUNG` in `src/runs.ts`). An id with nothing after it on its line is the same box in the line, not a
+  float, so its item has a line of its own. A list indents by what the margin cannot hold, less than 4 px left out; a
+  heading's id hangs whole or is run in before its words, separator and all. Findings stand half a line apart, without a
+  bullet. A list with an id over 12 characters keeps its ids at the head of their lines. The id stays real text, in its place.
 - **Scheduling** (`src/scheduler.ts`): paragraphs in view first. Then, as the page scrolls, what comes
   on screen is set before it paints, and as much of the margin around it (two screens) as 16 ms holds at
   what a paragraph has cost so far; the rest of the margin stays in the idle queue, where it is nearest, and

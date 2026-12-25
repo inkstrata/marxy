@@ -41,10 +41,21 @@ export type Token = Piece | Space | DashBreak | HyphenBreak;
 
 const COLLAPSIBLE = new Set([' ', '\n', '\t', '\r', '\f']);
 const DASHES = new Set(['-', '–', '—']);
+/** Text out of the line, in the margin or out of sight: it takes no room in it, so it is no part of what a line holds. */
+export const HUNG = '.marxy-hung';
+/** What follows the hyphen of an id, a date or a range: a number, after one or two groups of capitals or none. */
+const NUMBERED = /^(?:[A-Z]{1,8}-?){0,2}\d/;
+/** As much text as NUMBERED can need. */
+const NUMBERED_CHARS = 20;
+
+/** Whether the dash `text` ends with is inside an id, a date or a range; what follows it starts at `next` of `all`. */
+const joinsNumber = (text: string, dash: string, all: string, next: number): boolean =>
+  dash !== '—' && /[\p{Lu}\p{Nd}]$/u.test(text.slice(-3, -1)) && NUMBERED.test(all.slice(next, next + NUMBERED_CHARS));
 
 /**
  * Tokens for `p`'s inline content, in document order. Text inside `code`, `kbd` and math is one
- * unbreakable piece with its neighbours: a code span never breaks inside itself.
+ * unbreakable piece with its neighbours: a code span never breaks inside itself. Nor does an id, a date or a range at its
+ * hyphen (`MT-02`, `REL-WIN-12b`, `2026-11-26`, `221-229`): one that stands after a digit or a capital and before a number.
  * Leading and trailing whitespace makes no token, so the stream starts and ends with a piece.
  */
 export function collectTokens(p: HTMLElement): Token[] {
@@ -59,10 +70,16 @@ export function collectTokens(p: HTMLElement): Token[] {
     segments = [];
     text = '';
   };
+  const all = p.textContent ?? '';
+  let from = 0;
+  let before = 0;
   const walker = p.ownerDocument.createTreeWalker(p, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode() as Text | null; node !== null; node = walker.nextNode() as Text | null) {
-    const verbatim = node.parentElement?.closest('code, kbd, .marxy-math-inline') !== null;
     const data = node.data;
+    from = before;
+    before += data.length;
+    if (node.parentElement?.closest(HUNG) !== null) continue;
+    const verbatim = node.parentElement?.closest('code, kbd, .marxy-math-inline') !== null;
     for (let i = 0; i < data.length; i++) {
       const ch = data[i]!;
       if (!verbatim && COLLAPSIBLE.has(ch)) {
@@ -84,7 +101,7 @@ export function collectTokens(p: HTMLElement): Token[] {
       if (last !== undefined && last.node === node && last.end === i) segments[segments.length - 1] = { node, start: last.start, end: i + 1 };
       else segments.push({ node, start: i, end: i + 1 });
       text += ch;
-      if (!verbatim && DASHES.has(ch) && /[\p{L}\p{N}]$/u.test(text.slice(-3, -1))) dash = { kind: 'dash', node, offset: i + 1 };
+      if (!verbatim && DASHES.has(ch) && /[\p{L}\p{N}]$/u.test(text.slice(-3, -1)) && !joinsNumber(text, ch, all, from + i + 1)) dash = { kind: 'dash', node, offset: i + 1 };
     }
   }
   close();
