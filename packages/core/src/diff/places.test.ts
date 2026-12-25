@@ -1,7 +1,7 @@
 // The places a file changed at, judged by the bytes each names in the new file.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { cpuNow } from '../testing/cpu-clock.ts';
+import { cpuMsPerRun } from '../testing/growth.ts';
 import { changedPlaces, type ChangedPlaces } from './places.ts';
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -114,25 +114,33 @@ test('a file that is all one line costs a few readings of its bytes', () => {
   const before = bytes(`[${rows.join(',')}]`);
   rows[80_000] = '"theirs"';
   const after = bytes(`[${rows.join(',')}]`);
-  const least = (run: () => unknown): number => {
-    let ms = Infinity;
-    for (let i = 0; i < 5; i++) {
-      const t = cpuNow();
-      run();
-      ms = Math.min(ms, cpuNow() - t);
-    }
-    return ms;
-  };
   let sum = 0;
-  const reading = least(() => {
-    for (const side of [before, after]) for (let i = 0; i < side.length; i++) sum = Math.imul(sum ^ side[i]!, 0x01000193);
-  });
   let found: ChangedPlaces | null = null;
-  const took = least(() => (found = changedPlaces(before, after)));
+  // Each timed over many ticks of the clock, and the best of three.
+  const times = Array.from({ length: 3 }, () => [
+    cpuMsPerRun(() => {
+      for (const side of [before, after]) for (let i = 0; i < side.length; i++) sum = Math.imul(sum ^ side[i]!, 0x01000193);
+    }),
+    cpuMsPerRun(() => (found = changedPlaces(before, after))),
+  ]);
+  const [reading, took] = [0, 1].map((k) => Math.min(...times.map((t) => t[k]!))) as [number, number];
   const { places, exact } = found!;
   assert.deepEqual([places.length, exact, new TextDecoder().decode(after.subarray(places[0]!.start, places[0]!.end))], [1, true, 'theirs']);
   console.log(`# ${(before.length / 1e6).toFixed(1)} MB on one line: ${took.toFixed(1)} ms, both sides read once in ${reading.toFixed(1)} ms`);
-  assert.ok(took < reading * 15, `${took.toFixed(1)} ms against ${reading.toFixed(1)} ms to read both once`);
+  assert.ok(took < reading * 8, `${took.toFixed(1)} ms against ${reading.toFixed(1)} ms to read both once`);
+});
+
+test('a last line put again after itself is the new one, whether or not it ends', () => {
+  const where = (before: string, after: string): readonly unknown[] => at(before, after).places.map((p) => [p.kind, p.start, p.end]);
+  for (const end of ['\n', '\r', '\r\n']) {
+    const twice = `a${end}b${end}b`;
+    for (const last of ['', end]) {
+      const once = `a${end}b${last}`;
+      assert.deepEqual(where(once, twice + last), [['added', twice.length - 1, twice.length]], JSON.stringify([once, 'put again']));
+      assert.deepEqual(where(twice + last, once), [['removed', once.length, once.length]], JSON.stringify([once, 'taken out']));
+    }
+  }
+  assert.deepEqual(said('a\nb', 'a\nb\nc\nb'), ['added c\nb']);
 });
 
 /** Two words for each place of a line that leave its sum (`LineNumbers`) as one another, so that every line made of them has the same. */

@@ -183,7 +183,10 @@ export function changedPlaces(before: Uint8Array, after: Uint8Array, opts: LineU
   const alike = sharedStart(before, after);
   let head = alike;
   while (head > 0 && !(lineStart(before, head) && lineStart(after, head))) head--;
-  const tail = sharedEnd(before, after, head);
+  // One file is the start of the other: what is past it was put at the end or cut from it, though a last line that has no
+  // ending may stand at the end of both.
+  const longer = before.length !== after.length && alike === Math.min(before.length, after.length);
+  const tail = longer ? 0 : sharedEnd(before, after, head);
   const numbers = new LineNumbers(before.length + after.length - 2 * (head + tail));
   const a = numbers.read(before, head, before.length - tail);
   const b = a && numbers.read(after, head, after.length - tail);
