@@ -6,8 +6,10 @@ import { logStamp } from '@marxy/core/src/log/head.ts';
 import { summariseLog, type LogSummary } from '@marxy/core/src/log/summary.ts';
 import { linesLogShape, logLinesOf } from '@marxy/core/src/reading/lines.ts';
 import { lineFragment } from '@marxy/core/src/render/heading-ids.ts';
-import { linkHere } from '../names/follow.ts';
-import { hasScheme } from '../names/link-target.ts';
+import { linkHere, type Answer, type LinkHere } from '../names/follow.ts';
+import type { Asked } from '../names/looked.ts';
+import { NOT_THERE } from '../names/there.ts';
+import { hasScheme, LINK_ELSEWHERE } from '../names/link-target.ts';
 import { leadsTo, readName, type FilesHere, type From, type Lead } from '../names/leads-to.ts';
 import { linesViewIn } from '../view/reading-lines.ts';
 import { yieldToMain } from '../scheduler/index.ts';
@@ -294,7 +296,8 @@ export function timeStrip<E extends { readonly ms: number; readonly error: boole
 
 // ---- links -------------------------------------------------------------------------------------------------------------
 
-export type LinkPlace = 'file' | 'several' | 'dead' | 'self' | 'web';
+/** `unlooked`: the index holds nothing it leads to, and the disk, which may, has not been asked. */
+export type LinkPlace = 'file' | 'several' | 'dead' | 'self' | 'web' | 'unlooked';
 
 export interface PlacedLink {
   readonly place: LinkPlace;
@@ -307,8 +310,17 @@ export interface PlacedLink {
   readonly folder?: true;
   /** Every file it could be, for `several`. */
   readonly among?: readonly Lead[];
-  /** Why a click refuses it, for `dead`: its address leads out of the repository, or to no file at all. */
+  /**
+   * Why a click refuses it: its address leads out of the repository, or to no file at all; or it is whole (`file:`, a drive),
+   * and names a file here that this list opens and the page does not.
+   */
   readonly why?: string;
+  /** What to ask the disk to know what a click on it does; none for one that needs no asking. */
+  readonly ask?: Asked;
+  /** The index holds what it leads to. */
+  readonly listed?: true;
+  /** The disk was asked, and it stands where that put it. */
+  readonly looked?: true;
   /** A line it cites (`plan.md:68`), for `file`. */
   readonly at?: number;
   /** A heading anchor (`#rollback`). */
@@ -348,11 +360,18 @@ export function splitTarget(url: string): { readonly path: string; readonly line
 /** An address that is whole as it stands: a `file:` URL, a drive, a path from the top. The panel opens what it names when it is a file here; a click in the page refuses it. */
 const isWhole = (url: string): boolean => /^(?:file:|[a-z]:[\\/]|[\\/])/i.test(url);
 
+/** What the index says of each address and name of a page, kept from one placing to the next: asking it is most of the work. */
+export interface HereSays {
+  readonly links: Map<string, LinkHere>;
+  readonly names: Map<string, readonly Lead[]>;
+}
+
 /**
- * Every link and written path of a file, placed by the one rule for where a name leads (names/leads-to.ts), as a click
- * places it: a link with a scheme is Outside, `#x` Within this file, a path that leads to a file here To files here, one
- * that could be several is a choice, one that leads to none Lead nowhere. A written path that names no file here is not
- * counted: a mention is only a link when it leads somewhere.
+ * Every link and written path of a file, placed by the one rule for where a name leads (names/), as a click places it: a
+ * link with a scheme is Outside, `#x` Within this file, a path that leads to a file here To files here, one that could be
+ * several is a choice, one that leads to none Lead nowhere. What the disk said (`looked`) goes before what the index says,
+ * as it does for a click. A written path that names no file here is not counted: a mention is only a link when it leads
+ * somewhere.
  */
 export function placeLinks(input: {
   readonly docPath: string;
@@ -362,12 +381,19 @@ export function placeLinks(input: {
   /** The top of the file's repository, or its folder. */
   readonly root: string;
   readonly places: readonly string[];
+  /** What following each came to when the disk was asked; absent, the index alone is asked. */
+  readonly looked?: (asked: Asked) => Answer | undefined;
+  readonly says?: HereSays;
 }): PlacedLink[] {
-  const { docPath, here, root } = input;
+  const { docPath, here, root, looked } = input;
+  const says = input.says ?? { links: new Map(), names: new Map() };
   const from: From = { doc: docPath, root, places: input.places };
   const out: PlacedLink[] = [];
-  const place = (w: string, line: number, leads: readonly Lead[], at: number | undefined, anchor: string | undefined): PlacedLink | null => {
-    const cited = { w, line, ...(at === undefined ? {} : { at }), ...(anchor ? { anchor } : {}) };
+  const leadsOf = (answer: Answer): readonly Lead[] =>
+    // The index's own spelling of a file it holds, so that a file is one however a link writes it.
+    answer.kind === 'open' ? [here.at(here.fold(answer.path)) ?? answer] : answer.kind === 'choose' ? answer.among : [];
+  const place = (w: string, line: number, leads: readonly Lead[], at: number | undefined, anchor: string | undefined, how: Partial<PlacedLink>): PlacedLink | null => {
+    const cited = { w, line, ...(at === undefined ? {} : { at }), ...(anchor ? { anchor } : {}), ...how };
     if (leads.length > 1) return { place: 'several', ...cited, among: leads };
     const lead = leads[0];
     return lead ? { place: 'file', ...cited, path: lead.path, ...(lead.folder ? { folder: true } : {}) } : null;
@@ -380,27 +406,34 @@ export function placeLinks(input: {
       continue;
     }
     if (hasScheme(url) && !/^file:/i.test(url)) {
-      out.push({ place: 'web', w: url, line: l.line });
+      // Another scheme than the browser's and the mail's is one no click opens.
+      out.push({ place: 'web', w: url, line: l.line, ...(/^(?:https?|mailto):/i.test(url) ? {} : { why: LINK_ELSEWHERE }) });
       continue;
     }
     const t = splitTarget(fileUrlPath(url));
-    const found = isWhole(url) ? { leads: leadsTo(t.path, from, here) } : linkHere(docPath, url, root, here);
-    if ('refused' in found) {
-      out.push({ place: 'dead', w: url, line: l.line, why: found.refused });
-      continue;
-    }
-    const placed = place(url, l.line, found.leads, t.line, t.anchor);
+    let found = says.links.get(url);
+    if (found === undefined) says.links.set(url, (found = linkHere(docPath, url, root, here)));
+    const firm = 'refused' in found && !found.unlessThere;
+    const ask: Asked | undefined = firm || !looked ? undefined : { by: 'link', written: url };
+    const answer = ask && looked?.(ask);
+    const listed = !('refused' in found) && found.leads.length > 0;
+    const why = answer ? (answer.kind === 'none' && answer.say !== NOT_THERE ? answer.say : undefined) : 'refused' in found ? found.refused : undefined;
+    const how = { ...(why === undefined ? {} : { why }), ...(ask ? { ask } : {}), ...(listed ? { listed } : {}), ...(answer ? { looked: true as const } : {}) };
+    let leads = answer ? leadsOf(answer) : 'refused' in found ? [] : found.leads;
+    if (leads.length === 0 && isWhole(url)) leads = leadsTo(t.path, from, here);
+    const placed = place(url, l.line, leads, t.line, t.anchor, how);
     if (placed?.path === docPath && t.anchor) out.push({ place: 'self', w: url, line: l.line, anchor: t.anchor });
-    else out.push(placed ?? { place: 'dead', w: url, line: l.line });
+    else out.push(placed ?? (ask && !answer ? { place: 'unlooked', w: url, line: l.line, ask } : { place: 'dead', w: url, line: l.line, ...how }));
   }
-  // One answer for each path however often the text writes it.
-  const asked = new Map<string, readonly Lead[]>();
   for (const m of input.written) {
     const name = readName(m.w);
     if (name === null) continue;
-    let leads = asked.get(name.path);
-    if (leads === undefined) asked.set(name.path, (leads = leadsTo(name.path, from, here)));
-    const placed = place(m.w, m.line, leads, name.line, name.anchor);
+    let leads = says.names.get(name.path);
+    if (leads === undefined) says.names.set(name.path, (leads = leadsTo(name.path, from, here)));
+    if (leads.length === 0) continue;
+    const ask: Asked = { by: 'name', written: m.w };
+    const answer = looked?.(ask);
+    const placed = place(m.w, m.line, answer ? leadsOf(answer) : leads, name.line, name.anchor, { listed: true, ...(looked ? { ask } : {}), ...(answer ? { looked: true } : {}) });
     if (placed && placed.path !== docPath) out.push(placed);
   }
   return out;
