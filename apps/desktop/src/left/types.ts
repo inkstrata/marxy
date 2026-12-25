@@ -122,7 +122,7 @@ export interface RowOptions {
   /** The twisty: '▸' or '▾' (drawn as a chevron), another glyph drawn as it is, or '' to keep its column. */
   readonly tw?: string;
   readonly nm?: string | Node;
-  readonly small?: string;
+  readonly small?: string | Node;
   /** 0..1, a small bar. */
   readonly bar?: number;
   readonly pv?: string;

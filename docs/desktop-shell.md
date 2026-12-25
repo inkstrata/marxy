@@ -196,7 +196,7 @@ header. Errors serialise as `{code, message, path?}` with codes `not-found`, `in
 | `clipboard_write` | plain text, or HTML with a text alternative | `main.rs` |
 | `pasteboard_types`, `pasteboard_read`, `pasteboard_write` | typed pasteboard items (macOS and Windows) | `pasteboard/` |
 | `read_file` | a whole regular file, up to 256 MB, bytes as on disk | `commands/fs.rs` |
-| `read_head` | the first bytes of a regular file, up to 256 KB | `commands/fs.rs` |
+| `read_head` | the first bytes of a regular file, up to 256 KB; with `tail`, its last ones, where an agent's session keeps its title | `commands/fs.rs` |
 | `write_file_atomic`, `write_file_new` | replace a file atomically; create a file only if the name is free | `atomic_write.rs` |
 | `read_dir`, `stat_file`, `real_path` | one folder level; one entry; the canonical path | `commands/fs.rs` |
 | `file_origin` | where the system recorded a file as coming from, read only: Windows' Mark of the Web (the `Zone.Identifier` stream: `ZoneId`, `HostUrl`, `ReferrerUrl`) and macOS' `kMDItemWhereFroms` with the quarantine flag; at most 4 KB read, each address capped and stripped of control characters, nothing written to the file or its streams, nothing opened or fetched; null elsewhere and when nothing was recorded. The Metadata panel shows it as text in its From row, a signal and never proof | `commands/origin.rs` |
@@ -365,7 +365,9 @@ all (the sizes of the files in order, so a file a thread read ahead of the point
 
 `read_file` follows symlinks, refuses anything that is not a regular file or is over 256 MB, and
 refuses a file that grew during the read rather than cutting it. `read_head` refuses symlinks, FIFOs,
-devices and folders. `read_rest` reads at most 2 MB from the start of a regular file, following a link only to a file
+devices and folders. Asked for the end (`tail`; the page's `readTail`), it reads the last bytes from the same judged
+handle under the same rule, and refuses a file kept online with `online-only` without recalling it: a title is never worth a
+download. `read_rest` reads at most 2 MB from the start of a regular file, following a link only to a file
 the scope holds for `Rest`, and judges the handle it opened. A file kept online (Windows' offline and recall attributes,
 macOS's dataless flag; Linux has none) is flagged `onlineOnly` by `browse_dir` and refused by `read_rest` with `online-only`
 without recalling it (on Windows the open carries `FILE_FLAG_OPEN_NO_RECALL`), so resting on one never downloads it; callers go by the listing's flag; `read_file`, the ordinary open, still fetches it. None of them adds the file to the scope. Nothing is decoded on read; text decoding is a separate

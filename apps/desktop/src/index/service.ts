@@ -34,7 +34,9 @@ import { inferHomeFromConfig } from '../theme/user-theme.ts';
 import { walkPolicy, nameOf, HOME_WALK_BUDGET, type WalkPolicy } from './home-sized.ts';
 import { whenIdle, type MarkShell } from '../startup/idle-work.ts';
 import { textOfHead } from '../document/encoding.ts';
+import { createSessionTitles, type FileVersion } from './session-titles.ts';
 import { rootFor as detectRoot, walkRoot, type IndexLoadShell } from './walk.ts';
+import { derivesTranscript, sessionTitleOf } from '@marxy/core';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 
 /**
@@ -151,6 +153,16 @@ export interface IndexService {
   /** Every indexed root's entries, the most recently ensured root first. */
   entries(): readonly IndexEntry[];
   /**
+   * The title the agent's session at `path` gives itself, as last read; undefined for a session that says none or was not
+   * read, and for any other file: it goes by its file's name.
+   */
+  sessionTitle(path: string): string | undefined;
+  /**
+   * A row that names `path` is on screen: a session's title is read, once per version, and kept with its entry;
+   * subscribers hear when it lands. `version` is what the caller's own listing says, for a file the index does not hold.
+   */
+  askTitle(path: string, version?: FileVersion): void;
+  /**
    * `cb` is called now and whenever `entries()` changes. A change made by a watch event comes with
    * its `patch`, so the subscriber may apply that instead of rebuilding; returns the unsubscribe.
    */
@@ -188,6 +200,8 @@ export type IndexServiceShell = IndexLoadShell &
     /** The patch path's two narrow reads: one file's stat, and at most the head of a markdown file. */
     stat(path: string): Promise<{ path: string; size: number; mtimeMs: number; isDir: boolean } | null>;
     readHead(path: string, maxBytes: number): Promise<Uint8Array>;
+    /** The end of a session, for its title (./session-titles.ts); with a shell that lacks it, each goes by its file's name. */
+    readTail?(path: string, maxBytes: number): Promise<Uint8Array>;
     /** A path with every symlink and `..` resolved by the OS; a shell without it keeps the spelling it was given. */
     realPath?(path: string): Promise<string>;
     configPaths?(): Promise<{ config: string; data: string }>;
@@ -437,7 +451,12 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
     if (busy === 1) statusChanged();
     return work.finally(() => {
       busy--;
-      if (busy === 0) statusChanged();
+      if (busy > 0) return;
+      statusChanged();
+      // What was asked for before the index could say its version is asked again.
+      const waited = [...waiting];
+      waiting.clear();
+      for (const path of waited) askTitle(path);
     });
   };
   const watchState = (): 'live' | 'refused' | 'none' => {
@@ -483,8 +502,56 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
   };
   const anyKinds = (k: ReaderKinds): boolean => (k.rules?.length ?? 0) > 0 || Object.keys(k.choices?.kinds ?? {}).length > 0;
 
+  /** The sessions among `published`, by path; made when one is first asked about. */
+  let sessions: Map<string, IndexEntry> | undefined;
+  const sessionAt = (path: string): IndexEntry | undefined => {
+    if (!sessions) {
+      sessions = new Map();
+      for (const entry of published) if (derivesTranscript(entry.path) && !sessions.has(entry.path)) sessions.set(entry.path, entry);
+    }
+    return sessions.get(path);
+  };
+  /** Titles asked for before any walk could say which version the file is: asked again when the index is done. */
+  const waiting = new Set<string>();
+  /** The version of a file no root holds, asked of with none (a tab on a file git ignores): read again when it changes. */
+  let unlisted: FileVersion = { mtimeMs: 0, size: 0 };
+  const titles = createSessionTitles(shell, (paths, renamed) => {
+    let told = false;
+    for (const root of order) {
+      const state = roots.get(root);
+      if (!state || ![...paths].some((path) => isUnder(path, root))) continue;
+      const upserted: IndexEntry[] = [];
+      const next = state.entries.map((entry) => {
+        const now = paths.has(entry.path) ? titles.titled(entry) : entry;
+        if (now !== entry) upserted.push(now);
+        return now;
+      });
+      if (upserted.length === 0) continue;
+      state.entries = next;
+      publish({ root, upserted, removed: [] });
+      told = true;
+      persistSoon(root, state);
+    }
+    // A file no root holds, or one listed as an older version: whoever shows its name still hears.
+    if (renamed && !told) publish({ root: '', upserted: [], removed: [] });
+  });
+  const sessionTitle = (path: string): string | undefined => {
+    if (!derivesTranscript(path)) return undefined;
+    const entry = sessionAt(path);
+    return (entry && sessionTitleOf(entry)) ?? titles.of(path);
+  };
+  const askTitle = (path: string, version?: FileVersion): void => {
+    if (!derivesTranscript(path) || isArchiveEntry(path)) return;
+    const entry = sessionAt(path);
+    if (entry && sessionTitleOf(entry) !== undefined) titles.learn(entry);
+    else if (entry ?? version) titles.ask(path, (entry ?? version)!);
+    else if (busy > 0 || order.length === 0) waiting.add(path);
+    else if (!titles.shown(path)) titles.ask(path, unlisted);
+  };
+
   const publish = (patch?: IndexPatch) => {
     published = order.flatMap((root) => roots.get(root)?.entries ?? []);
+    sessions = undefined;
     for (const cb of subscribers) cb(published, patch);
   };
 
@@ -529,14 +596,17 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
         (state.entries.length > 0
           ? { version: INDEX_SNAPSHOT_VERSION, root, generatedAtMs: Date.now(), entries: state.entries }
           : undefined);
+      for (const entry of previous?.entries ?? []) titles.remember(entry);
       const deny = await denyRules();
       const policy = await policyFor(root);
       const readKinds = await readerKinds();
-      const { entries, notice, calls, ignoreRules, stoppedAt, skipped, ignoredDirs } = await walkRoot(shell, root, openedPath, openedBytes, previous, deny, {
+      const { entries: walked, notice, calls, ignoreRules, stoppedAt, skipped, ignoredDirs } = await walkRoot(shell, root, openedPath, openedBytes, previous, deny, {
         budget: policy.budget,
         skip: policy.skip,
         signal: abort.signal,
       }, readKinds);
+      // A title read while the walk went on is not in what the walk began from.
+      const entries = walked.map((entry) => titles.titled(entry));
       const unchanged =
         state.snapshot !== undefined &&
         state.snapshot.baselineMs !== undefined &&
@@ -694,7 +764,7 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
 
   /**
    * Stat each path and read a markdown file's head: one `stat` per path and at most `HEAD_BYTES` of
-   * a markdown file, never a folder listing and never the whole file. The shell's `stat` omits
+   * a markdown file (and the end of a session a row has shown), never a folder listing and never the whole file. The shell's `stat` omits
    * a symlink as `readDir` does, so nothing outside a root is reached through a link. A path that is
    * gone, a symlink, or now a folder maps to null.
    */
@@ -726,8 +796,8 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
           } catch {
             // Unreadable now: listed by name, as the walk lists it.
           }
-        }
-        out.set(path, entryFromCandidate(root, { path, relativePath: rel, mtimeMs: stat.mtimeMs, size: stat.size, bytes }, kinds ?? {}));
+        } else if (titles.shown(path)) await titles.read(path, stat);
+        out.set(path, titles.titled(entryFromCandidate(root, { path, relativePath: rel, mtimeMs: stat.mtimeMs, size: stat.size, bytes }, kinds ?? {})));
       }),
     );
     return out;
@@ -867,6 +937,7 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
   };
 
   const applyEvents = (events: readonly FileEvent[]) => {
+    for (const { path } of events) if (titles.shown(path) && !sessionAt(path)) titles.ask(path, (unlisted = { mtimeMs: unlisted.mtimeMs + 1, size: 0 }));
     for (const root of order) {
       const state = roots.get(root);
       if (!state) continue;
@@ -1040,6 +1111,8 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
       return policy.skip.length > 0;
     },
     entries: () => published,
+    sessionTitle,
+    askTitle,
     subscribe(cb) {
       subscribers.add(cb);
       cb(published);
@@ -1049,7 +1122,8 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
     },
     async settled() {
       for (;;) {
-        const all = () => [...roots.values()].flatMap((s) => [s.pending, ...(s.persist ? [s.persist] : []), ...(s.holding ? [s.holding] : [])]);
+        const reads = () => titles.pending() ?? [];
+        const all = () => [reads(), ...[...roots.values()].flatMap((s) => [s.pending, ...(s.persist ? [s.persist] : []), ...(s.holding ? [s.holding] : [])])].flat();
         const waits = all();
         await Promise.all(waits);
         const again = all();
