@@ -91,8 +91,10 @@ test('an entry whose size is not said leaves no total, no ratio and no ranking o
 });
 
 test('the bar of the kinds folded together is no longer than its track', async () => {
-  const kinds = ['txt', 'js', 'csv', 'html', 'eml', 'log', 'diff', 'json', 'yaml', 'toml', 'sql', 'css', 'xml', 'svg', 'ini', 'py', 'png', 'mp3', 'ttf', 'exe', 'pdf', 'sqlite'];
-  const bytes = zipOf(kinds.map((x, i) => ({ name: `f${i}.${x}`, data: 'q'.repeat(i === 0 ? 1000 : 900) })));
+  // All but the first of one size, and more kinds than are listed: the ones folded together hold more than any one.
+  const begins = { pdf: '%PDF-1.4\n', zip: 'PK\x03\x04', sqlite: 'SQLite format 3\0', exe: 'MZ\x90\0', mp3: 'ID3\x03\0\0\0\0\0\0', ttf: '\0\x01\0\0\0\x10\0\x80' };
+  const kinds = ['txt', 'js', 'csv', 'html', 'eml', 'log', 'diff', 'pdf', 'zip', 'sqlite', 'exe', 'mp3', 'ttf'];
+  const bytes = zipOf(kinds.map((x, i) => ({ name: `f${i}.${x}`, data: Buffer.concat([Buffer.from(begins[x] ?? '', 'latin1'), Buffer.alloc(i === 0 ? 1000 : 900, 0x71)]) })));
   await withFrame(at('kinds.zip', bytes), async (page) => {
     await page.waitForSelector('.marxy-arow');
     await card(page);
@@ -100,7 +102,7 @@ test('the bar of the kinds folded together is no longer than its track', async (
       [...list.children].map((r) => [r.children[0].textContent, r.children[1].textContent, parseFloat(r.querySelector('.marxy-rank-bar i').style.width)]));
     assert.equal(bars.at(-1)[0], 'other kinds', JSON.stringify(bars));
     assert.ok(bars.every(([, , w]) => w <= 100), JSON.stringify(bars));
-    assert.equal(Math.max(...bars.map((b) => b[2])), 100);
+    assert.equal(bars.at(-1)[2], 100, JSON.stringify(bars));
     const size = (t) => parseFloat(t) * (/KB/.test(t) ? 1024 : 1);
     const top = bars.reduce((a, b) => (size(b[1]) > size(a[1]) ? b : a));
     assert.equal(top[2], 100, 'the longest bar is the row with the most bytes');
