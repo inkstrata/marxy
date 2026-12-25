@@ -220,6 +220,80 @@ test('r lists a local folder again at once, without the beat, and a folder that 
   });
 });
 
+test('a stick whose folders keep no time of their own is listed whole at each look', async () => {
+  const STICK = '/Volumes/Backup/Photos';
+  await withFrame({ files: { ...files, [`${STICK}/one.txt`]: '1' }, open: [`${D}/b.txt`] }, async (p) => {
+    // As FAT answers: whatever came or went, the folder's time is what it was.
+    await p.evaluate(() => { window.__marxyHandle.shell.browseAgain = async () => null; });
+    await at(p, STICK);
+    await disk(p, { make: { [`${STICK}/two.txt`]: '2' } });
+    await shows(p, STICK, 'two.txt');
+  });
+});
+
+test('r says it has listed again only once it has, a look under way or not', async () => {
+  await withDisk(async (p) => {
+    await at(p, D);
+    await front(p, false);
+    await p.evaluate(() => {
+      const { shell } = window.__marxyHandle;
+      const list = shell.browseDir.bind(shell);
+      window.__let = [];
+      shell.browseDir = async (dir) => {
+        await new Promise((done) => window.__let.push(done));
+        return list(dir);
+      };
+    });
+    const said = () => p.evaluate(() => document.body.innerText.includes('Listed again'));
+    // Twice: the second finds the first one's looks still under way.
+    await p.keyboard.press('r');
+    await p.waitForFunction(() => window.__let.length > 0);
+    await p.keyboard.press('r');
+    await p.waitForTimeout(400);
+    assert.equal(await said(), false, 'nothing is listed yet');
+    await p.evaluate(() => setInterval(() => window.__let.splice(0).forEach((go) => go()), 20));
+    await p.waitForFunction(() => document.body.innerText.includes('Listed again'));
+  });
+});
+
+test('the first lines beside a file go when another program leaves it blank', async () => {
+  await withDisk(async (p) => {
+    await at(p, D);
+    await p.click(`${col(D)} .marxy-ex-row:has-text("d.txt")`);
+    await p.waitForFunction(() => document.querySelector('.marxy-ex-head-lines')?.textContent.trim() === 'd');
+    await disk(p, { make: { [`${D}/d.txt`]: '\n\n\n\n' } });
+    await front(p, true);
+    await p.waitForFunction(() => document.querySelector('.marxy-ex-facts')?.textContent.includes('4 bytes'));
+    await p.waitForFunction(() => document.querySelector('.marxy-ex-head-lines') === null);
+  });
+});
+
+test('a file saved into a folder whose column a table hides is there when the column is drawn again, and the column is as wide as its name asks', async () => {
+  const long = `${D}/a name long enough to need more than the least width a column has.txt`;
+  await withDisk(async (p) => {
+    await p.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.macLaptop);
+    await p.evaluate((a) => window.__marxyHandle.open(a, { target: 'other', focus: 'stay' }), `marxy:files:${D}/sub`);
+    await shows(p, D, 'b.txt');
+    await shows(p, `${D}/sub`, 'in.txt');
+    const width = () => p.evaluate((d) => document.querySelector(`[data-marxy-ex-col="${d}"]`).getBoundingClientRect().width, D);
+    const wide = await width();
+    // Nothing looks by itself: what shows is what the save left owing.
+    await front(p, false);
+    const table = () => p.evaluate(() => [...document.querySelectorAll('[data-marxy-app-page="files"] button')].find((b) => b.textContent === 'Table').click());
+    await table();
+    await p.waitForSelector('.marxy-ex-tabular');
+    assert.equal(await width(), 0, 'the column is not drawn beside the table');
+    await p.evaluate(async (path) => {
+      const h = window.__marxyHandle;
+      h.shell.queueSaveDialog(path);
+      await h.save({ as: true });
+    }, long);
+    await table();
+    await shows(p, D, long.slice(D.length + 1));
+    assert.ok((await width()) > wide, 'measured when it is drawn, not while it is hidden');
+  });
+});
+
 test('a file Marxy itself saves into a folder on screen shows at once', async () => {
   await withDisk(async (p) => {
     await p.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.macLaptop);

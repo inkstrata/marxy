@@ -18,7 +18,7 @@ import { windowRows, type RowWindow } from '../left/row-window.ts';
 import { row as drawRow } from '../left/ui.ts';
 import {
   chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, HEAD_BYTES, iconKindOf, listingRows, longestName,
-  jumpTo, looksItself, nearestListed, opensColumn, parentOf, pickedEntry, placeIn, plainPath, readsHead, REST_MS, sameEntry, sameListing, volumeWords, type Row,
+  jumpTo, looksItself, nearestListed, opensColumn, parentOf, pickedEntry, placeIn, plainPath, readsHead, REST_MS, sameEntry, sameListing, stampTells, volumeWords, type Row,
 } from './model.ts';
 import { lookAgain } from './again.ts';
 import { viewerChanged } from '../viewers/signal.ts';
@@ -77,9 +77,11 @@ interface Col {
   gap: number;
   /** Whether the page looks at the folder again by itself (`looksItself`); false until it was listed once. */
   looks: boolean;
-  /** A look is under way; `more` asks for another after it, for what was written meanwhile. */
-  asking: boolean;
+  /** The look under way; `more` asks for another after it, for what was written meanwhile. */
+  asking: Promise<void> | null;
   more: boolean;
+  /** Asked to be listed again while it was not drawn (beside a table, or in a narrow window): done once it is. */
+  owed: boolean;
   fit: number;
   manual: number | null;
   /** The small pictures of a folder of images; null for any other column. */
@@ -240,8 +242,10 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     }
     const probe = el('span', 'marxy-ex-measure', longestName(c.rows));
     c.el.append(probe);
-    c.fit = fitWidth(probe.getBoundingClientRect().width);
+    const width = probe.getBoundingClientRect().width;
     probe.remove();
+    // A column that is not drawn measures nothing: it keeps the width it had.
+    if (width > 0) c.fit = fitWidth(width);
   }
 
   function say(c: Col, text: string, why?: string): void {
@@ -424,22 +428,34 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
    * The folder of `c` is looked at again: `look` on the beat (listed only when a name in it changed), `front` as the window
    * comes back (a small folder is listed whole), `now` for the reader's key and for a file Marxy itself wrote there.
    */
-  async function refresh(c: Col, how: 'look' | 'front' | 'now'): Promise<void> {
-    if (c.dir === null || c.state === 'reading') return;
+  function refresh(c: Col, how: 'look' | 'front' | 'now'): Promise<void> {
+    if (c.dir === null) return Promise.resolve();
+    if (c.state === 'reading' || c.el.getBoundingClientRect().width === 0) {
+      if (how === 'now') c.owed = true;
+      return Promise.resolve();
+    }
     if (c.asking) {
       if (how === 'now') c.more = true;
-      return;
+      return c.asking;
     }
-    c.asking = true;
+    if (c.owed) how = 'now';
+    c.owed = false;
+    c.asking = listOver(c, c.dir, how);
+    return c.asking;
+  }
+
+  /** The body of `refresh`: asks until nothing more was asked for meanwhile. */
+  async function listOver(c: Col, dir: string, how: 'look' | 'front' | 'now'): Promise<void> {
     try {
       do {
         c.more = false;
-        const known = how === 'now' || (how === 'front' && c.rows.length <= SMALL_FOLDER) ? undefined : c.listing?.stamp;
+        const whole = how === 'now' || (how === 'front' && c.rows.length <= SMALL_FOLDER) || !stampTells(dir, computer.volumes);
+        const known = whole ? undefined : c.listing?.stamp;
         const signal = c.abort.signal;
         try {
           // A folder that could not be listed, or is gone, may not be marked browsed (or is another folder now).
-          if (how === 'now' && !c.listing) await kit.files.mark(c.dir);
-          const listing = known === undefined ? await kit.files.list(c.dir, signal) : await kit.files.again(c.dir, known, signal);
+          if (how === 'now' && !c.listing) await kit.files.mark(dir);
+          const listing = known === undefined ? await kit.files.list(dir, signal) : await kit.files.again(dir, known, signal);
           if (listing) {
             const same = c.state === 'ready' && c.listing !== null && sameListing(c.listing, listing);
             const pictured = same ? c.pictured : await howPictured(c, listing);
@@ -456,7 +472,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
         how = 'now';
       } while (c.more);
     } finally {
-      c.asking = false;
+      c.asking = null;
     }
   }
 
@@ -513,9 +529,14 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     return box.width > 0 && box.right > view.left && box.left < view.right;
   }
 
+  /** The columns drawn again are listed now, when that was asked for while they were not. */
+  function listOwed(): void {
+    for (const c of cols) if (c.owed) void refresh(c, 'now');
+  }
+
   /** The columns in view that the page may look at by itself, one after another. */
   async function look(front: boolean): Promise<void> {
-    for (const c of cols.filter((k) => k.looks && onScreen(k))) await refresh(c, front ? 'front' : 'look');
+    for (const c of cols.filter((k) => (k.looks || k.owed) && onScreen(k))) await refresh(c, front ? 'front' : 'look');
   }
 
   /** `r`: every folder drawn is listed again whatever its disk, and This computer's volumes are asked for again. */
@@ -547,7 +568,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     div.setAttribute('aria-orientation', 'vertical');
     colEl.dataset.marxyExCol = dir ?? '';
     colEl.append(note, body, div);
-    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, base: [], rows: [], win: null, cursor: null, gap: 0, looks: false, asking: false, more: false, fit: COLUMN_MIN, manual: null, pictures: null, pictured: null, tabular: false, thead: null };
+    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, base: [], rows: [], win: null, cursor: null, gap: 0, looks: false, asking: null, more: false, owed: false, fit: COLUMN_MIN, manual: null, pictures: null, pictured: null, tabular: false, thead: null };
     div.addEventListener('dblclick', () => {
       c.manual = null;
       setWidth(c);
@@ -617,6 +638,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       if (c.state === 'ready' && c.listing) c.rows = rowsOf(c);
       paint(c);
     }
+    listOwed();
   }
 
   /** The cursor goes where the address says: the picked name, else the row the view was left on; a column not listed yet waits for `load`. */
@@ -770,6 +792,12 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     if (!old) factsEl.prepend(pre);
   }
 
+  /** The file has no lines to show any more: the ones it had go. */
+  function dropHead(): void {
+    shown = null;
+    factsEl.querySelector('.marxy-ex-head-lines')?.remove();
+  }
+
   /** After the cursor has rested on a file, reads its first lines; moving on aborts the read. */
   function restOn(row: Row): void {
     dropRest();
@@ -791,11 +819,18 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
           if (destroyed || read.signal.aborted) return;
           restRead = null;
           const text = headOf(path, bytes);
-          if (text === null) return;
+          if (text === null) {
+            dropHead();
+            return;
+          }
           shown = { path, stamp, text };
           showHead(text);
         },
-        () => { if (restRead === read) restRead = null; },
+        () => {
+          if (restRead !== read) return;
+          restRead = null;
+          dropHead();
+        },
       );
     }, REST_MS);
   }
@@ -928,6 +963,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     // The active column is the one drawn in a narrow window, and a column that is not drawn cannot take the focus.
     cols.forEach((k, at) => k.el.classList.toggle('marxy-ex-active', at === i));
     c.body.focus({ preventScroll: true });
+    listOwed();
     reveal();
   }
 
@@ -1194,7 +1230,10 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
 
   // ---- start: This computer, then the columns down to the address ----
   fitNarrow();
-  const sizes = new ResizeObserver(fitNarrow);
+  const sizes = new ResizeObserver(() => {
+    fitNarrow();
+    listOwed();
+  });
   sizes.observe(root);
   const first = makeCol(null);
   first.state = 'ready';

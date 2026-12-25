@@ -336,7 +336,8 @@ safe enough, measured by the threat the scope is there for:
   program can rename a folder above it (`EPERM`; the folder itself can be). So the page asks again on a slow beat, in front
   only (`explorer/again.ts`), with the folder's `stamp`: its own time of change, given only once the folder has been still
   for 2 s, since two changes in one tick of the disk's clock leave the same time. While the stamp holds, the folder is open for
-  one look at its facts, not for a listing. A listing says `network` for a folder on a network volume, which is not asked again
+  one look at its facts, not for a listing. FAT and exFAT may leave a folder's time as it was while names in it change, so on
+  a removable volume the page asks for the listing itself every time. A listing says `network` for a folder on a network volume, which is not asked again
   by the page.
 - **A compromised page** could browse any folder. It can already open any file, so this adds nothing of a new kind.
 

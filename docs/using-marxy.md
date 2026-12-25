@@ -369,7 +369,9 @@ the limit it goes in as the text it is.
   while Marxy is in front, and as you come back to it; one Marxy writes itself (Save as, Fork) shows at once. The cursor and
   the scroll stay on their names. A cursor whose file is gone is on no row until an arrow key moves it on from there, and a
   folder that is gone says *No longer here* in its column. A file written in place keeps the size and time last read until
-  you come back to the window (in a folder of up to 1,000 names) or press **r**. A folder on a network volume or a disc is
+  you come back to the window (in a folder of up to 1,000 names) or press **r**. The same goes for every
+  change on a built-in disk formatted as FAT or exFAT, whose folders may keep no time of their own; a folder on a stick or a
+  card is listed whole at every look, so there it shows as on any disk. A folder on a network volume or a disc is
   listed again only by **r**, and says so. No folder is watched for this, so looking at one never keeps another program from
   renaming the folders above it.
   **Getting there.** *Go to folder* (Mod+Shift+G), **/** in a column, or a click on the path in the head turns the path into a
