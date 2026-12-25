@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 09:05 PT. Week of 2026-12-11.
+Updated Dec 25, 09:31 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,9 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1192 fix(mail): letters, addresses and headerless text of a message read as they were sent
+- #1188 fix(links): Links lists the links in a page's own HTML, and says of each what a click does
+- #1185 fix(shell): a hand edit in a linked settings folder is taken, and config.toml is titled by its name on Windows
 - #1190 test(browser): browser files wait for the state they read, and the kits run the explorer's two pages
 - #1186 fix(index): a file in two folders, one inside the other, is listed and counted once
 - #1187 fix(source): the address, the Outline's mark and Clip name the section on the reading line after typing
@@ -182,7 +185,6 @@ none
 - #1056 feat(glance): the glance shows the file as Read draws it
 - #1059 feat(menu): one shape for every menu: a head, groups in one order, twelve rows, a second menu in place
 - #1058 refactor(menu): one owner of the right-click, and the menu key is a command
-- #1057 feat(metadata): say where a file came from, from its Mark of the Web or macOS where-from
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
@@ -196,14 +198,14 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: in_progress, 3m ago
-- windows: ok, verify ok, 3h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
+- main CI: pending, 0m ago
+- windows: ok, verify ok, 4h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
 - last cleanup macos: 10d ago
 
 ## Budget
-- last usage reading: 19h ago
+- last usage reading: 20h ago
 - automation this week: 46% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
