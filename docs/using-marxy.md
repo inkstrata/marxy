@@ -532,9 +532,14 @@ once you have seen what is new.
   round to the ones above, and after the last the marks go away; `Esc` puts them away at once. The spine shows them too.
   The cursor is on the part, so its verbs work there.
 - **`W`**, or *Both sides* beside the word, opens the same comparison as a page of its own, both sides in one diff.
+- What you type is no news to you: it moves the marks with the text, and a change you type over loses its mark. With
+  very many edits of your own in a large file there may be no time to find the changes among them: the word is then
+  "Changed", and `w` says there are too many places to mark.
 - Both compare the file with what you last saw of it, however many rewrites ago that was. Your own save starts it
-  afresh. Nothing is written, and what is held to compare with is in memory only and goes with the tab: no file over
-  8 MB, and 32 MB in all for the tabs behind; past that the word is "Changed", and `w` says why it cannot show where.
+  afresh, but for changes you left unsaved in another tab: saved from there, what another program changed is still
+  marked and your own words are not. Nothing is written, and what is held to compare with is in memory only and goes
+  with the tab: no file over 8 MB, and 32 MB in all for the tabs behind; past that the word is "Changed", and `w` says
+  why it cannot show where.
 - A log or a file of JSON lines that grows says nothing. Neither does a change of line endings or blank lines alone.
 - A change in text the page does not draw, such as a comment, has no bar, and `w` says so. With more than 600 places the
   ones round you are marked. "About" before the number means the comparison was cut short, and one place may hold several changes.
