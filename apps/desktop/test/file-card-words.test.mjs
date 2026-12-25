@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
-import { cardText, skip, withFrame } from './support/frame.mjs';
+import { cardText, panelHero, skip, withFrame } from './support/frame.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -26,6 +26,10 @@ const FILES = {
   '/r/lab/photo.png': readFileSync(join(demo, 'images', 'ferry.webp')),
   '/r/fonts/TidemarkSans-Regular.ttf': readFileSync(join(demo, 'fonts', 'TidemarkSans-Regular.ttf')),
   '/r/images/ferry.webp': readFileSync(join(demo, 'images', 'ferry.webp')),
+  // Files whose name says a kind the app reads, and whose bytes it cannot read as one.
+  '/r/lab/letter.rtf': 'just plain words, not rtf\n',
+  '/r/lab/site.crt': '-----BEGIN CERTIFICATE-----\nnot base64 at all !!\n-----END CERTIFICATE-----\n',
+  '/r/lab/site.der': Buffer.from([7, 0, 1, 2, 3, 4, 0, 0, 9]),
   '/r/downloads/IMG_2231': readFileSync(join(demo, 'downloads', 'IMG_2231')),
 };
 
@@ -69,6 +73,22 @@ test('a known signature names the kind and the source, whatever the name', async
   await withFrame({ files: FILES, open: ['/r/lab/module.wasm'] }, async (page) => {
     await page.waitForSelector('.marxy-fcard');
     assert.equal(await verdict(page), 'WebAssembly · from its first bytes');
+  });
+});
+
+test('a file the app cannot read is still named: what its name says it is, never an unknown kind from its name', async () => {
+  await withFrame({ files: FILES, open: ['/r/README.md'] }, async (page) => {
+    await open(page, '/r/lab/letter.rtf');
+    assert.equal(await verdict(page), 'RTF document · from its name');
+    assert.match(await page.textContent('.marxy-fcard-say'), /^Its bytes do not start with/);
+    assert.doesNotMatch(await page.textContent('.marxy-fcard-why'), /It is not text/, 'it is text');
+    assert.equal((await panelHero(page)).small, 'Shown as its bytes. Its name says it is RTF.');
+    await open(page, '/r/lab/site.crt');
+    assert.equal(await verdict(page), 'Certificate · from its name');
+    assert.equal(await page.textContent('.marxy-fcard-kicker'), 'A certificate the app cannot read');
+    await open(page, '/r/lab/site.der');
+    assert.equal(await verdict(page), 'Certificate · from its name');
+    assert.equal(await page.textContent('.marxy-fcard-say'), 'Its bytes are not a certificate.');
   });
 });
 

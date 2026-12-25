@@ -65,6 +65,7 @@ export type { KindWords, ViewerKind } from './kind/words.ts';
 export { readingOfHead } from './viewer/archive-reading.ts';
 export type { EntryReading } from './viewer/archive-reading.ts';
 export { sizeWords, sizeTitle } from './viewer/size.ts';
+export { noFactsWords } from './viewer/media.ts';
 export { UNCUT_SLICE_BYTES } from './reading/lines.ts';
 export { renderDocumentSafeHtml, renderDocumentSafeHtmlInSlices, type RenderResult } from './render/pipeline.ts';
 export type { Policy } from './sanitize/policy.ts';
