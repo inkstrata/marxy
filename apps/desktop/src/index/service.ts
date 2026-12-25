@@ -37,7 +37,7 @@ import { walkPolicy, nameOf, HOME_WALK_BUDGET, type WalkPolicy } from './home-si
 import { whenIdle, type MarkShell } from '../startup/idle-work.ts';
 import { textOfHead } from '../document/encoding.ts';
 import { createSessionTitles, type FileVersion } from './session-titles.ts';
-import { rootFor as detectRoot, walkRoot, type IndexLoadShell } from './walk.ts';
+import { CHECKOUT_PROBE_DEPTH, rootFor as detectRoot, walkRoot, type IndexLoadShell } from './walk.ts';
 import { onePerFile } from './nested.ts';
 import { derivesTranscript, sameFilePath, sessionTitleOf } from '@marxy/core';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
@@ -234,9 +234,6 @@ async function snapshotPath(shell: IndexServiceShell, root: string): Promise<str
     return undefined;
   }
 }
-
-/** How far below a root a checkout is looked for: a worktree beside others, or under `.claude/worktrees/<name>`. */
-export const CHECKOUT_PROBE_DEPTH = 3;
 
 /**
  * Each checkout under `root` -> its repository's key. The shell's `readDir` leaves `.git` out of every

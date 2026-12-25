@@ -44,7 +44,8 @@ pub use set::{opened, OpenedSet, Refusal};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Need {
     /// A file's bytes. Also a repository's `.git` marker in a folder above a held file or place, when no repository lies
-    /// nearer, so the index can find the root of a document before that root is chosen.
+    /// nearer, so the index can find the root of a document before that root is chosen, and, from there down to that file or
+    /// place, what the repository says to leave out (`.gitignore`, `.git/info/exclude`), which holds for what is in it.
     Read,
     /// One entry's metadata (`stat_file`, `real_path`): what `Read` holds, plus every folder above a held file or place
     /// (the breadcrumbs), and a browsed folder and what lies directly in it.
@@ -77,15 +78,20 @@ fn write_places(set: &OpenedSet) -> impl Iterator<Item = &Folder> {
     set.picked.iter().chain(&set.app)
 }
 
-/// The folder a repository probe asks about: `<dir>/.git` or `<dir>/.git/HEAD`.
+/// The folder a repository probe asks about: `<dir>/.git`, `<dir>/.git/HEAD`, `<dir>/.git/info/exclude` or
+/// `<dir>/.gitignore`.
 fn git_probe(path: &Path) -> Option<&Path> {
     let name = path.file_name()?.to_str()?;
     let parent = path.parent()?;
-    if name == ".git" {
+    let named = |dir: &Path, want: &str| dir.file_name().and_then(|n| n.to_str()) == Some(want);
+    if name == ".git" || name == ".gitignore" {
         return Some(parent);
     }
-    let in_git = parent.file_name().and_then(|n| n.to_str()) == Some(".git");
-    (name.eq_ignore_ascii_case("head") && in_git).then(|| parent.parent())?
+    if name.eq_ignore_ascii_case("head") && named(parent, ".git") {
+        return parent.parent();
+    }
+    let git = parent.parent()?;
+    (name == "exclude" && named(parent, "info") && named(git, ".git")).then(|| git.parent())?
 }
 
 /// The held files and places, as keys, kept in step with the set so a check looks a path up instead of listing every
@@ -189,7 +195,7 @@ fn probe() {
 #[derive(Debug, PartialEq, Eq)]
 enum Judged {
     Held,
-    /// Only as a repository probe of this folder (a key): held if no repository lies nearer (`nearest_repository`).
+    /// Only as a repository probe of this folder (a key): held if it is in the nearest repository (`nearest_repository`).
     Probe(PathBuf),
     Outside,
 }
@@ -332,15 +338,17 @@ impl OpenedSet {
     }
 }
 
-/// Whether `dir` (a key) is the nearest repository above some place the probe climbs from: no folder between holds a
-/// `.git`. A probe stops at the first repository it meets, as the index's own search does, so nothing further up is read.
+/// Whether `dir` (a key) is in the nearest repository above some place the probe climbs from: its top, or a folder between
+/// the two. A probe stops at the first repository it meets, as the index's own search does, so nothing further up is read,
+/// and nothing at all where there is none.
 fn nearest_repository(starts: &[PathBuf], dir: &Path) -> bool {
+    let top = |folder: &Path| folder.join(".git").exists();
     starts.iter().any(|start| {
         for folder in start.ancestors() {
             if spelling(folder).as_deref() == Some(dir) {
-                return true;
+                return folder.ancestors().any(top);
             }
-            if folder.join(".git").exists() {
+            if top(folder) {
                 return false;
             }
         }

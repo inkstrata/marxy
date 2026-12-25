@@ -38,6 +38,14 @@ test('an opened file is read, its neighbours listed but not read, and a new name
   assert.equal(await code(shell.writeFileAtomic('/r/docs/b.md', enc('x'))), 'outside');
 });
 
+test('what the repository above an opened file leaves out is read, and nothing else of it', async () => {
+  const more = { '/r/.gitignore': enc('gen/\n'), '/r/.git/info/exclude': enc('mine/\n'), '/r/.git/config': enc('[core]\n'), '/r/.ignore': enc('x\n') };
+  const shell = createMemoryShell({ ...tree(), ...more }, { scoped: true });
+  await shell.markOpened('/r/docs/a.md');
+  for (const rules of ['/r/.gitignore', '/r/.git/info/exclude']) assert.equal(await code(shell.readFile(rules)), 'ok', rules);
+  for (const other of ['/r/.git/config', '/r/.ignore']) assert.equal(await code(shell.readFile(other)), 'outside', other);
+});
+
 test('a root is read whole by the commands, dot files too, but only opened files and scoped folders are served', async () => {
   const shell = createMemoryShell(tree(), { scoped: true });
   await shell.markOpened('/r', 'root');

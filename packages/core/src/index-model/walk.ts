@@ -1,7 +1,7 @@
 // Host-injected walk: skip deny-listed directories, honour ignore files, never follow symlinks.
 
 import { isDeniedName } from './deny.ts';
-import { type IgnoreRule, isIgnored, parseIgnore } from './ignore.ts';
+import { IGNORE_SOURCES, type IgnoreRule, isIgnored, isIgnoreFile, parseIgnore } from './ignore.ts';
 import type { IndexCandidate } from './entry.ts';
 import { joinPath, pathUnder } from './paths.ts';
 import { pushAll } from '../util/spread.ts';
@@ -29,6 +29,8 @@ export interface WalkOptions {
    * list still wins over everything.
    */
   readonly extraRules?: readonly IgnoreRule[];
+  /** The rules of the repository the root lies in, from the folders above it: the weakest of all. */
+  readonly above?: readonly IgnoreRule[];
   /**
    * Filled with each folder the ignore rules or the deny globs left out, outermost only (nothing is listed under
    * one), so the tree watch can leave the same folders out. Folders the built-in deny list skips are not added:
@@ -42,7 +44,7 @@ export interface WalkOptions {
  * the deny list), even when a `.gitignore` tries to un-ignore them.
  */
 export function collectFiles(root: string, reader: DirectoryReader, options: WalkOptions = {}): IndexCandidate[] {
-  const rules: IgnoreRule[] = [];
+  const rules: IgnoreRule[] = [...(options.above ?? [])];
   loadIgnore(reader, root, '', rules);
   const extra = options.extraRules ?? [];
   const denied = (rel: string, isDir: boolean) =>
@@ -72,7 +74,7 @@ export function collectFiles(root: string, reader: DirectoryReader, options: Wal
         continue;
       }
       // Every file is listed but the index's own ignore rules, which are the walk's settings, not a document.
-      if (entry.name === '.gitignore' || entry.name === '.ignore') continue;
+      if (isIgnoreFile(entry.name)) continue;
       if (denied(rel, false)) continue;
       out.push({
         path: entry.path,
@@ -87,7 +89,7 @@ export function collectFiles(root: string, reader: DirectoryReader, options: Wal
 }
 
 function loadIgnore(reader: DirectoryReader, absDir: string, relDir: string, rules: IgnoreRule[]): void {
-  for (const name of ['.gitignore', '.ignore'] as const) {
+  for (const name of IGNORE_SOURCES) {
     const text = reader.readText(joinPath(absDir, name));
     if (text !== undefined) pushAll(rules, parseIgnore(text, relDir));
   }

@@ -1,27 +1,39 @@
-// `.gitignore` / `.ignore` matching. A deny-listed name still wins over a negation.
+// `.gitignore` / `.ignore` / `.git/info/exclude` matching. A deny-listed name still wins over a negation.
 
 import { isDeniedName, isDeniedPath } from './deny.ts';
 import { lfLinesOf } from '../util/text.ts';
 
-/** One pattern from a `.gitignore` or `.ignore` file. */
+/**
+ * The files a folder may hold that say what is left out below it, by their paths in it, the weakest first: a rule of a later
+ * one, or of a folder further down, wins over it. The first is git's own for one checkout and is no file of the folder's list.
+ */
+export const IGNORE_SOURCES = ['.git/info/exclude', '.gitignore', '.ignore'] as const;
+
+/** Whether `name` is an ignore file a folder lists: the walk's settings, not a document. */
+export const isIgnoreFile = (name: string): boolean => name === '.gitignore' || name === '.ignore';
+
+/** One pattern from an ignore file. */
 export interface IgnoreRule {
   readonly negated: boolean;
   readonly directoryOnly: boolean;
   readonly anchored: boolean;
   readonly pattern: string;
   readonly baseDir: string;
+  /** For a rule from a folder above the index root: the root's own path from that folder, with a slash after it. */
+  readonly above?: string;
   readonly regex: RegExp;
 }
 
 /**
  * Parse gitignore syntax. `baseDir` is the directory of the ignore file, relative to the
- * index root, so a nested `.gitignore` only applies under itself.
+ * index root, so a nested `.gitignore` only applies under itself. `above` is given instead for a file above that root: the
+ * root's path from its folder. Such a rule is asked of what lies in the root, never of the root itself, which the reader chose.
  */
-export function parseIgnore(text: string, baseDir = ''): IgnoreRule[] {
+export function parseIgnore(text: string, baseDir = '', above = ''): IgnoreRule[] {
   const rules: IgnoreRule[] = [];
   for (const raw of lfLinesOf(text)) {
     const parsed = parseLine(raw, baseDir);
-    if (parsed) rules.push(parsed);
+    if (parsed) rules.push(above === '' ? parsed : { ...parsed, above: `${above}/` });
   }
   return rules;
 }
@@ -50,7 +62,7 @@ function lastMatch(relativePath: string, isDir: boolean, rules: readonly IgnoreR
   for (const rule of rules) {
     if (rule.directoryOnly && !isDir) continue;
     if (!underBase(relativePath, rule.baseDir)) continue;
-    if (rule.regex.test(relativePath)) status = !rule.negated;
+    if (rule.regex.test(rule.above === undefined ? relativePath : rule.above + relativePath)) status = !rule.negated;
   }
   return status;
 }

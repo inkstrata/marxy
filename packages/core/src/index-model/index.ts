@@ -4,7 +4,7 @@ export { detectIndexRoot, type RootProbe } from './root.ts';
 export { DENY_DIRECTORY_NAMES, isDeniedName, isDeniedPath } from './deny.ts';
 export { classify } from './kinds.ts';
 export { fileTypeOf, fileTypeFor, fileTypeForExtension, tableExtensions, type FileType, type FileKind, type FileMode } from '../kind/registry.ts';
-export { parseIgnore, isIgnored, type IgnoreRule } from './ignore.ts';
+export { parseIgnore, isIgnored, isIgnoreFile, type IgnoreRule } from './ignore.ts';
 export { applyCeiling, type IndexNotice, type CeilingResult } from './ceiling.ts';
 export { entryFromCandidate, headingsFromMarkdown, readerKindOf, withReaderKinds, type IndexCandidate, type IndexHeading, type ReaderKinds } from './entry.ts';
 export {

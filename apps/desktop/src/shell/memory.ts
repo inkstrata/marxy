@@ -386,8 +386,10 @@ function createScope(fold: (path: string) => string, assetScopes: ReadonlySet<st
   const chosen = (): string[] => [...places, ...[...assetScopes].map(key)];
   const inside = (p: string): boolean => files.has(p) || chosen().some((d) => under(p, d)) || own(p);
   const above = (dir: string): boolean => [...files, ...chosen(), '/data'].some((held) => under(held, dir));
-  const gitDir = (p: string): string | null =>
-    p.endsWith('/.git') ? p.slice(0, -'/.git'.length) || '/' : p.endsWith('/.git/HEAD') ? p.slice(0, -'/.git/HEAD'.length) || '/' : null;
+  const gitDir = (p: string): string | null => {
+    const asked = ['/.git', '/.git/HEAD', '/.git/info/exclude', '/.gitignore'].find((end) => p.endsWith(end));
+    return asked === undefined ? null : p.slice(0, -asked.length) || '/';
+  };
   const parent = (p: string): string => p.slice(0, p.lastIndexOf('/')) || '/';
   return {
     holds(path: string, need: Need): boolean {

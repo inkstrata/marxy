@@ -442,7 +442,8 @@ test('a watched root inside a folder another root left out keeps that folder in 
 test('a folder one root left out stays in the tree watch while a root inside the tree still reads it', async () => {
   const shell = createMemoryShell({
     ...files(),
-    '/c/.gitignore': enc('docs/gen/\n'),
+    // Not a `.gitignore`: git's hold for the whole repository, wherever in it a place begins.
+    '/c/.ignore': enc('docs/gen/\n'),
     '/c/docs/gen/out.md': enc('# Out\n'),
   });
   const index = createIndexService(shell);

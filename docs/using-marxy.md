@@ -209,8 +209,12 @@ icon for what it is and opens its second line with its kind and size.
 **What it searches.** Files come from an index of each folder in scope: the open document's repository
 (the nearest folder holding `.git`), the places added in Places, and recent folders
 (`index/`, `collection/`). Only Markdown files are read for the index (title and headings from their
-first 256 KB); `.gitignore` and `.ignore` are honoured and folders such as `node_modules`, `target` and
-`.git` are skipped. The index is kept in `index-<hash>.json` in the data folder and patched from a tree
+first 256 KB); folders such as `node_modules`, `target` and `.git` are skipped, and so is what git leaves out: by a
+`.gitignore` in the folder or, when it lies inside a repository, in one above it up to that repository's top, and by the
+repository's own `.git/info/exclude`. A `.ignore` in the folder is honoured too. A folder added as a place is listed though
+the repository around it leaves it out. Two things are not read: git's global excludes file, and the `info/exclude` of a
+worktree whose main checkout is in no place of yours. A change to a rule above a place, or to `info/exclude`, counts from
+the next time the place is walked. The index is kept in `index-<hash>.json` in the data folder and patched from a tree
 watch. A file in two of these folders, one inside the other, is listed and counted once: Places shows it under the
 inner one, and it stays when either folder is closed and the other still holds it. `#` searches file contents
 through the shell without indexing them: smart case, files up to 256 MB read in chunks, binaries and credential files (`.env`, `.npmrc`, keys and the like; see file-kinds) skipped. The notice under the field says when a search stopped early (after
@@ -617,7 +621,7 @@ the sheet's width whatever the window's is, and what scrolls sideways in the win
 diagram) is made smaller until all of it is on the sheet. Below about half size it breaks instead: a table inside the words
 of its widest columns, a formula at its operators. The page in the window does not change. The files a Markdown page points to are the
 ones a click on its links would open, however a link is written, with its pictures and the paths it writes out for files beside
-it (`src/main.rs`), as long as they are in its own repository and Marxy lists them: a file that a `.gitignore` or an `.ignore` names is left out. Each is there
+it (`src/main.rs`), as long as they are in its own repository and Marxy lists them: a file that git or an `.ignore` leaves out is not taken. Each is there
 once, and none for a link that is refused, leads to a folder or could be several files. They keep their folders in the
 bundle, so a link from one to another works once it is unpacked. Before you build, the panel lists what you would give away
 and what would not work. A file that may hold secrets (`.env`, a private key, a certificate: the names that are kept out of
