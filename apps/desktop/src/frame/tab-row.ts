@@ -12,7 +12,6 @@ import type { AppHandle } from '../app-types.ts';
 import { discardAll } from '../changes/page.ts';
 import { splitSame } from '../commands/pane-split-same.ts';
 import type { DocumentStore } from '../document/store.ts';
-import { documentName } from '../document/untitled.ts';
 import { onHeld, saveHeld, unseenHeld } from '../left/held.ts';
 import { hasUnsavedAt } from '../unsaved.ts';
 import { GONE, goneMark } from '../notices/disk.ts';
@@ -115,7 +114,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
   const model = new WindowTabs();
   const panes = () => handle.panes();
   /** What a tab is called: a session by its own title, any other file by its name. */
-  const nameOf = (path: string): string => (isTransient(path) ? documentName(path) : (handle.index.sessionTitle(path) ?? (basename(path) || path)));
+  const nameOf = (path: string): string => (isTransient(path) ? panes().nameOf(path) : (handle.index.sessionTitle(path) ?? (basename(path) || path)));
   const el = document.createElement('div');
   el.className = 'marxy-tabbar';
 
@@ -164,7 +163,9 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
   const heldAt = (path: string): DocumentStore | null => unseenHeld(handle).find((s) => s.snapshot().path === path) ?? null;
   const dirtyPath = (path: string): boolean => hasUnsavedAt(handle, path);
   model.spare = dirtyPath;
-  const offHeld = onHeld(() => {
+  const offHeld = onHeld((saved) => {
+    // Its tab is the file's from here on, whether or not a pane shows it.
+    if (saved) model.renamed(saved.from, saved.to);
     model.adopt(unseenHeld(handle).map((s) => s.snapshot().path));
     render();
   });
@@ -243,7 +244,11 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
           return;
         }
       }
-      if (!panes().panes.some((p) => p.path() === tab.path)) model.remove(id);
+      if (!panes().panes.some((p) => p.path() === tab.path)) {
+        // What a replace changed in it is still not saved: the tab stays, and says so.
+        if (heldAt(tab.path)) return row.close(id);
+        model.remove(id);
+      }
       render();
     },
     async reopen() {
@@ -289,7 +294,8 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
       const store = pane.content.store();
       const before = last.get(pane.slot);
       if (path !== null && path !== before?.path) {
-        if (before && before.path !== null && store !== null && store === before.store) model.renamed(before.path, path);
+        // Unless the old name is another document's now, whose tab it is (document/displaced.ts).
+        if (before && before.path !== null && store !== null && store === before.store && panes().stores.held(before.path) === null) model.renamed(before.path, path);
         else {
           const { how, tabId } = takeIntent(pane.host, path);
           model.landed(pane.slot, path, how, tabId);
@@ -396,7 +402,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     node.dataset.marxyTabPath = path;
     const dirty = dirtyPath(path);
     const title = handle.index.sessionTitle(path);
-    node.title = isTransient(path) ? documentName(path) : `${title === undefined ? '' : `${spokenText(title)}\n`}${path}${dirty ? '\nUnsaved changes' : ''}${visible ? '\nShown in the other pane' : ''}${tab.glance ? '\nA glance: the next one replaces it' : ''}`;
+    node.title = isTransient(path) ? `${nameOf(path)}${dirty ? '\nUnsaved changes' : ''}` : `${title === undefined ? '' : `${spokenText(title)}\n`}${path}${dirty ? '\nUnsaved changes' : ''}${visible ? '\nShown in the other pane' : ''}${tab.glance ? '\nA glance: the next one replaces it' : ''}`;
     if (tab.glance) node.dataset.marxyGlance = '';
     if (proposalOn('drag')) {
       node.draggable = true;

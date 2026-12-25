@@ -599,6 +599,23 @@ test('a file renamed while a staged edit holds it stays under its name when that
   }
 });
 
+test('a file moved onto the path of another open document: the store takes the name, and no view opens what is there', async () => {
+  const fake = fakeShell(new Map([['/d/a.md', enc.encode('# A\n')]]));
+  const store = storeFor(fake, '/d/a.md');
+  const view = fakeView(store, { byteOffset: 0, fraction: 0, mode: 'rendered' });
+  const opened: string[] = [];
+  const d = Object.assign(deps(fake.shell), { open: async (path: string) => void opened.push(path), taken: (path: string) => path === '/d/b.md' });
+  await watchDocument(store, () => [view], d);
+  fake.disk.delete('/d/a.md');
+  fake.disk.set('/d/b.md', enc.encode('# A\n'));
+  fake.watches[0]!.emit([{ kind: 'renamed', path: '/d/a.md', to: '/d/b.md' }]);
+  await d.queue;
+  assert.deepEqual([store.snapshot().path, opened], ['/d/b.md', []]);
+  // One that loses its name to it has no file, and is watched no more.
+  await store.rename('untitled');
+  assert.deepEqual(fake.watches.map((w) => w.closed), fake.watches.map(() => true));
+});
+
 test('every batch the folder hears is passed on, one that names only another file too', async () => {
   const fake = fakeShell(new Map([['/d/b.md', enc.encode('# B\n')]]));
   const heard: string[] = [];
