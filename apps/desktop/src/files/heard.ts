@@ -1,9 +1,9 @@
 // A rename heard for a file no watch of its own can follow: a tab behind the others whose document has gone, one put back
-// at launch and not shown yet, a picture's, and one still held that moved to another folder. A file a pane shows, or a held
-// one renamed within its folder, has a watch of its own, which follows it (`document/live-reload.ts`,
-// `document/open-viewer.ts`); nothing watches for the rest, so every watch the window does have (the folders of the documents
-// it holds, the project trees) passes on what it hears, and this takes the tab to the new name through `files/moved.ts`. A file with
-// no tab that Marxy keeps something for (a pin, its line in Recent, a note) follows the same way, so a folder renamed inside a
+// at launch and not shown yet, a picture's, and one that moved to another folder. A file a pane shows, or a held one, has a
+// watch of its own, which follows it within its folder (`document/live-reload.ts`, `document/open-viewer.ts`) and hears it
+// only go when it leaves; nothing watches for the rest, so every watch the window does have (the folders of the documents
+// it holds, the project trees) passes on what it hears, and this takes the tab to the new name through `files/moved.ts`, or
+// tells the page in front, which follows as it does within its folder. A file with no tab that Marxy keeps something for (a pin, its line in Recent, a note) follows the same way, so a folder renamed inside a
 // project takes along what was kept for each file in it: the watch reports them one by one.
 //
 // No folder is watched for a tab's sake: on Windows an open watch stops every other program from renaming the folders above
@@ -21,8 +21,10 @@ export interface HeardDeps {
     markOpened(path: string): Promise<unknown>;
     realPath(path: string): Promise<string>;
   };
-  /** Whether `path`, renamed to `to`, is followed by a watch of its own: a pane shows it, or a store's watch can hear that rename. */
+  /** Whether a watch of its own hears that rename of `path`, and follows it: one within its folder. */
   held(path: string, to: string): boolean;
+  /** Takes `path` to its new name in every pane that shows it, with what is typed there; null when none does. */
+  front?(path: string): ((to: string) => Promise<unknown>) | null;
   move(from: string, to: string): Promise<unknown>;
   /** Every path something is kept under (`Moved.known`): a file with no tab keeps its pin and the rest too. */
   known?(): Iterable<string>;
@@ -34,6 +36,9 @@ export interface RenamesHeard {
   /** The window's tabs, asked at each rename; returns what takes them away. */
   tabs(list: () => readonly string[]): () => void;
 }
+
+/** How long the old name of a file in front is looked at again before the file is followed, twice: as long as a file missing is waited for (`document/live-reload.ts`). */
+const NAME_BACK_MS = 50;
 
 export function createRenamesHeard(deps: HeardDeps): RenamesHeard {
   let list: () => readonly string[] = () => [];
@@ -52,15 +57,23 @@ export function createRenamesHeard(deps: HeardDeps): RenamesHeard {
   async function follow(from: string, to: string): Promise<void> {
     // Two watches can hear one rename: the first has taken the tab to its new name by the time the second is read.
     const tab = tabOf(from, to);
-    if (deps.held(tab ?? from, to)) return;
+    const at = tab ?? from;
+    if (deps.held(at, to)) return;
     // An editor that moves the file aside and writes it afresh has a file at the old name again: that is the reader's.
     if (await stillThere(from, to)) return;
+    // It may write it a moment later, and the page in front would then show, and save to, the copy put aside.
+    for (let i = 0; i < 2 && deps.front?.(at); i++) {
+      await new Promise((resolve) => setTimeout(resolve, NAME_BACK_MS));
+      if (await stillThere(from, to)) return;
+    }
     // No tab, only what is kept for it (a pin, a line in Recent, a note): it is filed under the new name, and nothing is opened.
-    if (tab === undefined) return void (await deps.move(from, to));
+    if (tab === undefined && !deps.front?.(at)) return void (await deps.move(from, to));
     // It is the file the reader has open, under its new name: theirs to open there.
     await deps.shell.markOpened(to).catch(() => undefined);
-    // Shown or read while that was asked: its own watch has it from here.
-    if (tabOf(from, to) === undefined || deps.held(tab, to)) return;
+    // Shown, or shown no more, while that was asked: whoever has it now takes it there, unless it has gone already.
+    const front = deps.front?.(at);
+    if (front) return void (await front(to));
+    if (tabOf(from, to) === undefined || deps.held(at, to)) return;
     await deps.move(from, to);
   }
 

@@ -4,10 +4,11 @@ import { test } from 'node:test';
 import type { FileStat } from '@marxy/shell-api';
 import { createRenamesHeard } from './heard.ts';
 
-function setUp(tabs: string[], opts: { held?: string[]; disk?: string[]; stat?: () => Promise<FileStat | null>; known?: string[]; real?: (path: string) => string } = {}) {
+function setUp(tabs: string[], opts: { held?: string[]; disk?: string[]; stat?: () => Promise<FileStat | null>; known?: string[]; real?: (path: string) => string; front?: string[] } = {}) {
   const moves: string[] = [];
   const marked: string[] = [];
   const held = new Set(opts.held);
+  const front = new Set(opts.front);
   const disk = new Set(opts.disk);
   const heard = createRenamesHeard({
     shell: {
@@ -17,13 +18,22 @@ function setUp(tabs: string[], opts: { held?: string[]; disk?: string[]; stat?: 
     },
     known: () => opts.known ?? [],
     held: (path) => held.has(path),
+    front: (path) =>
+      front.has(path)
+        ? async (to) => {
+            moves.push(`page ${path} > ${to}`);
+            front.delete(path);
+            front.add(to);
+            tabs.splice(0, tabs.length, ...tabs.map((t) => (t === path ? to : t)));
+          }
+        : null,
     move: async (from, to) => {
       moves.push(`${from} > ${to}`);
       tabs.splice(0, tabs.length, ...tabs.map((t) => (t.toLowerCase() === from.toLowerCase() ? to : t)));
     },
   });
   const off = heard.tabs(() => tabs);
-  return { heard, moves, marked, held, off };
+  return { heard, moves, marked, held, front, disk, off };
 }
 const renamed = (path: string, to: string) => ({ kind: 'renamed' as const, path, to });
 
@@ -42,6 +52,28 @@ test('a file a page or a store holds is left to its own watch', async () => {
   const { heard, moves } = setUp(['/r/a.md'], { held: ['/r/a.md'] });
   await heard.hear([renamed('/r/a.md', '/r/b.md')]);
   assert.deepEqual(moves, []);
+});
+
+test('a file a page shows, moved where its own watch cannot hear, is taken there by its page, once, and marked as the reader\'s', async () => {
+  const tabs = ['/r/a.md'];
+  const { heard, moves, marked } = setUp(tabs, { front: ['/r/a.md'] });
+  void heard.hear([renamed('/r/a.md', '/r/sub/b.md')]);
+  await heard.hear([renamed('/r/a.md', '/r/sub/b.md'), renamed('/r/sub/b.md', '/r/c.md')]);
+  assert.deepEqual(moves, ['page /r/a.md > /r/sub/b.md', 'page /r/sub/b.md > /r/c.md']);
+  assert.deepEqual(marked, ['/r/sub/b.md', '/r/c.md']);
+});
+
+test('a file in front whose name is given back a moment after it went stays where it is; one the page leaves meanwhile goes with its tab', async () => {
+  const back = setUp(['/r/a.md'], { front: ['/r/a.md'] });
+  const heard = back.heard.hear([renamed('/r/a.md', '/r/old/a.md')]);
+  setTimeout(() => back.disk.add('/r/a.md'), 10);
+  await heard;
+  assert.deepEqual([back.moves, back.marked], [[], []]);
+  const left = setUp(['/r/a.md'], { front: ['/r/a.md'] });
+  const gone = left.heard.hear([renamed('/r/a.md', '/r/sub/a.md')]);
+  setTimeout(() => left.front.delete('/r/a.md'), 10);
+  await gone;
+  assert.deepEqual(left.moves, ['/r/a.md > /r/sub/a.md']);
 });
 
 test('a file moved aside and written afresh keeps its tab at its own name', async () => {

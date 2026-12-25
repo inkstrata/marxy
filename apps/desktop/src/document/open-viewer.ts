@@ -183,5 +183,8 @@ export function createViewers(c: OpenCtx) {
     });
   }
 
-  return { sayEntry, showFailed, showViewerFor };
+  /** The file a viewer shows here is now in another folder, which another of the window's watches heard (`files/heard.ts`). */
+  const viewerRenamed = (from: string, to: string): Promise<void> => serially(() => viewerFileChanged(from, [{ kind: 'renamed', path: from, to }]));
+
+  return { sayEntry, showFailed, showViewerFor, viewerRenamed };
 }

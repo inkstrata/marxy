@@ -75,6 +75,11 @@ export interface DocumentWatch {
    * write right after it is seen.
    */
   moved(): Promise<void>;
+  /**
+   * The file is now at `to`, another folder, which this watch cannot hear: another of the window's watches did (`files/heard.ts`).
+   * Followed as a rename within the folder is; nothing when the store has left `from` by then.
+   */
+  renamed(from: string, to: string): Promise<void>;
   /** Whether the folder is being watched now: false when it could not be watched, so nothing tells the page of a change. */
   live(): boolean;
   /**
@@ -362,6 +367,8 @@ export async function watchDocument(
     }
     if (effect.action === 'follow') {
       refreshIndexForWatch(events, path, null);
+      // Its folder's watch may have said it was gone before another said where to.
+      say(fileOnDiskNotice);
       // First, so the open under the new name finds its place, and the earlier copies are not met by the new name's own.
       await deps.pathMoved?.(path, effect.path);
       try {
@@ -618,6 +625,7 @@ export async function watchDocument(
   return {
     close,
     moved: () => moving,
+    renamed: (from, to) => deps.serially(() => handleDocumentWatch([{ kind: 'renamed', path: from, to }])),
     live: () => current !== null,
     // Run directly, never queued: the caller is on the view's queue already (an open that has just started this watch).
     catchUp: () => handleDocumentWatch([{ kind: 'modified', path: store.snapshot().path }]),

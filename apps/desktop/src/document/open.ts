@@ -134,6 +134,8 @@ export interface OpenPath {
    * on disk): `at` is the byte held at the reading line.
    */
   follow(path: string, at: number): Promise<void>;
+  /** The file a viewer shows here (`store()` is null) was moved from `from` to `to`, another folder than the one it is watched in. */
+  viewerRenamed(from: string, to: string): Promise<void>;
   /** Show this pane's path again through the store the registry now holds for it, at the place it was. */
   rejoin(): Promise<void>;
   currentPath(): string | null;
@@ -541,6 +543,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     // A follow that stopped over typing resolves with nothing replaced: the watch sees the document still unsaved and keeps the
     // typing under the new name (`retarget`), where an open would ask.
     follow: async (file, at) => void (await openReplacing(file, at, undefined, false, false)),
+    viewerRenamed: c.viewer.viewerRenamed,
     rejoin: () =>
       serially(async () => {
         const file = currentPath();

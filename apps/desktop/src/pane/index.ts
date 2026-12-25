@@ -146,11 +146,22 @@ export function createPanes(deps: PanesDeps): AppPanes {
   const renames = createRenamesHeard({
     shell,
     known: () => moved.known(),
-    // Kept warm for its tab, or held with a watch: that follows it within its folder, the one it watches; a file moved to another
-    // is only gone to it, and a project's watch says where. One a replace opened, which no page has shown, has no watch.
+    // Shown by a pane, kept warm for its tab, or held with a watch: that follows it within its folder, the one it watches; a file
+    // moved to another is only gone to it, and a project's watch says where. One a replace opened, which no page has shown, has no watch.
     held: (path, to) => {
       const store = stores.held(path) ?? stores.warm().find((s) => s.snapshot().path === path);
-      return (store !== undefined && watches.of(store) !== null && sameFolder(path, to)) || (set?.panes ?? []).some((pane) => pane.path() === path);
+      return sameFolder(path, to) && ((store !== undefined && watches.of(store) !== null) || (set?.panes ?? []).some((pane) => pane.path() === path));
+    },
+    front(path) {
+      const store = stores.held(path);
+      const read = store !== null && showing(store).length > 0 ? store : null;
+      const viewed = (set?.panes ?? []).filter((pane) => pane.content.store() === null && pane.path() === path);
+      if (read === null && viewed.length === 0) return null;
+      return async (to) => {
+        // The store's own watch, started now for a page still being made: it follows once that is in.
+        if (read) await (await watches.watch(read)).renamed(path, to);
+        for (const pane of viewed) await pane.content.viewerRenamed(path, to);
+      };
     },
     async move(from, to) {
       const staged = stores.held(from);
