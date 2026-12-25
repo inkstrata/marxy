@@ -32,7 +32,7 @@ import { renderRecord, spliceRendered, type RenderRecord } from '../render/incre
 import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
-import { createReportMarks } from './report-marks.ts';
+import { createPageMarks } from './page-marks.ts';
 import { markArticleDirection } from '../render/direction.ts';
 import { installWideTables } from '../render/wide-tables.ts';
 import { DEFAULT_THRESHOLD, mountProgressively, parseInertInSlices, type ProgressiveMount } from '../render/progressive.ts';
@@ -1551,7 +1551,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     putBack({ ...pos, path: openPath, mode: 'rendered' }, offset);
   }
 
-  const { entering, kindChanged } = createReportMarks(doc, kindNow, () => Boolean(shown) && !derived && !reading, () => { wideTables.measure(); return relayoutForTheme(); });
+  const { entering, kindChanged } = createPageMarks(doc, kindNow, () => Boolean(shown) && !derived && !reading, () => { wideTables.measure(); return relayoutForTheme(); });
 
   /**
    * Whether the page is behind Source. A hidden element keeps no computed style, so a grid pass over a hidden article
