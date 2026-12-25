@@ -4,6 +4,7 @@
 import { hangingCharacters, latinProtrusion } from 'justif/core';
 import { HANG, HYPHEN, LINE_BREAK } from './apply.ts';
 import { scratchRange } from './measure.ts';
+import { HUNG } from './runs.ts';
 
 const segmenter = typeof Intl !== 'undefined' && 'Segmenter' in Intl
   ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
@@ -28,7 +29,7 @@ function firstTextAfter(root: HTMLElement, from: Node | null): { node: Text; off
   const walker = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   if (from !== null) walker.currentNode = from;
   for (let node = walker.nextNode() as Text | null; node !== null; node = walker.nextNode() as Text | null) {
-    if (node.parentElement?.closest(`.${LINE_BREAK}, .${HYPHEN}, .${HANG}`) !== null) continue;
+    if (node.parentElement?.closest(`.${LINE_BREAK}, .${HYPHEN}, .${HANG}, ${HUNG}`) !== null) continue;
     const match = /\S/.exec(node.data);
     if (match === null || match.index === undefined) continue;
     return { node, offset: match.index };
