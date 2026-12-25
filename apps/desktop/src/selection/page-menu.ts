@@ -18,8 +18,8 @@ import { fileMenu } from '../files/menu.ts';
 import { fileTypeOf } from '@marxy/core';
 import { followLinkFrom, followNameFrom, fromOf, linkHere, readLink, type Answer } from '../names/follow.ts';
 import { leadsTo, readName } from '../names/leads-to.ts';
-import { canAsk, LEADS } from '../names/marks.ts';
-import { NAME, WRITTEN } from '../names/written.ts';
+import { canAsk, cwdOf, LEADS } from '../names/marks.ts';
+import { NAME, nameIn, WRITTEN } from '../names/written.ts';
 import { notify } from '../notices/index.ts';
 
 function rectHasPoint(rect: DOMRect, x: number, y: number): boolean {
@@ -78,17 +78,17 @@ function linkFileRows(handle: AppHandle, url: string | null, taken: readonly Ver
  * part that can be selected, so `ctx` is its paragraph: its verbs are left out for a name that leads somewhere.
  */
 function nameMenuOf(handle: AppHandle, ctx: AppContext, el: Element, at: MenuAnchor): ContextMenu {
-  const written = el.textContent ?? '';
+  const written = nameIn(el);
   const from = handle.currentPath();
   const { names } = handle;
   const name = readName(written);
-  const leads = el.matches(LEADS) && name !== null ? leadsTo(name.path, fromOf(names, from), names.here()) : [];
+  const leads = el.matches(LEADS) && name !== null ? leadsTo(name.path, fromOf(names, from, cwdOf(el)), names.here()) : [];
   const own = verbMenuRows(ctx, commands(), true, handle.keymap()).filter((r) => r.command?.id !== 'link.go');
   const all = own.filter((r) => isAllActionsRow(r));
   const verbs = leads.length > 0 && el.classList.contains(WRITTEN) ? [] : own.filter((r) => !isAllActionsRow(r));
   const go: VerbMenuRow = { command: null, title: 'Go', key: 'name.go', group: 'do', run: () => handle.selection.selectAt(el, { link: 'go' }) };
   const lead = leads.length === 1 ? leads[0]! : null;
-  const file = lead === null || from === null || lead.path === from ? [] : fileRows(handle, lead.path, lead.folder, ['Go', ...verbs.map((r) => r.title)], () => followNameFrom(names, from, written));
+  const file = lead === null || from === null || lead.path === from ? [] : fileRows(handle, lead.path, lead.folder, ['Go', ...verbs.map((r) => r.title)], () => followNameFrom(names, from, written, cwdOf(el)));
   return { label: name?.path ?? written, rows: [go, ...verbs, ...file, ...all], at, context: ctx, allActions: () => openPalette('>') };
 }
 

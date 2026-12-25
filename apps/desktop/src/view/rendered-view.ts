@@ -132,9 +132,8 @@ export interface RenderedViewDeps {
   keymap?(): Keymap;
   /** The right-click's owner: a derived page gives its menu there (a transcript's turns). */
   contextMenus?(): ContextMenus;
-  /** The names written in the page that lead somewhere are marked as they come near the screen (names/marks.ts). */
+  /** The names written in the page that lead somewhere are marked as they come near the screen; `nearNames` is for a page that knows itself what is near. */
   markNames?: NameMarks['mark'];
-  /** The same for a page that knows itself what is near: the rows of a big table, a big file's lines. */
   nearNames?: NameMarks['near'];
   /** The title, after a change settled or Source text was folded in. */
   refreshTitle?(): Promise<void>;
@@ -2632,6 +2631,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       openSource: () => requestSwitchTo('source'),
       keymap: deps.keymap,
       contextMenus: deps.contextMenus,
+      names: (root, near) => deps.nearNames?.(root, path, near),
     });
     if (!pageHidden()) shown.blocks = derived.blocks();
   }
