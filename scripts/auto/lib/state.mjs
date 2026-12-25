@@ -3,8 +3,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { ghToken } from './github.mjs';
 
+/** The checkout these scripts run from. */
+export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const REMOTE = 'https://github.com/inkstrata/marxy.git';
 const BRANCH = 'auto-state';
 const README = '# auto-state\n\nData branch for the standing automation, no source code: `dashboard.md` and `nights/` results.\n';
@@ -15,6 +18,11 @@ export function stateDir() {
   fs.mkdirSync(path.join(dir, 'logs'), { recursive: true });
   return dir;
 }
+
+/** The names in a folder; one that is not there holds none. */
+export const namesIn = (dir) => { try { return fs.readdirSync(dir); } catch { return []; } };
+/** What a JSON file holds, or null when it cannot be read. */
+export const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
 
 const jsonlPath = (name) => path.join(stateDir(), name.endsWith('.jsonl') ? name : `${name}.jsonl`);
 
@@ -110,6 +118,8 @@ function fromClone(o, read, fallback) {
 }
 
 export const readPublished = (rel, o) => fromClone(o, (dir) => fs.readFileSync(path.join(dir, rel), 'utf8'), null);
+/** A published JSON result; one that cannot be read counts as none. */
+export const readResult = (rel, o) => fromClone(o, (dir) => JSON.parse(fs.readFileSync(path.join(dir, rel), 'utf8')), null);
 export const listPublished = (relDir, o) => fromClone(o, (dir) => fs.readdirSync(path.join(dir, relDir)).sort(), []);
 
 // Owner share of the week: weekly percent used now, minus what the automation's runs added.
