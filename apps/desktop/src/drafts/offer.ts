@@ -43,7 +43,7 @@ export interface OfferDeps {
 /** A draft waiting for its answer. */
 interface Waiting {
   slot: Slot;
-  readonly read: Exclude<ReadDraft, { result: 'newer' }>;
+  readonly read: ReadDraft;
   readonly path: string | null;
   /** The reader asked for it back, and its file is being opened. */
   goingBack: boolean;
@@ -81,8 +81,6 @@ export function offerDrafts(deps: OfferDeps): () => void {
   const waiting: Waiting[] = [];
   /** The question that stands in each pane. */
   const standing = new Map<HTMLElement, { readonly about: Waiting; readonly line: HTMLElement; readonly elsewhere: boolean }>();
-  /** The documents of a newer Marxy's drafts: said once, when a document stands (an open clears its pane's notices), and left alone. */
-  const newer: (string | null)[] = [];
   let stopped = false;
   let looking: Promise<void> | null = null;
   let again = false;
@@ -207,7 +205,11 @@ export function offerDrafts(deps: OfferDeps): () => void {
     const throwIt = (label: string): NoticeAction => answer(label, () => throwAway(w, host));
     let text: string;
     let actions: NoticeAction[];
-    if (w.read.result === 'damaged') {
+    if (w.read.result === 'newer') {
+      // Said and left alone: the Marxy that wrote it can still put it back.
+      text = `A newer Marxy kept unsaved changes${name === null ? '' : ` to ${name}`} that this one cannot read · they are left as they are`;
+      actions = [];
+    } else if (w.read.result === 'damaged') {
       text = `Unsaved changes Marxy kept${name === null ? '' : ` to ${name}`} are damaged and could not be read · ${name === null ? 'your files are as they were' : 'the file is as it was'}`;
       actions = [throwIt('Throw it away')];
     } else {
@@ -231,7 +233,7 @@ export function offerDrafts(deps: OfferDeps): () => void {
           : [answer('Open what you typed', () => openTyped(w, draft, name!, WHY[now](name!))), throwIt('Throw it away')];
     }
     const line = noticeLine({
-      kind: 'decision',
+      kind: actions.length === 0 ? 'info' : 'decision',
       text,
       actions,
       // Not now: it stays on the shelf, and is asked about at the next start.
@@ -252,11 +254,6 @@ export function offerDrafts(deps: OfferDeps): () => void {
   async function look(): Promise<void> {
     // An open clears a pane's notices: a question that went so is asked again, where its file is now.
     for (const [host, up] of [...standing]) if (!up.line.isConnected) standing.delete(host);
-    if (panes.focused.content.store() !== null) {
-      for (const name of newer.splice(0)) {
-        notify({ kind: 'info', text: `A newer Marxy kept unsaved changes${name === null ? '' : ` to ${name}`} that this one cannot read · they are left as they are` }, { pane: panes.focused.host });
-      }
-    }
     for (const pane of [...panes.panes]) {
       while (!stopped && !standing.has(pane.host)) {
         const asked = new Set([...standing.values()].map((up) => up.about));
@@ -288,7 +285,7 @@ export function offerDrafts(deps: OfferDeps): () => void {
       again = true;
       return;
     }
-    if (waiting.length === 0 && newer.length === 0) return;
+    if (waiting.length === 0) return;
     looking = new Promise<void>((resolve) => setTimeout(resolve, 0))
       .then(look)
       .catch((e: unknown) => console.warn(`marxy: unsaved changes: ${String(e)}`))
@@ -307,15 +304,12 @@ export function offerDrafts(deps: OfferDeps): () => void {
     for (const slot of drafts) {
       const read = await decodeDraft(slot.bytes);
       if (stopped) return;
-      if (read.result === 'newer') {
-        newer.push(read.path === null ? null : documentName(read.path));
-        continue;
-      }
       // Written since this start began.
       if (read.result === 'ok' && read.draft.run === keeper.run) continue;
       waiting.push({ slot, read, path: read.result === 'ok' ? read.draft.path : read.path, goingBack: false });
     }
-    const time = (w: Waiting): string => (w.read.result === 'ok' ? w.read.draft.time : '');
+    // Those with something to answer first; what is only said comes last.
+    const time = (w: Waiting): string => (w.read.result === 'ok' ? w.read.draft.time : w.read.result === 'damaged' ? '1' : '');
     waiting.sort((a, b) => time(b).localeCompare(time(a)));
     soon();
   }

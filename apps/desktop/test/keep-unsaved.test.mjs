@@ -233,11 +233,12 @@ test('a damaged draft is said and can be thrown away, a newer Marxy\'s is left a
   const newer = Buffer.from((await draftOf({ path: '/w/later.md' })).toString('latin1').replace('"version":1', '"version":2'), 'latin1');
   const files = { [PLAN]: TEXT, '/data/draft-01': damaged, '/data/draft-02': newer, '/data/draft-03': await draftOf({ path: '/w/gone.md' }) };
   await withApp({ files, open: [PLAN] }, async (page, app) => {
-    await asked(page, 'A newer Marxy kept unsaved changes');
     await asked(page, 'are damaged and could not be read');
     await press(page, 'Throw it away');
     await asked(page, 'gone.md is no longer where it was, and Marxy closed before your changes to it were saved');
     await eventually(page, 'the damaged draft emptied', async () => (await window.__marxyHandle.shell.peekFile('/data/draft-01')).length === 0);
+    await page.locator('.marxy-notice', { hasText: 'gone.md' }).locator('.marxy-notice-dismiss').click();
+    await asked(page, 'A newer Marxy kept unsaved changes to later.md that this one cannot read');
     assert.equal(await app.fileText('/data/draft-02'), newer.toString());
     assert.equal(await app.fileText(PLAN), TEXT);
   });
