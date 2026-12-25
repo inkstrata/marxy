@@ -1,4 +1,4 @@
-// Which section the reader is in: the one answer the address, the Outline's mark, the Facts and the Clip drawer ask for. The
+// Which section the reader is in: the one answer the address, the Outline's mark and the Clip drawer ask for. The
 // page in Rendered is set from the parse it shows. Behind Source that page stays as it was, so the answer there is from the
 // store's own parse, with what is typed and not in the store yet laid over it (typed-headings.ts).
 import type { Document } from '@marxy/core';
@@ -32,8 +32,8 @@ export function sectionHere(pane: FramePane): SectionHere {
   // A code file's Markdown parse waits for the first ask for Rendered: its headings are none until then.
   if (pane.path() === null || view.viewer() !== null || view.document() === null || !store?.parsed()) return NOWHERE;
   const source = view.sourcePosition();
-  const snap = store.snapshot();
-  const ast = source ? snap.ast : view.document()!.ast; // unfolded: what is typed is laid over it below
+  const snap = store.snapshot(); // unfolded: what is typed is laid over it below
+  const ast = source ? snap.ast : view.document()!.ast;
   const headings = headingsOf(ast);
   let at: number;
   try {

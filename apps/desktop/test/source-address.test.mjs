@@ -1,4 +1,4 @@
-// In Source, what says where the reader is (the address in the pane head, the Outline's mark, the Facts) names the section
+// In Source, what says where the reader is (the address in the pane head, the Outline's mark, the Clip drawer) names the section
 // of the text on the reading line: after typing above it, a save, an undo and a change from disk. The page behind Source
 // stays the older one until Read is shown, so none of them may ask it. A heading just typed is named once it is in the
 // document. WebKit.
@@ -22,17 +22,17 @@ async function addressIs(page, want, when) {
   await until(page, same, [want.join(' > ')], { timeout: 15_000 }).catch(() => {});
   assert.deepEqual(await crumbs(page), want, when);
 }
-/** The line `text` starts, on the reading line (40 per cent down the window). */
+/** The line `text` starts, on the reading line (40 per cent down the window), and held there: a reload puts the reader's own place back after it. */
 const readAt = (page, text) =>
-  page.waitForFunction(async (text) => {
+  page.evaluate(async (text) => {
     const { view } = (await import('/src/source/editor.ts')).activeSourceEditor();
-    const at = view.state.doc.toString().indexOf(text);
-    if (at < 0) return false;
-    const block = view.lineBlockAtHeight(window.innerHeight * 0.4 - view.documentTop);
-    if (block.from === view.lineBlockAt(at).from) return true;
-    const line = view.lineBlockAt(at);
-    view.scrollDOM.scrollTop += line.top + line.height / 2 + view.documentTop - window.innerHeight * 0.4;
-    return false;
+    for (let held = 0; held < 12; ) {
+      const line = view.lineBlockAt(view.state.doc.toString().indexOf(text));
+      const off = line.top + line.height / 2 + view.documentTop - window.innerHeight * 0.4;
+      held = Math.abs(off) < line.height / 2 ? held + 1 : 0;
+      if (held === 0) view.scrollDOM.scrollTop += off;
+      await new Promise(requestAnimationFrame);
+    }
   }, text);
 /** Types with real keys at the start of the line that `at` starts. */
 async function typeAbove(page, at, text) {
@@ -48,7 +48,7 @@ const folded = (page) => until(page, () => !window.__marxyHandle.hasUnfoldedSour
 
 /** The page in Source, its reading line in S12. */
 const inSource = (files, fn) =>
-  withApp({ files, open: [PAGE] }, async (page, app) => {
+  withApp({ files, open: [PAGE], guard: true }, async (page, app) => {
     await page.keyboard.press(`${app.mod}+e`);
     await until(page, () => document.querySelector('.cm-editor .cm-content'));
     await readAt(page, 'S12 line 1.');
@@ -100,7 +100,7 @@ test('a heading typed in: its text is not called by the one above, and it is nam
   });
 });
 
-test('a change from disk above: the address, the Facts and the Outline’s mark name the section on the reading line', async () => {
+test('a change from disk above: the address, the Outline’s mark and the Clip drawer name the section on the reading line', async () => {
   await inSource({ [PAGE]: DOC }, async (page) => {
     await page.evaluate(([path, text]) => window.__outside(path, text), [PAGE, DOC.replace('S2 line 2.', `${'Written by another.\n\n'.repeat(60)}S2 line 2.`)]);
     await until(page, async () => (await import('/src/source/editor.ts')).activeSourceEditor().docText().includes('Written by another'));
@@ -110,18 +110,18 @@ test('a change from disk above: the address, the Facts and the Outline’s mark 
     }
     await showPanel(page, 'outline');
     await until(page, () => document.querySelector('.marxy-drawer .marxy-l-at')?.textContent.startsWith('S12'));
-    await showPanel(page, 'metadata');
-    await until(page, () => /section\s*S12/i.test(document.querySelector('.marxy-drawer [data-marxy-card="facts"] .marxy-card-body')?.innerText ?? ''));
+    await page.evaluate(() => window.__marxyHandle.frame().left.show('clip', undefined, false));
+    await until(page, () => /§ S12\b/.test(document.querySelector('.marxy-drawer[data-marxy-branch="clip"]')?.textContent ?? ''));
   });
 });
 
 test('typed and not saved: the Outline’s mark is on the section on the reading line, and a sibling in the address goes to its own text', async () => {
   await inSource({ [PAGE]: DOC }, async (page) => {
-    await showPanel(page, 'outline');
     await typeAbove(page, 'S9 line 3.', 'New words typed here.\n\n'.repeat(20));
     await readAt(page, 'S10 line 1.');
-    await until(page, () => document.querySelector('.marxy-drawer .marxy-l-at')?.textContent.startsWith('S10'));
     await addressIs(page, ['Doc', 'S10'], 'typed');
+    await showPanel(page, 'outline');
+    await until(page, () => document.querySelector('.marxy-drawer .marxy-l-at')?.textContent.startsWith('S10'));
     await page.locator('[data-marxy-crumb="section"]').last().click();
     await page.getByRole('menuitem', { name: /^S14/ }).click();
     await until(page, async () => {

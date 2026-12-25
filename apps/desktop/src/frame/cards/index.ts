@@ -8,7 +8,6 @@ import { encodingFact, formatCount } from '../../source/frame-facts.ts';
 import { sizeTitle, sizeWords } from '@marxy/core';
 import { modifiedWords } from '../model/metadata.ts';
 import { currentRow, outlineModelFor, type OutlineRow } from '../model/outline.ts';
-import { sectionHere } from '../section-here.ts';
 import { countWords, countsAsMarkdown } from '../model/facts.ts';
 import { el, factRow, plural } from '../dom.ts';
 import type { CardContext, CardDef } from './types.ts';
@@ -149,15 +148,15 @@ const facts: CardDef = {
     const lineV = lineRow.querySelector<HTMLElement>('.marxy-fact-v')!;
     const sectionV = sectionRow.querySelector<HTMLElement>('.marxy-fact-v')!;
     sectionV.classList.add('marxy-fact-one');
-    const sectionNow = (): string => {
+    const sectionOf = (byte: number): string => {
       const rows = outlineRows(ctx).filter((r) => r.kind === 'heading');
-      const row = rows[currentRow(rows, sectionHere(ctx.pane).start)];
+      const row = rows[currentRow(rows, byte)];
       return row && row.kind === 'heading' ? row.text : '';
     };
     const paint = (): void => {
       const byte = ctx.pane.view.position().byteOffset;
       lineV.textContent = `${formatCount(lineAt(starts, byte))} of ${formatCount(starts.length)}`;
-      const section = sectionNow();
+      const section = sectionOf(byte);
       sectionV.textContent = section || '—';
       sectionV.title = section;
     };
