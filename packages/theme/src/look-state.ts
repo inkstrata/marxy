@@ -404,30 +404,42 @@ export const removedLookFile = (id: string): string =>
 
 type Keyed = { readonly id: string };
 
-/**
- * What `next` changed from `base`, laid over `loaded`: a change made before look.toml was read, kept over what it says.
- * Transitions keep the parts they leave alone, so a part is changed when it is not the same object.
- */
-export function layOver(loaded: LookState, base: LookState, next: LookState): LookState {
-  const out: Record<string, unknown> = { ...loaded };
-  for (const k of Object.keys(next) as (keyof LookState)[]) {
-    const b = base[k] as unknown;
-    const n = next[k] as unknown;
-    if (n === b) continue;
-    if (Array.isArray(n) && Array.isArray(b)) {
-      const gone = new Set((b as Keyed[]).filter((x) => !n.includes(x)).map((x) => x.id));
-      const added = (n as Keyed[]).filter((x) => !b.includes(x));
-      const ids = new Set(added.map((x) => x.id));
-      out[k] = [...(loaded[k] as unknown as Keyed[]).filter((x) => !gone.has(x.id) && !ids.has(x.id)), ...added];
-    } else if (n && b && typeof n === 'object' && typeof b === 'object') {
-      const o: Record<string, unknown> = { ...(loaded[k] as unknown as Record<string, unknown>) };
-      for (const key of Object.keys(b)) if (!(key in n)) delete o[key];
-      for (const [key, v] of Object.entries(n)) if ((b as Record<string, unknown>)[key] !== v) o[key] = v;
-      out[k] = o;
-    } else out[k] = n;
-  }
-  return out as unknown as LookState;
+type Parts = Record<string, unknown>;
+const isParts = (v: unknown): v is Parts => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+/** The two say the same: a file read twice gives other objects, and only what they hold tells an edit. */
+function same(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
+  if (!isParts(a) || !isParts(b)) return false;
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => k in b && same(a[k], b[k]));
 }
+
+function partsOver(loaded: Parts, base: Parts, next: Parts): Parts {
+  const out: Parts = { ...loaded };
+  for (const k of Object.keys(base)) if (!(k in next)) delete out[k];
+  for (const [k, n] of Object.entries(next)) {
+    const b = base[k];
+    if (same(n, b)) continue;
+    const l = loaded[k];
+    if (Array.isArray(n) && Array.isArray(b)) {
+      const kept = new Set((n as Keyed[]).map((x) => x.id));
+      const gone = new Set((b as Keyed[]).map((x) => x.id).filter((id) => !kept.has(id)));
+      const changed = new Map((n as Keyed[]).filter((x) => !b.some((y) => same(x, y))).map((x) => [x.id, x]));
+      const list = l as Keyed[];
+      out[k] = [...list.filter((x) => !gone.has(x.id)).map((x) => changed.get(x.id) ?? x), ...[...changed.values()].filter((x) => !list.some((y) => y.id === x.id))];
+    } else out[k] = isParts(n) && isParts(b) && isParts(l) ? partsOver(l, b, n) : n;
+  }
+  return out;
+}
+
+/**
+ * What `next` changed from `base`, laid over `loaded`: a change made before look.toml was read, kept over what it says, or
+ * an edit made in the file, kept over what is not written yet. Down to one value of one look: the rest is `loaded`'s.
+ */
+export const layOver = (loaded: LookState, base: LookState, next: LookState): LookState =>
+  partsOver(loaded as unknown as Parts, base as unknown as Parts, next as unknown as Parts) as unknown as LookState;
 
 /** Why look.toml cannot be read as TOML, or null when it can. */
 export function lookFileError(text: string): string | null {

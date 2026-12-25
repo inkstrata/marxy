@@ -1,6 +1,6 @@
 // The file card: while Settings is open, the file it writes (config.toml), as it is on disk, with the lines
-// the last change made marked. Read when drawn, so a hand edit in another editor shows too. Drawn under Settings in the
-// drawer (left/host-branch.ts). The look's own file is shown in Look, under File.
+// the last change made marked. Drawn under Settings in the drawer (left/host-branch.ts), again as the file changes, whoever
+// wrote it. The look's own file is shown in Look, under File.
 import { lastWritten } from '../../theme/written.ts';
 import { el } from '../dom.ts';
 import type { CardContext, CardDef } from './types.ts';
@@ -50,7 +50,9 @@ export const fileShown: CardDef = {
       });
       const foot = el('p', 'marxy-card-foot', changed.size > 0 ? 'The marked lines are the last change. Every other byte is as it was.' : 'Edit it here or in any editor; the app reads it as it changes.');
       body.replaceChildren(where, pre, foot);
-      pre.querySelector('.marxy-filecard-changed')?.scrollIntoView({ block: 'nearest' });
+      // The card's own box alone: the drawer it is in is where the reader's hand is.
+      const mark = pre.querySelector<HTMLElement>('.marxy-filecard-changed');
+      if (mark) pre.scrollTop += mark.getBoundingClientRect().top - pre.getBoundingClientRect().top - pre.clientHeight / 2;
     })();
     return () => {
       gone = true;

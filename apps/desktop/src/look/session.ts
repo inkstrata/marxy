@@ -6,6 +6,8 @@ import {
   resolve,
   schemeOf,
   setLook,
+  layOver,
+  merged,
   setMode,
   tweak,
   type LookContext,
@@ -15,6 +17,7 @@ import {
 } from '@marxy/theme';
 import { lookContext } from './painted.ts';
 import { holdLookChange, lookState, looksOn, setLookState } from './store.ts';
+import { currentMeasure, currentTextSize } from '../theme/reader-config.ts';
 import { themeLookId as themeLook } from './theme-look.ts';
 
 /** A dial's changes are put in the store this long after the last move. */
@@ -76,6 +79,9 @@ export interface SessionOptions {
   readonly worn?: () => Scheme | null;
 }
 
+/** The sizes a look's file takes (look-state.ts). */
+const SIZES = [12, 40] as const;
+
 /** The two states dress every page the same; the themes of the reader's own are left out, as Revert leaves them. */
 const sameLooks = (a: LookState, b: LookState): boolean => a === b || JSON.stringify({ ...a, mine: null }) === JSON.stringify({ ...b, mine: null });
 
@@ -84,10 +90,10 @@ export function createLookSession(opts: SessionOptions): LookSession {
   const onScreen = (): Scheme => opts.worn?.() ?? (document.documentElement.getAttribute('data-marxy-variant') === 'light' ? 'day' : 'night');
   const themeAtOpen = !looksOn();
   const atOpen = themeLook();
-  const wasOn = looksOn();
+  let wasOn = looksOn();
   // Taken before anything moves: Before is the look as the session found it.
-  const foundState = lookState();
-  const foundLook: Found = (() => {
+  let foundState = lookState();
+  let foundLook: Found = (() => {
     const s = foundState;
     const r = resolve(s, { ...env, kind: 'article', path: opts.path, width: 900 });
     const id = atOpen ?? r.look.id;
@@ -102,6 +108,15 @@ export function createLookSession(opts: SessionOptions): LookSession {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let told = false;
 
+  /** The theme's look with the text size and measure config.toml sets, which the page has while the theme paints it. */
+  const asSet = (s: LookState): LookState => {
+    const id = themeLook() ?? s.id;
+    const size = Math.min(SIZES[1], Math.max(SIZES[0], currentTextSize()));
+    const measure = currentMeasure();
+    const sized = merged(s, id).size === size ? s : tweak(s, 'size', size, id);
+    return measure === null || merged(sized, id).measure === measure ? sized : tweak(sized, 'measure', measure, id);
+  };
+
   /**
    * The first change made while the theme paints the page starts from the theme's own look (Ink's, by default) and keeps
    * the window in the variant on screen: the page does not jump when the looks take it over.
@@ -109,7 +124,7 @@ export function createLookSession(opts: SessionOptions): LookSession {
   const seeded = (s: LookState, chosen = false): LookState => {
     const own = themeLook();
     // A look chosen outright (a row on the shelf, a look saved) is kept; a dial or a switch starts from the theme's own.
-    const next = own && !chosen && s.id !== own ? setLook(s, own) : s;
+    const next = chosen ? s : asSet(own && s.id !== own ? setLook(s, own) : s);
     return schemeOf(next, lookContext()) === onScreen() ? next : setMode(next, onScreen());
   };
 
@@ -119,14 +134,8 @@ export function createLookSession(opts: SessionOptions): LookSession {
     opts.firstChange?.();
   };
 
-  /** Puts `s` in the store; a change made while the looks were off turns them on, and says so once. */
-  function put(s: LookState, wasThemePainting: boolean, chosen: boolean, more: { readonly mine?: string; readonly removed?: string } = {}): void {
-    setLookState(wasThemePainting ? seeded(s, chosen) : s, more);
-    tellOnce(wasThemePainting);
-  }
-
   const state = (): LookState => {
-    const s = lookState();
+    const s = looksOn() ? lookState() : live ? seeded(lookState()) : asSet(lookState());
     if (!live) return s;
     return { ...s, tweaks: { ...s.tweaks, [live.id]: { ...(s.tweaks[live.id] ?? {}), ...live.tweaks } } };
   };
@@ -137,12 +146,22 @@ export function createLookSession(opts: SessionOptions): LookSession {
     if (!live) return;
     const { id, tweaks } = live;
     live = null;
-    let s = lookState();
+    const theme = !looksOn();
+    let s = theme ? seeded(lookState()) : lookState();
     for (const [k, v] of Object.entries(tweaks)) s = tweak(s, k as keyof LookTweaks, v as never, id);
-    put(s, !looksOn(), false);
+    setLookState(s);
+    tellOnce(theme);
   }
 
-  holdLookChange(commit);
+  holdLookChange({
+    commit,
+    // An edit made in the files while Look is open is what Before and Revert go back to, where it said something new.
+    edited(from, to) {
+      foundState = layOver(foundState, from.state, to.state);
+      if (to.on !== from.on) wasOn = to.on;
+      foundLook = { ...foundLook, state: foundState, tweaks: { ...(foundState.tweaks[foundLook.id] ?? {}) } };
+    },
+  });
 
   return {
     themeAtOpen,
@@ -164,13 +183,17 @@ export function createLookSession(opts: SessionOptions): LookSession {
       }
       const theme = !looksOn();
       commit();
-      put(tweak(lookState(), key, undefined, id()), theme, false);
+      const s = looksOn() ? lookState() : seeded(lookState());
+      setLookState(tweak(s, key, undefined, id()));
+      tellOnce(theme);
     },
     apply(next, more = {}) {
       const theme = !looksOn();
       const chosen = next.id !== lookState().id;
       commit();
-      put(next, theme, chosen, more);
+      // A live change has turned the looks on by now, and `next` was made over it.
+      setLookState(looksOn() ? next : seeded(next, chosen), more);
+      tellOnce(theme);
     },
     seeded,
     choose(next) {

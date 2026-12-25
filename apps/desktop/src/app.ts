@@ -119,6 +119,7 @@ export async function startApp(
   });
   const config = createAppConfig(shell, () => panes.panes.map((pane) => pane.view));
   const configApplied = config.applyOnce(document.documentElement);
+  void measure.ready.then(() => config.follow());
   const panes = createPanes({
     shell,
     view: {
@@ -235,6 +236,7 @@ export async function startApp(
     index,
     panes: () => panes,
     frame: () => frame!,
+    configFile: config.file,
     restartTheme: () => config.startUserTheme(),
     destroy() {
       life.abort();

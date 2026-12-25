@@ -3,17 +3,16 @@
 // one top-level line by the function every key already uses (`writeReaderKey`). A changed row can be reset, which removes its
 // line and nothing else. A write is made over the bytes the drawer last showed: a config.toml that is something else now (a
 // hand edit, another program) is never overwritten; the write is refused and the drawer shows the file as it is. A hand edit
-// shows at once, through a watch on the config folder; a field the reader is typing in keeps what was typed.
-import { basename, dirname, sameFilePath } from '@marxy/core';
-import { CATEGORIES, ConfigNotReadableError, drawnCategories, PROPOSALS, proposalsAfter, readSettings, rowsOf, searchSettings, writeFor, type ChoiceOption, type ProposalId, type SettingRow, type SettingState } from '@marxy/theme';
+// shows as `theme/config-file.ts` takes it; a field the reader is typing in keeps what was typed, and gives it to the file
+// over an edit of the same key only when Enter says so.
+import { basename } from '@marxy/core';
+import { CATEGORIES, ConfigNotReadableError, drawnCategories, PROPOSALS, proposalsAfter, readSettings, rowsOf, searchSettings, writeFor, type ChoiceOption, type ProposalId, type SettingRow, type SettingsRead, type SettingState } from '@marxy/theme';
 import type { AppHandle } from '../app.ts';
 import { notify as showNotice, type NoticeInput } from '../notices/index.ts';
-import { applyAppConfig } from '../theme/app-config.ts';
-import { bundledThemeName, themeMeant } from '../theme/bundled-themes.ts';
+import type { ConfigNow } from '../theme/config-file.ts';
+import { bundledThemeName } from '../theme/bundled-themes.ts';
 import { ConfigChangedError, isReaderKey, resetReaderKey, restoreReaderConfig, writeReaderKey, type ReaderKey } from '../theme/reader-config.ts';
-import { applyBundledTheme, currentThemeName, inferHomeFromConfig } from '../theme/user-theme.ts';
-import { setColumnGuideChoice, setShowWhitespaceChoice } from '../source/view-aids.ts';
-import { setLineNumbersChoice } from '../source/line-numbers.ts';
+import { inferHomeFromConfig } from '../theme/user-theme.ts';
 import { versionRecorder } from '../versions/recorder.ts';
 import { LEAVES_THIS_MAC, NOTHING_ELSE, bytesText, pathOf, storedOnThisMac, type StoredFile } from './privacy.ts';
 import { partChoiceCount } from '../render/parts.ts';
@@ -50,23 +49,25 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
   const shell = handle.shell;
 
   let root: HTMLElement | null = null;
-  let teardown: Array<() => void> = [];
 
-  // The file as the page last showed it: what a write is made over, and what the rows are read from.
-  let bytes: Uint8Array = new Uint8Array();
+  // The file as the page last showed it.
   let exists = false;
   let configPath = '';
-  let read = readSettings(bytes);
+  /** Why the file does not read, or null; the rows are then the settings in force, of an earlier file. */
+  let trouble: string | null = null;
+  let read = readSettings(new Uint8Array());
   let query = '';
   let stored: readonly StoredFile[] | null = null;
   let confirmClear = false;
   let confirmThrow = false;
   /** The field or slider in the reader's hand: moved, and not given to the file yet. Its row stands as it is until it is. */
-  let inHand: HTMLInputElement | null = null;
+  let inHand: HTMLInputElement | HTMLSelectElement | null = null;
   /** Whether a redraw left that row standing, so that it may say what the file no longer does. */
   let rowStands = false;
-  /** This page's own changes under way, settled when the last of them is written and shown. */
-  let own: Promise<unknown> = Promise.resolve();
+  /** The key in the reader's hand was given another value in the file meanwhile: leaving the field is no word to write over it. */
+  let editedUnderHand = false;
+  /** This page took the file itself and says so in its own words. */
+  let hush = false;
 
   // The parts that are built once.
   let field: HTMLInputElement;
@@ -79,79 +80,35 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
 
   // ---- the file --------------------------------------------------------------------------------------------------------
 
-  async function readConfig(): Promise<{ readonly bytes: Uint8Array; readonly exists: boolean }> {
-    if (!shell.can.ownFolder) return { bytes: new Uint8Array(), exists: false };
-    configPath = (await shell.configPaths()).config;
-    try {
-      // A look, not a read the stale-write guard counts as seen: every write reads for itself.
-      return { bytes: await (shell.peekFile ?? shell.readFile)(configPath), exists: true };
-    } catch (e) {
-      if ((e as { code?: string } | null)?.code === 'not-found') return { bytes: new Uint8Array(), exists: false };
-      throw e;
-    }
+  const settingsOf = (bytes: Uint8Array): SettingsRead => readSettings(bytes, { home: configPath === '' ? undefined : inferHomeFromConfig(configPath) });
+
+  /** Takes the file as it is now: the rows are read from it and drawn. */
+  function adopt(now: ConfigNow): void {
+    ({ exists, trouble } = now);
+    configPath = now.path;
+    read = settingsOf(now.inForce);
+    render();
   }
 
-  /** Takes `next` as the file now: the rows are read from it and drawn; `apply` puts it on the page as a hand edit would be. */
-  function adopt(next: Uint8Array, opts: { readonly apply: boolean; readonly exists?: boolean }): void {
-    const before = read.config;
-    bytes = next;
-    if (opts.exists !== undefined) exists = opts.exists;
-    read = readSettings(next, { home: configPath === '' ? undefined : inferHomeFromConfig(configPath) });
-    if (root) render();
-    if (opts.apply) void applyLive(before, read.config);
-  }
-
-  /** The page as the file now says it: the same application the launch gives (`applyAppConfig`), the Source aids, the theme. */
-  async function applyLive(before: typeof read.config, now: typeof read.config): Promise<void> {
-    applyAppConfig(document.documentElement, now);
-    // A key that is absent speaks for nothing: the file's kind decides (the choices are `null`), whatever was chosen before.
-    setLineNumbersChoice(now.lineNumbers ?? null);
-    setShowWhitespaceChoice(now.showWhitespace ?? null);
-    setColumnGuideChoice(now.columnGuide ?? null);
-    try {
-      const source = await import('../source/editor.ts');
-      const editor = source.activeSourceEditor();
-      if (editor) {
-        const { resolveLineNumbers } = await import('../source/line-numbers.ts');
-        const { resolveShowWhitespace } = await import('../source/view-aids.ts');
-        editor.setLineNumbers(resolveLineNumbers(editor.buffer.path));
-        // `setLineNumbers` records its argument as a choice; only the file's own word is one.
-        setLineNumbersChoice(now.lineNumbers ?? null);
-        source.setShowWhitespaceInView(editor.view, resolveShowWhitespace());
-        await source.refreshColumnGuide(editor.view, editor.buffer.path);
-      }
-    } catch {
-      /* no Source editor mounted: the next Source entry reads the choices */
-    }
-    // A theme the file names that is bundled (or none): apply it. A theme folder is the launch's business (user-theme.ts).
-    const named = themeMeant(now.theme);
-    let themeMoved = false;
-    if (named !== null && currentThemeName() !== named) {
-      await applyBundledTheme(named);
-      themeMoved = true;
-    }
-    const layoutMoved = themeMoved || before.size !== now.size || before.variant !== now.variant || before.typeset !== now.typeset || before.measure !== now.measure || before.chromeSize !== now.chromeSize;
-    if (layoutMoved) await handle.relayout();
+  /** The file is something else, by this page's hand, a command's or another program's. The page itself has it already. */
+  function changed(now: ConfigNow, outside: boolean): void {
+    const hand = rowInHand()?.dataset.marxySetting;
+    const was = stateOfKey(hand)?.value;
+    adopt(now);
+    if (hand !== undefined && stateOfKey(hand)?.value !== was) editedUnderHand = true;
+    if (!outside || hush || trouble !== null) return;
+    const kept = rowStands ? stateOfKey(hand)?.row.label : undefined;
+    say({ kind: 'info', text: `config.toml changed on disk; the page shows it as it is now${kept ? `, but for ${kept}, which you are changing` : ''}.`, transient: true });
   }
 
   /**
    * Writes `change` for `row` over the bytes the page showed. Resolves true when the file was changed. A file that is not those bytes
    * is refused: the page takes the file as it is, applies it, and says the change was not made.
    */
-  function commit(row: SettingRow, change: { readonly toml: string } | { readonly remove: true }, undoable = false): Promise<boolean> {
-    return ours(commitNow(row, change, undoable));
-  }
-
-  /** Counts `change` among the page's own, so a look at the file waits for it: a line this page is writing is no news from outside. */
-  function ours<T>(change: Promise<T>): Promise<T> {
-    own = Promise.allSettled([own, change]);
-    return change;
-  }
-
-  async function commitNow(row: SettingRow, change: { readonly toml: string } | { readonly remove: true }, undoable: boolean): Promise<boolean> {
+  async function commit(row: SettingRow, change: { readonly toml: string } | { readonly remove: true }, undoable = false): Promise<boolean> {
     if (!isReaderKey(row.key) || !shell.can.ownFolder) return false;
     // A file that is not TOML is never written to, from any category: the page says so once, and the control stays where the file says.
-    if (read.unparseable) {
+    if (trouble !== null) {
       sayUnreadable();
       render();
       return false;
@@ -163,31 +120,30 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     }
     const key: ReaderKey = row.key;
     // What the write is over is read when it runs (the writes queue): a change right behind another is over what the first left.
-    let prior: Uint8Array = bytes;
-    const priorExists = exists;
-    const over = (): Uint8Array => (prior = bytes);
+    let prior: Uint8Array = handle.configFile.now().bytes;
+    const over = (): Uint8Array => (prior = handle.configFile.now().bytes);
     try {
       const next = 'remove' in change ? await resetReaderKey(shell, key, { expected: over }) : await writeReaderKey(shell, key, change.toml, { expected: over });
       if (next === null) return false;
-      adopt(next, { apply: true, exists: priorExists || !sameBytes(next, prior) });
+      void handle.configFile.apply(settingsOf(prior).config, settingsOf(next).config);
       if (undoable && !sameBytes(next, prior)) {
         say({
           kind: 'done',
           text: `Reset ${row.label} to ${row.defaultLabel}`,
-          actions: [{ label: 'Undo', onClick: () => void ours(undo(prior, next, row)) }],
+          actions: [{ label: 'Undo', onClick: () => void undo(prior, next, row) }],
         });
       }
       return true;
     } catch (e) {
       if (e instanceof ConfigChangedError) {
-        adopt(e.current, { apply: true, exists: true });
+        await takeQuietly();
         say({
           kind: 'refused',
           text: `config.toml changed on disk since this page showed it, so ${row.label} was not changed. The page now shows the file as it is; change it again if you still want to.`,
         });
       } else if (e instanceof ConfigNotReadableError) {
         // The file as it is now does not read (or this edit would not leave it so): shown as it is, never repaired.
-        adopt(bytes, { apply: false });
+        render();
         say({ kind: 'refused', text: `${e.message}. Nothing was changed, and the file was not repaired.` });
       } else {
         say({ kind: 'error', text: `config.toml could not be updated · ${e instanceof Error ? e.message : String(e)} · Nothing was changed.` });
@@ -196,11 +152,20 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     }
   }
 
+  /** The file is read again, for a write that was refused: what the page says of it is said with the refusal. */
+  async function takeQuietly(): Promise<void> {
+    hush = true;
+    await handle.configFile.look();
+    hush = false;
+    // A control that sprang to what was asked goes back to what the file says, though the file is no news.
+    render();
+  }
+
   /** One notice, for every attempt: the file does not read, so nothing will be written until it is fixed. */
   function sayUnreadable(): void {
     say({
       kind: 'refused',
-      text: 'config.toml cannot be read (it is not valid TOML), so no setting can be changed here until it is fixed. Nothing will be written, and Marxy will not repair it; Advanced opens it in Source.',
+      text: `config.toml cannot be read (${trouble}), so no setting can be changed here until it is fixed. Nothing will be written, and Marxy will not repair it; Advanced opens it in Source.`,
     });
   }
 
@@ -208,12 +173,12 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     try {
       const next = await restoreReaderConfig(shell, prior, { expected: after });
       if (next !== null) {
-        adopt(next, { apply: true });
+        void handle.configFile.apply(settingsOf(after).config, settingsOf(next).config);
         say({ kind: 'done', text: `${row.label} is back to what it was` });
       }
     } catch (e) {
       if (e instanceof ConfigChangedError) {
-        adopt(e.current, { apply: true, exists: true });
+        await takeQuietly();
         say({ kind: 'refused', text: 'config.toml changed on disk since the reset, so it was not put back. The page shows the file as it is.' });
       } else say({ kind: 'error', text: `config.toml could not be updated · ${e instanceof Error ? e.message : String(e)}` });
     }
@@ -224,6 +189,13 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     const w = writeFor(row, input);
     if (w === null) return;
     await commit(row, w);
+  }
+
+  /** A field left with something typed, over an edit of its key made in the file meanwhile: the edit stands, and what was typed is said. */
+  function fileStands(row: SettingRow, typed: string): void {
+    editedUnderHand = false;
+    render();
+    say({ kind: 'info', text: `${row.label} is as config.toml has it now: it was changed there while you typed here. What you typed, ${typed}, was not written; type it again if you still want it.` });
   }
 
   /** A theme: the file first (so a refused write changes nothing), then the sheet; a folder it replaces is said, with the way back. */
@@ -249,33 +221,6 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     await commit(row, toml === null ? { remove: true } : { toml });
   }
 
-  let looking = false;
-  let lookAgain = false;
-  /** Takes the file as it is after the watch heard of it. One look at a time: a save is often several events, and the last look is the one that counts. */
-  async function reloadFromDisk(): Promise<void> {
-    lookAgain = true;
-    if (looking) return;
-    looking = true;
-    while (lookAgain && root) {
-      lookAgain = false;
-      const before = own;
-      await before;
-      try {
-        const now = await readConfig();
-        // The page began a change of its own while it read: what it read may be from before that.
-        if (own !== before) lookAgain = true;
-        else if (root && !(sameBytes(now.bytes, bytes) && now.exists === exists)) {
-          adopt(now.bytes, { apply: true, exists: now.exists });
-          const kept = rowStands ? stateOfKey(rowInHand()?.dataset.marxySetting)?.row.label : undefined;
-          say({ kind: 'info', text: `config.toml changed on disk; the page shows it as it is now${kept ? `, but for ${kept}, which you are changing` : ''}.`, transient: true });
-        }
-      } catch {
-        /* unreadable now: the page keeps what it showed, and a write would read the file again and say */
-      }
-    }
-    looking = false;
-  }
-
   // ---- drawing --------------------------------------------------------------------------------------------------------------
 
   const configName = (): string => basename(configPath) || 'config.toml';
@@ -283,8 +228,47 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
   const stateOf = (row: SettingRow): SettingState => stateOfKey(row.key)!;
   const changedCount = (rows?: readonly SettingRow[]): number => read.states.filter((s) => s.changed && (rows === undefined || rows.includes(s.row))).length;
 
+  /** The pointer went down here and is not up yet: its click is of what it went down on, so nothing is drawn again until then. */
+  let pressed: AbortController | null = null;
+  /** A redraw waits for the pointer. */
+  let drawWaits = false;
+
+  /** A control is pressed. A menu's list stands open after the pointer is up, so its row is in hand until a choice, or until it is left. */
+  function press(event: PointerEvent): void {
+    if (event.target instanceof HTMLSelectElement) {
+      take(event.target);
+      return;
+    }
+    pressed?.abort();
+    const press = (pressed = new AbortController());
+    const up = (): void => {
+      press.abort();
+      // The click comes right after the pointer is up, and with it what the control does.
+      setTimeout(() => {
+        if (pressed !== press) return;
+        pressed = null;
+        // A slider let go where it was taken up gives nothing to the file: its row may be drawn again.
+        if (inHand instanceof HTMLInputElement && inHand.type === 'range' && inHand.value === inHand.defaultValue) {
+          inHand = null;
+          drawWaits ||= rowStands;
+        }
+        if (drawWaits) render();
+      });
+    };
+    window.addEventListener('pointerup', up, { signal: press.signal });
+    window.addEventListener('pointercancel', up, { signal: press.signal });
+  }
+
+  /** `control` is in the reader's hand from now on. */
+  function take(control: HTMLInputElement | HTMLSelectElement): void {
+    if (inHand !== control) editedUnderHand = false;
+    inHand = control;
+  }
+
   function render(): void {
     if (!root) return;
+    drawWaits = pressed !== null;
+    if (drawWaits) return;
     const focusedKey = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-marxy-setting]')?.dataset.marxySetting;
     const focusedControl = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.marxyControl : undefined;
     const focusedClear = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.marxyClear : undefined;
@@ -295,11 +279,11 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       const target = paneEl.querySelector<HTMLElement>(`[data-marxy-setting="${focusedKey}"] ${focusedControl ? `[data-marxy-control="${focusedControl}"]` : '[data-marxy-control]'}`);
       target?.focus();
     }
-    if (focusedClear !== undefined && !paneEl.contains(document.activeElement)) clearButton(focusedClear)?.focus();
+    if (focusedClear !== undefined && !paneEl.contains(document.activeElement)) (clearButton(focusedClear) ?? afterClear(focusedClear))?.focus();
   }
 
   function unreadableWarning(): HTMLElement {
-    return el('p', 'marxy-settings-warning', 'config.toml is not valid TOML, so the page shows the defaults and no change can be made here until the file is fixed. Marxy never repairs it; Advanced opens it in Source.');
+    return el('p', 'marxy-settings-warning', `config.toml cannot be read (${trouble}). The settings in force stand, and no change can be made here until the file is fixed. Marxy never repairs it; Advanced opens it in Source.`);
   }
 
   /** Draws the pane again, all but the row in the reader's hand: that one stays in the page, with its caret and what was typed. */
@@ -332,18 +316,23 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
    * left while it holds something else is left by the window, for the editor config.toml is open in, say: it is still in hand.
    */
   function letGo(): void {
-    if (inHand === null || inHand.value !== inHand.defaultValue) return;
+    if (inHand === null || (inHand instanceof HTMLInputElement && inHand.value !== inHand.defaultValue)) return;
     const row = rowInHand();
     inHand = null;
     if (!rowStands || !row) return;
     rowStands = false;
+    // Left for something pressed, which may be in this very row.
+    if (pressed !== null) {
+      drawWaits = true;
+      return;
+    }
     const state = stateOfKey(row.dataset.marxySetting);
     if (state) row.replaceWith(buildRow(state));
   }
 
   function paneParts(): HTMLElement[] {
     const out: HTMLElement[] = [];
-    if (read.unparseable) out.push(unreadableWarning());
+    if (trouble !== null) out.push(unreadableWarning());
     if (query.trim() !== '') {
       const hits = searchSettings(query).filter((h) => h.row.category !== 'proposals');
       const proposals = proposalRows(query);
@@ -611,8 +600,9 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       input.disabled = disabled;
       const out = el('output', 'marxy-settings-range-value', typeof value === 'number' ? `${value} ${c.unit}` : row.defaultLabel);
       out.htmlFor = id;
+      const asRead = out.textContent;
       input.addEventListener('input', () => {
-        out.textContent = `${input.value} ${c.unit}`;
+        out.textContent = input.value === input.defaultValue ? asRead : `${input.value} ${c.unit}`;
       });
       input.addEventListener('change', () => void change(row, Number(input.value)));
       wrap.append(input, out);
@@ -627,7 +617,17 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       input.disabled = disabled;
       input.spellcheck = false;
       input.autocomplete = 'off';
-      input.addEventListener('change', () => void change(row, input.value));
+      // Enter gives what was typed to the file whatever is there; leaving the field does not, over an edit made there meanwhile.
+      let entered = false;
+      input.addEventListener('keydown', (event) => {
+        entered = !composing(event) && event.key === 'Enter';
+      });
+      input.addEventListener('change', () => {
+        const asked = entered || !editedUnderHand;
+        entered = false;
+        if (asked) void change(row, input.value);
+        else fileStands(row, input.value);
+      });
       return input;
     }
     if (c.kind === 'elsewhere') {
@@ -701,6 +701,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
         const where = el('p', 'marxy-settings-stored-path', pathOf(f));
         where.title = pathOf(f);
         li.append(where);
+        if (f.kind.id === 'versions' || f.kind.id === 'drafts') li.tabIndex = -1;
         if (f.kind.id === 'versions') li.append(clearVersions(f));
         if (f.kind.id === 'drafts') li.append(throwDrafts(f));
         if (f.kind.id === 'readings') li.append(forgetReadings());
@@ -740,6 +741,13 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
 
   const clearButton = (name: string): HTMLElement | null => paneEl.querySelector<HTMLElement>(`[data-marxy-clear="${name}"]`);
 
+  /** The question was answered and is gone, and the focus with it: it goes to the button that asked, or to its row when there is nothing left to clear. */
+  function afterClear(name: string): HTMLElement | null {
+    const of = name.startsWith('drafts-') ? 'drafts' : 'versions';
+    const ask = clearButton(of === 'drafts' ? 'drafts-ask' : 'ask');
+    return ask?.matches(':enabled') ? ask : paneEl.querySelector<HTMLElement>(`[data-marxy-stored="${of}"]`);
+  }
+
   /** The question before something goes for good, Cancel first; `of` begins the name its buttons carry. */
   function asking(of: '' | 'drafts-', words: string, label: string, close: () => void, run: () => Promise<void>): HTMLElement {
     const box = el('div', 'marxy-settings-clear');
@@ -758,7 +766,11 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     const go = marxyButton(label, { kind: 'danger', className: 'marxy-settings-button-danger' });
     go.type = 'button';
     go.dataset.marxyClear = `${of}confirm`;
-    go.addEventListener('click', () => void run());
+    go.addEventListener('click', () => {
+      // A click gives a button no focus on a Mac; the row it leaves is found by it.
+      go.focus();
+      void run();
+    });
     row.append(cancel, go);
     box.append(ask, row);
     return box;
@@ -944,8 +956,9 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     paneEl.setAttribute('role', 'region');
     paneEl.setAttribute('aria-label', 'Settings');
     paneEl.addEventListener('input', (event) => {
-      if (event.target instanceof HTMLInputElement && (event.target.type === 'text' || event.target.type === 'range')) inHand = event.target;
+      if (event.target instanceof HTMLInputElement && (event.target.type === 'text' || event.target.type === 'range')) take(event.target);
     });
+    paneEl.addEventListener('pointerdown', press);
     // Given to the file, by the control's own listener: the redraw after the write is of every row. It comes before the field is left.
     paneEl.addEventListener('change', () => (inHand = null), { capture: true });
     paneEl.addEventListener('focusout', letGo);
@@ -955,40 +968,15 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
 
   async function start(): Promise<void> {
     // The file first: nothing is drawn from a guess, and a file that cannot be read is said, not hidden.
-    try {
-      const now = await readConfig();
-      bytes = now.bytes;
-      exists = now.exists;
-    } catch (e) {
-      bytes = new Uint8Array();
-      exists = false;
-      showNotice({ kind: 'error', text: `config.toml could not be read · ${e instanceof Error ? e.message : String(e)} · Settings shows the defaults.` });
-    }
+    const now = await handle.configFile.look();
     if (gone) return;
-    read = readSettings(bytes, { home: configPath === '' ? undefined : inferHomeFromConfig(configPath) });
     root = build();
     host.append(root);
     query = opts.query ?? '';
     field.value = query;
-    render();
-    if (read.unparseable) sayUnreadable();
-    // A hand edit to config.toml shows at once: a watch on its folder, which also hears the drawer's own writes (the same bytes: nothing to do).
-    if (shell.watch !== undefined && configPath !== '') {
-      const file = configPath;
-      let watching: { close(): void } | null = null;
-      let closed = false;
-      void shell.watch(dirname(file), (events) => {
-        // By file, not by letter: one file can be spelled with `\` or `/`, and in more than one case.
-        if (events.some((e) => sameFilePath(e.path, file) || (e.to !== undefined && sameFilePath(e.to, file)))) void reloadFromDisk();
-      }).then((h) => {
-        if (closed) h.close();
-        else watching = h;
-      }, () => undefined);
-      teardown.push(() => {
-        closed = true;
-        watching?.close();
-      });
-    }
+    adopt(now);
+    offFile = handle.configFile.onChange(changed);
+    if (trouble !== null) sayUnreadable();
   }
 
   // Thrown away from a notice or from Versions while this page is up: the folder is read again.
@@ -1003,6 +991,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
   });
 
   let gone = false;
+  let offFile: (() => void) | undefined;
   void start();
   return () => {
     gone = true;
@@ -1010,9 +999,10 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     offLook();
     offFocus();
     offLeft?.();
-    for (const off of teardown) off();
-    teardown = [];
-    root?.remove();
+    offFile?.();
+    pressed?.abort();
+    const page = root;
     root = null;
+    page?.remove();
   };
 }

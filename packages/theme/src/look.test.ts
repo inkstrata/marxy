@@ -281,3 +281,14 @@ test('a change made before look.toml is read is laid over what it says, never re
   assert.equal(s.rules.wide, true);
   assert.deepEqual(layOver(file, base, base), file, 'no change keeps the file whole');
 });
+
+test('an edit made in look.toml is laid over a change not yet written down to one value of one look, and a rule keeps its place', () => {
+  const read = (size: number, blurb: string) =>
+    stateFromToml(`on = true\nlook = "book"\n[tweaks.book.type]\nsize = ${size}\nleading = 1.7\n[[rule]]\nid = "a"\nlabel = "${blurb}"\nwhen = { path = "a/" }\nset = { look = "book" }\n[[rule]]\nid = "b"\nlabel = "B"\nwhen = { path = "b/" }\nset = { look = "ink" }\n`, []);
+  const was = read(22, 'A');
+  const mine = tweak(tweak(was, 'measure', 71, 'book'), 'lead', 1.5, 'book');
+  const s = layOver(mine, was, read(25, 'Again'));
+  assert.deepEqual(s.tweaks, { book: { size: 25, lead: 1.5, measure: 71 } });
+  assert.deepEqual(s.userRules.map((r) => r.label), ['Again', 'B']);
+  assert.deepEqual(layOver(mine, was, read(22, 'A')), mine, 'the same file read again is no edit');
+});
