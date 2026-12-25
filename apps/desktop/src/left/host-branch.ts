@@ -6,6 +6,7 @@ import { notify } from '../notices/index.ts';
 import { onWritten } from '../theme/written.ts';
 import { kitOf } from '../kits/registry.ts';
 import type { KitContext } from '../kits/context.ts';
+import type { Claim } from './page-claim.ts';
 import type { ExtraId } from './types.ts';
 
 export interface BranchContext {
@@ -29,10 +30,10 @@ export interface HostedBranch {
   readonly foot: HTMLElement;
   /** The words the branch gave for the head, or null: the page's name stands there. */
   subject(): string | null;
-  /** Resolves once the branch has mounted. */
-  readonly ready: Promise<void>;
-  /** Focus to the branch's first control once it is drawn. */
-  focusSoon(): void;
+  /** Resolves once the branch has mounted; false when it could not be loaded. */
+  readonly ready: Promise<boolean>;
+  /** Focus to the branch's first control once it is drawn, if `stands` still says the branch is what the reader wants the keys in. */
+  focusSoon(stands: Claim): void;
   dispose(): void;
 }
 
@@ -45,20 +46,20 @@ function hostBranch(id: ExtraId, handle: AppHandle, frame: Frame, kit: KitContex
   const offs: (() => void)[] = [];
   let own: (() => void) | void;
   let gone = false;
-  let wantFocus = false;
+  let wanted: Claim | null = null;
   let words: string | null = null;
   const focusNow = (tries = 12): void => {
-    if (gone || !wantFocus) return;
+    if (gone || !wanted?.()) return;
     // A list that holds its own keys (Kits) is one stop, as a field is.
     const first = body.querySelector<HTMLElement>('input, select, textarea, button:not([disabled]), [tabindex="0"]');
     if (first && first.getClientRects().length > 0) {
-      wantFocus = false;
+      wanted = null;
       first.focus({ preventScroll: true });
     } else if (tries > 0) requestAnimationFrame(() => focusNow(tries - 1));
   };
   const ready = kitOf(id).branch!().then(
     (mod) => {
-      if (gone) return;
+      if (gone) return true;
       try {
         own = mod.mount(body, {
           handle,
@@ -76,10 +77,12 @@ function hostBranch(id: ExtraId, handle: AppHandle, frame: Frame, kit: KitContex
         console.warn(`marxy: the ${id} branch could not be drawn`, error);
       }
       focusNow();
+      return true;
     },
     (error: unknown) => {
       console.warn(`marxy: the ${id} branch could not be loaded`, error);
       notify({ kind: 'error', text: 'This panel could not be loaded · show it again to try once more.' });
+      return false;
     },
   );
   return {
@@ -87,8 +90,8 @@ function hostBranch(id: ExtraId, handle: AppHandle, frame: Frame, kit: KitContex
     foot,
     subject: () => words,
     ready,
-    focusSoon() {
-      wantFocus = true;
+    focusSoon(stands) {
+      wanted = stands;
       focusNow();
     },
     dispose() {

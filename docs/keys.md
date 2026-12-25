@@ -173,7 +173,8 @@ The block editor (`e`) opens with the caret at the end of the block's text, afte
 
 ## Panels
 
-Tab on the page hands the keys to the open panel; Tab or Esc gives them back. In a panel: `j` `k` and
+Tab on the page hands the keys to the open panel; Tab or Esc gives them back. A panel still loading
+has them from when it is asked for, and does not take them again once they are given back. In a panel: `j` `k` and
 the arrows move, `l` opens or descends, `h` folds or goes up, Enter opens the row's verb menu, `O` opens
 beside, Space ticks, `/` goes to the field, and each row's own single-letter verbs are shown in the
 panel's foot ([using-marxy.md](using-marxy.md#panels)). The menu key or Shift+F10 opens the cursor row's menu, the

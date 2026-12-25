@@ -9,6 +9,7 @@ import type { FramePane } from '../frame/types.ts';
 import type { KitContext } from '../kits/context.ts';
 import type { ContextMenu } from '../menu/context.ts';
 import type { BranchKitId } from '../kits/registry.ts';
+import type { Claim } from './page-claim.ts';
 
 export type PanelId = LeftPanelId;
 export type PaneView = FramePane;
@@ -72,8 +73,11 @@ export interface PanelDef<S = unknown, C extends KitPanelContext<S> = PanelConte
    * body opens it too, with the left section's own rows after it.
    */
   menu?(ctx: C): HeadMenu | null;
-  /** Called by `left.show(id, arg)`: a query from the Line, a path to reveal. */
-  take?(ctx: C, arg: unknown): void;
+  /**
+   * Called by `left.show(id, arg)`: a query from the Line, a path to reveal. The panel's code may be loaded only now, long
+   * after: anything done here to the page in front (a lens) asks `stands` first (page-claim.ts).
+   */
+  take?(ctx: C, arg: unknown, stands: Claim): void;
   /** Fill `body` (scrolls) and `top` (does not; the field goes here). Runs on every redraw: cheap or cached. */
   render(ctx: C, body: HTMLElement, top: HTMLElement): void;
   /** Cheap update when the page scrolls or the cursor moves: move a marker, never rebuild. */
@@ -145,8 +149,8 @@ export interface RowOptions {
   toggle?(e?: RowEvent): void;
   readonly open?: boolean;
   tick?(e?: Event): void;
-  /** The cursor arrived by key: make the page follow. */
-  at?(): void;
+  /** The cursor arrived by key: make the page follow. What waits (a file to be read) asks `stands` again before it goes on. */
+  at?(stands: Claim): void;
   verbs?(): readonly (Verb | null)[];
   /**
    * The row's menu, in place of one made of its verbs: a file's row gives the file menu (files/menu.ts), whose rows with a
