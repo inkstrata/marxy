@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decide, slotsUntilReset, fromGetUsage, localParts, zonedTime } from './governor.mjs';
+import { decide, slotsUntilReset, fromGetUsage, lastReset, localParts, zonedTime } from './governor.mjs';
 import { withPresence } from './presence.mjs';
 
 // Late November 2026 is standard time in Los Angeles, UTC-8. 24 Nov is a Tuesday, 26 a Thursday,
@@ -17,6 +17,12 @@ test('zone helpers read and build Los Angeles wall time', () => {
   assert.equal(zonedTime(2026, 11, 24, 14, 0).toISOString(), iso('2026-11-24T14:00:00'));
   // Across the March change the offset is still right.
   assert.equal(zonedTime(2026, 3, 9, 14, 0).toISOString(), '2026-03-09T21:00:00.000Z');
+});
+
+test('lastReset is the most recent Friday 20:00 local', () => {
+  assert.equal(lastReset(la('2026-11-24T09:00:00')).toISOString(), iso('2026-11-20T20:00:00'));
+  assert.equal(lastReset(la('2026-11-27T19:59:00')).toISOString(), iso('2026-11-20T20:00:00'));
+  assert.equal(lastReset(la('2026-11-27T20:00:00')).toISOString(), iso('2026-11-27T20:00:00'));
 });
 
 const cases = [
@@ -219,35 +225,4 @@ test('a get_usage plan object (with its own plan: "Max" field) is read, not mist
 test('a now run always starts, past the hard line too', () => {
   const d = decide({ now: la('2026-12-19T15:00:00'), usage: usage({ five: 95 }), profile: 'now' });
   assert.deepEqual([d.allowed, d.noNewAgents], [true, true]);
-});
-
-// 23 Dec 2026 is a Wednesday, 24 a Thursday, 25 a Friday.
-test('boost: any hour on 23 and 24 December, a flat 2% reserve, 80 soft and 90 hard, five hours a run', () => {
-  const at = (s, u, profile) => decide({ now: la(s), usage: u, profile });
-  const d = at('2026-12-23T16:00:00', usage({ weekly: 60 }));
-  assert.deepEqual([d.allowed, d.boost, d.reservePct, d.allowancePct, d.stopAt, d.reason],
-    [true, true, 2, 38, iso('2026-12-23T21:00:00'), 'boost: spend the headroom on Marxy']);
-  assert.deepEqual([79, 80].map((five) => at('2026-12-24T03:00:00', usage({ five })).noNewAgents), [false, true]);
-  assert.deepEqual([89, 90].map((five) => at('2026-12-24T03:00:00', usage({ five })).allowed), [true, false]);
-  assert.equal(at('2026-12-24T03:00:00', usage({ weekly: 98 })).reason, 'weekly reserve');
-  assert.equal(at('2026-12-24T03:00:00', null).reason, 'boost needs a usage reading');
-});
-
-test('boost: it starts and ends at midnight, and no run goes past its end', () => {
-  const at = (s, profile) => decide({ now: la(s), usage: usage(), profile });
-  assert.equal(at('2026-12-24T21:00:00').stopAt, iso('2026-12-25T00:00:00'));
-  assert.deepEqual(['2026-12-22T23:59:59', '2026-12-23T00:00:00', '2026-12-24T23:59:59', '2026-12-25T00:00:00'].map((s) => at(s).boost), [undefined, true, true, undefined]);
-  assert.equal(at('2026-12-25T00:00:00', 'now').stopAt, iso('2026-12-25T03:00:00'));
-  assert.equal(at('2026-12-23T16:00:00', 'research-now').boost, undefined);
-});
-
-test('boost: a now run takes its lines and is never refused', () => {
-  const at = (u) => decide({ now: la('2026-12-23T19:00:00'), usage: u, profile: 'now' });
-  const d = at(usage({ five: 65, weekly: 60 }));
-  assert.deepEqual([d.allowed, d.boost, d.noNewAgents, d.allowancePct, d.stopAt], [true, true, false, 38, iso('2026-12-24T00:00:00')]);
-  for (const u of [usage({ five: 95 }), usage({ weekly: 99 })]) assert.deepEqual([at(u).allowed, at(u).noNewAgents], [true, true]);
-  assert.deepEqual([at(null).allowed, at(null).blind], [true, true]);
-  // The owner at the machine turns it to light work, not off.
-  const p = withPresence(d, { busy: true, why: ['input 0 min ago'] }, 'now');
-  assert.deepEqual([p.allowed, p.lightOnly], [true, true]);
 });
