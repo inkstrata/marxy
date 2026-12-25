@@ -405,6 +405,12 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
         } finally {
           s.running = 0;
         }
+        // Typed over while it was read, and another file asked for since: that one asks, and its question is not taken down.
+        if (typed && passed()) {
+          if (group) group.stopped = true;
+          opts?.onGivenUp?.();
+          return;
+        }
         // Typed over while it was read: the reader is asked, inside this open (its callbacks wait for the answer and run once,
         // with the outcome), and the queue is left free meanwhile.
         if (typed) {

@@ -378,6 +378,32 @@ test('typed in while a file is read, and again while the answer is saved with a 
   assert.deepEqual(pane.shown, [FRONT, '/r/c.md']);
 });
 
+for (const newer of ['stands', 'was dismissed'])
+  test(`typed in while a file is read, and another clicked before the read ends: the one question is the newer file's (it ${newer})`, async () => {
+    let read = (): void => undefined;
+    let reading = (): void => undefined;
+    const began = new Promise<void>((go) => (reading = go));
+    const pane = openPane((moment, file) => (moment === 'readFile' && file === '/r/b.md' ? (reading(), new Promise((go) => (read = go))) : undefined));
+    await pane.path.open(FRONT);
+    void pane.path.open('/r/b.md');
+    await began;
+    await pane.type('typed ');
+    void pane.path.open('/r/c.md');
+    await pane.asked();
+    if (newer === 'was dismissed') pane.answer('Dismiss');
+    read();
+    for (let i = 0; i < 20; i++) await turns();
+    if (newer === 'was dismissed') {
+      assert.equal(pane.question(), null, 'the older file does not ask after it');
+      assert.deepEqual(pane.shown, [FRONT]);
+      assert.equal(pane.path.hasUnsavedChanges(), true);
+      return;
+    }
+    pane.answer('Open without saving');
+    await until(() => pane.path.currentPath() === '/r/c.md', 'c.md never opened');
+    assert.deepEqual(pane.shown, [FRONT, '/r/c.md']);
+  });
+
 test('a scratch document asked past, with typing while its answer is saved: one press of "Open without saving" opens it', async (t) => {
   let land = (): void => undefined;
   const pane = await unsaved((moment) => (moment === 'writeFile' ? new Promise((go) => (land = go)) : undefined));
