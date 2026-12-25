@@ -78,7 +78,7 @@ file. It is emptied by a save, by undoing back to what is on disk, by "without s
 "Throw them away", and, for the documents that are open, by `keep_unsaved = false`; by nothing else: a store that closes in any other way leaves it, a write that fails leaves the one before it whole and is tried again, and a
 draft of a newer format or a damaged one is never written over. A save first writes into it the SHA-256 of what it is about
 to put in the file, so that a crash between the two is not asked about; a draft with typing newer than that save carries
-no such stamp. An open document renamed carries its draft along. Nothing here writes to the reader's file. Scratch
+no such stamp. An open document renamed, by Marxy or by another program, carries its draft along. A draft still waiting for an answer does not follow a rename yet: the question says the file is no longer where it was, and what was typed opens as a page. Nothing here writes to the reader's file. Scratch
 documents, and files changed by a replace that no pane shows, are not kept yet.
 
 ## Timing

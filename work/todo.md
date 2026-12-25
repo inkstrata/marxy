@@ -72,7 +72,7 @@ several, then by severity, then in the order they stand here.
 
 | # | What | Why | Size | Branch |
 | --- | --- | --- | --- | --- |
-| F118 | What is typed outlives the app, second slice: everything else that can be unsaved. Scratch documents (a draft over no file, held whole), files a replace changed that no pane shows, and a file whose version on disk changed while it had edits | The first slice keeps the changes of a file a pane shows, and Settings, Privacy and the documents say what is not kept yet; those words go with this one. `reports/2026-12-24-drafts/README.md`, "The build", slice 2; `apps/desktop/src/drafts/` | M | |
+| F118 | What is typed outlives the app, second slice: everything else that can be unsaved. Scratch documents (a draft over no file, held whole), files a replace changed that no pane shows, a file whose version on disk changed while it had edits, and a draft waiting for an answer whose file is renamed (it is offered as a page; it should follow, with a holder in `files/moved.ts`) | The first slice keeps the changes of a file a pane shows, and Settings, Privacy and the documents say what is not kept yet; those words go with this one. `reports/2026-12-24-drafts/README.md`, "The build", slice 2; `apps/desktop/src/drafts/` | M | |
 | F119 | What is typed outlives the app, third slice: what is kept is seen, and thrown away, in Settings | `reports/2026-12-24-drafts/README.md`, "The build", slice 3. After F118 | S | |
 
 ### What a page points at can be followed

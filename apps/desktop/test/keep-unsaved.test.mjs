@@ -255,6 +255,55 @@ test('a damaged draft is said and can be thrown away, a newer Marxy\'s is left a
   });
 });
 
+/** Another program renames the open file, and the page follows it. */
+const renamedTo = async (page, to) => {
+  await page.evaluate(
+    async ({ from, to }) => {
+      const { shell } = window.__marxyHandle;
+      const bytes = await shell.peekFile(from);
+      shell.remove(from);
+      await shell.writeFileAtomic(to, bytes);
+      shell.emit([{ kind: 'renamed', path: from, to }]);
+    },
+    { from: PLAN, to },
+  );
+  await until(page, (to) => window.__marxyHandle.currentPath() === to, to);
+};
+
+test('another program renames the file while it has unsaved edits: the draft follows it, and goes back into the file under its new name', async () => {
+  const NEW = '/w/plans.md';
+  const disk = await crash({ paths: [PLAN, NEW] }, async (page, app) => {
+    await typeInSource(page, app, ' of mine');
+    await kept(page, 1, '"path":"/w/plan.md"');
+    await renamedTo(page, NEW);
+    await kept(page, 1, '"path":"/w/plans.md"');
+  });
+  assert.equal(disk[PLAN], undefined);
+  assert.equal(disk[NEW].toString(), TEXT);
+  await withApp({ files: disk, open: [NEW] }, async (page, app) => {
+    await asked(page, 'Marxy closed before your changes to plans.md were saved');
+    await press(page, 'Put them back');
+    await asked(page, 'Your changes are back in plans.md');
+    assert.equal(await buffer(page), TEXT.replace('# Plan', '# Plan of mine'));
+    assert.equal(await app.fileText(NEW), TEXT);
+  });
+});
+
+test('another program renames the file while its draft waits for an answer: what was typed is still offered, as a page', async () => {
+  await withApp({ files: { [PLAN]: TEXT, '/data/draft-01': await draftOf() }, open: [PLAN] }, async (page, app) => {
+    await asked(page, 'Marxy closed before your changes to plan.md were saved');
+    await renamedTo(page, '/w/plans.md');
+    // The question may stand from before the rename: its answer finds the file gone, and asks again.
+    const back = page.locator('.marxy-notice-action', { hasText: 'Put them back' });
+    if (await back.count()) await back.first().click({ timeout: 2000 }).catch(() => undefined);
+    await asked(page, 'plan.md is no longer where it was');
+    await press(page, 'Open what you typed');
+    await until(page, () => window.__marxyHandle.panes().panes.some((p) => new TextDecoder().decode(p.content.store()?.snapshot().buffer.bytes ?? new Uint8Array()).includes('What you typed in plan.md')));
+    await kept(page, 1);
+    assert.equal(await app.fileText('/w/plans.md'), TEXT);
+  });
+});
+
 test('keep_unsaved = false: nothing is written', async () => {
   const disk = await crash({ config: 'keep_unsaved = false\n' }, async (page, app) => {
     await typeInSource(page, app, ' of mine');
