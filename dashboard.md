@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 05:31 PT. Week of 2026-12-11.
+Updated Dec 25, 06:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,7 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1183 fix(drafts): documents the reader closed are not counted among those Marxy closed on
 - #1176 fix(explorer): what changes in a folder of a FAT or exFAT disk shows by itself
 - #1175 fix(settings): follow a hand edit to config.toml on Windows
 - #1174 fix(diff): a change in a file of one long line, or in shuffled lines, no longer holds the window
@@ -189,8 +190,8 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 0m ago
-- windows: ok, verify ok, 24h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
+- main CI: pending, 8m ago
+- windows: ok, verify ok, 3m ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
