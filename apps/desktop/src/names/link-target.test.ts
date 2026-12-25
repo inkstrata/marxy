@@ -58,6 +58,15 @@ test('a link in a folder whose name an address would read as something else open
   }
 });
 
+test('a colon in a link\'s query is not in its path; one in the path is refused, and so is a drive spelled with a bar', () => {
+  for (const [doc, root, beside] of [['/r/docs/a.md', '/r', '/r/docs/b.md'], ['C:/r/a.md', 'C:/r', 'C:/r/b.md'], ['//server/share/a.md', '//server/share', '//server/share/b.md']] as const) {
+    for (const href of ['b.md?at=12:30', 'b.md?ref=refs%3Aheads#x', 'b.md?x=a:b']) assert.equal('target' in localLinkTarget(doc, href, root) && (localLinkTarget(doc, href, root) as { target: string }).target, beside, href);
+    for (const href of ['b.md:s', 'b%3As.md', 'x/D:/b.md', 'x\n:s.md', 'C|/b.md', '/C|/b.md', `${BS}C|`, 'D|']) assert.deepEqual(localLinkTarget(doc, href, root), { refused: LINK_ELSEWHERE }, href);
+    // An address skips the space and the break before a scheme: no path, and nothing thrown.
+    for (const href of [' http:', '\rhttp:', '\thttp://']) assert.ok('refused' in localLinkTarget(doc, href, root), JSON.stringify(href));
+  }
+});
+
 test('on a drive, as the Windows shell hands paths over, a link opens beside, below and above within the root', () => {
   for (const sep of ['/', BS]) {
     const doc = ['C:', 'r', 'docs', 'a.docx'].join(sep);
