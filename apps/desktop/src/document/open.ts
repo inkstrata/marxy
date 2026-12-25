@@ -254,7 +254,8 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       s.marked = file;
       if (s.closed) return false;
     } else if (deps.spelling && file !== openPath && isAppPage(file)) {
-      file = await deps.spelling.address(file);
+      const files = deps.kit?.()?.files;
+      if (files) file = await deps.spelling.address(file, files.mark);
       if (s.closed) return false;
     }
     s.openedAs = file;

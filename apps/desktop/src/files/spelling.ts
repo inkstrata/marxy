@@ -14,8 +14,6 @@ export interface SpellingDeps {
     /** Tells the shell the reader opened `path`; the path the system resolved it to, or nothing when it could not. */
     markOpened(path: string): Promise<unknown>;
     realPath(path: string): Promise<string>;
-    /** Tells the shell the reader goes to the folder `path` in the column page, as that page does; the path it resolved to. */
-    markBrowsed(path: string): Promise<string>;
   };
   /** Every path something is kept under (`Moved.known`). */
   known(): Iterable<string>;
@@ -31,9 +29,10 @@ export interface Spelling {
   opened(path: string): Promise<string>;
   /**
    * `address`, a page of the app's own, with the folder of a column page spelled as the disk does: the page finds each folder on
-   * the way by its name in the listing before. Nothing kept moves; a folder the shell will not name is left as it was asked for.
+   * the way by its name in the listing before. Nothing kept moves; a folder the shell will not name is left as it was asked for. `mark` is the page's own way to
+   * tell the shell which folder the reader goes to, and answers where it is (`KitFiles.mark`).
    */
-  address(address: string): Promise<string>;
+  address(address: string, mark: (folder: string) => Promise<string>): Promise<string>;
   /** What is kept under another spelling of `path`, a file already open under the disk's, joins it: for state read after the open. */
   join(path: string): Promise<void>;
 }
@@ -67,10 +66,10 @@ export function createSpelling(deps: SpellingDeps): Spelling {
       await gather(to, real, path);
       return to;
     },
-    async address(address) {
+    async address(address, mark) {
       const { folder, pick } = appPageName(address) === 'files' ? filesSubjectOf(appPageSubject(address)) : { folder: null, pick: null };
       if (folder === null) return address;
-      const realFolder = (path: string): Promise<string | null> => shell.markBrowsed(path).then(normalizePath, () => null);
+      const realFolder = (path: string): Promise<string | null> => mark(path).then(normalizePath, () => null);
       const real = await realFolder(folder);
       const to = real === null ? folder : await asOnDisk(folder, real, realFolder);
       return to === folder ? address : filesPageOf(to, pick ?? undefined);
