@@ -31,7 +31,7 @@ export function referenceRows(q: string, here: string | null): LineRow[] {
   const from = fromOf(names, here);
   const files = typedLeads(ref.path, from, names.here()).filter((l) => !l.folder);
   const at = to === null ? `line ${line}` : `lines ${line}–${to}`;
-  return files.slice(0, MOST_REFERENCES).map(({ path }) => ({
+  const rows = files.slice(0, MOST_REFERENCES).map(({ path }): LineRow => ({
     key: `ref:${path}:${line}-${to}`,
     group: 'Reference',
     title: files.length === 1 ? q.trim() : basename(path),
@@ -39,6 +39,9 @@ export function referenceRows(q: string, here: string | null): LineRow[] {
     run: (how) => openAtLine(handle, path, line, to, how.beside),
     keep: { panel: 'places', arg: { reveal: path } },
   }));
+  const rest = files.length - rows.length;
+  if (rest > 0) rows.push({ key: 'ref:more', group: 'Reference', title: `and ${rest} more`, why: 'Write more of the path to list fewer files', run: () => true });
+  return rows;
 }
 
 /** What the Line says of a reference to a file that is not here, when it has nothing else to list; null for any other query. */

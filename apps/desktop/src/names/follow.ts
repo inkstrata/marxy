@@ -31,18 +31,27 @@ export type Answer =
   | { readonly kind: 'choose'; readonly name: string; readonly among: readonly Lead[]; readonly root: string; readonly fragment?: string }
   | { readonly kind: 'none'; readonly say: string };
 
-/** A link's address with the line it cites taken off (`src/a.ts:12`): `:12` is no scheme, drive or stream once it is a line. */
-const LINK_LINE = /^([^#?:]*[./\\][^#?:]*):(\d+)(?::\d+)?(?:-(\d+))?$/;
+/** The line at the end of a link's address (`src/a.ts:12`), of few enough digits that a long address is read once. */
+const LINK_LINE = /:(\d{1,9})(?::\d{1,9})?(?:-(\d{1,9}))?$/;
+
+/** A link's address with the line it cites taken off: `:12` is no scheme, drive or stream once it is a line. */
+function citedLine(href: string): { readonly bare: string; readonly fragment: string } | null {
+  const cited = LINK_LINE.exec(href);
+  if (!cited || Number(cited[1]) < 1) return null;
+  const bare = href.slice(0, cited.index);
+  if (/[#?:]/.test(bare) || !/[./\\]/.test(bare)) return null;
+  return { bare, fragment: `L${cited[1]}${cited[2] === undefined ? '' : `-L${cited[2]}`}` };
+}
 
 export type LinkRead = { readonly target: string; readonly name: string; readonly fragment?: string } | { readonly refused: string };
 
 /** Where a link in `doc` points, by its spelling alone, with its path as a name to look for elsewhere. */
 export function readLink(doc: string, href: string, root: string): LinkRead {
-  const cited = LINK_LINE.exec(href);
-  const bare = cited && Number(cited[2]) > 0 ? cited[1]! : href;
+  const cited = citedLine(href);
+  const bare = cited?.bare ?? href;
   const local = localLinkTarget(doc, bare, root);
   if ('refused' in local) return local;
-  const fragment = bare === href ? local.fragment : `L${cited![2]}${cited![3] === undefined ? '' : `-L${cited![3]}`}`;
+  const fragment = cited?.fragment ?? local.fragment;
   // Decodes: `localLinkTarget` refuses an address that does not.
   return { target: local.target, name: decodeURIComponent(bare.split(/[?#]/, 1)[0]!), ...(fragment ? { fragment } : {}) };
 }

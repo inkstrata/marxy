@@ -151,7 +151,7 @@ the scope:
 | `?` | what each mark means | |
 
 A reference with a line, as `C` or a report writes it (`src/app.ts:40`, `src/app.ts:40-52`, `app.ts:40:5`, `src/app.ts#L40`), goes to
-that line of the file; when it could be several files each has a row, told apart by its folder.
+that line of the file; when it could be several files each has a row, told apart by its folder (twelve at most, then how many more).
 
 With an empty field it lists the open tabs, pinned and recent files and a few suggestions; with no file open its
 first row is Open a file (Mod+O). Tab keeps a result in its panel (files in Places, finds in Search, headings in

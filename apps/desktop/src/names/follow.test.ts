@@ -7,7 +7,7 @@ import { setAppHandle } from '../commands/app-handle.ts';
 import { placeLinks } from '../left/doc-model.ts';
 import { referenceNotice, referenceRows } from '../line/go-rows.ts';
 import { rememberImageRoot } from '../render/images.ts';
-import { followLinkFrom, type Names } from './follow.ts';
+import { followLinkFrom, readLink, type Names } from './follow.ts';
 import { createNames } from './here.ts';
 import { LEADS_OUT, NOT_THERE } from './there.ts';
 
@@ -107,6 +107,22 @@ test('a link lands on the line it cites or the heading it names, and one found e
   assert.deepEqual(await landing('src/app.ts:12-18'), ['/r/src/app.ts', 'L12-L18', true]);
   assert.deepEqual(await landing('./setup.md:12:5'), ['/r/docs/guide/setup.md', 'L12', false]);
   assert.deepEqual(await landing('../guide/'), ['/r/docs/guide', null, false], 'a folder has no lines');
+});
+
+test('a link a hundred thousand characters long is read once', () => {
+  for (const href of ['./'.repeat(50_000), `a.md${':1'.repeat(50_000)}`, `./a:${'1'.repeat(100_000)}`, '.'.repeat(100_000)]) {
+    const t0 = performance.now();
+    readLink(DOC, href, '/r');
+    // Trying every start of it took 8.5 seconds.
+    assert.ok(performance.now() - t0 < 500, `${href.slice(0, 8)} took ${performance.now() - t0} ms`);
+  }
+});
+
+test('the Line says how many files it left out', () => {
+  setAppHandle({ names: names(Array.from({ length: 20 }, (_, i) => `/r/p${i}/index.ts`)) } as unknown as AppHandle);
+  const rows = referenceRows('index.ts:1', DOC);
+  assert.equal(rows.length, 13);
+  assert.equal(rows[12]!.title, 'and 8 more');
 });
 
 test('the Line gives a row for each file a reference could be, and says when there is none', () => {
