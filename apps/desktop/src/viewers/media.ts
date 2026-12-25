@@ -1,5 +1,5 @@
-// Audio and video: the webview's own player over the file (`marxy-file://`, served
-// a range at a time), never started on its own, its place never kept. The facts come from the container's header, read by
+// Audio and video: the webview's own player over the file (`shell.playable`: `marxy-file://`, or on
+// Linux a blob over the file, read a part at a time), never started on its own, its place never kept. The facts come from the container's header, read by
 // the shell. A PCM WAV's waveform is read from its samples; other audio under 20 MB and 10 minutes is decoded once by the
 // webview for one. A click on the waveform plays from there, and a line follows the playhead. When this system cannot play
 // the codec (asked first, then told by the player's error), the page is a card of the facts with the way out, and the head
@@ -32,7 +32,7 @@ import { offsetLabel } from '@marxy/core/src/viewer/hex.ts';
 import { treeParts } from '../parts/moves.ts';
 import { bytesBox } from '../parts/xray-box.ts';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
-import type { AppShell } from '../app-types.ts';
+import type { AppShell, Playable } from '../app-types.ts';
 import { el, factRow } from '../frame/dom.ts';
 import { kindRow, kindSection } from './kind-sections.ts';
 import type { CardDef } from '../frame/cards/types.ts';
@@ -137,6 +137,8 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
   const asked = probeType(facts, ext);
   let failed = !canPlay((t) => probe.canPlayType(t), asked);
   let failure = '';
+  /** The shell did not hand the file over: no decoder was asked, so none is blamed. */
+  let withheld = false;
   let host: HTMLElement | null = null;
   let mode: ViewMode = 'rendered';
   let hex: HexView | null = null;
@@ -278,7 +280,7 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
     p.addEventListener('error', () => {
       const err = p.error;
       // An abort is the page letting the player go, not the codec.
-      if (!err || err.code === MediaError.MEDIA_ERR_ABORTED) return;
+      if (p !== player || !err || err.code === MediaError.MEDIA_ERR_ABORTED) return;
       failed = true;
       failure = err.message || `the player stopped with code ${err.code}`;
       draw();
@@ -286,9 +288,38 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
     });
     p.addEventListener('timeupdate', () => moveHead());
     p.addEventListener('play', () => follow());
-    p.src = shell.fileUrl(path);
     player = p;
+    void load(p);
     return p;
+  }
+
+  /** What `player` plays from, let go of with it. */
+  let source: Playable | null = null;
+
+  async function load(p: HTMLMediaElement): Promise<void> {
+    try {
+      const got = await shell.playable(path);
+      if (player !== p) return got.done();
+      source = got;
+      p.src = got.url;
+    } catch (err) {
+      if (player !== p) return;
+      failed = true;
+      withheld = true;
+      failure = err instanceof Error ? err.message : String(err);
+      draw();
+      viewerChanged();
+    }
+  }
+
+  function letGo(): void {
+    const p = player;
+    player = null;
+    p?.pause();
+    p?.removeAttribute('src');
+    p?.load();
+    source?.done();
+    source = null;
   }
 
   /** The waveform's line at the player's place. */
@@ -424,17 +455,18 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
     if (!isArchiveEntry(path)) col.append(fileActions(shell, path, () => host?.closest<HTMLElement>('section.marxy-pane') ?? undefined));
     if (facts) col.append(el('p', 'marxy-media-line', mediaLine(facts)));
     const box = el('div', 'marxy-media-noplay');
-    box.append(el('p', 'marxy-media-kicker', 'Facts only'), el('h2', 'marxy-media-title', cannotPlayTitle(facts, ext)));
+    box.append(el('p', 'marxy-media-kicker', 'Facts only'), el('h2', 'marxy-media-title', withheld ? 'This file did not reach the player' : cannotPlayTitle(facts, ext)));
+    const reason = failure && plainReason(failure, '');
     const said = facts ? cannotPlayWords(facts) : `${noFactsWords(ext, o.unread)}${failure ? '' : ' This system has no decoder for it.'}`;
-    box.append(el('p', 'marxy-media-said', failure ? `${said} The player said: ${plainReason(failure, '')}.` : said));
+    box.append(el('p', 'marxy-media-said', withheld ? `Marxy could not hand it over: ${reason}.` : failure ? `${said} The player said: ${reason}.` : said));
     const acts = el('div', 'marxy-media-acts');
     const anyway = el('button', 'marxy-btn', 'Try to play it anyway');
     anyway.type = 'button';
     anyway.addEventListener('click', () => {
       failed = false;
+      withheld = false;
       failure = '';
-      player?.removeAttribute('src');
-      player = null;
+      letGo();
       draw();
       viewerChanged();
     });
@@ -518,7 +550,7 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
         body.append(el('p', 'marxy-card-note', `${noFactsWords(ext, o.unread)}${failed ? '' : ' The player shows what the webview can.'}`));
         return;
       }
-      for (const [k, v] of mediaRows(facts, file.size, !failed)) body.append(factRow(k, v));
+      for (const [k, v] of mediaRows(facts, file.size, !failed || withheld)) body.append(factRow(k, v));
     },
   };
 
@@ -565,7 +597,7 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
     passing: (m) => (m === 'source' || asCard ? [byte] : []),
     headSay() {
       if (file.guessed) return { text: `${kindWord} · guessed`, tone: 'guess', title: 'Read from its first bytes: its name does not say what it is · Metadata says why' };
-      if (showsFacts()) return { text: 'Facts only · cannot play here', tone: 'tier', title: 'This system has no decoder for it · Metadata says what else' };
+      if (showsFacts()) return { text: 'Facts only · cannot play here', tone: 'tier', title: withheld ? 'The file did not reach the player · Metadata says what else' : 'This system has no decoder for it · Metadata says what else' };
       return null;
     },
     // The player's own controls keep their keys while it has focus; the page binds none of its own.
@@ -589,12 +621,7 @@ export function createMediaViewer(o: MediaOptions): PaneViewer {
       cancelAnimationFrame(frame);
       resize?.disconnect();
       resize = null;
-      if (player) {
-        player.pause();
-        player.removeAttribute('src');
-        player.load();
-      }
-      player = null;
+      letGo();
       hex?.destroy();
       hex = null;
       host = null;
