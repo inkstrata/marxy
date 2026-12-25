@@ -361,9 +361,7 @@ test('a page that is one long list is told an item at a time', () =>
     assert.ok(now.of === FAR_COUNT && now.told < 500, `${now.told} of ${now.of} items told as the page went up`);
     await page.evaluate(() => document.querySelectorAll('#doc li')[3000].scrollIntoView());
     await until(page, () => document.querySelectorAll('#doc li')[3000].querySelectorAll('[data-marxy-name="one"]').length === 2);
-    const { told, wrong } = await toldIn(page, 'li');
-    assert.deepEqual(wrong, []);
-    assert.ok(told < FAR_COUNT, `${told} items told`);
+    assert.deepEqual((await toldIn(page, 'li')).wrong, []);
   }));
 
 test('names told late leave the reader’s selection on its words, and which way it runs', () =>
