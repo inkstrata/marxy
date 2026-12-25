@@ -42,7 +42,7 @@ export { basename, comparablePath, dirname, normalizePath, pathRoot, posixJoin }
 export { countWords } from './index-model/words.ts';
 export { isDeniedName } from './index-model/deny.ts';
 export { derivesTranscript, SESSION_TITLE_BYTES, sessionTitleIn, sessionTitleOf } from './index-model/session-title.ts';
-export { collapsePath, isInsideImageRoot } from './render/images.ts';
+export { collapsePath, isInsideImageRoot, resolveImageSrc } from './render/images.ts';
 export { lineFragment } from './render/heading-ids.ts';
 export { latin1Text } from './buffer/latin1.ts';
 export { diffLines, splitLines, DEFAULT_MAX_LINES } from './diff/lines.ts';
@@ -53,6 +53,8 @@ export type { UnifiedDiff, UnifiedOptions } from './diff/unified.ts';
 export { fileKey, otherSpellings, respelled, sameFilePath } from './index-model/paths.ts';
 export { changedPlaces } from './diff/places.ts';
 export type { ChangedPlace, ChangedPlaces } from './diff/places.ts';
+export { addressesIn, addressesInPlain } from './transforms/addresses.ts';
+export type { Addresses } from './transforms/addresses.ts';
 export { CATALOGUE, NOT_YET, TRANSFORMS, transformById, runTransform } from './transforms/registry.ts';
 export type { CatalogueEntry, ParsedText, Transform, TransformContext, TransformGroup, TransformKind } from './transforms/registry.ts';
 export { COPY_TARGETS, copyTargets, copyAsFromOperation, copyAsFromText, titleFor } from './operations/copy-as.ts';

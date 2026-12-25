@@ -586,7 +586,9 @@ The Export panel (or "Export…") writes this file, the selection, the files tic
 as a web page (sanitised, no scripts, with the look or plain, notes as asides), a PDF through the
 system's print dialog (Plain is dark ink on white, code and its colours too, whatever look the page wears), the file as written, plain text, JSON Lines for tables, one combined page or
 Markdown file, or a zip bundle (the files as on disk, with an optional manifest of sizes and SHA-256,
-notes, unsaved changes as patches, the files they link and a page of each). A viewer adds its own forms:
+notes, unsaved changes as patches, the files they point to and a page of each). The files a Markdown page points to are the
+ones a click on its links would open, however a link is written, with its pictures and the paths it writes out for files beside
+it (`src/main.rs`): each once, and none for a link that is refused, leads to a folder or could be several files. A viewer adds its own forms:
 an archive's listing, a PDF's text, a mail part, a sheet or table as CSV, a database's schema. A CSV cell that opens with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'` so a spreadsheet shows it as text; a plain number such as `-3.5` is left as it is. A database view stopped at its 2 s cap exports the rows it gave, and the preview says the rest are not in the file.
 Everything goes through the system's save dialog.
 
