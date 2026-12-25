@@ -17,7 +17,8 @@
 // What only the node layer covers: the exact history/baseline arithmetic (I6, I7) and the weighted mix of
 // steps over CRLF, mixed and BOM files. What only this layer covers: the views and the notices.
 //
-//   MARXY_WALK_PANES_SEEDS=<n>  seeds 1..n (default 6; it does not read MARXY_WALK_SEEDS: a WebKit seed is slow)
+//   MARXY_WALK_PANES_SEEDS=<n>  seeds 1..n (default 6; it does not read MARXY_WALK_SEEDS: a WebKit seed is slow), and
+//                               the seeds in ALWAYS, each a run of steps the first six do not take
 //   MARXY_WALK_SEED=<n>         the one seed, as in the node layer
 import { after, before } from 'node:test';
 import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
@@ -71,9 +72,12 @@ function removedOne(a, b) {
 /** The "Source in the other pane changed this file" notices up now, in every pane (SOURCE_HELD_APART, notices/index.ts). */
 const heldApartNotices = (seen) => seen.panes.flatMap((p) => p.notices).filter((n) => n.startsWith('Source in the other pane')).length;
 
+/** 8: a tab's close takes one pane away, and a Save as follows with the other pane alone. */
+const ALWAYS = [8];
 const seeds = (() => {
   if (process.env.MARXY_WALK_SEED) return [Number(process.env.MARXY_WALK_SEED)];
-  return Array.from({ length: Number(process.env.MARXY_WALK_PANES_SEEDS ?? 6) }, (_, i) => i + 1);
+  const first = Array.from({ length: Number(process.env.MARXY_WALK_PANES_SEEDS ?? 6) }, (_, i) => i + 1);
+  return [...first, ...ALWAYS.filter((seed) => !first.includes(seed))];
 })();
 const STEPS = Number(process.env.MARXY_WALK_PANES_STEPS ?? 10);
 
@@ -439,8 +443,9 @@ function openSeed(seed) {
           applicable: () => true,
           async run(s) {
             const p = d.pick(s.panes);
+            // None when a tab's close took the pane beside it away.
             const other = s.panes[1 - p.slot];
-            const target = d.pick([`/r/s${nextFresh++}.md`, other.path, p.path, ...PATHS.filter((x) => !s.panes.some((q) => q.path === x))]);
+            const target = d.pick([`/r/s${nextFresh++}.md`, ...(other ? [other.path] : []), p.path, ...PATHS.filter((x) => !s.panes.some((q) => q.path === x))]);
             const old = s.files[target];
             await focusPane(page, p.slot);
             await page.evaluate((t) => { window.__picked = t; }, target);
