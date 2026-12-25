@@ -7,7 +7,7 @@ import { boundedAttention } from './bounded-attention.ts';
 import { boundedGfm } from './bounded-gfm.ts';
 import { boundedLabels } from './bounded-labels.ts';
 import { boundedHtml } from './bounded-html.ts';
-import { boundedCode } from './bounded-runs.ts';
+import { boundedCode, boundedMath } from './bounded-runs.ts';
 import { gfmFromMarkdown } from 'mdast-util-gfm';
 import { frontmatter } from 'micromark-extension-frontmatter';
 import { frontmatterFromMarkdown } from 'mdast-util-frontmatter';
@@ -248,7 +248,7 @@ function syntax(options: ParseOptions): Syntax {
     built.mdastExtensions.push(frontmatterFromMarkdown(['yaml', 'toml']));
   }
   if (options.math !== false) {
-    built.extensions.push(math());
+    built.extensions.push(boundedMath(math()));
     built.mdastExtensions.push(mathFromMarkdown());
   }
   syntaxCache.set(key, built);

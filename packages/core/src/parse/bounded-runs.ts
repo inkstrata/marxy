@@ -8,6 +8,7 @@
 import { constructOf, type Construct } from './bounded-attention.ts';
 
 const BACKTICK = 96;
+const DOLLAR = 36;
 
 /** One text's tokenizer, and where the last run of each length starts in it, for each mark that has been looked for. */
 interface RunsContext {
@@ -15,7 +16,7 @@ interface RunsContext {
 }
 
 /** `inner`, which opens and closes with runs of `mark`, asking first whether a run of that length is still to come. */
-export function closedByRun(inner: (context: any) => Construct, mark: number): NonNullable<Construct['tokenize']> {
+function closedByRun(inner: (context: any) => Construct, mark: number): NonNullable<Construct['tokenize']> {
   return function (effects, ok, nok) {
     const text: RunsContext = this;
     const from: number = this.now().offset;
@@ -70,4 +71,11 @@ export function boundedCode(): Record<string, unknown> {
     resolve: (events, context) => inner(context).resolve!(events, context),
   };
   return { disable: { null: ['codeText'] }, text: { [BACKTICK]: construct } };
+}
+
+/** `math()` with its inline half's search bounded. Same syntax. */
+export function boundedMath<T>(extension: T): T {
+  const text = (extension as { text: Record<number, Construct> }).text;
+  const inner = text[DOLLAR]!;
+  return { ...extension, text: { ...text, [DOLLAR]: { ...inner, tokenize: closedByRun(() => inner, DOLLAR) } } };
 }
