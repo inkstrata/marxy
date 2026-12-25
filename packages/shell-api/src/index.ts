@@ -583,10 +583,11 @@ export interface Shell {
    */
   tablesBlob(path: string, part: string, rowid: number | null, row: number, column: string, max: number, alone?: boolean, inArchive?: ArchiveEntryRef): Promise<Uint8Array>;
   /**
-   * Directory watch, debounced by the shell; the callback receives batches, their paths spelled as `realPath` spells them.
-   * A folder that is not there rejects. By default the folder's own files (and the documents linked in it, a change to one named by the link or by where it is). With `recursive`, every file in the
-   * tree, never following a symlink and skipping the index's deny-listed directories; it rejects
-   * when the tree is too large or the OS refuses the watch, so the caller can fall back. A tree that
+   * Directory watch, debounced by the shell; the callback receives batches, a file in the folder named from `root` as it was
+   * given, so `dirname(file)` watched reports `file`, whatever link, share or case leads there.
+   * A folder that is not there rejects. By default the folder's own files (and the documents linked in it, a change to one
+   * named by the link or by where it is). With `recursive`, every file in the tree, never following a symlink and skipping
+   * the index's deny-listed directories; it rejects when the tree is too large or the OS refuses the watch, so the caller can fall back. A tree that
    * grows too large after the watch opened ends it: `onRefused` is then called once with the reason,
    * no event follows, and the caller still `close()`s the handle.
    *
@@ -687,7 +688,7 @@ export interface Shell {
   imageSize(path: string): Promise<{ width: number; height: number } | null>;
   /** Open an http, https, or mailto URL externally; other schemes reject with code unsupported. */
   openExternal(url: string): Promise<void>;
-  /** Resolved paths for app config and data directories. Refused (`unsupported`) without `can.ownFolder`. */
+  /** Where config.toml and Marxy's data folder are, with `/` between the names as in every path the shell gives. Refused (`unsupported`) without `can.ownFolder`. */
   configPaths(): Promise<{ config: string; data: string }>;
   /** Add a recursive asset-protocol scope for this session only. */
   allowAssetScope(dir: string): Promise<void>;
