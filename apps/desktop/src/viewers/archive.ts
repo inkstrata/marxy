@@ -9,6 +9,7 @@ import {
   archiveSums,
   archiveTree,
   initialFolds,
+  listedPartly,
   wrapOf,
 } from '@marxy/core/src/viewer/archive.ts';
 import type { ArchiveEntry, ArchiveListing } from '@marxy/shell-api';
@@ -59,7 +60,7 @@ export interface ArchiveOptions {
 export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
   const { shell, file, listing, paneHost } = o;
   const path = file.path;
-  const tree = archiveTree(listing.entries);
+  const tree = archiveTree(listing.entries, listedPartly(listing));
   const sums = archiveSums(listing);
   const wrap = wrapOf(tree);
   const top = wrap ?? tree;

@@ -55,6 +55,8 @@ test('a sum is a total only when every size is said and every entry listed', () 
   assert.deepEqual([sumWords(8_000, false), sumWords(8_000, true), sumWords(0, true), sumWords(0, false)], ['7.8 KB', 'at least 7.8 KB', 'not said', '0 bytes']);
   const tree = archiveTree(unsaid);
   assert.deepEqual([tree.short, tree.kids.get('a/')!.short, tree.kids.get('b')!.short], [true, true, false]);
+  const partly = archiveTree(whole.entries, true);
+  assert.deepEqual([partly.kids.get('a/')!.short, partly.kids.get('b')!.short], [true, false], 'a folder could hold what is not listed; a file is all there');
 });
 
 test('a folder with nothing in it wraps nothing, so the page has a row to show for it', () => {

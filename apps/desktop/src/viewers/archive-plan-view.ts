@@ -17,7 +17,7 @@ export interface PlanApi {
 }
 
 export function createPlanView(c: ArchiveCtx): PlanApi {
-  const { s, state, wrap, top, nodes, byIndex, listing, shown, idOf, readings, pictures } = c;
+  const { s, state, wrap, top, nodes, byIndex, listing, sums, shown, idOf, readings, pictures } = c;
 
   const planInputs: PlanInput[] = listing.entries.map((e) => ({
     path: shown(e.path),
@@ -133,7 +133,9 @@ export function createPlanView(c: ArchiveCtx): PlanApi {
     else if (big && files.length > 1) {
       const nm = el('span', 'marxy-arch-capname');
       setMarked(nm, shown(big.path));
-      cap.append(' The largest is ', nm, `, ${Math.round((value(big) / total) * 100)}% of it.`);
+      // Of a listing that is only a part there is no whole to take a share of.
+      if (sums.short) cap.append(' The largest of what is listed is ', nm, '.');
+      else cap.append(' The largest is ', nm, `, ${Math.round((value(big) / total) * 100)}% of it.`);
     }
     underEl.append(cap, el('span', 'marxy-arch-gap'));
     if (!c.packedKnown) return entriesSwitch(underEl, state.as!, (as) => c.api.setAs(as));

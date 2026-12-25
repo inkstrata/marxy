@@ -73,8 +73,8 @@ export function createRows(c: ArchiveCtx): RowsApi {
     const bar = el('span', 'marxy-arch-bar');
     const fill = el('i');
     const size = node.dir ? node.size : (node.entry?.size ?? 0);
-    // A share of the whole, which is not known while a size is not said.
-    fill.style.width = c.sums.unsaid === 0 && size > 0 ? `${Math.max(2, (size / c.sums.unpacked) * 100).toFixed(1)}%` : '0';
+    // A share of the whole, which is not known while a size is not said or an entry is not listed.
+    fill.style.width = !c.sums.short && size > 0 ? `${Math.max(2, (size / c.sums.unpacked) * 100).toFixed(1)}%` : '0';
     bar.append(fill);
     const short = node.dir ? node.short : node.entry?.size === null;
     if (!short) sz.title = sizeTitle(size);

@@ -268,7 +268,8 @@ fn data_end<R: Read>(entry: &mut Entry<'_, R>) -> Option<u64> {
 /// What stopped a walk, in the app's words: the crate's own name its insides.
 const ENDS_EARLY: &str = "the archive ends before its last entry does";
 
-fn damage_words(e: &io::Error) -> &'static str {
+/// `packed` is a compressed archive: there, an error the crate does not raise about a header is the decoder's.
+fn damage_words(e: &io::Error, packed: bool) -> &'static str {
     let said = e.to_string();
     let says = |part: &str| said.contains(part);
     match e.kind() {
@@ -276,6 +277,9 @@ fn damage_words(e: &io::Error) -> &'static str {
         io::ErrorKind::InvalidData | io::ErrorKind::InvalidInput => "its packed data is damaged",
         _ if says("entire block") || says("unexpected EOF") || says("no future member") => {
             ENDS_EARLY
+        }
+        _ if packed && !(says("header") || says("numeric field") || says("sparse")) => {
+            "its packed data is damaged"
         }
         _ => "an entry's header is damaged",
     }
@@ -336,7 +340,7 @@ fn walk<R: Read>(mut entries: Entries<'_, R>, limits: &Limits, stream: Option<&S
                         commas(walked.entries.len() as u64)
                     ));
                 } else {
-                    walked.damage = Some(damage_words(&e));
+                    walked.damage = Some(damage_words(&e, stream.is_some()));
                 }
                 break;
             }
@@ -1245,6 +1249,39 @@ mod tests {
         ));
         let _ = std::fs::remove_dir_all(dir);
         let _ = std::fs::remove_dir_all(dir2);
+    }
+
+    /// Bytes flipped in the packed data make the decoder fail in its own words: no header is blamed for it.
+    #[test]
+    fn a_packed_tar_with_damaged_data_blames_the_data_and_no_header() {
+        let mut noise = 1u32;
+        let body: Vec<u8> = std::iter::repeat_with(|| {
+            noise = noise.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            b'a' + (noise >> 28) as u8
+        })
+        .take(60_000)
+        .collect();
+        let tar = testkit::tar(&[
+            (b"a.txt", T::File, b"x"),
+            (b"b.txt", T::File, &body),
+            (b"c.txt", T::File, b"z"),
+        ]);
+        let mut w =
+            lzma_rust2::XzWriter::new(Vec::new(), lzma_rust2::XzOptions::with_preset(1)).unwrap();
+        std::io::Write::write_all(&mut w, &tar).unwrap();
+        let mut xz = w.finish().unwrap();
+        let mid = xz.len() / 2;
+        for b in &mut xz[mid..mid + 40] {
+            *b ^= 0xff;
+        }
+        let (dir, file, size) = temp("flipped-xz", &xz);
+        let l = list(&file, Some(Comp::Xz), size, &Limits::DEFAULT).unwrap();
+        assert_eq!(
+            l.truncated.as_deref(),
+            Some("The listing stopped at a damaged part: its packed data is damaged.")
+        );
+        drop(file);
+        let _ = std::fs::remove_dir_all(dir);
     }
 
     /// Cut inside the last entry's bytes, inside a header, or at a block's edge: each says the archive ends early, in the

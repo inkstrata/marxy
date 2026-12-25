@@ -18,6 +18,9 @@ export function sumWords(bytes: number, short: boolean): string {
   return bytes > 0 ? `at least ${sizeWords(bytes)}` : 'not said';
 }
 
+/** Whether the archive holds entries that are not listed: its listing was cut short, or some were passed over. */
+export const listedPartly = (listing: Pick<ArchiveListingLike, 'truncated' | 'skipped'>): boolean => Boolean(listing.truncated) || listing.skipped > 0;
+
 export interface ArchiveNode {
   /** The segment's name, without its slash. */
   readonly name: string;
@@ -31,7 +34,7 @@ export interface ArchiveNode {
   files: number;
   /** Their declared unpacked sizes. */
   size: number;
-  /** Some file here has no size said, so `size` is only a part (`sumWords`). */
+  /** Some file here has no size said, or may not be listed, so `size` is only a part (`sumWords`). */
   short: boolean;
 }
 
@@ -43,8 +46,9 @@ const sizeUnsaid = (e: ArchiveEntryLike | null): boolean => e !== null && e.kind
 /**
  * The entries as a tree. A folder the archive never names is made from its entries' paths; a file and a folder of one
  * name (a damaged or hostile archive) are kept apart by the folder's slash. The order is folders first, then by name.
+ * `partly` says that some entries are not listed (`listedPartly`): any folder could hold one of them, so no folder's sum is whole.
  */
-export function archiveTree(entries: readonly ArchiveEntryLike[]): ArchiveNode {
+export function archiveTree(entries: readonly ArchiveEntryLike[], partly = false): ArchiveNode {
   const root = node('', '', true);
   for (const e of entries) {
     const dir = e.kind === 'dir';
@@ -73,6 +77,7 @@ export function archiveTree(entries: readonly ArchiveEntryLike[]): ArchiveNode {
       n.short = sizeUnsaid(n.entry);
       return;
     }
+    n.short = partly;
     for (const k of n.kids.values()) {
       sum(k);
       n.files += k.files;
@@ -172,7 +177,7 @@ export function archiveSums(listing: ArchiveListingLike): ArchiveSums {
     }
     if (e.encrypted) encrypted++;
   }
-  return { files, folders, unpacked, packed: anyPacked ? packed : null, unsaid, short: unsaid > 0 || Boolean(listing.truncated) || listing.skipped > 0, encrypted };
+  return { files, folders, unpacked, packed: anyPacked ? packed : null, unsaid, short: unsaid > 0 || listedPartly(listing), encrypted };
 }
 
 /** "524 : 1 on 39.1 KB" for the Archive card's unpacked row; null when it means nothing (nothing unpacked). */

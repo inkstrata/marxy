@@ -1,7 +1,7 @@
 // Where an archive's bytes are: by kind, by folder, and the biggest files with what each packed to. One pass over the
 // listing; the lists keep only the few that rank, in a bounded structure, so an archive of 100,000 entries costs one
 // walk and a few dozen rows. Pure: the page draws what this returns.
-import type { ArchiveNode } from './archive.ts';
+import { listedPartly, type ArchiveNode } from './archive.ts';
 import type { ArchiveEntryLike, ArchiveListingLike } from './archive-read.ts';
 
 /** Rows kept in each ranked list. */
@@ -62,6 +62,7 @@ export const packsNoSmaller = (e: ArchiveEntryLike): boolean => e.packed !== nul
 
 /** `kindOf` says what an entry reads as (the page's reading of it); `tree` is the listing's tree, whose folders carry their totals. */
 export function archiveSizes(listing: ArchiveListingLike, kindOf: (e: ArchiveEntryLike) => string, tree: ArchiveNode, n = RANKED): ArchiveSizes {
+  const partly = listedPartly(listing);
   const kinds = new Map<string, { files: number; bytes: number; short: boolean }>();
   const top = keepLargest<ArchiveEntryLike>(n);
   let anyPacked = false;
@@ -76,7 +77,7 @@ export function archiveSizes(listing: ArchiveListingLike, kindOf: (e: ArchiveEnt
       kc.files++;
       kc.bytes += bytes;
       kc.short ||= e.size === null;
-    } else kinds.set(k, { files: 1, bytes, short: e.size === null });
+    } else kinds.set(k, { files: 1, bytes, short: partly || e.size === null });
     if (e.size === null) continue;
     top.push(e, e.size);
     if (e.packed !== null) {

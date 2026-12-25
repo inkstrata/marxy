@@ -133,6 +133,12 @@ test('a cut tar says it is cut in the app’s words, and gives no total', async 
     await page.waitForSelector('.marxy-arow');
     assert.match(await lede(page), /^A tar archive: 2 files\. 6\.8 KB in the file, at least 12\.7 KB unpacked\.$/);
     assert.equal(await page.textContent('.marxy-arch-note'), 'The listing stopped at a damaged part: the archive ends before its last entry does.');
+    // Nothing is drawn or written as a share of a whole that is not known.
+    assert.equal(await page.textContent('.marxy-arch-cap'), 'To scale by what each thing unpacks to. The largest of what is listed is b.txt.');
+    assert.deepEqual(await page.$$eval('.marxy-arch-bar i', (bars) => bars.map((b) => b.getBoundingClientRect().width)), [0, 0]);
+    await card(page);
+    assert.deepEqual(await headings(page), ['By kind, of what is listed', 'Biggest files, of what is listed']);
+    assert.match(await page.textContent('.marxy-drawer [data-marxy-card="contents"] .marxy-arch-rank'), /at least 12\.7 KB/);
   });
 });
 

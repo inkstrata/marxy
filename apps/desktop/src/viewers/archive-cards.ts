@@ -97,8 +97,8 @@ export function archiveCards(d: ArchiveCardsDeps): { readonly contents: CardDef;
       if (listing.truncated) cardBody.append(factRow('listed', listing.truncated));
       const z = sizesOf();
       if (z.noSmaller && z.noSmaller.files > 0) cardBody.append(factRow('not smaller packed', `${plural(z.noSmaller.files, 'file')}, ${sizeWords(z.noSmaller.bytes)}`, sizeTitle(z.noSmaller.bytes)));
-      // What has no size said cannot be ranked by it, so the lists say what they go by.
-      const said = sums.unsaid > 0 ? ', of the sizes said' : '';
+      // What has no size said, or is not listed, cannot be ranked, so the lists say what they go by.
+      const said = sums.unsaid > 0 ? ', of the sizes said' : sums.short ? ', of what is listed' : '';
       // The rest folded into one row can hold more than the largest kind.
       const top = z.kinds.reduce((most, k) => Math.max(most, k.bytes), 0);
       if (top > 0 || sums.unsaid === 0) rankList(cardBody, `By kind${said}`, z.kinds.map((k) => ({ name: k.kind, tail: `${sumWords(k.bytes, k.short)} · ${n2(k.files)}`, title: k.short ? '' : sizeTitle(k.bytes), share: k.bytes / top })));
