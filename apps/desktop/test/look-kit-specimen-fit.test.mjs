@@ -3,7 +3,7 @@
 import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
-import { pathsShown, rowOf, skip, withFrame } from './support/frame.mjs';
+import { rowOf, skip, withFrame } from './support/frame.mjs';
 import { idle } from './support/kit.mjs';
 import { DIALS, dialTo, openLook, openSection, pageIn, pageLook } from './support/look-kit.mjs';
 
@@ -22,6 +22,8 @@ const openPage = async (page, name) => {
   await page.waitForFunction(() => document.activeElement?.closest('[data-marxy-app-page="specimen"], [data-marxy-app-page="fit"]'));
 };
 const shows = (page, path) => page.waitForFunction((path) => window.__marxyHandle.panes().focused.path() === path, path);
+/** The row as the reader sees it, without the page that stands in the Side for Look's dials. */
+const row = async (page) => (await rowOf(page)).filter((n) => !n.startsWith('The Side'));
 const leafTok = (page, k) => page.evaluate((k) => document.querySelector('.marxy-pane .marxy-lk-leaf').style.getPropertyValue(k), k);
 const stateJson = (page) => page.evaluate(async () => JSON.stringify((await import('/src/look/store.ts')).lookState()));
 
@@ -70,7 +72,7 @@ test('the specimen, from Try it on, is one proof: every kind after the last at i
 
     // A tab with a name, in the window's look; Back brings the document, and Look stays open.
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-lk-galley-sec .marxy-lk-leaf').getAttribute('data-marxy-look')), 'paper');
-    assert.deepEqual(await rowOf(page), ['plan.md', 'The specimen*']);
+    assert.deepEqual(await row(page), ['plan.md', 'The specimen*']);
     assert.equal(await page.locator('.marxy-lk-tryrow[data-marxy-on]').textContent(), 'The specimenevery kind of text', 'Try it on says which page shows, once');
     await page.keyboard.press('Alt+ArrowLeft');
     await shows(page, PLAN_PATH);
@@ -135,7 +137,7 @@ test('Fit runs from the first round to the summary by keys alone, changes nothin
     const before = await stateJson(page);
     await openPage(page, 'Fit');
     await page.waitForSelector('.marxy-lk-fit .marxy-lk-fit-side .marxy-article p');
-    assert.deepEqual(await rowOf(page), ['plan.md', 'Fit for plan.md*']);
+    assert.deepEqual(await row(page), ['plan.md', 'Fit for plan.md*']);
     assert.match(await page.evaluate(() => document.querySelector('.marxy-lk-fit-side .marxy-article').textContent), /of the plan runs long enough/, 'the passage is the reader’s own');
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-lk-fit-q').textContent), 'Which size is easier to read?');
     assert.equal(await fitStep(page), 'Comparison 1 of 3');
@@ -177,7 +179,7 @@ test('Fit runs from the first round to the summary by keys alone, changes nothin
     assert.equal(JSON.stringify(kept.tweaks.paper ?? {}), JSON.stringify(JSON.parse(before).tweaks.paper ?? {}), 'the look tested keeps its own changes');
     await shows(page, PLAN_PATH);
     await pageIn(page, mine.id);
-    assert.deepEqual(await rowOf(page), ['plan.md*'], 'kept, the document is back and Fit has left the row');
+    assert.deepEqual(await row(page), ['plan.md*'], 'kept, the document is back and Fit has left the row');
     await page.waitForFunction(() => /Easy is a theme of your own now/.test(document.body.textContent), null, { timeout: 10_000 });
   });
 });
@@ -254,7 +256,7 @@ test('Fit opened from code sets the essay, in the look the code wears, and goes 
     assert.equal(await pageLook(page), 'book', 'and the page around it');
     await page.keyboard.press('Escape');
     await shows(page, '/r/reading/main.rs');
-    assert.deepEqual(await pathsShown(page), ['/r/reading/main.rs']);
+    assert.deepEqual(await row(page), ['main.rs*']);
   });
 });
 

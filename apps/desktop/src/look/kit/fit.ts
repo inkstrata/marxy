@@ -292,11 +292,13 @@ export async function mountFit(host: HTMLElement, kit: KitContext, address: stri
   function layoutFor(rd: Round, base: Resolved): 'side' | 'stack' {
     const w = pair.clientWidth || stage.clientWidth;
     const cands: Value[] = rd.key === 'face' ? [...FIT_FACES] : [rd.snap!(clamp(st.c + st.d * 1.75, rd.lo!, rd.hi!))];
-    const need = Math.max(...cands.map((c) => trial(laid(st.set, rd, c, base)).facts.measure));
+    let need = 0;
+    for (const c of cands) need = Math.max(need, trial(laid(st.set, rd, c, base)).facts.measure);
     return need + 64 <= (w - 16) / 2 ? 'side' : 'stack';
   }
   /** Each leaf as large as the paper it lies on: every read, then every write. */
   function fitLeaves(which: readonly Leaf[]): void {
+    // scale: two leaves at most, read together before any is written
     const sizes = which.map((l) => [l.el.parentElement!.clientWidth, l.el.parentElement!.clientHeight] as const);
     which.forEach((l, i) => {
       l.el.style.width = `${sizes[i]![0]}px`;

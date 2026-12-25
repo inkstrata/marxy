@@ -70,6 +70,8 @@
 .marxy-lk-fit-values small { margin-left: 8px; color: var(--marxy-color-text-faint); font-size: inherit; }
 .marxy-lk-fit-honest { margin: 2px 0; color: var(--marxy-color-text-secondary); }
 .marxy-lk-fit-label { display: flex; flex-direction: column; gap: 4px; color: var(--marxy-color-text-secondary); }
+/* In a column the shared field would grow downward. */
+.marxy-lk-fit-input { flex: none; }
 .marxy-lk-fit-btns { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* A pane too narrow for the passage beside what was found: one over the other, read by scrolling. */

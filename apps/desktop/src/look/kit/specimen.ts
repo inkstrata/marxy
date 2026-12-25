@@ -10,7 +10,7 @@ import type { AppPageHandle } from '../../viewers/app-pages.ts';
 import { lookPainter } from '../paint.ts';
 import { makeLeaf, opening, ownPage, paintLeaf, type Leaf } from './leaves.ts';
 import css from './specimen.css?inline';
-import { KIND_NAMES, KIND_OF, LANGUAGE_SPECIMENS, SPECIMENS, type SpecimenKind } from './specimens.ts';
+import { ESSAY, KIND_NAMES, KIND_OF, LANGUAGE_SPECIMENS, SPECIMENS, type SpecimenKind } from './specimens.ts';
 
 const LINES = 4;
 
@@ -67,7 +67,7 @@ export function mountSpecimen(host: HTMLElement): AppPageHandle | undefined {
     const frame = el('div', 'marxy-lk-galley-page');
     sec.append(head, frame);
     column.append(sec);
-    const leaf = makeLeaf(kind, langs ? languagesPage() : opening(SPECIMENS[kind], kind === 'prose' ? 1400 : 4000));
+    const leaf = makeLeaf(kind, langs ? languagesPage() : kind === 'prose' ? opening(ESSAY, 1400) : opening(SPECIMENS[kind], 4000));
     leaf.el.style.width = `${width()}px`;
     frame.append(leaf.el);
     sections.push({ kind, el: sec, frame, leaf });
