@@ -1,7 +1,7 @@
 // The webview half of the tree watch: every shell watch emits on the one `fs-watch` channel,
 // tagged with its table key, and each `Shell.watch` keeps only its own key's events.
 
-import { comparablePath, normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import { comparablePath, normalizePath } from '@marxy/core';
 import type { WatchEvent } from '@marxy/shell-api';
 
 /** How many payloads of each kind `createEarlyBuffer` keeps. */
