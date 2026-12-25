@@ -84,6 +84,21 @@ test('a PDF opens as its pages, drawn from ranges: the bar, the text layer, the 
       return p.getBoundingClientRect().height <= s.clientHeight;
     });
     assert.ok(fits, 'Fit page shows a whole page');
+    // Mod with + = - and 0 zoom it too, and leave the text size, which nothing here shows, as it was.
+    const mod = await page.evaluate(() => (/Mac/.test(navigator.platform) ? 'Meta' : 'Control'));
+    const sizes = () => page.evaluate(() => ({ zoom: Number.parseInt(document.querySelector('.marxy-pdfbar-zoom').textContent, 10), text: getComputedStyle(document.documentElement).getPropertyValue('--marxy-size-body') }));
+    const first = await sizes();
+    let last = first;
+    for (const [chord, sign] of [[`${mod}+Equal`, 1], [`${mod}+Shift+Equal`, 1], [`${mod}+NumpadAdd`, 1], [`${mod}+Minus`, -1]]) {
+      await page.keyboard.press(chord);
+      const now = await sizes();
+      assert.equal(Math.sign(now.zoom - last.zoom), sign, `${chord}: ${last.zoom} to ${now.zoom}`);
+      last = now;
+    }
+    await page.keyboard.press(`${mod}+Digit0`);
+    assert.equal(await page.getAttribute('.marxy-pdfbar [data-marxy-zoom="width"]', 'aria-checked'), 'true');
+    assert.ok(first.text);
+    assert.equal((await sizes()).text, first.text);
   });
 });
 
