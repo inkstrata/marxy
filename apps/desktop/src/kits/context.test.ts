@@ -4,12 +4,15 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { AppHandle } from '../app-types.ts';
+import { installChangesWatch } from '../changes/state.ts';
+import { setAppHandle } from '../commands/app-handle.ts';
 import { panelContext } from '../left/panel-context.ts';
 import type { KitPanelContext, KitPanelDef, PanelDef } from '../left/types.ts';
 import { KIT_FOLDER_KEYS } from './context-folder.ts';
 import { KIT_GLANCE_KEYS } from './context-glance.ts';
 import { KIT_LOOK_KEYS } from './context-look.ts';
 import { KIT_SIDE_KEYS } from './context-side.ts';
+import { decodeBytes } from '@marxy/core/src/encoding/decode.ts';
 import { inPlace, KIT_CONTEXT_KEYS, KIT_FILES_KEYS, kitContextOf, type KitContext } from './context.ts';
 
 const PANEL_KEYS = ['pane', 'st', 'redraw', 'light', 'rev', 'cursorTo'];
@@ -275,4 +278,33 @@ test('a path with a . or .. part, or on another folder, is in no place; backslas
   assert.deepEqual([scoped, wrote], [[], []]);
   await kit.files.allowPictures('/r/shots');
   assert.deepEqual(scoped, ['/r/shots']);
+});
+
+test('textOf of a file no pane holds reads it in its own encoding', async () => {
+  const { handle } = fakeHandle();
+  const utf16 = new Uint8Array([0xff, 0xfe, ...[...'café\n'].flatMap((c) => [c.charCodeAt(0), 0])]);
+  const latin = new Uint8Array([0x63, 0x61, 0x66, 0xe9, 0x0a]);
+  (handle as unknown as { shell: unknown }).shell = {
+    readFile: async (path: string) => (path === '/r/u.md' ? utf16 : latin),
+    decodeText: async (bytes: Uint8Array, chosen?: string | null) => decodeBytes(bytes, chosen),
+  };
+  const kit = kitContextOf(handle);
+  assert.equal(await kit.textOf('/r/u.md'), 'café\n');
+  assert.equal(await kit.textOf('/r/l.md'), 'café\n');
+});
+
+test('textOf of a held file takes the typed Source in before it reads', async () => {
+  let text = 'saved';
+  const store = { snapshot: () => ({ path: '/r/held.md', buffer: { text } }) };
+  const { handle } = fakeHandle({ focused: { path: () => '/r/held.md', content: { store: () => store } } });
+  const panes = { panes: [{ path: () => '/r/held.md', content: { store: () => ({ ...store, subscribe: () => () => undefined }) } }], onChange: () => () => undefined, onAnyDocumentChange: () => () => undefined };
+  const off = installChangesWatch({ panes: () => panes } as unknown as AppHandle);
+  const folded = { foldSourceOf: async () => void (text = 'saved, typed') };
+  setAppHandle(folded as unknown as AppHandle);
+  try {
+    assert.equal(await kitContextOf(handle).textOf('/r/held.md'), 'saved, typed');
+  } finally {
+    setAppHandle(null as unknown as AppHandle);
+    off();
+  }
 });

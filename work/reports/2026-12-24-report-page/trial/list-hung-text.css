@@ -1,0 +1,2 @@
+[data-marxy-kind="report"] li.marxy-finding .marxy-id{float:inline-start;width:var(--idw);margin-inline-start:calc(-1*var(--idw));font-size:15px;line-height:30px;height:29px}
+[data-marxy-kind="report"] li.marxy-finding::before{content:none!important}

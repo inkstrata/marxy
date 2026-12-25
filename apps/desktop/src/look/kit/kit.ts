@@ -3,7 +3,7 @@
 // live change is kept, and whatever the page or the window was only being shown ends. It paints through the look painter,
 // which writes nothing, and changes the looks through the session, which does.
 import { COLUMN_PLACES, lookById, merged, pointRule, resolve, rulesOf, saveAs, schemeOf, setLook, setMode, shownScheme, type ColumnPlace, type LookContext, type LookState, type Resolved, type Scheme } from '@marxy/theme';
-import { fitPageOf, isAppPage, SPECIMEN_PAGE } from '../../document/page-address.ts';
+import { fitPageOf, type FitSubject, isAppPage, SPECIMEN_PAGE } from '../../document/page-address.ts';
 import type { KitContext } from '../../kits/context.ts';
 import { notify } from '../../notices/index.ts';
 import { COLUMN_ATTRIBUTE } from '../../theme/reader-config.ts';
@@ -60,6 +60,8 @@ function openLook(painter: LookPainter, kit: KitContext): Open {
   /** The looks at the top of the dials, until the drawer shows them again. */
   let foldedNow = false;
   let resolvedNow: Resolved | null = null;
+  /** The document last on the page: Fit opened from the specimen is for it. */
+  let lastDoc: FitSubject | null = null;
 
   const session = createLookSession({
     path: painter.page().context.path ?? '',
@@ -92,7 +94,14 @@ function openLook(painter: LookPainter, kit: KitContext): Open {
     return rule ? { id: rule.id, label: rule.label } : null;
   };
 
+  /** The document on the page now; null for a page of the app's own, and for a picture, which keeps its own look. */
+  function docNow(): FitSubject | null {
+    const { path, kind } = page();
+    return path && !isAppPage(path) ? { path, kind: kind ?? null } : null;
+  }
+
   function tell(): void {
+    lastDoc = docNow() ?? lastDoc;
     resolvedNow = null;
     for (const cb of [...listeners]) cb();
   }
@@ -222,8 +231,8 @@ function openLook(painter: LookPainter, kit: KitContext): Open {
     rowMenu: (el, at) => kit.look.rowMenu(el, at),
     openPage(which) {
       settle();
-      const { path, kind } = page();
-      const doc = path && !isAppPage(path) ? { path, kind: kind ?? null } : null;
+      lastDoc = docNow() ?? lastDoc;
+      const doc = kit.look.ownPage() ? lastDoc : docNow();
       void kit.look.openPage(which === 'fit' ? fitPageOf(doc) : SPECIMEN_PAGE);
     },
     ownPage: () => kit.look.ownPage(),

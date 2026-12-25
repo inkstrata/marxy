@@ -1,0 +1,3 @@
+[data-marxy-kind="report"] ul[data-marxy-ids] { --idw: calc(var(--ids) * 9px + 10px); list-style: none; padding-inline-start: var(--idw); }
+[data-marxy-kind="report"] li.marxy-finding { margin-block-end: var(--marxy-half); }
+[data-marxy-kind="report"] li.marxy-finding::before { content: attr(data-id); float: left; width: var(--idw); margin-inline-start: calc(-1 * var(--idw)); font: 400 0.75em/var(--lb) var(--marxy-face-mono); color: var(--marxy-color-text-secondary); }

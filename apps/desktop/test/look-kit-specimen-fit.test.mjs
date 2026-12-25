@@ -266,6 +266,21 @@ test('Fit opened from a log sets the essay, in the look a rule gives logs, and g
   });
 });
 
+test('Fit opened from the specimen is for the document read before it, in that file’s own encoding', async () => {
+  const path = '/r/plans/accents.md';
+  const text = `# Plan\n\nLe café est ouvert. ${PARA(1)}\n`;
+  const utf16 = Uint8Array.from([0xff, 0xfe, ...[...text].flatMap((c) => [c.charCodeAt(0) & 255, c.charCodeAt(0) >> 8])]);
+  await withFrame({ files: { ...FILES, [path]: utf16 }, open: [path] }, async (page) => {
+    await openPage(page, 'The specimen');
+    await page.locator('.marxy-lk-tryrow', { hasText: 'Fit' }).click();
+    await page.waitForSelector('.marxy-lk-fit .marxy-lk-fit-side .marxy-article p');
+    assert.match(await page.evaluate(() => document.querySelector('.marxy-lk-fit-side .marxy-article').textContent), /Le café est ouvert/);
+    await page.waitForFunction(() => document.activeElement?.closest('[data-marxy-app-page="fit"]'));
+    await page.keyboard.press('Escape');
+    await shows(page, 'marxy:specimen');
+  });
+});
+
 test('Fit still open after Look is closed keeps its result', async () => {
   await withFrame({ files: FILES, open: [PLAN_PATH] }, async (page) => {
     const address = await page.evaluate(async (path) => (await import('/src/document/page-address.ts')).fitPageOf({ path, kind: 'plan' }), PLAN_PATH);

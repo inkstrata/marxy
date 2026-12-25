@@ -1,0 +1,1 @@
+[data-marxy-kind="report"] table[data-marxy-ids] :is(th,td):first-child { position: sticky; inset-inline-start: 0; background: var(--marxy-color-bg); z-index: 1; padding-inline-end: 1em; }

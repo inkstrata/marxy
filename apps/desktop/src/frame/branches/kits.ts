@@ -388,7 +388,8 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
   const offMenu = handle.contextMenus().provideMenu(list, ({ target, point }) => {
     const r = target.closest<HTMLElement>('.marxy-kits-row');
     const k = r ? byId.get(r.dataset.marxyKit ?? '') : undefined;
-    if (!k) return point === null ? undefined : null;
+    // Below the last row, the panel's own menu (the drawer's head menu), as any panel's empty body opens.
+    if (!k) return undefined;
     if (point !== null && cursor !== k.id) {
       cursor = k.id;
       draw();

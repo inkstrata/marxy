@@ -155,7 +155,10 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     if (kit === undefined && point === null) return undefined;
     hideTip();
     if (kit !== undefined) return railButtonMenu(kit, { handle, open: openKit, arrange: arrangeRail });
-    return menuOf('Rail', [{ title: 'Arrange the rail…', group: 'view', run: arrangeRail }]);
+    // The empty stretch: arranging the rail first, then the window's menu.
+    const own = menuOf('Rail', [{ title: 'Arrange the rail…', run: arrangeRail }]);
+    const win = host.handle.contextMenus().windowMenu();
+    return win ? { ...win, label: own.label, rows: [...own.rows, ...win.rows] } : own;
   });
   const railButton = (m: KitDef, glyph: NonNullable<KitDef['rail']>['glyph'], run: () => void): HTMLButtonElement => {
     const b = h('button', 'marxy-l-rb');
@@ -784,10 +787,10 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   drawer.addEventListener('keydown', onKey);
   // A right-click on a panel's row makes it the cursor row, as arrowing to it would (nothing opens), and opens its menu;
   // the menu key opens the cursor row's. The head and the empty body open the head's menu; the foot, the cursor row's.
-  // A branch's rows are its own (Kits, Clip and Settings give theirs); its head opens the section's rows.
+  // A branch's rows are its own (Kits, Clip and Settings give theirs); its head, and anywhere else in it, the section's rows.
   const offDrawerMenu = handle.contextMenus().provideMenu(drawer, ({ target, point }) => {
     if (point === null && target.closest('input, textarea, select')) return undefined;
-    if (extra) return headEl.contains(target) ? headMenu() : undefined;
+    if (extra) return point === null && !headEl.contains(target) ? undefined : headMenu();
     const row = target.closest<HTMLElement>('.marxy-l-prow');
     if (row && bodyEl.contains(row)) {
       if (point !== null && !row.classList.contains('marxy-l-cur')) {
