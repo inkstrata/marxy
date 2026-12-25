@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 11:31 PT. Week of 2026-12-11.
+Updated Dec 25, 12:01 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,9 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1208 fix(viewers): a file's card says no length, date or kind the app does not know
+- #1200 fix(kinds): RTF under a Word or OpenDocument name opens as the document it is
+- #1171 fix(files): a file in front moved to another folder of the project is followed there
 - #1203 ci: mise sets itself up on a Windows runner that has no unzip
 - #1189 perf(parse): read a file of one mark over and over in time in proportion to its length
 - #1195 fix(links): a link opens in a folder named with #, % or ?
@@ -203,7 +206,7 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: in_progress, 34m ago
+- main CI: pending, 0m ago
 - windows: ok, verify ok, 6h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
