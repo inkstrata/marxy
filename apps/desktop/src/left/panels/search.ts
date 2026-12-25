@@ -436,7 +436,7 @@ function keptRow(ctx: PanelContext<SearchState>, res: Result): HTMLElement | nul
     return row({
       k: key,
       nm: basename(path),
-      small: `line ${line} on the disk: lost in the unsaved changes`,
+      small: `line ${line} on the disk: not found in the unsaved changes`,
       title: path,
       what: basename(path),
       go: 'open',
