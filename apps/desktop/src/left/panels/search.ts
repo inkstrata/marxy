@@ -724,6 +724,8 @@ const panel: PanelDef<SearchState> = {
         st.tick.set(g.path, !ticked(st, g.path));
         ctx.redraw();
       };
+      // The file's one tick, its row's and each of its hits'.
+      const ofFile = { tick: flip, tickOf: `g:${g.path}` };
       const store = storeAt(handle, g.path);
       const name = basename(g.path);
       const kept = leftAloneWhy(g.path);
@@ -777,6 +779,7 @@ const panel: PanelDef<SearchState> = {
         body.append(
           hit(String(x.l + 1), text, {
             k: `h:${g.path}:${x.l}`,
+            ...ofFile,
             what: `line ${x.l + 1}`,
             go: 'go',
             run: (e) => openHit(ctx, g, x, e),
@@ -799,6 +802,7 @@ const panel: PanelDef<SearchState> = {
         body.append(
           hit('', h('span', 'marxy-l-ui', `${more} more`), {
             k: `m:${g.path}`,
+            ...ofFile,
             what: `${more} more in ${name}`,
             go: 'show them',
             run: () => {
