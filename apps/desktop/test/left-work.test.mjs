@@ -728,12 +728,18 @@ const landedOnLast = (page, words) =>
 test('Search: Tab onto a match in the Line puts the page’s cursor where Enter does, in every kind of block', async () => {
   // Each kind of block with the match in it, and the part the cursor goes on.
   const long = (before, after) => `${'words in a line of it\n  '.repeat(300)}${before}landfall\n  ${'and more words\n  '.repeat(100)}${after}`;
+  const lines = Array.from({ length: 340 }, (_, i) => (i === 300 ? 'x landfall' : `l ${i}`));
+  const within = (mark, of) => of.map((line) => `${mark}${line}`).join('\n');
   const address = `https://example.invalid/${'x'.repeat(240)}`;
   const links = `a line with [a link](${address}) in it\n`.repeat(8);
   const KINDS = {
     'fence-taller-than-the-window': [`One.\n\n\`\`\`js\n${long('', '')}\n\`\`\`\n`, 'node:codeBlock'],
     'item-taller-than-the-window': [`- one\n- ${long('a ', 'end')}\n`, 'node:listItem'],
     'html-taller-than-the-window': [`One.\n\n<pre>\n${long('', 'end')}\n</pre>\n`, 'node:htmlBlock'],
+    // The marks of a quote and the indent of an item are before every line, and are not in the block's text.
+    'fence-in-a-quote': [`One.\n\n${within('> ', ['```', ...lines, '```'])}\n`, 'node:codeBlock'],
+    'fence-in-an-item': [`- one\n\n${within('    ', ['```', ...lines, '```'])}\n`, 'node:codeBlock'],
+    'pre-in-a-quote': [`One.\n\n${within('> ', ['<pre>', ...lines, '</pre>'])}\n`, 'node:htmlBlock'],
     // An address, a tag and a comment are written and not drawn: they say nothing of how far down the match is.
     'links-in-a-tall-paragraph': [`One.\n\n${links}the landfall here\n${'and more words\n'.repeat(200)}end\n`, 'node:paragraph'],
     'links-under-the-match': [`One.\n\n${'and more words\n'.repeat(100)}the landfall here\n${links.repeat(20)}end\n`, 'node:paragraph'],
@@ -848,21 +854,35 @@ test('Search: a match kept from the Line has a row of its own only until the lis
   });
 });
 
-test('Search: Tab onto a match in a file with unsaved changes goes to where the match is now', async () => {
+test('Search: Tab onto a match in a file with unsaved changes goes to where the match is now, or says it is lost', async () => {
   const A = '/w/a.md';
-  const files = { ...FILES, [A]: `# A\n\n${'Words.\n\n'.repeat(100)}A breakwater here.\n\n${'More.\n\n'.repeat(100)}` };
+  const files = { ...FILES, [A]: `# A\n\nFirst.\n\n${'Words.\n\n'.repeat(100)}A breakwater here.\n\n${'More.\n\n'.repeat(100)}Last.\n` };
   await withFrame({ files, open: [A] }, async (page, { mod }) => {
     await page.waitForFunction((p) => window.__marxyHandle.index.entries().some((e) => e.path === p), A);
-    // Ten parts go in above it, unsaved: the Line reads the file as it is on the disk.
-    await page.evaluate(() => {
-      const store = window.__marxyHandle.panes().focused.content.store();
-      const { path: file, version } = store.snapshot();
-      return store.apply({ range: { file, start: 5, end: 5 }, replacement: 'New.\n\n'.repeat(10), label: 'Add parts', baseVersion: version });
-    });
+    const edit = (from, to) =>
+      page.evaluate(([from, to]) => {
+        const store = window.__marxyHandle.panes().focused.content.store();
+        const { path: file, version, buffer } = store.snapshot();
+        const start = new TextDecoder().decode(buffer.bytes).indexOf(from);
+        return store.apply({ range: { file, start, end: start + from.length }, replacement: to, label: 'Edit', baseVersion: version });
+      }, [from, to]);
+    const matches = () => page.evaluate(() => [...document.querySelectorAll('.marxy-drawer .marxy-l-prow')].filter((r) => /^(h|lost):/.test(r.dataset.marxyLeftRow)).map((r) => r.textContent));
+    // Above the match and below it, unsaved: the Line reads the file as it is on the disk.
+    await edit('First.', `First, and more.\n\n${'New.\n\n'.repeat(10)}`);
+    await edit('Last.', 'The last.');
     await chooseInLine(page, mod, 'breakwater', A, 'Tab');
     await page.waitForFunction(() => document.querySelector('.marxy-article .marxy-selected')?.textContent === 'A breakwater here.');
     await idle(page);
-    assert.equal(await cur(page), `h:${A}:222`);
-    assert.equal(await page.locator('.marxy-drawer .marxy-l-prow[data-marxy-left-row^="h:"]').count(), 1);
+    const now = await page.evaluate(() => new TextDecoder().decode(window.__marxyHandle.panes().focused.content.store().snapshot().buffer.bytes).split('\n').indexOf('A breakwater here.'));
+    assert.equal(await cur(page), `h:${A}:${now}`);
+    assert.deepEqual(await matches(), [`${now + 1}A breakwater here.`], 'the match has one row, the list’s');
+    // The match itself is rewritten: no other line is given for it.
+    await edit('A breakwater here.', 'A mole here.');
+    await chooseInLine(page, mod, 'breakwater', A, 'Tab');
+    await page.waitForFunction((k) => document.querySelector('.marxy-drawer .marxy-l-prow.marxy-l-cur')?.dataset.marxyLeftRow === k, `lost:${A}`);
+    await idle(page);
+    assert.deepEqual(await matches(), ['a.mdline 205 on the disk: lost in the unsaved changes']);
+    assert.equal(await cur(page), `lost:${A}`);
+    assert.ok(await page.evaluate(() => document.activeElement.closest('.marxy-drawer') !== null), 'the keys are in Search');
   });
 });

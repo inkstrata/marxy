@@ -7,7 +7,6 @@ export { firstPastFrom, recordIndexAtByte, recordIndexAtY, recordWindow, settleU
 export type { GeometryBox, SettleResult } from './position/geometry.ts';
 export { drawnPlace } from './position/drawn.ts';
 export type { DrawnPlace } from './position/drawn.ts';
-export { offsetThroughEdit } from './position/restore.ts';
 export { buildBlockTextIndex } from './position/block-text.ts';
 export type { BlockOffset, BlockTextIndex } from './position/block-text.ts';
 export { byteModelOf, createByteModel, estimateUnits, inputsOfBlocks } from './position/byte-model.ts';
@@ -55,6 +54,7 @@ export type { DiffOp, DiffLinesOptions } from './diff/lines.ts';
 export { unifiedDiff } from './diff/unified.ts';
 export type { UnifiedDiff, UnifiedOptions } from './diff/unified.ts';
 export { fileKey, isUnderRoot, otherSpellings, respelled, sameFilePath, spelledAsAsked } from './index-model/paths.ts';
+export { carriedThrough } from './diff/carry.ts';
 export { changedPlaces } from './diff/places.ts';
 export type { ChangedPlace, ChangedPlaces } from './diff/places.ts';
 export { addressesIn, addressesInPlain, linksIn } from './transforms/addresses.ts';

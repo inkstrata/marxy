@@ -1147,8 +1147,8 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     if (delta !== 0) scroller.scrollTop += delta;
   };
 
-  /** Puts the cursor on `block`, for the place at `byte` in it when given; with `anchor`, the run from it to `block`. False when `block` is not on the page. */
-  const setCursor = (doc: Document, block: Block, anchor?: Block, byte?: number): boolean => {
+  /** Puts the cursor on `block`, for the place `to` in it when given; with `anchor`, the run from it to `block`. False when `block` is not on the page. */
+  const setCursor = (doc: Document, block: Block, anchor?: Block, to?: DrawnPlace): boolean => {
     const el = carrierOf(block);
     if (!el) return false;
     // A goto (the Line, Outline, Search) may land in a fold, only-this or a lens: open it first, as a fragment landing does.
@@ -1166,7 +1166,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       state = select(state, cursorSelection(doc, block, el));
       paint();
     }
-    reveal(el, byte !== undefined && byte > block.src.start ? drawnPlace(block, byte) : undefined);
+    reveal(el, to);
     return true;
   };
 
@@ -1308,13 +1308,14 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
         });
         return controller.cursorReady();
       }
-      const doc = store?.snapshot().ast;
+      const now = store?.snapshot();
+      const doc = now?.ast;
       let block = doc ? (length === undefined ? null : blockSpanning(doc, byte, length)) ?? blockAt(doc, byte) : null;
-      if (!doc || !block || !controller.cursorReady()) return false;
+      if (!now || !doc || !block || !controller.cursorReady()) return false;
       active.target.mountThrough(block.src.start);
       // A tight list's item is drawn without the paragraph the parser gives it: what holds the block takes the cursor for it.
       while (block && !carrierOf(block)) block = parentBlock(doc, block);
-      return block !== null && setCursor(doc, block, undefined, byte);
+      return block !== null && setCursor(doc, block, undefined, byte > block.src.start ? drawnPlace(block, byte, now.buffer.bytes) : undefined);
     },
     onChange(cb) {
       changeListeners.add(cb);

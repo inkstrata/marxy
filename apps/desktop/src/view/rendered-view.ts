@@ -1718,7 +1718,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     if (code) while (line + 1 < code.starts.length && code.starts[line + 1]! <= anchor) line++;
     // In any other block taller than the window, on the line it is drawn in: the first would leave it out of view.
     const tall = !code && block.el.getBoundingClientRect().height > scroller.clientHeight ? nodeFor(shown.nodeMap, block.el) : undefined;
-    const down = tall && anchor > block.start && anchor < tall.src.end ? drawnShare(block.el, drawnPlace(tall, anchor)) : 0;
+    const down = tall && anchor > block.start && anchor < tall.src.end ? drawnShare(block.el, drawnPlace(tall, anchor, bufferNow()?.bytes ?? new Uint8Array())) : 0;
     putBack({
       path: openPath,
       byteOffset: block.start,

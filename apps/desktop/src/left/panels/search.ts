@@ -5,7 +5,7 @@
 // the rest from disk, narrowed first by the shell's content search where the text is plain.
 import { searchSkipReason, fileTypeFor } from '@marxy/core/src/kind/registry.ts';
 import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
-import { offsetThroughEdit } from '@marxy/core';
+import { carriedThrough, utf8Length } from '@marxy/core';
 import type { AppHandle } from '../../app-types.ts';
 import { changesOf } from '../../changes/patch.ts';
 import { beginSaveQuery, collectionOf, saveQuery } from '../../collection/load.ts';
@@ -102,9 +102,10 @@ export interface SearchState {
   /**
    * The match the Line handed over (Tab), until the search is changed: 1-based line, byte in its file. The Line reads files
    * this panel leaves out (a dot folder's, one over MAX_BYTES): its file is searched too when it is not too long, and the match has
-   * a row of its own until the list has shown it, or its file's text (`version` of its store) has changed: then it is `done`.
+   * a row of its own, under `key`, until the list has shown it, or its file's text (`version` of its store) has changed: then it
+   * is `done`. `at` is null where an unsaved change went through the match, and nobody can say where it is.
    */
-  kept: { readonly path: string; readonly line: number; readonly at: number; readonly version: number; done?: true } | null;
+  kept: { readonly path: string; readonly key: string; readonly line: number; readonly at: number | null; readonly version: number; done?: true } | null;
   /** How many files the list draws: a common word in a large place finds thousands, and each is rows. */
   files: number;
   peek: boolean;
@@ -397,13 +398,23 @@ function openHit(ctx: PanelContext<SearchState>, g: Group, x: LineHit, e?: RowEv
 
 const saveChord = (handle: AppHandle): string => commandChordText(handle.keymap(), 'document.save');
 
-/** The Line reads files as they are on the disk: in one with unsaved changes its match is carried to where it is now. */
-function keptOf(handle: AppHandle, path: string, line: number, at: number): NonNullable<SearchState['kept']> {
+/**
+ * What to keep of a match from the Line: `text` at byte `at` of line `line`. The Line reads files as they are on the disk, so
+ * in one with unsaved changes the match is carried through them to where it is now, the place the list has it at. Where that
+ * is not certain it has no place: another line's would send the reader wrong.
+ */
+function keptOf(handle: AppHandle, path: string, line: number, at: number, text: string): NonNullable<SearchState['kept']> {
   // unfolded: the list's texts are read the same way, and the match is looked for among them.
   const now = storeAt(handle, path)?.snapshot();
-  if (!now?.dirty || !now.disk) return { path, line, at, version: now?.version ?? 0 };
-  const moved = offsetThroughEdit(at, now.disk, now.buffer.bytes);
-  return { path, line: lineOfByte(now.buffer.bytes, moved), at: moved, version: now.version };
+  const version = now?.version ?? 0;
+  if (!now?.dirty || !now.disk) return { path, key: `h:${path}:${line - 1}`, line, at, version };
+  const end = at + utf8Length(text);
+  // The Line shows control characters as spaces. Other bytes there: the disk was written since the store read it.
+  const same = text !== '' && decoder.decode(now.disk.subarray(at, end)).replace(/\p{Cc}/gu, ' ') === text;
+  const moved = same ? carriedThrough(now.disk, now.buffer.bytes, at, end) : null;
+  if (moved === null) return { path, key: `lost:${path}`, line, at: null, version };
+  const to = lineOfByte(now.buffer.bytes, moved);
+  return { path, key: `h:${path}:${to - 1}`, line: to, at: moved, version };
 }
 
 /**
@@ -414,15 +425,27 @@ function keptRow(ctx: PanelContext<SearchState>, res: Result): HTMLElement | nul
   const { handle, st } = ctx;
   const kept = st.kept;
   if (kept === null || kept.done) return null;
-  const { path, line, at, version } = kept;
+  const { path, key, line, at, version } = kept;
   // Shown once, or its text changed since (replaced, edited): what the list says of the file now is all there is to say.
-  if (res.groups.some((g) => g.path === path && g.hits.some((x) => x.l === line - 1)) || (storeAt(handle, path)?.snapshot().version ?? version) !== version) {
+  if (res.groups.some((g) => g.path === path && g.hits.some((x) => `h:${path}:${x.l}` === key)) || (storeAt(handle, path)?.snapshot().version ?? version) !== version) {
     kept.done = true;
     return null;
   }
   const big = (handle.index.entries().find((e) => e.path === path)?.size ?? 0) > MAX_BYTES;
+  if (at === null) {
+    return row({
+      k: key,
+      nm: basename(path),
+      small: `line ${line} on the disk: lost in the unsaved changes`,
+      title: path,
+      what: basename(path),
+      go: 'open',
+      run: (e) => void handle.open(path, e?.beside ? { target: 'other' } : {}),
+      at: () => void handle.open(path, { focus: 'stay' }),
+    });
+  }
   return row({
-    k: `h:${path}:${line - 1}`,
+    k: key,
     nm: `${basename(path)}:${line}`,
     small: big ? 'over 4 MB: not searched' : 'found by the Line, not by this search',
     title: path,
@@ -643,10 +666,10 @@ const panel: PanelDef<SearchState> = {
   },
   take(ctx, arg) {
     const st = ctx.st;
-    // The Line's `#` keeps `{ q, scope: 'grep', path?, line?, at? }` (line 1-based and its byte, the hit under its cursor); `/` keeps `{ q, scope: 'find' }`.
-    const a = typeof arg === 'string' ? { q: arg } : ((arg ?? {}) as { q?: unknown; scope?: unknown; dir?: unknown; path?: unknown; line?: unknown; at?: unknown });
-    st.kept = typeof a.path === 'string' && typeof a.line === 'number' ? keptOf(ctx.handle, a.path, a.line, typeof a.at === 'number' ? a.at : 0) : null;
-    if (st.kept) ctx.cursorTo(`h:${st.kept.path}:${st.kept.line - 1}`);
+    // The Line's `#` keeps `{ q, scope: 'grep', path?, line?, at?, text? }` (line 1-based, its byte and its words, the hit under its cursor); `/` keeps `{ q, scope: 'find' }`.
+    const a = typeof arg === 'string' ? { q: arg } : ((arg ?? {}) as { q?: unknown; scope?: unknown; dir?: unknown; path?: unknown; line?: unknown; at?: unknown; text?: unknown });
+    st.kept = typeof a.path === 'string' && typeof a.line === 'number' ? keptOf(ctx.handle, a.path, a.line, typeof a.at === 'number' ? a.at : 0, typeof a.text === 'string' ? a.text : '') : null;
+    if (st.kept) ctx.cursorTo(st.kept.key);
     if (typeof a.q === 'string' && a.q !== '') {
       let q = a.q;
       // A place's "find in this place" names it: in:<place> narrows to that folder.
