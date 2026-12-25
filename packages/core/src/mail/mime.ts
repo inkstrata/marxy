@@ -211,11 +211,9 @@ function headerText(bytes: Uint8Array, from: number, to: number, unsaid = 'windo
 
 /** Whether the line at `from` can be a header: a name of printable ASCII, then a colon. */
 function headerLine(bytes: Uint8Array, from: number, to: number): boolean {
-  // A file's own byte-order mark stands before its first header and is no part of the name.
-  const name = from === 0 && bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : from;
-  let i = name;
+  let i = from;
   while (i < to && bytes[i]! > 0x20 && bytes[i]! < 0x7f && bytes[i] !== 0x3a) i++;
-  if (i === name) return false;
+  if (i === from) return false;
   while (i < to && (bytes[i] === 0x20 || bytes[i] === 0x09)) i++;
   return i < to && bytes[i] === 0x3a;
 }
@@ -694,7 +692,9 @@ export function parseMessage(bytes: Uint8Array, reading: MailReading = {}): Mail
   const capped: string[] = [];
   const w: Walk = { bytes, reading, capped, parts: budget(MAIL_LIMITS.parts) };
   w.parts.take();
-  const root = readPart(w, 0, bytes.length, '1', 0, null);
+  // A file's own byte-order mark stands before its first line and is no part of it.
+  const start = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0;
+  const root = readPart(w, start, bytes.length, '1', 0, null);
   const parts = [...walk(root)];
   const { html, text, related } = bodies(root);
   const inline = new Map<string, MailPart>();

@@ -107,6 +107,7 @@ test('transfer encodings, parameters, addresses and dates as written', () => {
 test('found from the bytes: a message opens with headers that name a sender and something only mail has', () => {
   assert.equal(looksLikeMessage(demo('re-gauge-readings.eml')), true);
   assert.equal(looksLikeMessage(enc('From: a\nSubject: b\nDate: c\n\nhi')), true);
+  assert.equal(looksLikeMessage(enc('\uFEFFFrom: a\nSubject: b\nDate: c\n\nhi')), true);
   assert.equal(looksLikeMessage(enc('# From: a heading\n\nNot mail.')), false);
   assert.equal(looksLikeMessage(enc('name: x\nversion: 1\nfrom: y\n')), false);
 });
@@ -270,7 +271,12 @@ test('text with no header, or no empty line under its headers, is the body and n
   // A file's byte-order mark before the first header is no part of it.
   assert.deepEqual(read('\uFEFFSubject: Tide\n\nbody'), [1, 'Tide', 'body']);
   assert.deepEqual(read('\uFEFFSubject: Tide\nFrom: a@b\nbody'), [2, 'Tide', 'body']);
+  assert.deepEqual(read('\uFEFFFrom a@b Mon Nov  2 08:14:09 2026\nSubject: hi\nbody'), [1, 'hi', 'body']);
+  assert.deepEqual(read('\uFEFFjust words, not a database'), [0, '', 'just words, not a database']);
   assert.equal(parseMessage(enc('\uFEFFContent-Type: text/html\n\n<p>hi')).html!.text(), '<p>hi');
+  // Nor where a header holds a letter that is not UTF-8.
+  const marked = parseMessage(Uint8Array.from([0xef, 0xbb, 0xbf, ...enc('Subject: Caf'), 0xe9, ...enc('\nFrom: a@b\n\nbody')]));
+  assert.deepEqual([marked.subject, marked.headers.length, marked.text!.text()], ['Caf\u00e9', 2, 'body']);
   const m = parseMessage(enc('Content-Type: multipart/mixed; boundary=b\n\n--b\nno header here\n--b\n\nplain\n--b--\n'));
   assert.deepEqual(m.parts.slice(1).map((p) => p.text()), ['no header here', 'plain']);
 });
