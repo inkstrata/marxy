@@ -1,6 +1,7 @@
 // The words Versions says: why a file gets no copies, what a listing that is not a list is, and why a copy was not kept.
 import { keptWhen } from '../../commands/compare.ts';
 import { whatHappened, type VersionFailure } from '../../versions/recorder.ts';
+import type { NotKept as DraftNotKept } from '../../drafts/keeper.ts';
 import type { Listing, NotKept } from '../../versions/store.ts';
 
 // ---- the words ---------------------------------------------------------------------------------------------------------
@@ -30,6 +31,20 @@ export function notKeptWords(no: NotKept): string {
       return 'This document is not a file yet, so no versions are kept of it.';
     case 'own':
       return 'This is one of Marxy\'s own files, so no versions are kept of it.';
+  }
+}
+
+/** Why the document's unsaved changes are not kept in case of a crash, in words. */
+export function draftNotKeptWords(no: DraftNotKept): string {
+  switch (no) {
+    case 'off':
+      return 'A crash would take these: config.toml says keep_unsaved = false, so unsaved changes are not kept.';
+    case 'secret':
+      return 'A crash would take these: the name says the file may hold secrets, so what is typed in it is not kept anywhere else.';
+    case 'denied':
+      return 'A crash would take these: a [deny] rule in collection.toml covers this file, so what is typed in it is not kept anywhere else.';
+    case 'large':
+      return 'A crash would take these: they are more than 16 MB, too much to keep.';
   }
 }
 

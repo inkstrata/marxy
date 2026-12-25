@@ -79,7 +79,8 @@ file, but in two cases: a new document has no file, so its whole text is kept on
 writes or removes the file under the changes, or it cannot be read any more, the bytes they were made on may be nowhere else, so
 the whole text as the reader has it is kept from then on. The changes alone stay kept when that is past 16 MB or there is no
 room, and for a file a replace changed that no pane has shown since: such a file is not watched, so nothing says it changed. It is emptied by a save, by undoing back to what is on disk, by "without saving", by taking the version on disk, by
-"Throw them away", and, for the documents that are open, by `keep_unsaved = false`; by nothing else: a store that closes in any other way leaves it, a write that fails leaves the one before it whole and is tried again, and a
+"Throw them away" (in the question, the Versions panel or Settings › Privacy), and by `keep_unsaved = false`, which empties
+those of an earlier start too, at once when it is set in Settings and at the next start when the file was edited by hand; by nothing else: a store that closes in any other way leaves it, a write that fails leaves the one before it whole and is tried again, and a
 draft of a newer format or a damaged one is never written over. A save first writes into it the SHA-256 of what it is about
 to put in the file, so that a crash between the two is not asked about; a draft with typing newer than that save carries
 no such stamp. An open document renamed, by Marxy or by another program, carries its draft along. One still waiting for an answer, dismissed or not, is written again
@@ -97,10 +98,11 @@ atomic write. A write the folder refuses is said once and tried again at the nex
 
 ## Not kept
 
-New documents never saved, unsaved changes to files no pane shows, the tray, panel filters, folds and ticks, what Look is only showing (a look tried, Before, a view of day or night), glance and pair marks on tabs, each pane's
+The tray, panel filters, folds and ticks, what Look is only showing (a look tried, Before, a view of day or night), glance and pair marks on tabs, each pane's
 back and forward history, and closed tabs live only as long as the window.
 
 ## Clearing it
 
 Settings › Privacy shows stored files with their sizes, clears all versions (asked first; it cannot
-be undone) and forgets how parts are read (`settings/privacy.ts`).
+be undone), forgets how parts are read, and throws away the unsaved changes an earlier start left (asked first; it cannot be
+undone) (`settings/privacy.ts`). One draft at a time is thrown away in the Versions panel, with an Undo.

@@ -898,6 +898,8 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     }
   };
   followScroll();
+  // Versions acts with nothing open while something from an earlier start waits.
+  const offLeft = handle.panes().left()?.onLeft(later);
 
   const view: LeftView = {
     rail,
@@ -981,6 +983,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     destroy() {
       gone = true;
       offRail();
+      offLeft?.();
       listening.abort();
       clearTimeout(idle);
       clearTimeout(restTimer);

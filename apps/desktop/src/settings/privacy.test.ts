@@ -73,6 +73,7 @@ test('every file Marxy keeps has a row with what it holds, and the families matc
   const index = STORED_FILES.find((f) => f.id === 'index')!;
   assert.ok(index.matches(`index-${sha}.json`) && !index.matches('index.json'));
   const drafts = STORED_FILES.find((f) => f.id === 'drafts')!;
+  assert.ok(drafts.family!.item('draft-01', 5) && !drafts.family!.item('draft-01', 0), 'an emptied one keeps nothing');
   assert.ok(drafts.matches('draft-01') && drafts.matches('draft-99') && !drafts.matches('draft-00') && !drafts.matches('draft-1') && !drafts.matches('draft-001'));
   for (const f of STORED_FILES) assert.ok(f.holds.length > 20, f.id);
 });

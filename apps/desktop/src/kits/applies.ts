@@ -26,10 +26,12 @@ export interface Focus {
   readonly about: boolean;
   /** Files are ticked in Places, pieces are in the tray, or notes are written: what Export can work on without this tab. */
   readonly held: boolean;
+  /** Changes an earlier start did not save wait for an answer: Versions lists them with any tab or none. */
+  readonly left: boolean;
 }
 
 /** What a tab with nothing open looks like. */
-export const NOTHING: Focus = { path: null, page: false, inside: false, text: false, viewer: null, links: false, about: false, held: false };
+export const NOTHING: Focus = { path: null, page: false, inside: false, text: false, viewer: null, links: false, about: false, held: false, left: false };
 
 /** Whether the page shown has a cursor of its own with something under it; a page that throws asking has nothing. */
 function hasSubject(viewer: ReturnType<FramePane['content']['viewer']> | null): boolean {
@@ -40,9 +42,9 @@ function hasSubject(viewer: ReturnType<FramePane['content']['viewer']> | null): 
   }
 }
 
-export function focusOf(pane: FramePane | null, held = false): Focus {
+export function focusOf(pane: FramePane | null, held = false, left = false): Focus {
   const path = pane?.path() ?? null;
-  if (!pane || path === null) return { ...NOTHING, held };
+  if (!pane || path === null) return { ...NOTHING, held, left };
   const viewer = pane.content.viewer();
   const owned = viewer?.owns(pane.view.mode) ? viewer : null;
   return {
@@ -54,6 +56,7 @@ export function focusOf(pane: FramePane | null, held = false): Focus {
     links: owned?.cards(pane.view.mode).links !== undefined,
     about: hasSubject(owned),
     held,
+    left,
   };
 }
 
@@ -88,6 +91,8 @@ const kindIs = (f: Focus): string => (f.viewer === null ? 'This file is not text
 
 /** Anything open that is a file. */
 export const forFiles = (acts: string): Applies => ({ acts, check: notAFile });
+/** Versions: a file, or what an earlier start did not save. */
+export const forVersions = (acts: string): Applies => ({ acts, check: (f) => (f.left ? null : notAFile(f)) });
 /** A file, or the file under a page's own cursor: Metadata follows the explorer's cursor, not the page's address. */
 export const forFileOrSubject = (acts: string): Applies => ({ acts, check: (f) => (f.about ? null : notAFile(f)) });
 /** A kit with no condition: it acts wherever it is. */

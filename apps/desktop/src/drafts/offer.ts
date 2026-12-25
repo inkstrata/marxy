@@ -1,7 +1,7 @@
 // The next start: once the first text is on the page, the drafts an earlier start left are read, and each is asked about in
 // a notice that waits for its answer. A draft goes back only over the very bytes it was made on; otherwise what was typed
-// opens as a page. Nothing here writes to the reader's file, and nothing but "throw away" empties a draft, but for one: a
-// draft a save had stamped with exactly what the file now holds is already in the file.
+// opens as a page. Nothing here writes to the reader's file, and nothing empties a draft but "throw away", turning keeping off
+// (said, with an Undo), and one more: a draft a save had stamped with exactly what the file now holds is already in the file.
 //
 // A draft that holds a whole text (a document with no file, or a file that changed under the reader) opens as a new document
 // and is that document's from then on.
@@ -13,6 +13,7 @@ import { documentName } from '../document/untitled.ts';
 import { remap, type PathMove } from '../files/moved.ts';
 import { ensureNoticesRegion, noticeLine, notify, placeNotice, removeNotice, type NoticeAction } from '../notices/index.ts';
 import { plainReason } from '../theme/reader-config.ts';
+import { onWritten } from '../theme/written.ts';
 import { hourMinute } from '../versions/restore.ts';
 import type { Keeper, ScratchNames } from './keeper.ts';
 import { givesDisk } from './patch.ts';
@@ -63,6 +64,9 @@ interface Waiting {
   shown: boolean;
   /** Off the shelf, with `slot.bytes` for the Undo beside "Thrown away". */
   thrown: boolean;
+  /** Brought back by the reader after keeping was turned off: that does not take it again. */
+  spared: boolean;
+  readonly key: string;
   /** Said when it could not go back over the reader's own changes; the next press says it again in its place. */
   refusal?: HTMLElement;
 }
@@ -120,13 +124,45 @@ export function namesOf(drafts: readonly Draft[]): readonly string[] {
 
 /** One question for several documents that are not on screen. */
 export function questionOfSeveral(names: readonly string[]): string {
-  const said = names.length <= 3 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}` : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
-  return `Marxy closed before ${plural(names.length, 'document')} were saved: ${said}`;
+  return `Marxy closed before ${plural(names.length, 'document')} were saved: ${listed(names)}`;
+}
+
+const listed = (names: readonly string[]): string =>
+  names.length === 1 ? names[0]! : names.length <= 3 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}` : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
+
+/** A draft of an earlier start in a list: whose it is, how much, when, and what can be done with it. */
+export interface Left {
+  /** The same for as long as the draft waits, whatever is done to the others. */
+  readonly key: string;
+  readonly name: string;
+  readonly path: string | null;
+  /** "3 places", "340 words", and why it cannot go back where it cannot. */
+  readonly facts: string;
+  readonly when: string;
+  /** What gives the text back; null for one that cannot be read. */
+  readonly answer: { readonly label: string; run(): void } | null;
+  /** Null for one a newer Marxy wrote, which is left as it is. */
+  readonly throwAway: (() => void) | null;
+}
+
+/** What a list says of `draft` beside its name. */
+export function factsOf(draft: Draft, now: Exclude<FileNow, 'saved'>): string {
+  const whole = wholeOf(draft);
+  const much = whole === null ? plural(draft.places.length, 'place') : lengthOf(whole);
+  return draft.over === null || now === 'same' ? much : `${much} · ${{ changed: 'the file has changed', gone: 'the file is not there', unread: 'the file cannot be read' }[now]}`;
 }
 
 export interface Offer {
   /** A file or folder has another name: the drafts that wait for an answer go with it. */
   moved(move: PathMove): Promise<void>;
+  /** What earlier starts left and nobody has answered, newest first, with each file looked at now. */
+  left(): Promise<readonly Left[]>;
+  /** How many of them can be thrown away, and their size. */
+  waits(): { readonly drafts: number; readonly bytes: number };
+  /** Throws those away for good: whoever calls has asked. */
+  throwAll(): Promise<{ readonly thrown: number; readonly errors: readonly unknown[] }>;
+  /** `cb` when any of this may be different. */
+  onLeft(cb: () => void): () => void;
   stop(): void;
 }
 
@@ -150,6 +186,10 @@ export function offerDrafts(deps: OfferDeps): Offer {
     return run;
   };
   let started = false;
+  const watching = new Set<() => void>();
+  const tell = (): void => {
+    for (const cb of [...watching]) cb();
+  };
 
   const paneShowing = (store: DocumentStore | null): OfferPane | undefined => (store === null ? undefined : panes.panes.find((p) => p.content.store() === store));
   /** The pane that shows the file of `w`, with its store. */
@@ -184,6 +224,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
   const forget = (w: Waiting): void => {
     drop(w);
     shelved.delete(w);
+    tell();
   };
 
   async function throwAway(w: Waiting, pane: HTMLElement): Promise<void> {
@@ -192,21 +233,34 @@ export function offerDrafts(deps: OfferDeps): Offer {
       soon();
       return void notify({ kind: 'error', text: `Not thrown away · ${plainReason(done.error, '')}` }, { pane });
     }
-    drop(w);
-    w.thrown = true;
+    sayThrown([w], 'Thrown away', pane);
+  }
+
+  /** `gone` are off the shelf: said, with the way back while the notice stands. */
+  function sayThrown(gone: readonly Waiting[], text: string, pane: HTMLElement): void {
+    for (const w of gone) {
+      drop(w);
+      w.thrown = true;
+    }
     const line = noticeLine({
       kind: 'done',
-      text: 'Thrown away',
+      text,
       actions: [
         {
           label: 'Undo',
           onClick: () => {
             removeNotice(line);
             void inTurn(async () => {
-              const put = await keeper.shelf.put(null, w.slot.bytes);
-              if (put.result !== 'kept') return void notify({ kind: 'error', text: `It could not be kept again${put.result === 'failed' ? ` · ${plainReason(put.error, '')}` : ' · there is no room'}` }, { pane });
-              Object.assign(w, { slot: put.slot, thrown: false });
-              waiting.push(w);
+              for (const w of gone) {
+                const put = await keeper.shelf.put(null, w.slot.bytes);
+                if (put.result !== 'kept') {
+                  notify({ kind: 'error', text: `${gone.length === 1 ? 'It' : 'All of it'} could not be kept again${put.result === 'failed' ? ` · ${plainReason(put.error, '')}` : ' · there is no room'}` }, { pane });
+                  break;
+                }
+                Object.assign(w, { slot: put.slot, thrown: false, spared: true });
+                waiting.push(w);
+              }
+              tell();
               soon();
             });
           },
@@ -214,7 +268,37 @@ export function offerDrafts(deps: OfferDeps): Offer {
       ],
     });
     placeNotice(ensureNoticesRegion(pane), line);
+    tell();
     soon();
+  }
+
+  /** Those that can be thrown away. One a newer Marxy wrote is left to it, and one that is going back is its document's. */
+  const throwable = (): Waiting[] => [...shelved].filter((w) => !w.thrown && !w.goingBack && w.read.result !== 'newer');
+
+  async function emptied(about: readonly Waiting[]): Promise<{ readonly gone: Waiting[]; readonly errors: unknown[] }> {
+    const gone: Waiting[] = [];
+    const errors: unknown[] = [];
+    for (const w of about) {
+      const done = await keeper.shelf.empty(w.slot);
+      if (done.result === 'failed') errors.push(done.error);
+      else {
+        gone.push(w);
+        takeDown(w);
+      }
+    }
+    return { gone, errors };
+  }
+
+  /** Off means off: what earlier starts kept goes too, and is said to have gone. */
+  async function goWhenOff(): Promise<void> {
+    const about = throwable().filter((w) => !w.spared);
+    if (stopped || about.length === 0 || !(await keeper.isOff())) return;
+    const { gone, errors } = await emptied(about);
+    const { host } = panes.focused;
+    if (errors.length > 0) notify({ kind: 'error', text: `Unsaved changes kept from before could not all be thrown away · ${plainReason(errors[0], '')}` }, { pane: host });
+    if (gone.length === 0) return;
+    const names = namesOf(gone.flatMap((w) => (w.read.result === 'ok' ? [w.read.draft] : [])));
+    sayThrown(gone, `Unsaved changes are not kept any more · what was kept${names.length === 0 ? '' : ` of ${listed(names)}`} is thrown away`, host);
   }
 
   /** The whole text as a new document, unsaved from its first moment; the draft is its own from then on. */
@@ -311,6 +395,28 @@ export function offerDrafts(deps: OfferDeps): Offer {
     soon();
   }
 
+  function putThemBack(w: Waiting): void {
+    // A second press, or a key held down, while the first is at work.
+    if (w.goingBack) return;
+    w.goingBack = true;
+    // Stays up until they are back: a document changed meanwhile is undone first, and this is pressed again.
+    if (shownIn(w)) return void inTurn(() => goBack(w));
+    takeDown(w);
+    let landed = false;
+    const land = (): void => {
+      landed = true;
+      w.goingBack = true;
+      void inTurn(() => goBack(w));
+    };
+    // Not on screen yet: refused, or waiting for an answer about what is open there. The question stands again.
+    void inTurn(() => goBackUnseen(w))
+      .then((back) => (back ? undefined : deps.openFile(w.path!, land)))
+      .finally(() => {
+        if (!landed) w.goingBack = false;
+        soon();
+      });
+  }
+
   function takeDown(w: Waiting): void {
     for (const [host, up] of [...standing]) {
       if (!up.about.includes(w)) continue;
@@ -355,30 +461,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
           ? [answer('Open it', () => openWhole(w, draftNow(w, draft), whole)), throwIt('Throw it away')]
           : now === 'same'
           ? [
-              {
-                label: 'Put them back',
-                onClick: () => {
-                  // A second press, or a key held down, while the first is at work.
-                  if (w.goingBack) return;
-                  w.goingBack = true;
-                  // Stays up until they are back: a document changed meanwhile is undone first, and this is pressed again.
-                  if (shownIn(w)) return void inTurn(() => goBack(w));
-                  takeDown(w);
-                  let landed = false;
-                  const land = (): void => {
-                    landed = true;
-                    w.goingBack = true;
-                    void inTurn(() => goBack(w));
-                  };
-                  // Not on screen yet: refused, or waiting for an answer about what is open there. The question stands again.
-                  void inTurn(() => goBackUnseen(w))
-                    .then((back) => (back ? undefined : deps.openFile(w.path!, land)))
-                    .finally(() => {
-                      if (!landed) w.goingBack = false;
-                      soon();
-                    });
-                },
-              },
+              { label: 'Put them back', onClick: () => putThemBack(w) },
               throwIt('Throw them away'),
             ]
           : [answer('Open what you typed', () => openTyped(w, draftNow(w, draft), name!, WHY[now as keyof typeof WHY](name!))), throwIt('Throw it away')];
@@ -502,13 +585,15 @@ export function offerDrafts(deps: OfferDeps): Offer {
       // Written since this start began.
       if (read.result === 'ok' && read.draft.run === keeper.run) continue;
       const path = read.result !== 'ok' ? read.path : read.draft.over === null ? null : read.draft.path;
-      const w: Waiting = { slot, read, path, goingBack: false, shown: false, thrown: false };
+      const w: Waiting = { slot, read, path, goingBack: false, shown: false, thrown: false, spared: false, key: String(slot.number) };
       waiting.push(w);
       shelved.add(w);
     }
     // Those with something to answer first; what is only said comes last.
     const time = (w: Waiting): string => (w.read.result === 'ok' ? w.read.draft.time : w.read.result === 'damaged' ? '1' : '');
     waiting.sort((a, b) => time(b).localeCompare(time(a)));
+    await goWhenOff();
+    tell();
     soon();
   }
 
@@ -533,9 +618,47 @@ export function offerDrafts(deps: OfferDeps): Offer {
     if (over !== null) w.path = to;
     // A question that stands says the old name, and was asked of a file that is not there.
     takeDown(w);
+    tell();
+  }
+
+  /** `w` as a list has it; null when there is nothing to list. */
+  async function listedOf(w: Waiting): Promise<Left | null> {
+    const { key, path, read } = w;
+    const host = (): HTMLElement => panes.focused.host;
+    const throwIt = (): void => {
+      takeDown(w);
+      void inTurn(async () => {
+        if (!w.thrown && shelved.has(w)) await throwAway(w, host());
+      });
+    };
+    if (read.result !== 'ok') {
+      const newer = read.result === 'newer';
+      return { key, path, name: path === null ? 'Unsaved changes' : documentName(path), facts: newer ? 'kept by a newer Marxy, which can read them' : 'damaged, and cannot be read', when: '', answer: null, throwAway: newer ? null : throwIt };
+    }
+    const { draft } = read;
+    const now = draft.over === null ? 'same' : await fileNow(draft, shownIn(w)?.store ?? null);
+    if (now === 'saved') return null;
+    const name = nameOf(draft);
+    const whole = wholeOf(draft);
+    const goes = draft.over !== null && now === 'same';
+    const label = goes ? 'put back' : whole !== null ? 'open it' : 'open what you typed';
+    const run = (): void => {
+      if (w.thrown || w.goingBack || !shelved.has(w)) return;
+      if (goes) {
+        // Asked about again if they cannot go back after all, with why.
+        if (!waiting.includes(w)) waiting.push(w);
+        w.shown = true;
+        return putThemBack(w);
+      }
+      takeDown(w);
+      if (whole !== null) void openWhole(w, draft, whole);
+      else void openTyped(w, draft, name, WHY[now as keyof typeof WHY](name));
+    };
+    return { key, path, name: draft.over === null && draft.label === undefined ? 'A new document' : name, facts: factsOf(draft, now), when: typedWhen(draft.time), answer: { label, run }, throwAway: throwIt };
   }
 
   const off = deps.onDocument(soon);
+  const offWritten = onWritten(() => void inTurn(goWhenOff).catch((e: unknown) => console.warn(`marxy: unsaved changes: ${String(e)}`)));
   void inTurn(start)
     .catch((e: unknown) => console.warn(`marxy: unsaved changes could not be looked for: ${String(e)}`))
     .finally(() => (started = true));
@@ -551,9 +674,40 @@ export function offerDrafts(deps: OfferDeps): Offer {
       if (started) return done;
       done.catch((e: unknown) => console.warn(`marxy: unsaved changes did not follow a rename: ${String(e)}`));
     },
+    async left() {
+      const time = (w: Waiting): string => (w.read.result === 'ok' ? w.read.draft.time : '');
+      const about = [...shelved].filter((w) => !w.thrown).sort((a, b) => time(b).localeCompare(time(a)));
+      const rows: Left[] = [];
+      for (const w of about) {
+        const row = await listedOf(w);
+        if (row !== null) rows.push(row);
+      }
+      return rows;
+    },
+    waits() {
+      const about = throwable();
+      return { drafts: about.length, bytes: about.reduce((n, w) => n + w.slot.bytes.length, 0) };
+    },
+    throwAll: () =>
+      inTurn(async () => {
+        const { gone, errors } = await emptied(throwable());
+        for (const w of gone) {
+          drop(w);
+          shelved.delete(w);
+        }
+        tell();
+        soon();
+        return { thrown: gone.length, errors };
+      }),
+    onLeft(cb) {
+      watching.add(cb);
+      return () => watching.delete(cb);
+    },
     stop() {
       stopped = true;
       off();
+      offWritten();
+      watching.clear();
       for (const up of standing.values()) removeNotice(up.line);
       standing.clear();
     },
