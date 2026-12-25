@@ -4,7 +4,7 @@
 // store owns the bytes; the view subscribes to the store it shows and sets the page again when they
 // change. Nothing here is held at module scope, so a second view can be created beside the first.
 
-import { byteToUtf16, contentHash, drawnPlace, readingLine, utf16ToByte, type Buffer, type Document } from '@marxy/core';
+import { byteToUtf16, contentHash, readingLine, utf16ToByte, type Buffer, type Document } from '@marxy/core';
 import { offsetThroughEdit } from '@marxy/core/src/position/restore.ts';
 import { blockedImagesFrom, renderDocumentSafeHtml, renderDocumentSafeHtmlInSlices } from '@marxy/core/src/render/index.ts';
 import { readingOf, type Reading } from '@marxy/core/src/reading/index.ts';
@@ -25,7 +25,7 @@ import { wireArticle } from '../commands/document.ts';
 import type { DocumentSnapshot, DocumentStore, Transition } from '../document/store.ts';
 import { parserOfPath } from '../document/store.ts';
 import { documentName } from '../document/untitled.ts';
-import { currentPosition as positionOf, drawnShare, restoreScrollToPosition, type HeldPosition } from '../position/index.ts';
+import { currentPosition as positionOf, drawnDown, restoreScrollToPosition, type HeldPosition } from '../position/index.ts';
 import type { ScrollerGeometry } from '../position/position.ts';
 import type { TypedText } from '../drafts/patch.ts';
 import { renderRecord, spliceRendered, type RenderRecord } from '../render/incremental.ts';
@@ -1721,13 +1721,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     const code = anchor > block.start ? codeBlock(block.start) : null;
     let line = -1;
     if (code) while (line + 1 < code.starts.length && code.starts[line + 1]! <= anchor) line++;
-    // In any other block taller than the window, on the line it is drawn in: the first would leave it out of view.
-    const tall = !code && block.el.getBoundingClientRect().height > scroller.clientHeight ? nodeFor(shown.nodeMap, block.el) : undefined;
-    const down = tall && anchor > block.start && anchor < tall.src.end ? drawnShare(block.el, drawnPlace(tall, anchor, bufferNow()?.bytes ?? new Uint8Array())) : 0;
     putBack({
       path: openPath,
       byteOffset: block.start,
-      fraction: code && line > 0 ? codeLineFraction(code.code, line, code.starts.length) : down,
+      fraction: !code ? drawnDown(block.el, nodeFor(shown.nodeMap, block.el), anchor, bufferNow(), scroller.clientHeight) : line > 0 ? codeLineFraction(code.code, line, code.starts.length) : 0,
       mode: 'rendered',
     });
     if (landedAt !== null && landedAt.path === openPath) landedAt.top = scroller.scrollTop;

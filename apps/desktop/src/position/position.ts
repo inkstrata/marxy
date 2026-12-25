@@ -1,6 +1,6 @@
 // DOM reading position: current() and restore() over the block list.
 
-import type { DrawnPlace, ReadingPosition } from '@marxy/core';
+import { drawnPlace, type Buffer, type DrawnPlace, type Node, type ReadingPosition } from '@marxy/core';
 import {
   blockIndexAtReadingLine,
   blockPositionAtScroll,
@@ -106,4 +106,13 @@ export function drawnShare(el: Element, place: DrawnPlace): number {
   at.setEnd(node, node.length);
   const line = at.getClientRects()[0];
   return line ? Math.min(1, Math.max(0, (line.top + line.height / 2 - box.top) / box.height)) : place.share;
+}
+
+/**
+ * How far down `el`, 0 to 1, an open at `byte` of its block `node` lands. A block that fits in `room` is landed on by its
+ * start; in a taller one that would leave the place out of view, so it is the line the place is drawn in.
+ */
+export function drawnDown(el: Element, node: Node | undefined, byte: number, buffer: Buffer | null, room: number): number {
+  if (!node || !buffer || byte <= node.src.start || byte >= node.src.end || el.getBoundingClientRect().height <= room) return 0;
+  return drawnShare(el, drawnPlace(node, byte, buffer.bytes));
 }
