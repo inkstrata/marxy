@@ -126,13 +126,14 @@ test('and with a database beside it: two heads, the divider, the foot of tables,
         if (child.getAttribute('role') === 'separator') groups.push([]);
         else if (child.getAttribute('role') === 'menuitem') groups.at(-1).push(child.querySelector('.marxy-verb-menu-title').textContent);
       }
-      const tables = [...document.querySelectorAll('.marxy-foot [data-marxy-foot-item] .marxy-foot-name')].map((n) => n.textContent).slice(1, 5);
+      const tables = [...document.querySelectorAll('.marxy-foot [data-marxy-foot-item] .marxy-foot-name')].map((n) => n.textContent);
       return { head: el.querySelector('.marxy-verb-menu-head').textContent, groups, tables, focused: document.activeElement?.querySelector('.marxy-verb-menu-title')?.textContent };
     }, MENU);
     assert.equal(menu.head, want.label);
     // The foot's own items lead, so Enter shows the table under the pointer; the window's rows follow in their own order.
     assert.equal(menu.groups[0][0], want.name, `the table under the pointer leads the menu: ${JSON.stringify(menu.groups)}`);
-    assert.deepEqual(menu.groups[0], menu.tables, 'the first group is the foot\'s items, from that one on');
+    const from = menu.tables.indexOf(want.name);
+    assert.deepEqual(menu.groups[0], menu.tables.slice(from, from + 4), 'the first group is the foot\'s items, four at most, from that one on');
     assert.equal(menu.focused, want.name, 'and has the focus');
     assert.deepEqual(menu.groups[1], ['New'], 'the window\'s rows come after');
     assert.deepEqual(menu.groups.at(-1), ['All actions…']);
