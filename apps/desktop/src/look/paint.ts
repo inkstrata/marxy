@@ -4,18 +4,18 @@
 // changes, a pane opens, closes or changes width, the system turns dark, or more contrast is asked for. First text never
 // waits on it: the default theme's values are inlined in index.html as before, and the looks are read after the launch.
 import { scaleClass } from '@marxy/core';
-import { schemeOf, type LookContext, type LookState, type Scheme } from '@marxy/theme';
+import { resolve, schemeOf, type LookContext, type LookState, type LookTweaks, type Resolved, type Scheme } from '@marxy/theme';
 import type { AppShell } from '../app-types.ts';
 import type { AppPanes } from '../pane/index.ts';
-import { paneKind } from '../pane/dom.ts';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import { paintLangColour, setLookVars } from '../theme/lang-colour.ts';
 import { onReaderConfigApplied, reapplyReaderConfig } from '../theme/reader-config.ts';
 import { loadLooks, lookState, looksOn, onLookChange } from './store.ts';
 import css from './look.css?inline';
-import { lookContext } from './painted.ts';
+import { lookContext, paneInput } from './painted.ts';
 import { clearEl, paintFrame, resolvePane, type PanePreview } from './apply.ts';
 import { drawnBy, standDown, standIn, standing } from './stand.ts';
+import { themeLookId } from './theme-look.ts';
 
 /** The focused pane as Look tunes it: its host, and what its look is resolved from. */
 export interface LookPage {
@@ -26,6 +26,9 @@ export interface LookPage {
   /** What the pane shows keeps its own look (a picture, a PDF's paper): the window's look is the one to change. */
   readonly unset: boolean;
 }
+
+/** What a sample page is read as: its kind, its path and its width, not the pane's. */
+export type SampleOf = Pick<LookContext, 'kind' | 'path' | 'width'>;
 
 export interface LookPainter {
   /** Paints now (a test). */
@@ -41,6 +44,13 @@ export interface LookPainter {
    * anywhere: not the store, not config.toml, no file; ending it paints the pane as the store says.
    */
   preview(host: HTMLElement, p: PanePreview | null): void;
+  /**
+   * What a sample page on the pane `host` is set with now, as that pane is painted (a dial moving, a preview, a view):
+   * the rules read `at`. Null while a theme that is no look paints the page: the sample then takes the page's own values.
+   */
+  sample(host: HTMLElement, at: SampleOf): Resolved | null;
+  /** The look the pane `host` is shown in, with `laid` over its changes, set on a sample read as `at`; no rule of path or kind picks another. */
+  trial(host: HTMLElement, at: SampleOf, laid: LookTweaks): Resolved;
   /** Views the whole window (chrome, variant, every pane) in `scheme`, or ends the view with null. Writes nothing. */
   view(scheme: Scheme | null): void;
   stop(): void;
@@ -106,7 +116,7 @@ export function installLookPainter(panes: Pick<AppPanes, 'panes' | 'focused' | '
     for (const h of [...previews.keys()]) if (!hosts.includes(h)) previews.delete(h);
     const state = liveState ?? lookState();
     const env = lookContext(doc);
-    const inputs = panes.panes.map((p) => ({ host: p.host, kind: paneKind(p.host), path: p.path() ?? '', width: p.host.clientWidth || root.clientWidth }));
+    const inputs = panes.panes.map((p) => ({ host: p.host, ...paneInput(p) }));
     // A big page only being shown something has its screen stand in for it, and one under a dial is painted when the dial rests.
     const big = new Set(previews.size > 0 || liveState !== null || resting ? panes.panes.filter(isBig).map((p) => p.host) : []);
     const waits = liveState !== null || resting ? big : new Set<HTMLElement>();
@@ -189,6 +199,16 @@ export function installLookPainter(panes: Pick<AppPanes, 'panes' | 'focused' | '
     .catch(() => undefined)
     .then(() => loadLooks(deps.shell));
 
+  /** What `host` is shown with now: the state read, the scheme it is seen in, and the look that stands whatever the rules say. */
+  function shownOn(host: HTMLElement): { readonly state: LookState; readonly scheme: Scheme; readonly id: string | null; readonly theme: boolean } {
+    const state = liveState ?? lookState();
+    const p = previews.get(host);
+    // While the theme paints the page it wears the theme's own look, in the variant on screen.
+    const theme = !looksOn() && liveState === null && !p;
+    const decided = theme ? (root.getAttribute('data-marxy-variant') === 'light' ? 'day' : 'night') : schemeOf(state, lookContext(doc));
+    return { state: p?.state ?? state, scheme: viewed ?? p?.scheme ?? decided, id: p?.id ?? (theme ? themeLookId() : null), theme };
+  }
+
   const painter: LookPainter = {
     paint,
     page() {
@@ -197,7 +217,7 @@ export function installLookPainter(panes: Pick<AppPanes, 'panes' | 'focused' | '
         host: pane.host,
         drawn: drawnBy(pane.host),
         unset: keepsItsOwn(pane),
-        context: { ...lookContext(doc), kind: paneKind(pane.host), path: pane.path() ?? '', width: pane.host.clientWidth || root.clientWidth },
+        context: { ...lookContext(doc), ...paneInput(pane) },
       };
     },
     live(state) {
@@ -215,6 +235,20 @@ export function installLookPainter(panes: Pick<AppPanes, 'panes' | 'focused' | '
       if (p) previews.set(host, p);
       else previews.delete(host);
       paint();
+    },
+    sample(host, at) {
+      const s = shownOn(host);
+      if (s.theme && s.id === null && viewed === null) return null;
+      const env = lookContext(doc);
+      if (s.theme) return resolve(s.state, { ...env, ...at, scheme: s.scheme }, s.id === null ? {} : { id: s.id });
+      return resolvePane(liveState ?? lookState(), env, { host, kind: at.kind ?? null, path: at.path ?? '', width: at.width ?? 900 }, s.scheme, { previews, view: viewed });
+    },
+    trial(host, at, laid) {
+      const s = shownOn(host);
+      const ctx = { ...lookContext(doc), scheme: s.scheme };
+      const pane = panes.panes.find((p) => p.host === host);
+      const id = s.id ?? resolve(s.state, { ...ctx, ...(pane ? paneInput(pane) : at) }).look.id;
+      return resolve(s.state, { ...ctx, ...at }, { id, tweaks: { ...s.state.tweaks[id], ...laid } });
     },
     view(scheme) {
       viewed = scheme;

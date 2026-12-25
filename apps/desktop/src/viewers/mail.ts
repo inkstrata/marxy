@@ -793,7 +793,7 @@ export function cleanedDocument(c: CleanedPage, title: string): string {
  * The Links card for a page drawn in the sandbox: each link's words and where it goes, and a link whose words name one
  * place and whose address goes to another said in blue. A press opens it in the browser, never in the page.
  */
-export function linksCard(o: { links: () => readonly PageLink[]; open: (href: string) => void; note?: string }): CardDef {
+export function linksCard(o: { links: () => readonly PageLink[]; open: (href: string, row: HTMLElement) => void; note?: string }): CardDef {
   return {
     id: 'links',
     title: () => 'Links',
@@ -808,7 +808,7 @@ export function linksCard(o: { links: () => readonly PageLink[]; open: (href: st
         const where = link.goes || (/^mailto:/i.test(link.href) ? 'mailto' : link.href);
         b.append(el('span', 'marxy-link-text', link.text || link.href), el('small', 'marxy-link-url', where));
         b.title = link.href;
-        b.addEventListener('click', () => o.open(link.href));
+        b.addEventListener('click', () => o.open(link.href, b));
         li.append(b);
         if (link.odd) li.append(el('p', 'marxy-guessed marxy-mail-odd', `says ${link.says}, goes to ${link.goes}`));
         list.append(li);
