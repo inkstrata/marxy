@@ -194,6 +194,9 @@ function byteChange(bytes: Uint8Array, next: Uint8Array): { start: number; end: 
   return { start: prefix, end: bytes.length - suffix, replacement: next.subarray(prefix, next.length - suffix) };
 }
 
+/** How long an open waits for a save under way, from the save's start, before it asks about the edits instead. */
+const SAVE_WAIT_MS = 2000;
+
 export function createOpenPath(deps: OpenPathDeps): OpenPath {
   const { shell, view, persistence, index, trust, config } = deps;
   const doc = view.host.article;
@@ -462,8 +465,14 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
         ask(() => (group.last?.request === s.requests ? run().then(done, failed) : stop()), stop);
       });
     };
-    // Edits a save is just now writing are asked about only if it leaves them unsaved.
-    return s.saving && file !== currentPath() ? s.saving.then(leave) : leave();
+    // Edits a save is just now writing are asked about only if it leaves them unsaved, or is taking too long to wait for.
+    if (s.saving?.store !== s.current || file === currentPath()) return leave();
+    const request = s.requests;
+    return s.saving.over.then(() => {
+      // Asked past while it waited, or its pane closed: nothing was recorded for it. A scratch document is never given up.
+      if (!s.closed && (opts?.scratch || s.requests === request)) return leave();
+      if (group) group.stopped = true;
+    });
   }
 
   /**
@@ -546,14 +555,20 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       const open = s.current;
       if (!open) return 'failed';
       const saving = save(c.save.saveDeps(open), opts);
-      // Over once the store has settled too: what is typed during the write goes in behind it, and is unsaved.
-      const over = saving.then(
-        () => new Promise<void>((go) => open.whenSettled(go)),
-        () => undefined,
-      );
-      s.saving = over;
+      // Over once the store has settled too: what is typed during the write goes in behind it, and is unsaved. A write that
+      // does not come back (a dead network drive) holds up no open for longer than `SAVE_WAIT_MS`.
+      const over = new Promise<void>((go) => {
+        const late = setTimeout(go, SAVE_WAIT_MS);
+        const done = (): void => {
+          clearTimeout(late);
+          go();
+        };
+        saving.then(() => open.whenSettled(done), done);
+      });
+      const mine = { store: open, over };
+      s.saving = mine;
       void over.then(() => {
-        if (s.saving === over) s.saving = null;
+        if (s.saving === mine) s.saving = null;
       });
       const result = await saving;
       // The store's subscription refreshes the title on a save; resolve once it has.

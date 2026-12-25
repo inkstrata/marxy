@@ -14,6 +14,11 @@ const TICKED = ['/r/a.md', '/r/b.md', '/r/c.md', '/r/d.md', '/r/e.md'];
 const OPENED = [...TICKED.slice(1), TICKED[0]!];
 const ANSWERS = ['Save and open', 'Open without saving', 'Dismiss'];
 
+/** Enough turns of the event loop for what is ready to run to have run. */
+async function turns(): Promise<void> {
+  for (let i = 0; i < 20; i++) await new Promise((next) => setImmediate(next));
+}
+
 /** A window with z.md in front, holding a change that is not saved. */
 async function unsaved(at?: (moment: Moment, file: string) => void | Promise<void>): Promise<OpenPane> {
   const pane = openPane(at);
@@ -184,6 +189,80 @@ test('a file opened while a save is writing, and typed in meanwhile: asked about
   await clicked;
   assert.deepEqual((await pane.asked()).answers, ANSWERS);
   assert.deepEqual(pane.written, [[FRONT, 'typed # A\n']]);
+  assert.deepEqual(pane.shown, [FRONT]);
+});
+
+test('typing still on its way in as the save ends is asked about, not lost', async () => {
+  let typed: Promise<void> | undefined;
+  let land = (): void => undefined;
+  const pane: OpenPane = await unsaved((moment) => {
+    if (moment !== 'writeFile' || typed) return;
+    void pane.path.store()!.serially(() => new Promise<void>((go) => (land = go)));
+    typed = pane.type('more ');
+  });
+  const saved = pane.path.save();
+  const clicked = pane.path.open('/r/y.md');
+  await saved;
+  await turns();
+  assert.equal(pane.path.hasUnsavedChanges(), false, 'saved, and the typing not in yet');
+  assert.deepEqual(pane.shown, [FRONT], 'the open waits for it');
+  land();
+  await typed;
+  await clicked;
+  assert.deepEqual((await pane.asked()).answers, ANSWERS);
+  assert.deepEqual(pane.shown, [FRONT]);
+});
+
+/** A pane whose save is writing, and stays so until `land`. */
+async function writing(before = (): void => undefined): Promise<{ readonly pane: OpenPane; readonly saved: Promise<unknown>; land(): void }> {
+  let land = (): void => undefined;
+  const pane = await unsaved((moment) => (moment === 'writeFile' ? new Promise((go) => (land = go)) : undefined));
+  before();
+  const saved = pane.path.save();
+  await turns();
+  return { pane, saved, land: () => land() };
+}
+
+test('a save that does not come back: the open asks after a short wait, and so does the next at once', async (t) => {
+  const { pane, saved, land } = await writing(() => t.mock.timers.enable({ apis: ['setTimeout'] }));
+  void pane.path.open('/r/b.md');
+  await turns();
+  assert.equal(pane.question(), null, 'the save is given a moment');
+  t.mock.timers.tick(2000);
+  assert.deepEqual((await pane.asked()).answers, ANSWERS);
+  void pane.path.open('/r/c.md');
+  await turns();
+  t.mock.timers.reset();
+  pane.answer('Open without saving');
+  await until(() => pane.path.currentPath() === '/r/c.md', 'c.md never opened');
+  land();
+  await saved.catch(() => undefined);
+  await turns();
+  assert.deepEqual(pane.shown, [FRONT, '/r/c.md'], 'the late write opens nothing');
+});
+
+test('of files clicked while a save is writing the last one opens, and the file in front clicked last stays', async () => {
+  for (const last of ['/r/c.md', FRONT]) {
+    const { pane, saved, land } = await writing();
+    const clicks = ['/r/b.md', last].map((file) => pane.path.open(file));
+    land();
+    await saved;
+    await Promise.all(clicks);
+    await turns();
+    assert.equal(pane.question(), null);
+    assert.deepEqual(pane.shown, last === FRONT ? [FRONT] : [FRONT, last]);
+  }
+});
+
+test('a pane closed while an open waits for its save: the open does not go on', async () => {
+  const { pane, saved, land } = await writing();
+  let committed = 0;
+  const clicked = pane.path.open('/r/b.md', { onCommitted: () => void committed++ });
+  pane.close();
+  land();
+  await saved.catch(() => undefined);
+  await clicked;
+  assert.equal(committed, 0);
   assert.deepEqual(pane.shown, [FRONT]);
 });
 

@@ -248,8 +248,8 @@ spine stands in for the page's. On macOS and Linux, and with forced colours, the
   and keeps its undo history, so Mod+Z still undoes an edit made before you left. The last three documents
   left clean are kept this way (not scratch documents, archive entries or files over 16 MB); a file that
   changed on disk meanwhile is read once on return and shown as it is now, and a closed tab's document is let
-  go. A document with unsaved changes is never left behind: leaving it asks first. A file opened while a save is
-  still writing waits for the save, and asks only if changes are still unsaved after it.
+  go. A document with unsaved changes is never left behind: leaving it asks first. A file opened while Mod+S
+  is still writing waits for it, for two seconds at most, and asks only if changes are still unsaved then.
 - `g t` and `g T` move through tabs (also Ctrl+Tab and Ctrl+Shift+Tab on macOS). The + button and a
   double-click on the empty row open the finder. Split shows the current document beside, or closes the other pane.
 - Right-click (or Shift+F10) opens the tab's file menu (below, *Menus and notices*): Show (a tab not in front) and

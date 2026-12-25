@@ -65,8 +65,8 @@ export interface OpenState {
   /** The questions over the document's unsaved edits that an open is waiting on (`ask`, open.ts): one, or none. */
   asking: number;
   running: number;
-  /** The document's save under way: an open asked for meanwhile waits for it, and asks only if edits are still unsaved after. */
-  saving: Promise<void> | null;
+  /** The save under way and its store: an open asked for meanwhile waits until it is `over`, and asks only if edits are still unsaved then. */
+  saving: { readonly store: DocumentStore; readonly over: Promise<void> } | null;
   /** Ends the hold on mode presses (`beginOpen`): run as the page of the open in hand goes in, and when that open ends. */
   pageIn: (() => void) | null;
   /**
