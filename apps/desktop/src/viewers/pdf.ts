@@ -957,6 +957,7 @@ export function createPdfViewer(o: PdfOptions): PaneViewer {
     group: 'pdf',
     binary: true,
     owns: () => true,
+    zooms: (m) => m !== 'source' && !state.asCard,
     show(m, into) {
       mode = m;
       host = into;
