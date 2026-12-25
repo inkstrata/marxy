@@ -201,6 +201,6 @@ test('the follow of an outside rename, typed over while the new path is read: no
     // The document is the renamed file now, still unsaved: a save writes it there and not under the old name.
     await page.keyboard.press(`${app.mod}+s`);
     await page.waitForFunction(async ([p, w]) => (await window.__marxyHandle.shell.readFile(p).then((b) => new TextDecoder().decode(b))).includes(w), [renamed, WORD]);
-    assert.ok(!(await app.fileText(A)).includes(WORD), 'the old name was not written again');
+    assert.equal(await page.evaluate((p) => window.__marxyHandle.shell.exists(p), A), false, 'the old name was not written again');
   });
 });
