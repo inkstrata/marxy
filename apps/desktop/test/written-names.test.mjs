@@ -300,3 +300,109 @@ test('in a report’s table a name kept whole in pieces is still one name, marke
     await opened(app, ['/r/reviews/audit.md', '/r/src/app.ts']);
   });
 });
+
+/** What each paragraph of `FAR` names, one of them a path long enough to be cut at a line's end if it is told once the line is set. */
+const FAR_COUNT = 5000;
+const FAR_NAMES = (i) => [`src/a-long-folder-of-parts/and-one-more/app-${i}.ts:${(i % 300) + 1}`, 'docs/plan.md', 'src/app.ts:212'];
+const FAR_TEXT = Array.from({ length: FAR_COUNT }, (_, i) => `Paragraph ${i} of the page says at some length what ${FAR_NAMES(i)[0]} is for, and what docs/plan.md says of it, before it ends in \`src/app.ts:212\` once more.`);
+const FAR = { '/r/far.md': `# Far\n\n${FAR_TEXT.join('\n\n')}\n`, '/r/list.md': `# Far\n\n${FAR_TEXT.map((t) => `- ${t}`).join('\n')}\n` };
+const FAR_WANT = Array.from({ length: FAR_COUNT }, (_, i) => FAR_NAMES(i)).flat();
+
+// The rest of the page is held back, so what is counted is what the jump put in.
+const atFar = (path, fn) =>
+  inFreshPage({}, async (page) => {
+    await holdMount(page);
+    await bootTwoPanes(page, { files: { ...files, ...FAR }, open: [path] });
+    await page.evaluate(async () => {
+      const { pendingBlocks, stillArriving } = await import('/src/render/progressive.ts');
+      const doc = document.getElementById('doc');
+      while (stillArriving(doc) || doc.textContent.length + (pendingBlocks(doc)?.textContent.length ?? 0) < 700_000) await new Promise((r) => setTimeout(r, 20));
+    });
+    await fn(page);
+  });
+const drawn = (page) => page.evaluate((s) => [...document.querySelectorAll(s)].map((e) => e.textContent), NAMES);
+const allTold = (page, n) => until(page, ([s, n]) => document.querySelectorAll(s).length >= n, [NAMES, n]);
+
+test('a page opened far down has the names near that place at once and the rest soon after, whole, wherever the lines were set first', () =>
+  atFar('/r/far.md', async (page) => {
+    const now = await page.evaluate(([s, end]) => {
+      const { view } = window.__marxyHandle.panes().panes[0];
+      view.mountThrough(end);
+      const told = [...document.querySelectorAll('#doc p')].map((p) => p.querySelectorAll('[data-marxy-name]').length);
+      // Back up the page in the same task: the paragraphs there are set at once, before any idle slice has come to them.
+      document.querySelectorAll('#doc p')[1000].scrollIntoView();
+      return { paragraphs: told.length, middle: told[1000], last: told.at(-1), all: document.querySelectorAll(s).length };
+    }, [NAMES, FAR['/r/far.md'].length - 5]);
+    assert.deepEqual([now.paragraphs, now.last], [FAR_COUNT, 3], 'the page is in to its end, and the names there are told');
+    assert.ok(now.middle === 0 && now.all < FAR_WANT.length / 2, `${now.all} names told in the task that put ${now.paragraphs} paragraphs in`);
+    await allTold(page, FAR_WANT.length);
+    assert.deepEqual(await drawn(page), FAR_WANT, 'every name, whole, once');
+    await page.evaluate(() => { window.__holdMount = false; });
+    await until(page, (s) => document.querySelector(s.replace('name]', 'name="one"]')) !== null, NAMES);
+  }));
+
+test('a page that is one long list is told a part at a time too', () =>
+  atFar('/r/list.md', async (page) => {
+    await allTold(page, FAR_WANT.length);
+    assert.deepEqual(await drawn(page), FAR_WANT);
+    const most = await page.evaluate(async (list) => {
+      const { createLateNames } = await import('/src/names/late.ts');
+      const host = document.createElement('div');
+      host.innerHTML = `<ul>${list.map((t) => `<li>${t.replace(/`(.*)`/, '<code>$1</code>')}</li>`).join('')}</ul>`;
+      const runs = [];
+      const seen = new MutationObserver((all) => runs.push(all.filter((r) => r.type === 'childList').length));
+      seen.observe(host, { subtree: true, childList: true });
+      let heard = 0;
+      const late = createLateNames(host, () => heard++);
+      late.owe(host);
+      const at = host.querySelectorAll('li')[2500];
+      late.before([at]);
+      const asked = host.querySelectorAll('[data-marxy-name]').length === at.querySelectorAll('[data-marxy-name]').length && at.querySelectorAll('[data-marxy-name]').length === 3;
+      await late.told();
+      return { asked, heard, slices: runs.length, names: host.querySelectorAll('[data-marxy-name]').length };
+    }, FAR_TEXT);
+    assert.ok(most.asked, 'the item whose lines are to be set is told alone');
+    assert.deepEqual([most.names, most.heard], [FAR_WANT.length, 1]);
+    assert.ok(most.slices > 2, `${most.slices} slices`);
+  }));
+
+test('names told late leave the reader’s selection on its words, and which way it runs', () =>
+  atFar('/r/far.md', async (page) => {
+    const want = await page.evaluate((end) => {
+      window.__marxyHandle.panes().panes[0].view.mountThrough(end);
+      const p = (i) => document.querySelectorAll('#doc p')[i];
+      // From inside a name of one paragraph up to inside a name of another, neither told yet.
+      const [a, b] = [p(2012).firstChild, p(2009).firstChild];
+      getSelection().setBaseAndExtent(a, a.data.indexOf('plan.md'), b, b.data.indexOf('parts'));
+      return { words: getSelection().toString(), told: p(2012).querySelectorAll('[data-marxy-name]').length };
+    }, FAR['/r/far.md'].length - 5);
+    assert.equal(want.told, 0);
+    assert.ok(want.words.startsWith('parts/') && want.words.endsWith('docs/'), want.words);
+    await allTold(page, FAR_WANT.length);
+    const got = await page.evaluate(() => {
+      const sel = getSelection();
+      const at = document.createRange();
+      at.setStart(sel.anchorNode, sel.anchorOffset);
+      return { words: sel.toString(), backwards: at.comparePoint(sel.focusNode, sel.focusOffset) < 0 };
+    });
+    assert.deepEqual(got, { words: want.words, backwards: true });
+  }));
+
+test('Find open while names are told late goes on finding every match, in a name too', () =>
+  atFar('/r/far.md', async (page) => {
+    await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+f`);
+    await until(page, () => document.querySelector('.marxy-find input') !== null);
+    await page.keyboard.type('what docs/plan.md says');
+    const at = (n) => until(page, (n) => document.querySelector('.marxy-find-count')?.textContent.replace(/\D+/g, ' ').trim() === n, `${n} ${FAR_COUNT}`);
+    await at(1);
+    // The match before the first is the last: Find puts the page in to its end.
+    await page.keyboard.press('Shift+Enter');
+    await at(FAR_COUNT);
+    await allTold(page, FAR_WANT.length);
+    for (let n = FAR_COUNT - 1; n > FAR_COUNT - 4; n--) {
+      await page.keyboard.press('Shift+Enter');
+      await at(n);
+    }
+    const found = await page.evaluate(() => (CSS.highlights ? [...(CSS.highlights.get('marxy-find-current') ?? [])].map((r) => r.toString().replace(/\s+/g, ' ')) : null));
+    if (found !== null) assert.deepEqual(found, ['what docs/plan.md says']);
+  }));

@@ -1440,19 +1440,20 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   /** Who asked to hear that a post-pass changed the page's text (`onTextChange`). */
   const textListeners = new Set<() => void>();
+  function textChanged(): void {
+    for (const cb of [...textListeners]) cb();
+  }
 
   function deferredStartupContext(file: string): DeferredStartupContext {
     return {
       shell,
-      onTextChanged: () => {
-        for (const cb of [...textListeners]) cb();
-      },
+      onTextChanged: textChanged,
       file,
       doc,
       rootFor: (path) => deps.rootFor(path),
       imageCtx: { shell, scopedRoots: deps.assetRoots },
       bytes: () => bufferNow()?.bytes ?? null,
-      markNames: deps.markNames,
+      markNames: (article, path) => void late.told().then(() => (openPathNow() === path ? deps.markNames?.(article, path) : undefined)),
       onLayoutChanged: (changed) => {
         if (changed && changed.length > 0) snapChanged(doc, changed);
         else if (doc.childElementCount > SLICE_BLOCKS && mount !== null) completePass = snapWhole(mount, doc);
@@ -1551,7 +1552,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     putBack({ ...pos, path: openPath, mode: 'rendered' }, offset);
   }
 
-  const { entering, kindChanged } = createPageMarks(doc, kindNow, () => Boolean(shown) && !derived && !reading, () => { wideTables.measure(); return relayoutForTheme(); });
+  const { entering, kindChanged, late } = createPageMarks(doc, kindNow, () => Boolean(shown) && !derived && !reading, () => { wideTables.measure(); return relayoutForTheme(); }, textChanged);
 
   /**
    * Whether the page is behind Source. A hidden element keeps no computed style, so a grid pass over a hidden article
@@ -2515,6 +2516,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       scheduler: idleScheduler({ yieldTask: () => yieldToMain('background') }),
       // An open find holds Ranges placed from its walk of the text nodes; set in new nodes, those would leave the page.
       inPlace: () => article.ownerDocument.querySelector('.marxy-find') !== null,
+      beforeSet: late.before,
       onPass: (kind, set) => {
         if (kind === 'background') scheduleSnap(article);
         // A visible pass is announced only when lines moved, and names the paragraphs it set: the grid pass is over the
@@ -3166,9 +3168,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     landedSinceOpen: () => openGaveWay || landings !== landingsAtOpen,
     mountThrough,
     coming,
-    textChanged() {
-      for (const cb of [...textListeners]) cb();
-    },
+    textChanged,
     onTextChange(cb) {
       textListeners.add(cb);
       return () => void textListeners.delete(cb);
