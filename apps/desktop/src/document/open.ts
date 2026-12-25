@@ -197,6 +197,9 @@ function byteChange(bytes: Uint8Array, next: Uint8Array): { start: number; end: 
   return { start: prefix, end: bytes.length - suffix, replacement: next.subarray(prefix, next.length - suffix) };
 }
 
+/** How long an open waits for a save under way, from the save's start, before it asks about the edits instead. */
+const SAVE_WAIT_MS = 2000;
+
 export function createOpenPath(deps: OpenPathDeps): OpenPath {
   const { shell, view, persistence, index, trust, config } = deps;
   const doc = view.host.article;
@@ -276,8 +279,10 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     }
     const before = { current: s.current, viewing: s.viewing };
     const chunks = gate();
-    // Until this open ends, a mode press is dropped: it meant the page the reader was looking at.
+    // Until this open's page is in, a mode press is dropped: it meant the page the reader was looking at. After that it means
+    // the page they see now, and runs on the view's queue once the open has ended.
     const endOpen = view.beginOpen();
+    s.pageIn = endOpen;
     try {
       await c.read.readAndShow(file, at, chunks.promise, scratch, again && s.detected !== null ? 'keep' : 'now');
       chunks.release();
@@ -452,16 +457,26 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     // within the open document, or opening with nothing unsaved, goes straight through.
     // Only this pane's unsaved edits ask, and the notice names, sits in and saves this pane's
     // document: the guard finds the pane by its view.
-    if (file === currentPath() || !c.save.hasUnsavedChanges()) return run();
-    if (!group) return confirmLeaveDocument(view, run) ? Promise.resolve() : run();
-    // One of a run: the next would put its own question in this one's place, so it waits for the answer.
-    return new Promise<void>((done, failed) => {
-      const stop = (): void => {
-        group.stopped = true;
-        done();
-      };
-      // Asked past while the answer's save ran: the newer open has the page.
-      ask(() => (group.last?.request === s.requests ? run().then(done, failed) : stop()), stop);
+    const leave = (): Promise<void> => {
+      if (file === currentPath() || !c.save.hasUnsavedChanges()) return run();
+      if (!group) return confirmLeaveDocument(view, run) ? Promise.resolve() : run();
+      // One of a run: the next would put its own question in this one's place, so it waits for the answer.
+      return new Promise<void>((done, failed) => {
+        const stop = (): void => {
+          group.stopped = true;
+          done();
+        };
+        // Asked past while the answer's save ran: the newer open has the page.
+        ask(() => (group.last?.request === s.requests ? run().then(done, failed) : stop()), stop);
+      });
+    };
+    // Edits a save is just now writing are asked about only if it leaves them unsaved, or is taking too long to wait for.
+    if (s.saving?.store !== s.current || file === currentPath()) return leave();
+    const request = s.requests;
+    return s.saving.over.then(() => {
+      // Asked past while it waited, or its pane closed: nothing was recorded for it. A scratch document is never given up.
+      if (!s.closed && (opts?.scratch || s.requests === request)) return leave();
+      if (group) group.stopped = true;
     });
   }
 
@@ -544,7 +559,23 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     async save(opts) {
       const open = s.current;
       if (!open) return 'failed';
-      const result = await save(c.save.saveDeps(open), opts);
+      const saving = save(c.save.saveDeps(open), opts);
+      // Over once the store has settled too: what is typed during the write goes in behind it, and is unsaved. A write that
+      // does not come back (a dead network drive) holds up no open for longer than `SAVE_WAIT_MS`.
+      const over = new Promise<void>((go) => {
+        const late = setTimeout(go, SAVE_WAIT_MS);
+        const done = (): void => {
+          clearTimeout(late);
+          go();
+        };
+        saving.then(() => open.whenSettled(done), done);
+      });
+      const mine = { store: open, over };
+      s.saving = mine;
+      void over.then(() => {
+        if (s.saving === mine) s.saving = null;
+      });
+      const result = await saving;
       // The store's subscription refreshes the title on a save; resolve once it has.
       await view.settled();
       return result;
