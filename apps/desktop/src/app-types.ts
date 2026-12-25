@@ -7,7 +7,7 @@ import type { Envelope, MediaFacts } from '@marxy/core/src/viewer/media.ts';
 import type { DecodedText, EncodingReadings } from '@marxy/core/src/encoding/byte-map.ts';
 import type { OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
-import type { ArchiveEntryRef, Shell } from '@marxy/shell-api';
+import type { ArchiveEntryRef, Shell, ShellCan } from '@marxy/shell-api';
 import type { HistoryLog } from './versions/history.ts';
 import type { OpenOptions } from './document/open.ts';
 import type { DocumentStore } from './document/store.ts';
@@ -22,9 +22,14 @@ import type { Frame } from './frame/types.ts';
 import type { RenderedSelection } from './selection/view.ts';
 import type { OpenDocument } from './view/rendered-view.ts';
 
+/** For a module that keeps a file of Marxy's own: whether there is a folder for it, and where. */
+export type OwnFolderShell = Pick<Shell, 'configPaths'> & { readonly can: Pick<ShellCan, 'ownFolder'> };
+
 /** The shell surface: frozen Shell members tauri.ts already implements, plus startup extras. */
 export type AppShell = Pick<
   Shell,
+  | 'can'
+  | 'configPaths'
   | 'readFile'
   | 'readHead'
   | 'readRange'
@@ -91,7 +96,6 @@ export type AppShell = Pick<
   noteRecent?(path: string): Promise<void>;
   /** Tauri shell only: what each file's head says it is, null where it could not be read. Without it, names alone decide. */
   detectFiles?(paths: readonly string[]): Promise<(ContentSignals | null)[]>;
-  configPaths?(): Promise<{ config: string; data: string }>;
   /** Tauri shell only: the system's picker; what the reader chose, or none when they cancelled. */
   openDialog?(opts: { readonly directory?: boolean; readonly multiple?: boolean }): Promise<readonly string[]>;
   /** Returns what takes `cb` off, as its boot ends. */

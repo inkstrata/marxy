@@ -84,7 +84,7 @@ async function removePlace(handle: AppHandle, path: string): Promise<void> {
   const shell = handle.shell;
   const file = await collectionFile(shell);
   const name = basename(path);
-  if (file === undefined || !shell.configPaths) return;
+  if (file === undefined) return;
   const read = await readOrMissing(() => shell.readFile(file));
   if (read.kind === 'failed') {
     notify({ kind: 'refused', text: `${name} was not removed · collection.toml could not be read: ${failureText(read.error)}` });

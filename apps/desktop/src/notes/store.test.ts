@@ -134,6 +134,7 @@ test('a notes.json that is not notes is kept as .bad-<ms>, and notes written aft
       return enc.encode(f);
     },
     writeFileAtomic: async (p: string, bytes: Uint8Array) => void files.set(p, dec.decode(bytes)),
+    can: { ownFolder: true },
     configPaths: async () => ({ data: '/data' }),
   };
   const handle = { shell, panes: () => ({ panes: [], moved: createMoved(), onChange: () => () => {}, onAnyDocumentChange: () => () => {} }) } as unknown as AppHandle;
@@ -159,6 +160,7 @@ test('a notes.json that is not notes and cannot be copied is not written over', 
       writes.push(p);
       throw new Error('refused');
     },
+    can: { ownFolder: true },
     configPaths: async () => ({ data: '/data' }),
   };
   const handle = { shell, panes: () => ({ panes: [], moved: createMoved(), onChange: () => () => {}, onAnyDocumentChange: () => () => {} }) } as unknown as AppHandle;

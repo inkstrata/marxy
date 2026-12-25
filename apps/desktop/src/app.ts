@@ -75,14 +75,14 @@ export async function startApp(
   let paletteSession: (() => PaletteSession) | null = null;
   const shell: AppShell = {
     ...injected,
-    configPaths: pathsOnce(injected.configPaths?.bind(injected)),
+    configPaths: pathsOnce(injected.configPaths.bind(injected)),
     ...flushingOnExit(injected, () => [persistence, frameStore, readings, { flush: flushNotesAtExit }, { flush: flushLooks }]),
   };
   const persistence = createReadingPersistence(shell, () => paletteSession?.());
   // Read beside config.toml; the frame waits for both (so it is never drawn in Night first), for this one briefly.
-  const frameStore = createFrameStore(shell.configPaths ? shell : null);
+  const frameStore = createFrameStore(shell.can.ownFolder ? shell : null);
   const frameLoaded = Promise.race([frameStore.load(), new Promise((r) => setTimeout(r, 80))]);
-  const readings = keepPartChoices(shell.configPaths ? shell : null);
+  const readings = keepPartChoices(shell.can.ownFolder ? shell : null);
   const index = createIndexService(indexShellFor(shell), {
     readerKinds: launchReaderKinds({ launchKindInputs: () => config.launchKindInputs() }),
     // Panes and tabs: Places lists every open tab under its root.

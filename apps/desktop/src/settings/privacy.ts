@@ -7,6 +7,7 @@
 // holds every other member of the `Shell` interface in `LOCAL_ONLY_CALLS`, so a call added to the shell without a row here fails the
 // test. "Nothing else leaves this Mac" is `NOTHING_ELSE`, and is drawn only beside that table.
 import type { AppShell } from '../app.ts';
+import type { OwnFolderShell } from '../app-types.ts';
 
 /** The sentence the page ends the list with. It is true while `privacy.test.ts` passes. */
 export const NOTHING_ELSE = 'Nothing else leaves this Mac.';
@@ -66,7 +67,7 @@ export const LEAVES_THIS_MAC: readonly LeaveRow[] = [
  * `revealInExternalEditor` runs the program you named as `external_editor` on a file path: what that program does is its own.
  */
 export const LOCAL_ONLY_CALLS: readonly string[] = [
-  'readFile', 'writeFileAtomic', 'writeFileNew', 'stat', 'fileOrigin', 'readHead', 'readRange', 'imageFacts', 'listArchive', 'readArchiveEntry', 'readArchiveHeads', 'tablesOpen', 'tablesRows', 'tablesBlob', 'watch', 'openDialog',
+  'can', 'readFile', 'writeFileAtomic', 'writeFileNew', 'stat', 'fileOrigin', 'readHead', 'readRange', 'imageFacts', 'listArchive', 'readArchiveEntry', 'readArchiveHeads', 'tablesOpen', 'tablesRows', 'tablesBlob', 'watch', 'openDialog',
   'revealInExternalEditor', 'clipboardTypes', 'clipboardRead', 'assetUrl', 'onOpenFiles', 'platform', 'startupMarks', 'args', 'mark',
   'quit', 'readDir', 'markBrowsed', 'browseDir', 'computer', 'readRest', 'realPath', 'setTitle', 'setFullscreen', 'isFullscreen', 'imageSize', 'configPaths', 'allowAssetScope',
   'saveDialog', 'onCloseRequested', 'confirmClose', 'searchContent',
@@ -131,7 +132,7 @@ export interface StoredFile {
   readonly items: number;
 }
 
-type StoredShell = Pick<AppShell, 'readDir' | 'configPaths'>;
+type StoredShell = Pick<AppShell, 'readDir'> & OwnFolderShell;
 
 const trimDir = (p: string): string => (p.length > 1 ? p.replace(/[\\/]+$/, '') : p);
 const dirname = (p: string): string => {
@@ -144,7 +145,7 @@ const dirname = (p: string): string => {
  * that cannot be listed reports its files as not written; the page says so.
  */
 export async function storedOnThisMac(shell: StoredShell): Promise<readonly StoredFile[]> {
-  const paths = shell.configPaths === undefined ? null : await shell.configPaths().catch(() => null);
+  const paths = shell.can.ownFolder ? await shell.configPaths().catch(() => null) : null;
   if (paths === null) return [];
   const folders = { config: dirname(paths.config), data: trimDir(paths.data) };
   // config.toml is whatever the shell says the config file is called; the rest are Marxy's own names.

@@ -23,7 +23,7 @@ export interface HistoryEnvelope {
   readonly recentRoots: readonly string[];
 }
 
-type HistoryIo = Pick<AppShell, 'readFile' | 'writeFileAtomic'> & Required<Pick<AppShell, 'configPaths'>>;
+type HistoryIo = Pick<AppShell, 'readFile' | 'writeFileAtomic' | 'configPaths'>;
 
 export function emptyHistoryEnvelope(): HistoryEnvelope {
   return { version: HISTORY_FILE_VERSION, opens: [], pins: [], recentRoots: [] };

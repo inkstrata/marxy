@@ -5,12 +5,13 @@
 import { applyVariant, parseConfig, removeTopLevelKey, resolveVariantPreference, setTopLevelKey } from '@marxy/theme';
 import type { Config } from '@marxy/theme';
 import type { AppShell } from '../app.ts';
+import type { OwnFolderShell } from '../app-types.ts';
 import { setLineNumbersChoice } from '../source/line-numbers.ts';
 import { setColumnGuideChoice, setShowWhitespaceChoice } from '../source/view-aids.ts';
 import { noteWritten } from './written.ts';
 
-type ConfigShell = Pick<AppShell, 'readFile' | 'configPaths'>;
-export type WriteShell = Pick<AppShell, 'readFile' | 'writeFileAtomic' | 'configPaths'>;
+type ConfigShell = Pick<AppShell, 'readFile'> & OwnFolderShell;
+export type WriteShell = Pick<AppShell, 'readFile' | 'writeFileAtomic'> & OwnFolderShell;
 
 export const DEFAULT_SIZE = 20;
 /** The property a configured measure sets on the root (tokens.css's own `--marxy-measure-chars`). */
@@ -72,7 +73,7 @@ export async function readReaderConfig(
   lastRead = null;
   pendingNotices = [];
   const fallback = parseConfig(new Uint8Array()).config;
-  if (shell.configPaths === undefined) return fallback;
+  if (!shell.can.ownFolder) return fallback;
   let path: string;
   try {
     const paths = await shell.configPaths();
@@ -332,7 +333,7 @@ const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.leng
  */
 export function editConfig(shell: WriteShell, edit: (bytes: Uint8Array) => Uint8Array, opts: WriteOptions): Promise<Uint8Array | null> {
   const run = async (): Promise<Uint8Array | null> => {
-    if (shell.configPaths === undefined) return null;
+    if (!shell.can.ownFolder) return null;
     const { config } = await shell.configPaths();
     let bytes: Uint8Array;
     try {

@@ -28,6 +28,8 @@ import { pushAll } from '@marxy/core/src/util/spread.ts';
 /** Session-only `marxy-file:` roots. Rust also records each one; this copy is the app's check. */
 const assetScopes = new Set<string>();
 
+const PLATFORM = navigator.platform.startsWith('Mac') ? 'macos' : navigator.platform.startsWith('Win') ? 'windows' : 'linux';
+
 function assertAssetScope(path: string): void {
   for (const dir of assetScopes) {
     if (isInsideImageRoot(path, dir)) return;
@@ -276,6 +278,7 @@ export function headsFrame(body: Uint8Array): ArchiveHead[] {
 
 export const shell: Pick<
   Shell,
+  | 'can'
   | 'readFile'
   | 'readHead'
   | 'readRange'
@@ -460,7 +463,21 @@ export const shell: Pick<
       throw shellErrorFromInvoke(err);
     }
   },
-  platform: navigator.platform.startsWith('Mac') ? 'macos' : navigator.platform.startsWith('Win') ? 'windows' : 'linux',
+  can: {
+    files: 'disk',
+    ownFolder: true,
+    watch: true,
+    pick: true,
+    openLinks: true,
+    openFiles: true,
+    reveal: true,
+    runPrograms: true,
+    readHistory: true,
+    fetchImages: true,
+    // Only a Mac has one: off it, `set_menu_enabled` finds no menu.
+    menuBar: PLATFORM === 'macos',
+  },
+  platform: PLATFORM,
   // Windows hands paths back with backslashes; the page spells every path with slashes (the index, Search, the tabs), so one file is one tab and one store.
   args: async () => (await invoke<string[]>('args')).map((a) => (a.startsWith('-') ? a : normalizePath(a))),
   detectFiles: (paths) => invoke<(ContentSignals | null)[]>('detect_files', { paths }),

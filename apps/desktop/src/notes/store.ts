@@ -13,7 +13,7 @@ import { followLines, linesOf, sameSpot, type Note } from './anchor.ts';
 const FILE = 'notes.json';
 const WRITE_DELAY_MS = 400;
 
-type NotesShell = Pick<AppHandle['shell'], 'readFile' | 'writeFileAtomic' | 'configPaths'>;
+type NotesShell = Pick<AppHandle['shell'], 'can' | 'readFile' | 'writeFileAtomic' | 'configPaths'>;
 
 let shell: NotesShell | null = null;
 let notes = new Map<string, readonly Note[]>();
@@ -32,7 +32,7 @@ let missed: PathMove[] = [];
 let carried: PathMove | null = null;
 
 const dataFile = async (): Promise<string | null> => {
-  const paths = await shell?.configPaths?.();
+  const paths = shell?.can.ownFolder ? await shell.configPaths() : null;
   return paths && paths.data !== '' ? `${paths.data.replace(/[\\/]+$/, '')}/${FILE}` : null;
 };
 

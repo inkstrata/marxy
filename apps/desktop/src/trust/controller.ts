@@ -4,6 +4,7 @@
 
 import type { Buffer } from '@marxy/core';
 import type { Shell } from '@marxy/shell-api';
+import type { OwnFolderShell } from '../app-types.ts';
 import { policyFor, type Policy } from '@marxy/core/src/sanitize/policy.ts';
 import type { RenderRemoval } from '@marxy/core/src/render/pipeline.ts';
 import type { BlockedImage } from '@marxy/core/src/render/images.ts';
@@ -38,8 +39,8 @@ export interface TrustPosition {
  * `pane` is unset. A pane that has gone shows nothing: its path is null.
  */
 export interface TrustControllerDeps {
-  /** A shell without `configPaths` has nowhere to keep trust.json: nothing is granted, ever. */
-  readonly shell: Pick<Shell, 'readFile' | 'writeFileAtomic'> & { configPaths?: Shell['configPaths'] };
+  /** A shell with no folder of Marxy's own has nowhere to keep trust.json: nothing is granted, ever. */
+  readonly shell: Pick<Shell, 'readFile' | 'writeFileAtomic'> & OwnFolderShell;
   /** The open document's path, or null with none open. */
   currentPath(pane?: HTMLElement): string | null;
   /** The open document's bytes, read when a notice needs them (the truncation line's offset). */
@@ -92,13 +93,12 @@ export function createTrustController(deps: TrustControllerDeps): TrustControlle
   function load(): Promise<void> {
     if (loading) return loading;
     loading = (async () => {
-      if (shell.configPaths === undefined) return;
+      if (!shell.can.ownFolder) return;
       try {
-        if (shell.configPaths === undefined) return;
         const io = {
           readFile: (p: string) => shell.readFile(p),
           writeFileAtomic: (p: string, b: Uint8Array) => shell.writeFileAtomic(p, b),
-          dataDirectory: async () => (await shell.configPaths!()).data,
+          dataDirectory: async () => (await shell.configPaths()).data,
         };
         store = await loadTrust(io);
         loadFailed = false;

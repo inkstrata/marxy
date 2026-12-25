@@ -39,7 +39,7 @@ test('pnpm check runs exactly these checks, each an existing script', () => {
   assert.deepEqual(CHECKS.map(c => c.name), [
     'check-boundaries', 'check-registry', 'check-deps', 'check-one-parse', 'check-text-owner', 'check-tokens',
     'gate-font-attrs', 'gate-contrast', 'check-csp', 'check-commonplace',
-    'check-listeners', 'check-coupling', 'check-scale', 'check-whole-store', 'check-path-holders', 'check-identity',
+    'check-listeners', 'check-coupling', 'check-shell-can', 'check-scale', 'check-whole-store', 'check-path-holders', 'check-identity',
   ]);
   for (const c of CHECKS) assert.ok(existsSync(join(ROOT, 'scripts', c.script)), c.script);
 });

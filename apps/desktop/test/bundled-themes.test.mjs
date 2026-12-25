@@ -46,6 +46,7 @@ test('writeReaderKey("theme") changes only the theme line of a commented config'
   const before = '# my marxy config\r\nvariant = "light" # easy\r\ntheme = "/old/dir" # was mine\r\nsize = 24\r\nunknown_thing = [1, 2]\r\n\r\n[linux]\r\nweight_offset = 75\r\n';
   const store = new Map([[CONFIG, new TextEncoder().encode(before)]]);
   const shell = {
+    can: { ownFolder: true },
     configPaths: async () => ({ config: CONFIG, data: '/d' }),
     readFile: async (p) => store.get(p),
     writeFileAtomic: async (p, b) => { store.set(p, b); },

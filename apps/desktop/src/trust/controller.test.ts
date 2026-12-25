@@ -35,6 +35,7 @@ function rig(readFile: (p: string) => Promise<Uint8Array>) {
     shell: {
       readFile,
       writeFileAtomic: async (_p: string, b: Uint8Array) => { writes.push(b); },
+      can: { ownFolder: true },
       configPaths: async () => ({ config: '/config', data: '/data' }) as never,
     },
     currentPath: () => DOC,
@@ -139,6 +140,7 @@ function diskRig(opts: { failReads: number; failWith?: string; failWrites?: bool
         if (opts.failWrites) throw err('io');
         disk = b;
       },
+      can: { ownFolder: true },
       configPaths: async () => ({ config: '/config', data: '/data' }) as never,
     },
     currentPath: () => path,
@@ -223,6 +225,7 @@ function twoPaneRig(paths: [string, string]) {
     shell: {
       readFile: async () => { throw err('not-found'); },
       writeFileAtomic: async () => {},
+      can: { ownFolder: true },
       configPaths: async () => ({ config: '/config', data: '/data' }) as never,
     },
     currentPath: (host) => paths[hosts.indexOf(host ?? left)] ?? null,
@@ -259,6 +262,7 @@ test('a revoke still reaches the other pane when the acting pane moved on during
     shell: {
       readFile: async () => { throw err('not-found'); },
       writeFileAtomic: async () => { if (moveOnWrite) paths[0] = '/docs/b.md'; },
+      can: { ownFolder: true },
       configPaths: async () => ({ config: '/config', data: '/data' }) as never,
     },
     currentPath: (host) => paths[hosts.indexOf(host ?? left)] ?? null,

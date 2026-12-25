@@ -3,6 +3,7 @@
 import type { ReadingPosition } from '@marxy/core/src/contracts/position.ts';
 import { LayoutPersistence, type LayoutEnvelope } from '@marxy/core/src/layout/index.ts';
 import type { AppShell } from '../app.ts';
+import type { OwnFolderShell } from '../app-types.ts';
 import { isUntitled } from '../document/untitled.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { isGlanceStore } from '../document/open-glance.ts';
@@ -20,7 +21,7 @@ import { SHARE_STAMP } from './position.ts';
 import { lands, remap, type PathMove } from '../files/moved.ts';
 
 export interface ReadingPersistence {
-  /** Reads positions.json and history.json once (nothing without `configPaths`), and starts noting the place as the reader scrolls. */
+  /** Reads positions.json and history.json once (nothing where Marxy has no folder of its own), and starts noting the place as the reader scrolls. */
   ensureLoaded(fallbackRoot: string): Promise<void>;
   /**
    * A view whose place is noted and flushed while `writes()` holds (default: always). With two panes on one
@@ -67,7 +68,7 @@ export interface ReadingPersistence {
 /** How long a layout read may take before the launch goes on without one (it is on the way to first text). */
 export const LAYOUT_READ_BUDGET_MS = 1000;
 
-type PersistenceShell = Pick<AppShell, 'readFile' | 'readHead' | 'writeFileAtomic' | 'configPaths'>;
+type PersistenceShell = Pick<AppShell, 'readFile' | 'readHead' | 'writeFileAtomic'> & OwnFolderShell;
 
 /**
  * `paletteSession` is the mounted palette's session (main.ts passes it after mounting), merged into
@@ -131,10 +132,10 @@ export function createReadingPersistence(
   async function flushPaletteHistory(): Promise<void> {
     // A quit or a close before the read began (between first paint and the open's end, or with no document) leaves
     // history.json as it is: there is nothing read to merge this launch's opens into.
-    if (!shell.configPaths || !loading) return;
+    if (!shell.can.ownFolder || !loading) return;
     await loading.catch(() => undefined);
     await historyTracked;
-    await flushPaletteHistoryFromApp({ ...shell, configPaths: shell.configPaths }, paletteSession());
+    await flushPaletteHistoryFromApp(shell, paletteSession());
   }
 
   /** The place as positions.json keeps it: a byte offset in the file, which for text in another encoding is not the page's. */
@@ -210,15 +211,14 @@ export function createReadingPersistence(
     return shell.readFile(path);
   }
 
-  /** The files Marxy keeps its own state in; null for a shell without configPaths. */
+  /** The files Marxy keeps its own state in; null for a shell that has no folder for them. */
   function stateIo(): (PositionPersistenceIo & { readHead(path: string, maxBytes: number): Promise<Uint8Array> }) | null {
-    if (!shell.configPaths) return null;
-    const configPaths = shell.configPaths;
+    if (!shell.can.ownFolder) return null;
     return {
       readFile: (path: string) => readOptionalState(path),
       readHead: (path: string, max: number) => shell.readHead(path, max),
       writeFileAtomic: (path: string, bytes: Uint8Array) => shell.writeFileAtomic(path, bytes),
-      dataDirectory: async () => (await configPaths()).data,
+      dataDirectory: async () => (await shell.configPaths()).data,
     };
   }
 
@@ -243,12 +243,11 @@ export function createReadingPersistence(
   return {
     ensureLoaded(fallbackRoot) {
       loading ??= (async () => {
-        // A shell without configPaths has nowhere to keep state: read and write nothing.
+        // With no folder of its own there is nowhere to keep state: read and write nothing.
         const io = stateIo();
-        if (!io || !shell.configPaths) return;
-        const configPaths = shell.configPaths;
+        if (!io) return;
         await ensurePositions();
-        await loadPaletteHistory({ ...shell, readFile: readOptionalState, configPaths }, fallbackRoot);
+        await loadPaletteHistory({ ...shell, readFile: readOptionalState }, fallbackRoot);
         // A later instance in the page may have closed this one while it read.
         if (!closed) installScrollPersistence();
       })();

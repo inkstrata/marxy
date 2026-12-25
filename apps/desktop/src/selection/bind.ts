@@ -43,7 +43,17 @@ export function openPalette(query?: string): void {
   paletteOpener(query);
 }
 
-const NO_SHELL: AppContext['shell'] = { clipboardWrite: async () => {} };
+const nowhere = (): Promise<never> => Promise.reject(new Error('there is no shell'));
+/** Stands in before there is an app: it can do nothing. */
+const NO_SHELL: AppContext['shell'] = {
+  can: {
+    files: 'granted', ownFolder: false, watch: false, pick: false, openLinks: false, openFiles: false, reveal: false,
+    runPrograms: false, readHistory: false, fetchImages: false, menuBar: false,
+  },
+  clipboardWrite: async () => {},
+  readFile: nowhere,
+  configPaths: nowhere,
+};
 
 /**
  * The context a command runs in, read once from the app: its selection and the open document's store.

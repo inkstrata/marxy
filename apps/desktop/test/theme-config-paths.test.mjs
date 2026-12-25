@@ -20,6 +20,7 @@ function fakeShell() {
   return {
     store,
     shell: {
+      can: { ownFolder: true },
       configPaths: async () => ({ config: '/c/config.toml', data: '/d' }),
       readFile: async (p) => store.get(p),
       writeFileAtomic: async (p, b) => { store.set(p, b); },

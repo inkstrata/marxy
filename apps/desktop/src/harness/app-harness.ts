@@ -89,7 +89,7 @@ function view(path: string, text: string, opts?: { wire?: boolean }): {
       selection: () => selection,
       context: opts?.wire
         ? () => ({
-            shell: { clipboardWrite: async () => {} },
+            shell: { ...shell, clipboardWrite: async () => {} },
             selection: { kind: 'none' },
             document: store,
             operationInput: () => null,

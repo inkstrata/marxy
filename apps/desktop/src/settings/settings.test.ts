@@ -14,6 +14,7 @@ function fakeShell(initial: string | null) {
   const writes: string[] = [];
   return {
     shell: {
+      can: { ownFolder: true },
       configPaths: async () => ({ config: '/cfg/config.toml', data: '/data' }),
       readFile: async (): Promise<Uint8Array> => {
         if (file === null) throw Object.assign(new Error('no file'), { code: 'not-found' });

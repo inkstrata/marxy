@@ -11,7 +11,7 @@ const branchOf = (ctx: CardContext): 'settings' | null => (!ctx.frame.folded && 
 
 /** The file the open branch writes, and how the card names it. */
 async function fileOf(ctx: CardContext): Promise<{ readonly path: string; readonly name: string } | null> {
-  if (!branchOf(ctx) || !ctx.handle.shell.configPaths) return null;
+  if (!branchOf(ctx) || !ctx.handle.shell.can.ownFolder) return null;
   const { config } = await ctx.handle.shell.configPaths();
   return { path: config, name: 'config.toml' };
 }
@@ -20,7 +20,7 @@ export const fileShown: CardDef = {
   id: 'file',
   title: () => 'Settings file',
   detail: () => 'as it is',
-  relevant: (ctx) => branchOf(ctx) !== null && ctx.handle.shell.configPaths !== undefined,
+  relevant: (ctx) => branchOf(ctx) !== null && ctx.handle.shell.can.ownFolder,
   render(body, ctx) {
     let gone = false;
     void (async () => {

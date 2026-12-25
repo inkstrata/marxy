@@ -42,7 +42,7 @@ export function pathCheckerFor(docPath: string): PathChecker | null {
   const root = handle.imageRoot(docPath);
   let home: Promise<string | null> | null = null;
   const homeOf = (): Promise<string | null> =>
-    (home ??= (handle.shell.configPaths?.() ?? Promise.resolve(null)).then((p) => (p ? inferHomeFromConfig(p.config) : null)).catch(() => null));
+    (home ??= handle.shell.can.ownFolder ? handle.shell.configPaths().then((p) => inferHomeFromConfig(p.config)).catch(() => null) : Promise.resolve(null));
   return async (path) => resolveMentioned(path, docPath, root, await homeOf(), (p) => handle.shell.stat(p));
 }
 

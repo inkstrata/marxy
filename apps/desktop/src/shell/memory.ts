@@ -10,7 +10,7 @@ import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { decodedFrame, parseDecodedFrame, type DecodedText, type EncodingReadings } from '@marxy/core/src/encoding/byte-map.ts';
 import { decodeBytes, encodeTextBytes, headEncoding, readingsOf } from '@marxy/core/src/encoding/decode.ts';
 import { listArchiveBytes, readArchiveEntryBytes, readArchiveHeadsBytes } from '@marxy/core/src/viewer/archive-read.ts';
-import type { ArchiveEntryRef, BrowseEntry, BrowseListing, ClipboardRep, Computer, DbRowsPage, FileOrigin, FileStat, ImageFacts, SheetPage, Shell, TablesSummary, WatchEvent } from '@marxy/shell-api';
+import type { ArchiveEntryRef, BrowseEntry, BrowseListing, ClipboardRep, Computer, DbRowsPage, FileOrigin, FileStat, ImageFacts, SheetPage, Shell, ShellCan, ShellNeed, TablesSummary, WatchEvent } from '@marxy/shell-api';
 import type { FontFacts, GlyphFacts } from '@marxy/core/src/viewer/font.ts';
 import type { Envelope, MediaFacts } from '@marxy/core/src/viewer/media.ts';
 import { standInEnvelope, standInFontFacts, standInGlyph, standInMail, standInMediaFacts, standInOffice } from '../harness/native-stand-in.ts';
@@ -37,6 +37,7 @@ const DATA_PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAf
 
 export type MemoryShell = Pick<
   Shell,
+  | 'can'
   | 'readFile'
   | 'readHead'
   | 'readRange'
@@ -71,6 +72,8 @@ export type MemoryShell = Pick<
   mark(name: string, t: number, data?: string): Promise<void>;
   quit(code?: number): Promise<void>;
   readonly calls: Call[];
+  /** Change what this shell says it can do, and so what it refuses, while the app runs (harness). */
+  allow(change: Partial<ShellCan>): void;
   emit(events: WatchEvent[]): void;
   /** Delete `path` from the store, as another program would (harness; recorded, emits nothing). */
   remove(path: string): void;
@@ -217,6 +220,24 @@ const MIME: Readonly<Record<string, string>> = {
 /** A player's type for media the webview may play from a blob, by its magic (an image's is `MIME`'s). */
 const MEDIA_MIME: Readonly<Record<string, string>> = {
   'WAV audio': 'audio/wav', 'an MP4 container': 'video/mp4', 'QuickTime video': 'video/quicktime', 'MP3 audio': 'audio/mpeg', 'Matroska or WebM video': 'video/webm', Ogg: 'audio/ogg', 'FLAC audio': 'audio/flac',
+};
+
+/**
+ * What the browser build and the tests have: a disk in memory, with a folder of Marxy's own. The system's pickers, its other
+ * programs and its menu bar are out of a page's reach; History, links and images are answered by stand-ins.
+ */
+const BROWSER_CAN: ShellCan = {
+  files: 'disk',
+  ownFolder: true,
+  watch: true,
+  pick: false,
+  openLinks: true,
+  openFiles: false,
+  reveal: false,
+  runPrograms: false,
+  readHistory: true,
+  fetchImages: true,
+  menuBar: false,
 };
 
 function notFound(path: string): Error & { code: 'not-found'; path: string } {
@@ -418,6 +439,11 @@ export function createMemoryShell(
      * its harness turn it on, so a flow that reads before it tells the shell fails in the browser tests too.
      */
     readonly scoped?: boolean;
+    /**
+     * What this shell can do, where it is not what the browser build can (`BROWSER_CAN`): a shell without a folder of
+     * Marxy's own, or one held to the file it shows. What it cannot, its calls refuse (`unsupported`).
+     */
+    readonly can?: Partial<ShellCan>;
     /** What History answers (harness), by path: its log, and each commit's bytes or `'not-here'`. A path not named is in no repository. */
     readonly history?: Readonly<Record<string, { readonly log: HistoryLog; readonly versions?: Readonly<Record<string, Uint8Array | 'not-here'>> }>>;
   } = {},
@@ -448,6 +474,14 @@ export function createMemoryShell(
     const bytes = store.get(path);
     if (!bytes) throw notFound(path);
     return bytes.slice(offset, offset + length);
+  };
+  const can: { -readonly [K in keyof ShellCan]: ShellCan[K] } = { ...BROWSER_CAN, ...options.can };
+  /** Refuses what the record says this shell cannot do. */
+  const needs = (need: ShellNeed, what: string): void => {
+    if (!can[need]) throw Object.assign(new Error(`${what} is not something this shell can do`), { code: 'unsupported' as const });
+  };
+  const needsDisk = (): void => {
+    if (can.files !== 'disk') throw Object.assign(new Error('this shell has only the files it was given'), { code: 'unsupported' as const });
   };
   const calls: Call[] = [];
   const record = (method: string, args: readonly unknown[] = []) => { calls.push({ method, args }); };
@@ -587,6 +621,10 @@ export function createMemoryShell(
 
   const shell: MemoryShell = {
     calls,
+    can,
+    allow(change) {
+      Object.assign(can, change);
+    },
     lastTitle: null,
     fullscreen: false,
     platform: platformOf(),
@@ -763,10 +801,12 @@ export function createMemoryShell(
     },
     async historyLog(path) {
       record('historyLog', [path]);
+      needs('readHistory', 'reading history');
       return options.history?.[path]?.log ?? { kind: 'not-repository' };
     },
     async historyRead(path, commit) {
       record('historyRead', [path, commit]);
+      needs('readHistory', 'reading history');
       const got = options.history?.[path]?.versions?.[commit];
       if (got === undefined) throw shellError('not-found', 'that commit does not hold this file');
       if (got === 'not-here') throw shellError('unsupported', 'not-here');
@@ -933,6 +973,7 @@ export function createMemoryShell(
     },
     async watch(root, onEvents, opts) {
       record('watch', opts === undefined ? [root] : [root, opts]);
+      needs('watch', 'watching a folder');
       onDiskOnly(root);
       const recursive = opts?.recursive === true;
       guard(root, recursive ? 'read' : 'folder');
@@ -1027,16 +1068,20 @@ export function createMemoryShell(
     },
     async revealInExternalEditor(path, line) {
       record('revealInExternalEditor', [path, line]);
+      needs('runPrograms', 'starting a program');
     },
     async openExternal(url) {
       record('openExternal', [url]);
+      needs('openLinks', 'opening a link');
     },
     async fetchRemoteImage(url) {
       record('fetchRemoteImage', [url]);
+      needs('fetchImages', 'fetching an image');
       return DATA_PNG;
     },
     async configPaths() {
       record('configPaths');
+      needs('ownFolder', 'keeping files of its own');
       return { config: '/config', data: '/data' };
     },
     /**
@@ -1133,6 +1178,7 @@ export function createMemoryShell(
       return origins.get(normalizePath(path)) ?? null;
     },
     async markBrowsed(dir) {
+      needsDisk();
       const at = await canonicalFolder(dir);
       scope?.browse(/^[A-Za-z]:$/.test(at) ? `${at}/` : at);
       return at;
@@ -1184,6 +1230,7 @@ export function createMemoryShell(
     },
     async computer() {
       record('computer', []);
+      needsDisk();
       return computerNow;
     },
     setComputer(next) {
