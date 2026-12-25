@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 03:30 PT. Week of 2026-12-11.
+Updated Dec 25, 04:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,7 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1164 perf(names): tell a page's names as its blocks go on the page
 - #1156 fix(since): mark text taken out before undrawn text, and words far apart in a paragraph
 - #1168 fix(glance): coming back to a file while it is still opening keeps it in the Side
 - #1172 docs(todo): thirteen rows landed; what the reviews found since, and the next rows being built
@@ -179,9 +180,9 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 10m ago
+- main CI: pending, 22m ago
 - windows: ok, verify ok, 22h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
-- macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
 - last cleanup macos: 10d ago
