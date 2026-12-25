@@ -12,6 +12,7 @@ import { ENTRY_OPEN_CAP } from '@marxy/core/src/viewer/archive.ts';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import type { AppShell } from '../app-types.ts';
 import { appHandle } from '../commands/app-handle.ts';
+import { ownBytesOf } from '../document/encoding.ts';
 import { holdEntry } from '../document/entries.ts';
 import { el, plural } from '../frame/dom.ts';
 import { guardLongRuns } from '../render/long-runs.ts';
@@ -99,58 +100,6 @@ const latin1 = (bytes: Uint8Array): string => {
 /** A part's number as IMAP writes it: core's root is "1" and its children "1.1", "1.2"; written "1", "2". */
 const partNo = (p: MailPart): string => (p.id === '1' ? '1' : p.id.slice(2));
 
-/** Where a part sits in the message's bytes: its headers' start, its body's start, and its end. */
-interface Span {
-  readonly start: number;
-  readonly headEnd: number;
-  readonly bodyStart: number;
-  readonly end: number;
-}
-
-/**
- * Each part's bytes, found again along the tree core read (core keeps no offsets): a part's header block ends at its first
- * empty line, and a multipart's children lie between its `--boundary` lines, as core splits them.
- */
-function locateParts(bytes: Uint8Array, root: MailPart): Map<string, Span> {
-  const out = new Map<string, Span>();
-  const head = (from: number, to: number): { headEnd: number; bodyStart: number } => {
-    if (bytes[from] === 0x0a) return { headEnd: from, bodyStart: from + 1 };
-    if (bytes[from] === 0x0d && bytes[from + 1] === 0x0a) return { headEnd: from, bodyStart: from + 2 };
-    for (let i = from; i < to; i++) {
-      if (bytes[i] !== 0x0a) continue;
-      if (bytes[i + 1] === 0x0a) return { headEnd: i + 1, bodyStart: i + 2 };
-      if (bytes[i + 1] === 0x0d && bytes[i + 2] === 0x0a) return { headEnd: i + 1, bodyStart: i + 3 };
-    }
-    return { headEnd: to, bodyStart: to };
-  };
-  const visit = (p: MailPart, from: number, to: number): void => {
-    const h = head(from, to);
-    out.set(p.id, { start: from, ...h, end: to });
-    const boundary = p.params.boundary;
-    if (p.children.length === 0 || !boundary) return;
-    const mark = `--${boundary}`;
-    const marks: { start: number; next: number }[] = [];
-    for (let line = h.bodyStart; line < to; ) {
-      let lineEnd = bytes.indexOf(0x0a, line);
-      if (lineEnd === -1 || lineEnd >= to) lineEnd = to;
-      const text = lineEnd - line <= mark.length + 64 ? latin1(bytes.subarray(line, lineEnd)) : '';
-      if (text.startsWith(mark) && /^(?:--)?[ \t\r]*$/.test(text.slice(mark.length))) {
-        let start = line;
-        if (start > h.bodyStart && bytes[start - 1] === 0x0a) start--;
-        if (start > h.bodyStart && bytes[start - 1] === 0x0d) start--;
-        marks.push({ start, next: Math.min(to, lineEnd + 1) });
-      }
-      line = lineEnd + 1;
-    }
-    p.children.forEach((c, i) => {
-      const open = marks[i];
-      if (open) visit(c, open.next, marks[i + 1]?.start ?? to);
-    });
-  };
-  visit(root, 0, bytes.length);
-  return out;
-}
-
 /** A header block's fields as written: each a name and its lines, folded lines kept. */
 function headerFields(text: string): { name: string; lines: string[] }[] {
   const out: { name: string; lines: string[] }[] = [];
@@ -199,9 +148,27 @@ export function createMailViewer(o: MailOptions): PaneViewer {
   let blockEls: HTMLElement[] = [];
   const pane =(): HTMLElement | undefined => host?.closest<HTMLElement>('section.marxy-pane') ?? paneHost;
 
+  /** The bytes the message is read from, and where each lies in the store's text. */
+  let source: { readonly bytes: Uint8Array; toText(f: number): number } = { bytes: o.text(), toText: (f) => f };
+  /**
+   * A message's parts say their own charsets, so it is read from the file's bytes, not from the text the store made of a
+   * file that is not UTF-8. That text is read where it is not those bytes any more, or where they are no mail as they
+   * stand (UTF-16): whatever charset a part names, it is UTF-8 now.
+   */
+  function parsed(): MailMessage {
+    const text = o.text();
+    const own = ownBytesOf(outlook ? null : path, text);
+    if (own.label !== null && (own.storeText || /^utf-(?:16|32)/.test(own.label))) {
+      source = { bytes: text, toText: (f) => f };
+      return parseMessage(text, { utf8: true });
+    }
+    source = { bytes: own.bytes, toText: own.toBuffer ?? ((f) => f) };
+    return parseMessage(own.bytes, own.label === null ? {} : { unsaid: own.label });
+  }
+
   function read(): void {
     try {
-      message = parseMessage(o.text());
+      message = parsed();
       failed = null;
     } catch (e) {
       message = null;
@@ -575,7 +542,7 @@ export function createMailViewer(o: MailOptions): PaneViewer {
         sub: 'every byte, under a name you choose',
         extension: /\.([^./]+)$/.exec(path)?.[1] ?? 'eml',
         async build() {
-          const bytes = o.text().slice();
+          const bytes = source.bytes.slice();
           return { bytes, preview: `${basename(path)}: ${sizeWords(bytes.length)}.\n\nThe message as it travels, headers and every part, byte for byte. Nothing is converted.` };
         },
       },
@@ -611,19 +578,14 @@ export function createMailViewer(o: MailOptions): PaneViewer {
 
   // ---- the parts -------------------------------------------------------------------------
 
-  let spans: { of: MailMessage; at: Map<string, Span>; bytes: Uint8Array } | null = null;
-  const located = (): { at: Map<string, Span>; bytes: Uint8Array } | null => {
-    if (!message) return null;
-    if (spans?.of !== message) {
-      const bytes = o.text();
-      spans = { of: message, at: locateParts(bytes, message.root), bytes };
-    }
-    return spans;
+  /** Where a part lies in the store's text, which Source shows. */
+  const spanOf = (p: MailPart): MailPart['at'] => {
+    const { start, headEnd, bodyStart, end } = p.at;
+    return { start: source.toText(start), headEnd: source.toText(headEnd), bodyStart: source.toText(bodyStart), end: source.toText(end) };
   };
-  const spanOf = (p: MailPart): Span | undefined => located()?.at.get(p.id);
-  /** The bytes of `from`–`to` as text: UTF-8 where they read as it, else a character a byte. */
+  /** The store's text from `from` to `to`: UTF-8 where it reads as it, else a character a byte. */
   const textOf = (from: number, to: number): string => {
-    const bytes = located()?.bytes.subarray(from, to) ?? new Uint8Array();
+    const bytes = o.text().subarray(from, to);
     try {
       return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
     } catch {
@@ -633,12 +595,11 @@ export function createMailViewer(o: MailOptions): PaneViewer {
   const mount = (sel: string): HTMLElement | null => host?.querySelector<HTMLElement>(sel) ?? null;
 
   /** A part as sent: its MIME headers, then the first lines of its body in their transfer encoding. */
-  function sentBox(p: MailPart): HTMLElement | null {
+  function sentBox(p: MailPart): HTMLElement {
     const s = spanOf(p);
-    if (!s) return null;
     const FIRST = 12;
     const head = textOf(s.start, s.headEnd).split(/\r?\n/).filter((l) => l !== '');
-    const body = latin1(located()!.bytes.subarray(s.bodyStart, s.end)).split(/\r?\n/);
+    const body = latin1(o.text().subarray(s.bodyStart, s.end)).split(/\r?\n/);
     if (body.at(-1) === '') body.pop();
     const shown = body.slice(0, FIRST);
     const more = body.length - shown.length;
@@ -652,9 +613,7 @@ export function createMailViewer(o: MailOptions): PaneViewer {
     const shownPart = partShown() === 'html' ? m.html : m.text;
     const key = partShown();
     if (partsTree && partsTree.key === key && partsTree.of === m) return partsTree.tree;
-    located();
-    const rootSpan = spanOf(m.root);
-    const headText = rootSpan ? textOf(0, rootSpan.headEnd).replace(/\r?\n$/, '') : '';
+    const headText = textOf(0, spanOf(m.root).headEnd).replace(/\r?\n$/, '');
     const fields = headerFields(headText);
     const fieldUnit = (name: string, el: () => HTMLElement | null): PartUnit | null => {
       const f = fields.find((x) => x.name.toLowerCase() === name.toLowerCase());
@@ -694,12 +653,12 @@ export function createMailViewer(o: MailOptions): PaneViewer {
         const raw = text.replace(/\r\n?/g, '\n').replace(/\n$/, '').split('\n');
         const blocks = textBlocks(textLines(text));
         // Lines sent as they read (7bit, 8bit) are found in the bytes; an encoded part's lines land Source at the part.
-        const plain = span && !/^(?:base64|quoted-printable)$/.test(shownPart.encoding);
-        const bodyText = plain ? latin1(located()!.bytes.subarray(span.bodyStart, span.end)) : '';
+        const plain = !/^(?:base64|quoted-printable)$/.test(shownPart.encoding);
+        const bodyText = plain ? latin1(o.text().subarray(span.bodyStart, span.end)) : '';
         let from = 0;
         kids = blocks.map((b, i) => {
-          let at = span?.start;
-          if (plain && span) {
+          let at = span.start;
+          if (plain) {
             const first = latin1(new TextEncoder().encode(raw[b.from] ?? ''));
             const hit = bodyText.indexOf(first, from);
             if (hit >= 0) {
@@ -721,7 +680,7 @@ export function createMailViewer(o: MailOptions): PaneViewer {
         id: `part=${no}`,
         label: `body ${shownPart === m.html ? 'HTML' : 'text'}`,
         address: `#part=${no}`,
-        at: atFile(span?.start),
+        at: atFile(span.start),
         children: kids?.length ? kids : undefined,
         el: () => mount(shownPart === m.html ? '.marxy-mail-paper' : '.marxy-mail-text'),
         stored: () => shownPart.text() ?? '',
@@ -734,7 +693,7 @@ export function createMailViewer(o: MailOptions): PaneViewer {
         id: `attachment=${a.id}`,
         label: `attachment ${name}`,
         address: `#part=${partNo(a)}`,
-        at: atFile(spanOf(a)?.start),
+        at: atFile(spanOf(a).start),
         el: () => host?.querySelectorAll<HTMLElement>('.marxy-mail-card')[i] ?? null,
         stored: () => name,
         xray: () => sentBox(a),

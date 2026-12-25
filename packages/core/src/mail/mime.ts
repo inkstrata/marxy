@@ -2,6 +2,7 @@
 // browser build and the app read it alike from the store's own bytes. Bounded: parts, depth, headers and the message's
 // size are capped, and a cap that cuts says so. Nothing is fetched, run or written. Pure: no DOM, no I/O.
 import { latin1Text } from '../buffer/latin1.ts';
+import { firstNotUtf8Offset, looksLikeUtf8 } from '../encoding/decode.ts';
 import { type Budget, budget, figure } from '../util/budget.ts';
 import { pushAll } from '../util/spread.ts';
 import { lfLinesOf } from '../util/text.ts';
@@ -42,6 +43,8 @@ export interface MailPart {
   readonly headers: readonly MailHeader[];
   readonly children: readonly MailPart[];
   readonly depth: number;
+  /** Where it lies in the bytes read: its headers from `start` to `headEnd`, its body as sent from `bodyStart` to `end`. */
+  readonly at: { readonly start: number; readonly headEnd: number; readonly bodyStart: number; readonly end: number };
   /** The decoded body's length (a leaf's). */
   readonly size: number;
   /** A leaf's body, its transfer encoding undone. */
@@ -85,14 +88,42 @@ export interface MailMessage {
   readonly capped: readonly string[];
 }
 
-/** Text in `charset`, read as UTF-8 when the label is unknown or missing (US-ASCII is a subset of both). */
-export function decodeCharset(bytes: Uint8Array, charset: string | null): string {
-  const label = (charset ?? 'utf-8').trim().toLowerCase().replace(/\*.*$/, '');
-  try {
-    return new TextDecoder(label === 'us-ascii' || label === 'ascii' || label === '' ? 'utf-8' : label).decode(bytes);
-  } catch {
-    return new TextDecoder('utf-8').decode(bytes);
+/** How the bytes above ASCII are read where the message does not say. */
+export interface MailReading {
+  /** The encoding of 8-bit text with no charset, where it is not UTF-8. Windows-1252 when it is not given. */
+  readonly unsaid?: string;
+  /** The bytes are a page's text in UTF-8, whatever was sent: a charset holds only for what a transfer encoding carried. */
+  readonly utf8?: boolean;
+}
+
+/**
+ * Text in `charset`. A label that is missing, unknown or ASCII says nothing of the bytes above ASCII: they are UTF-8 where
+ * they read as it (a damaged character or two among whole ones included), else `unsaid`.
+ */
+export function decodeCharset(bytes: Uint8Array, charset: string | null, unsaid = 'windows-1252'): string {
+  const label = (charset ?? '').trim().toLowerCase().replace(/\*.*$/, '');
+  if (label !== '' && label !== 'us-ascii' && label !== 'ascii') {
+    try {
+      return new TextDecoder(label).decode(bytes);
+    } catch {
+      // No encoding of that name: read as one that is not said.
+    }
   }
+  return new TextDecoder(firstNotUtf8Offset(bytes) < 0 || looksLikeUtf8(bytes) ? 'utf-8' : unsaid).decode(bytes);
+}
+
+/** As far as a browser looks for it: the HTML standard's prescan. */
+const META_BYTES = 1024;
+
+/** The charset an HTML part's own `<meta>` names, for a part whose header names none. */
+function metaCharset(html: Uint8Array): string | null {
+  const head = latin1Text(html.subarray(0, META_BYTES)).replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+  for (const tag of head.match(/<meta[\s/][^>]*/gi) ?? []) {
+    const label = /charset\s*=\s*["']?\s*([^\s"'/>;]+)/i.exec(tag)?.[1]?.toLowerCase();
+    // Bytes in which this could be read are not UTF-16: the standard reads such a claim as UTF-8.
+    if (label) return label.startsWith('utf-16') ? 'utf-8' : label;
+  }
+  return null;
 }
 
 const B64 = new Int16Array(256).fill(-1);
@@ -172,27 +203,62 @@ export function decodeWords(value: string): string {
     });
 }
 
-/** The header block's text: UTF-8 when it reads as UTF-8 (RFC 6532), else each byte its own character. */
-function headerText(bytes: Uint8Array, from: number, to: number): string {
+/** The header block's text: UTF-8 when it reads as UTF-8 (RFC 6532), else the encoding of what the message does not say. */
+function headerText(bytes: Uint8Array, from: number, to: number, unsaid = 'windows-1252'): string {
   const slice = bytes.subarray(from, to);
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(slice);
-  } catch {
-    return latin1Text(slice);
-  }
+  return new TextDecoder(firstNotUtf8Offset(slice) < 0 ? 'utf-8' : unsaid).decode(slice);
 }
 
-/** Where the header block ends (the empty line) and the body starts; the body is empty when there is no empty line. */
+/** Whether the line at `from` can be a header: a name of printable ASCII, then a colon. */
+function headerLine(bytes: Uint8Array, from: number, to: number): boolean {
+  let i = from;
+  while (i < to && bytes[i]! > 0x20 && bytes[i]! < 0x7f && bytes[i] !== 0x3a) i++;
+  if (i === from) return false;
+  while (i < to && (bytes[i] === 0x20 || bytes[i] === 0x09)) i++;
+  return i < to && bytes[i] === 0x3a;
+}
+
+/** The first line from `from` that is neither a header nor the rest of a folded one: where a body with no empty line above it starts. */
+function firstStrayLine(bytes: Uint8Array, from: number, to: number): number {
+  let line = from;
+  // A mailbox's own `From ` line stands above the headers.
+  const mbox = [0x46, 0x72, 0x6f, 0x6d, 0x20].every((b, i) => from + i < to && bytes[from + i] === b);
+  while (line < to) {
+    const folded = line > from && (bytes[line] === 0x20 || bytes[line] === 0x09);
+    if (!folded && !(mbox && line === from) && !headerLine(bytes, line, to)) return line;
+    const lf = bytes.indexOf(0x0a, line);
+    if (lf === -1 || lf >= to) return to;
+    line = lf + 1;
+  }
+  return to;
+}
+
+/**
+ * Where the header block ends and the body starts: at the empty line. Text with no header above its first empty line is
+ * body from its start; with no empty line at all, the body starts at the first line that is not a header.
+ */
 function splitHead(bytes: Uint8Array, from: number, to: number): { headEnd: number; bodyStart: number } {
   // A part may start with the empty line: no headers at all.
   if (bytes[from] === 0x0a) return { headEnd: from, bodyStart: from + 1 };
   if (bytes[from] === 0x0d && bytes[from + 1] === 0x0a) return { headEnd: from, bodyStart: from + 2 };
   for (let i = from; i < to; i++) {
     if (bytes[i] !== 0x0a) continue;
-    if (bytes[i + 1] === 0x0a) return { headEnd: i + 1, bodyStart: i + 2 };
-    if (bytes[i + 1] === 0x0d && bytes[i + 2] === 0x0a) return { headEnd: i + 1, bodyStart: i + 3 };
+    const after = bytes[i + 1] === 0x0a ? i + 2 : bytes[i + 1] === 0x0d && bytes[i + 2] === 0x0a ? i + 3 : -1;
+    if (after !== -1) return hasHeader(bytes, from, i + 1) ? { headEnd: i + 1, bodyStart: after } : { headEnd: from, bodyStart: from };
   }
-  return { headEnd: to, bodyStart: to };
+  const stray = firstStrayLine(bytes, from, to);
+  return { headEnd: stray, bodyStart: stray };
+}
+
+/** Whether any line of the block is a header. */
+function hasHeader(bytes: Uint8Array, from: number, to: number): boolean {
+  for (let line = from; line < to; ) {
+    if (headerLine(bytes, line, to)) return true;
+    const lf = bytes.indexOf(0x0a, line);
+    if (lf === -1 || lf >= to) return false;
+    line = lf + 1;
+  }
+  return false;
 }
 
 function parseHeaders(text: string, capped: string[]): MailHeader[] {
@@ -395,6 +461,7 @@ function decodeBody(bytes: Uint8Array, encoding: string): Uint8Array {
 
 interface Walk {
   readonly bytes: Uint8Array;
+  readonly reading: MailReading;
   readonly capped: string[];
   /** Parts read, the message's own included. */
   readonly parts: Budget;
@@ -406,7 +473,7 @@ function readPart(w: Walk, from: number, to: number, id: string, depth: number, 
   const { headEnd, bodyStart } = splitHead(w.bytes, from, to);
   const headEndCapped = Math.min(headEnd, from + MAIL_LIMITS.headerBytes);
   if (headEndCapped < headEnd) w.capped.push(`A part's headers past ${MAIL_LIMITS.headerBytes / 1024} KB are not read.`);
-  const headers = parseHeaders(headerText(w.bytes, from, headEndCapped), w.capped);
+  const headers = parseHeaders(headerText(w.bytes, from, headEndCapped, w.reading.unsaid), w.capped);
   // A part of a multipart/digest is a message unless it says otherwise.
   const fallback = parentType === 'multipart/digest' ? 'message/rfc822' : 'text/plain';
   const ct = parseParams(headerOf(headers, 'content-type')?.raw ?? fallback);
@@ -462,19 +529,22 @@ function readPart(w: Walk, from: number, to: number, id: string, depth: number, 
     headers,
     children,
     depth,
+    at: { start: from, headEnd, bodyStart, end: to },
     size,
     bytes: () => leafBody ?? new Uint8Array(),
     text() {
       if (text !== undefined) return text;
-      text = leafBody && type.startsWith('text/') ? decodeCharset(leafBody, charset) : null;
+      if (!leafBody || !type.startsWith('text/')) text = null;
+      else if (w.reading.utf8 && encoding !== 'base64' && encoding !== 'quoted-printable') text = decodeCharset(leafBody, 'utf-8');
+      else text = decodeCharset(leafBody, charset ?? (type === 'text/html' ? metaCharset(leafBody) : null), w.reading.unsaid);
       return text;
     },
   };
 }
 
-// The two readings below were the regexes /^(.*?)<([^>]*)>\s*$/ and /\s*\(.*\)\s*$/, which backtrack in the
-// square of a header of `<` or `(` or spaces (80, 000 took 7 s). Same answers, by index.
-/** `.` in those regexes: anything but these. */
+// The reading below was the regex /^(.*?)<([^>]*)>\s*$/, which backtracks in the square of a header of `<` or spaces
+// (80, 000 took 7 s). Same answers, by index.
+/** `.` in that regex: anything but these. */
 const isLineTerminator = (c: number): boolean => c === 10 || c === 13 || c === 0x2028 || c === 0x2029;
 
 /** `Name <address>` of a trimmed piece: the first `<` after which the only `>` is the last character. */
@@ -486,36 +556,57 @@ function angleAddress(s: string): { name: string; address: string } | null {
   return { name: s.slice(0, open), address: s.slice(open + 1, -1) };
 }
 
-/** A trimmed piece without a trailing `(comment)` on its last line, nor the space before it. */
-function withoutComment(s: string): string {
-  if (!s.endsWith(')')) return s;
-  let lineStart = 0;
-  for (let i = s.length - 1; i >= 0; i--) {
-    if (isLineTerminator(s.charCodeAt(i))) {
-      lineStart = i + 1;
-      break;
-    }
+/** Each `(` of a header value that is closed, and where: comments nest, and a backslash takes the next character as itself. */
+function commentEnds(value: string): Map<number, number> {
+  const ends = new Map<number, number>();
+  const open: number[] = [];
+  for (let i = value.indexOf('('); i !== -1 && i < value.length; i++) {
+    const c = value.charCodeAt(i);
+    if (c === 0x5c) i++;
+    else if (c === 0x28) open.push(i);
+    else if (c === 0x29 && open.length > 0) ends.set(open.pop()!, i);
   }
-  const open = s.indexOf('(', lineStart);
-  return open === -1 || open > s.length - 2 ? s : s.slice(0, open).trimEnd();
+  return ends;
 }
 
-/** `"Harbour Office" <office@harbour.example>, notices@harbour.example`: each address, its name's words read. */
+/**
+ * `"Harbour Office" <office@harbour.example>, notices@harbour.example`: each address, its name's words read. A comment is
+ * no part of either; beside an address that has no name it is the name, as older mail programs write one:
+ * `notices@harbour.example (Harbour Office)`.
+ */
 export function parseAddresses(value: string): MailAddress[] {
   const out: MailAddress[] = [];
+  const comments = commentEnds(value);
   let cur = '';
+  let comment = '';
   let quoted = false;
   let angle = false;
+  /** Whether what is gathered ends in white space, or is empty: a comment stands for one space, not one more. */
+  let spaced = true;
   const flush = (): void => {
     const s = cur.trim();
+    const said = decodeWords(comment.trim().replace(/\\(.)/g, '$1')).trim();
     cur = '';
+    comment = '';
+    spaced = true;
     if (s === '') return;
     // A group (`Team: a@x, b@y;`) is its addresses; its name goes.
     const m = angleAddress(s);
-    if (m) out.push({ name: decodeWords(m.name.trim().replace(/^"(.*)"$/, '$1').replace(/\\(.)/g, '$1')).trim(), address: m.address.trim() });
-    else out.push({ name: '', address: withoutComment(s) });
+    if (m) out.push({ name: decodeWords(m.name.trim().replace(/^"(.*)"$/, '$1').replace(/\\(.)/g, '$1')).trim() || said, address: m.address.trim() });
+    else out.push({ name: said, address: s });
   };
-  for (const ch of value) {
+  for (let i = 0; i < value.length; i++) {
+    const ch = value[i]!;
+    const end = ch === '(' && !quoted && !angle ? comments.get(i) : undefined;
+    if (end !== undefined) {
+      if (comment === '') comment = value.slice(i + 1, end);
+      if (!spaced) cur += ' ';
+      spaced = true;
+      i = end;
+      while (value[i + 1] === ' ' || value[i + 1] === '\t') i++;
+      continue;
+    }
+    spaced = ch === ' ' || ch === '\t';
     if (ch === '"' && !angle) quoted = !quoted;
     else if (ch === '<' && !quoted) angle = true;
     else if (ch === '>' && !quoted) angle = false;
@@ -525,6 +616,8 @@ export function parseAddresses(value: string): MailAddress[] {
     }
     if (ch === ':' && !quoted && !angle && !/@/.test(cur)) {
       cur = '';
+      comment = '';
+      spaced = true;
       continue;
     }
     cur += ch;
@@ -594,10 +687,10 @@ function bodies(root: MailPart): { html: MailPart | null; text: MailPart | null;
 }
 
 /** Reads `bytes` as a message. Past `MAIL_LIMITS.messageBytes` it throws: the page says so and Source has the text. */
-export function parseMessage(bytes: Uint8Array): MailMessage {
+export function parseMessage(bytes: Uint8Array, reading: MailReading = {}): MailMessage {
   if (bytes.length > MAIL_LIMITS.messageBytes) throw new Error(`The message is ${Math.round(bytes.length / 1048576)} MB, past the ${MAIL_LIMITS.messageBytes / 1048576} MB read as a message.`);
   const capped: string[] = [];
-  const w: Walk = { bytes, capped, parts: budget(MAIL_LIMITS.parts) };
+  const w: Walk = { bytes, reading, capped, parts: budget(MAIL_LIMITS.parts) };
   w.parts.take();
   const root = readPart(w, 0, bytes.length, '1', 0, null);
   const parts = [...walk(root)];

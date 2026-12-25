@@ -117,6 +117,11 @@ test('the shipped map names only files that exist and lists every browser test',
   assert.deepEqual(p.unlisted, [], 'browser test files in no entry of scripts/verify-map.json (run verify --check-map)');
 });
 
+test('the shipped map: a change to the kits alone runs the explorer pages drawn from their context', () => {
+  const c = classifyChanges(['apps/desktop/src/kits/context.ts'], map);
+  assert.deepEqual(['explorer-glance.test.mjs', 'explorer-narrow.test.mjs'].filter((t) => !c.browser.has(t)), []);
+});
+
 test('mapProblems names a browser test file that no map entry lists', () => {
   const p = mapProblems({ fallback: [], map: { 'apps/desktop/src': [] } }, ROOT);
   assert.ok(p.unlisted.includes('save.test.mjs'));

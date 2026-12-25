@@ -271,6 +271,38 @@ test('before the rest is in: find says it is still reading, Copy of all refuses,
   });
 });
 
+test('the head says it is reading a large file until the rest of it is made, though the open has answered', async () => {
+  // A megabyte is where an open is long enough to say so.
+  const large = BIG.replace('## The far heading', () => `${paras(5000, 12_000)}\n\n## The far heading`);
+  assert.ok(large.length > 1024 * 1024);
+  await withApp({ files: { ...FILES, '/r/big.md': large }, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    // The words, and each time they went: whether the page still had more of it to come.
+    const words = () => page.evaluate(() => document.querySelector('section.marxy-pane .marxy-guess')?.textContent ?? null);
+    await page.evaluate(async () => {
+      const { stillArriving } = await import('/src/render/progressive.ts');
+      const pane = document.querySelector('section.marxy-pane');
+      window.__wentWhile = [];
+      new MutationObserver(() => {
+        if (!pane.hasAttribute('data-marxy-working')) window.__wentWhile.push(stillArriving(document.getElementById('doc')));
+      }).observe(pane, { attributes: true, attributeFilter: ['data-marxy-working'] });
+    });
+    const reading = `Reading ${(large.length / 1024 / 1024).toFixed(1)} MB…`;
+    assert.equal(await words(), reading, 'the open has answered with the first part and the words are there');
+    // The first screen is read and used, and the app has nothing left to do but the rest.
+    await page.keyboard.press('j');
+    await until(page, () => document.querySelector('#doc .marxy-selected') !== null);
+    await app.idle();
+    assert.equal(await words(), reading, 'the words stay while the rest is on its way');
+    await letRest(page);
+    await until(page, () => window.__wentWhile.length > 0);
+    assert.deepEqual(await page.evaluate(() => window.__wentWhile), [false], 'they went once, with the whole page made');
+    await until(page, () => !/^Reading /.test(document.querySelector('section.marxy-pane .marxy-guess').textContent));
+    await app.contentComplete();
+    assert.match(await text(page, '#doc'), /The note itself/);
+  });
+});
+
 test('another file, Source, or a change on disk in the middle: the page is that one, and nothing is left', async () => {
   await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
     await openHeld(page);
