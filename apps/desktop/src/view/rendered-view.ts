@@ -33,6 +33,7 @@ import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
 import { createPageMarks } from './page-marks.ts';
+import { createEndPin } from './end-pin.ts';
 import type { NameMarks } from '../names/marks.ts';
 import { markArticleDirection } from '../render/direction.ts';
 import { installWideTables } from '../render/wide-tables.ts';
@@ -361,9 +362,6 @@ function topLevelOf(article: HTMLElement, elements: readonly Element[]): HTMLEle
 const SNAP_INTERVAL_MS = 250;
 /** Blocks in a window of the whole-article grid pass made when a long document is wholly in. */
 const SLICE_BLOCKS = 128;
-/** How long after the reader's own input a scroll up is theirs, and how long after landing at the end the engine may move the page. */
-const PIN_INPUT_MS = 600;
-const PIN_SETTLE_MS = 3000;
 
 const ISLANDS = 'pre, table, img, .marxy-math-block, .marxy-math';
 
@@ -497,45 +495,16 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     const own = scroller.scrollTop === seen.scrollTop;
     if (scroller !== document.documentElement && !own) releaseAnchor();
     noteScroll();
-    notePinned(own);
+    end.scrolled(own);
     for (const cb of [...scrollListeners]) cb();
   };
-  const distanceToEnd = (): number => scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
-  /**
-   * Whether this scroll is the reader at the end of the whole page, or away from it. A scroll up the reader did not
-   * make, soon after they landed at the end, is the engine's (laying out a piece that has just come near the screen can
-   * move the offset with the height unchanged): the end is put back. A scroll up after the reader's own input, or
-   * after the settling time, is theirs and ends the pin. A scroll this view made (`own`, a restore) never pins: one
-   * clamped on a page still short of its height would otherwise follow the end as the page grows (the relaunch fault).
-   */
-  const notePinned = (own: boolean): void => {
-    const top = scroller.scrollTop;
-    if (!own && top > 0 && distanceToEnd() <= 2 && viewMode === 'rendered' && (mount === null || mount.isComplete())) {
-      endPinned = true;
-      pinnedTop = top;
-      pinnedAt = performance.now();
-      return;
-    }
-    if (!endPinned || top >= pinnedTop - 1) return;
-    const now = performance.now();
-    // The reader's wheel is not listened for (a wheel listener makes WebKit repaint the whole page after every layout):
-    // a wheel or a key moves the page a little, and what the engine did moved it by more than three screens.
-    if (now - lastReaderInputAt < PIN_INPUT_MS || now - pinnedAt > PIN_SETTLE_MS || pinnedTop - top < scroller.clientHeight * 3) {
-      endPinned = false;
-      return;
-    }
-    scroller.scrollTop = scroller.scrollHeight;
-  };
-  /** Input that is the reader's, except the ones that take them to the end (those are what pins it). */
-  const onPinInput = (event: Event): void => {
-    if (event.type === 'keydown') {
-      const key = event as KeyboardEvent;
-      if (key.key === 'End' || (key.key === 'ArrowDown' && (key.metaKey || key.ctrlKey))) return;
-    }
-    if (isOwnInput(event)) lastReaderInputAt = performance.now();
-  };
-  const PIN_INPUT_TYPES = ['touchstart', 'pointerdown', 'mousedown', 'keydown'] as const;
-  for (const type of PIN_INPUT_TYPES) window.addEventListener(type, onPinInput, { capture: true, passive: true, signal });
+  const end = createEndPin({
+    scroller: () => scroller,
+    read: () => viewMode === 'rendered',
+    whole: () => mount === null || mount.isComplete(),
+    isOwnInput,
+    signal,
+  });
   /** WebKit fires the viewport's scroll at the Document, not at documentElement. */
   const scrollTarget = (el: HTMLElement): EventTarget => (el === document.documentElement ? document : el);
   scrollTarget(scroller).addEventListener('scroll', onScrollerScroll, { passive: true, signal });
@@ -737,16 +706,6 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   let completePass: Promise<void> = Promise.resolve();
   /** A resize burst's relayout and the place it holds until the page is set again: `contentComplete` waits for it too. */
   let resizeSettled: Promise<void> = Promise.resolve();
-  /**
-   * True from a scroll that lands at the very end of a wholly mounted page until the reader scrolls up: the
-   * end then follows the page as pieces change height under it (they are split into lines and, being laid out only
-   * when near, take their real height as they arrive), so a jump to the end stays at the end.
-   */
-  let endPinned = false;
-  let pinnedTop = 0;
-  let pinnedAt = 0;
-  let lastReaderInputAt = Number.NEGATIVE_INFINITY;
-  let endObserver: ResizeObserver | null = null;
   let snapTimer = 0;
   let snapFrame = 0;
   /** The blocks whose own height changed since the last pass, for the next. */
@@ -891,7 +850,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         },
         scrollTo: (top) => {
           releaseAnchor();
-          endPinned = false;
+          end.release();
           scroller.scrollTop = top;
           noteScroll();
         },
@@ -925,7 +884,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         },
         scrollTo: (top) => {
           releaseAnchor();
-          endPinned = false;
+          end.release();
           scroller.scrollTop = top;
           noteScroll();
         },
@@ -1766,9 +1725,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     landsLater = coming(byte) !== null;
     if (!landsLater) mountThrough(byte);
     listenForReaderScroll();
-    // A landing is the newest place asked for: a place held from before it (the launch's, a resize's) gives way.
+    // A landing is the newest place asked for: a place held from before it (the launch's, a resize's, the end) gives way.
     releaseResizeHold();
     heldPosition = null;
+    end.release();
     anchor = (opts?.from ? (mounted.nearByte(byte) ?? blockList()).find((block) => block.start >= byte)?.start : undefined) ?? byte;
     const path = openPathNow();
     landedAt = typeof at === 'number' && path ? { path, byte, top: scroller.scrollTop } : null;
@@ -1874,8 +1834,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     fontsLoaded = null;
     islandObserver?.disconnect();
     islandObserver = null;
-    endObserver?.disconnect();
-    endObserver = null;
+    end.unwatch();
   }
 
   function keepOnGrid(article: HTMLElement): void {
@@ -1985,11 +1944,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     }
     resizeObserver.observe(article);
     // The page changes height under a reader who jumped to the end: the end stays where they put it.
-    endObserver = new ResizeObserver(() => {
-      if (!endPinned || article.hidden || viewMode !== 'rendered') return;
-      if (distanceToEnd() > 2) scroller.scrollTop = scroller.scrollHeight;
-    });
-    endObserver.observe(article);
+    end.watch(article);
   }
 
   /**
@@ -2747,7 +2702,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     mount?.cancel();
     join = null;
     cancelScheduledSnap();
-    endPinned = false;
+    end.release();
     // The repository root the images and links resolve against: asked once, never waited on.
     void resolveImageRoot(file, (path) => deps.rootFor(path));
     const t0 = performance.now();
@@ -3149,15 +3104,13 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     expectReloadAt(p) {
       reloadAt = p;
     },
-    atEnd: () => viewMode === 'rendered' && !doc.hidden && (endPinned || ((mount === null || mount.isComplete()) && distanceToEnd() <= 2)),
+    atEnd: () => viewMode === 'rendered' && !doc.hidden && (end.held() || ((mount === null || mount.isComplete()) && end.distance() <= 2)),
     followEnd() {
       if (viewMode !== 'rendered' || doc.hidden) return;
       releaseAnchor();
       scroller.scrollTop = scroller.scrollHeight;
       noteScroll();
-      endPinned = true;
-      pinnedTop = scroller.scrollTop;
-      pinnedAt = performance.now();
+      end.hold();
     },
     position,
     sourcePosition: () => sourcePosition(openPathNow() ?? ''),
