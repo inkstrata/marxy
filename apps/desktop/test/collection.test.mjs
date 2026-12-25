@@ -5,7 +5,7 @@ import { strict as assert } from 'node:assert';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
-import { extname, join } from 'node:path';
+import { dirname, extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, test as nodeTest } from 'node:test';
 import { parseCollection } from '@marxy/core/src/index-model/collection.ts';
@@ -514,6 +514,8 @@ test('a folder that leaves collection.toml but stays a recent root keeps its ent
       await page.fill('#marxy-palette .marxy-palette-query', query);
       await page.keyboard.press('Enter');
       await page.waitForFunction((p) => window.__h.currentPath() === p, path);
+      // The page is shown before its folder is the index's current one, which is watched whatever collection.toml says.
+      await page.waitForFunction((root) => window.__h.index.roots()[0] === root, dirname(path));
     }
     const trees = await page.evaluate(async (first) => {
       const h = window.__h;
