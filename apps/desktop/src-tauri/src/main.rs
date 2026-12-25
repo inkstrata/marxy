@@ -1606,6 +1606,7 @@ fn main() {
             Ok(())
         })
         // Every command goes through here, so none can be added that another page could call.
+        .channel_interceptor(events::send_as_script)
         .invoke_handler(own_address::answer_only_the_app(tauri::generate_handler![
             events::listen_event,
             events::unlisten_event,

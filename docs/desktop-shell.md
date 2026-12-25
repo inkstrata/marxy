@@ -171,8 +171,10 @@ a local dev server in a debug build only), and so must the `Origin` the engine w
 the frame that asks. Anyone else is refused, and the refusal goes to stderr with the page's scheme and host
 (50 at most in a run). When Tauri falls back to a posted message there is no `Origin`: WebView2 passes on only
 the window's own messages, and on WebKit no frame is given the key every message needs, so there the window's
-address decides. One command of Tauri's is answered before the check: `plugin:__TAURI_CHANNEL__|fetch`, which
-fetches an event too long (8 KB) to be sent as a script.
+address decides. One command of Tauri's is answered before the check: `plugin:__TAURI_CHANNEL__|fetch`, which hands
+whoever asks a message Tauri left waiting because it was long (8 KB). No event of Marxy's is left there: each is sent
+as a script whatever its length (`events::send_as_script`). A long answer to a posted message still waits there until
+the page fetches it.
 
 All commands are registered in `generate_handler!` in `src/main.rs` and called only from
 `apps/desktop/src/shell/tauri.ts` (the pasteboard ones from `shell/clipboard.ts`). Byte payloads

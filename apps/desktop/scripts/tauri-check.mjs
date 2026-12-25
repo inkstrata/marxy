@@ -1853,6 +1853,8 @@ try {
   // the app's policy lets no such frame load; the page is made here and the policy lifted, to see the refusal by itself.
   await caseOf('a command from another address', async () => {
     const cdp = await page.context().newCDPSession(page);
+    // Without this the next line does nothing, and says nothing.
+    await cdp.send('Page.enable');
     await cdp.send('Page.setBypassCSP', { enabled: true });
     await page.route('http://marxy-file.localhost/marxy-check.html', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><p>a page of its own</p>' }));
     try {
@@ -1871,7 +1873,7 @@ try {
       const own = await ev(() => window.__TAURI_INTERNALS__.invoke('args').then(() => 'answered', (e) => String(e)));
       check('a page at one of Marxy\'s own schemes is refused a command the app\'s page is answered',
         asked.origin === 'http://marxy-file.localhost' && /^refused: /.test(asked.args) && own === 'answered', JSON.stringify({ ...asked, own }));
-      check('and may not listen for events through Tauri\'s own command', asked.events !== 'answered', asked.events.slice(0, 80));
+      check('and may not listen for events through Tauri\'s own command', /not allowed/.test(asked.events), asked.events.slice(0, 80));
     } finally {
       await page.unroute('http://marxy-file.localhost/marxy-check.html').catch(() => {});
       await cdp.send('Page.setBypassCSP', { enabled: false }).catch(() => {});

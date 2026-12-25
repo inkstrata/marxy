@@ -11,8 +11,10 @@
 //!   what is judged. A frame gets nowhere this way: WebView2 hands the host only the window's own messages, and on
 //!   WebKit a frame is not given the key Tauri asks every message for.
 //!
-//! The one command answered before this is asked is Tauri's own `plugin:__TAURI_CHANNEL__|fetch`, which hands the page
-//! a message too long to be sent as a script. Nothing else is left to Tauri: the capability grants no plugin command.
+//! The one command answered before this is asked is Tauri's own `plugin:__TAURI_CHANNEL__|fetch`, which hands whoever
+//! asks a message left waiting because it was long. No event is left there (`events::send_as_script`); a long answer to a
+//! posted message still is, for as long as the page takes to fetch it. Nothing else is left to Tauri: the capability grants
+//! no plugin command.
 
 use std::io::Write;
 use std::sync::atomic::{AtomicU32, Ordering};

@@ -6,7 +6,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::Mutex;
 
 use serde::Serialize;
-use tauri::ipc::{Channel, InvokeResponseBody};
+use tauri::ipc::{CallbackFn, Channel, InvokeResponseBody};
+use tauri::{Runtime, Webview};
 
 use crate::error::ShellError;
 
@@ -40,6 +41,26 @@ pub fn unlisten_event(id: u32) {
 /// Tells the page. Nobody listening is not an error: a watch ends while its last change is on the way.
 pub fn tell(event: &str, payload: impl Serialize) {
     tell_in(&LISTENERS, event, payload);
+}
+
+/// Sends a channel's message as a script, whatever its length. Tauri leaves a long one waiting for whoever asks for it by
+/// number, and answers that before own_address.rs is asked: a page at another of Marxy's addresses could take it.
+/// False, for Tauri to send, only for bytes, which no event is.
+pub fn send_as_script<R: Runtime>(
+    webview: &Webview<R>,
+    callback: CallbackFn,
+    index: usize,
+    body: &InvokeResponseBody,
+) -> bool {
+    let InvokeResponseBody::Json(json) = body else {
+        return false;
+    };
+    // A webview that is closing hears nothing, as with Tauri's own sending.
+    let _ = webview.eval(format!(
+        "window.__TAURI_INTERNALS__.runCallback({}, {{ message: {json}, index: {index} }})",
+        callback.0
+    ));
+    true
 }
 
 fn listen_in(
@@ -85,9 +106,14 @@ fn tell_in(listeners: &Mutex<Vec<Listener>>, event: &str, payload: impl Serializ
 
 #[cfg(test)]
 mod tests {
-    use super::{listen_in, tell_in, unlisten_in, Listener, CLOSE_REQUESTED, FS_WATCH, OPEN_FILES};
+    use super::{
+        listen_in, send_as_script, tell_in, unlisten_in, Listener, CLOSE_REQUESTED, FS_WATCH,
+        OPEN_FILES,
+    };
     use std::sync::{Arc, Mutex};
-    use tauri::ipc::{Channel, InvokeResponseBody};
+    use tauri::ipc::{CallbackFn, Channel, InvokeBody, InvokeResponseBody, JavaScriptChannelId};
+    use tauri::test::{get_ipc_response, mock_builder, mock_context, noop_assets, MockRuntime};
+    use tauri::webview::InvokeRequest;
 
     fn heard() -> (Channel, Arc<Mutex<Vec<String>>>) {
         let said = Arc::new(Mutex::new(Vec::new()));
@@ -115,6 +141,66 @@ mod tests {
         tell_in(&listeners, OPEN_FILES, vec!["/r/b.md"]);
         assert_eq!(*opened.lock().unwrap(), [r#"["/r/a.md"]"#]);
         assert_eq!(*closed.lock().unwrap(), ["null"]);
+    }
+
+    /// What a page at `marxy-file:` gets when it asks for the first message left waiting, after an event of 9 KB.
+    fn taken_by_another_page(builder: tauri::Builder<MockRuntime>) -> Option<String> {
+        let app = builder
+            .register_uri_scheme_protocol(crate::file_scheme::SCHEME, |_, _| {
+                tauri::http::Response::new(Vec::<u8>::new())
+            })
+            .build(mock_context(noop_assets()))
+            .expect("app");
+        let window = tauri::WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .expect("window");
+        let id: JavaScriptChannelId = "__CHANNEL__:7".parse().unwrap();
+        let listeners: Mutex<Vec<Listener>> = Mutex::new(Vec::new());
+        let page: &tauri::Webview<MockRuntime> = window.as_ref();
+        listen_in(&listeners, OPEN_FILES.into(), id.channel_on(page.clone())).unwrap();
+        tell_in(
+            &listeners,
+            OPEN_FILES,
+            vec![format!("/r/{}.md", "a".repeat(9000))],
+        );
+        let from = if cfg!(windows) {
+            "http://marxy-file.localhost"
+        } else {
+            "marxy-file://localhost"
+        };
+        let mut headers = tauri::http::HeaderMap::new();
+        headers.insert("Origin", from.parse().unwrap());
+        headers.insert("Tauri-Channel-Id", "0".parse().unwrap());
+        get_ipc_response(
+            &window,
+            InvokeRequest {
+                cmd: "plugin:__TAURI_CHANNEL__|fetch".into(),
+                callback: CallbackFn(0),
+                error: CallbackFn(1),
+                url: from.parse().unwrap(),
+                body: InvokeBody::default(),
+                headers,
+                invoke_key: tauri::test::INVOKE_KEY.to_string(),
+            },
+        )
+        .ok()
+        .map(|body| match body {
+            InvokeResponseBody::Json(json) => json,
+            InvokeResponseBody::Raw(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
+        })
+    }
+
+    #[test]
+    fn a_long_event_never_waits_where_another_page_could_take_it() {
+        let taken = taken_by_another_page(mock_builder());
+        assert!(
+            taken.is_some_and(|t| t.contains("/r/aaaa")),
+            "the control: Tauri alone hands it to whoever asks"
+        );
+        assert_eq!(
+            taken_by_another_page(mock_builder().channel_interceptor(send_as_script)),
+            None
+        );
     }
 
     #[test]

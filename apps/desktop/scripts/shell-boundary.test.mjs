@@ -188,6 +188,8 @@ test('every command is answered to the app\'s own page only', () => {
   assert.equal(main.match(/\.invoke_handler\(/g)?.length, 1);
   // What it refuses is cargo test's (own_address.rs); this holds that the commands go through it.
   assert.match(main, /\.invoke_handler\(own_address::answer_only_the_app\(tauri::generate_handler!\[/);
+  // And that no event waits where Tauri hands it to any page that asks (events.rs).
+  assert.match(main, /\.channel_interceptor\(events::send_as_script\)/);
 });
 
 test('the explorer\'s three commands are granted, and only the shell and the kit context\'s files reach them', () => {
