@@ -168,10 +168,14 @@ asked. The rule reads the first 64 characters of a block, across its inline elem
 - **An id** is one to three groups of one to eight capitals joined by hyphens, then a number of up to four digits, with an
   optional hyphen before it and an optional small letter after it: `MT-02`, `B174`, `REL-WIN-12b`.
 - **The line's own id ends where the author ended it:** a space, a tag, a separator or the end of the line stands next. A line
-  whose text runs straight on (`REL-04.1`, `R10, R11:`, `MT-01/MT-02`, `TYP-04's`), or that opens with a range or a list of ids
-  (`F63 – F70`, `B174 and B185`: a sign or a word of up to three letters between two), is no finding and stays ordinary text.
+  whose text runs straight on (`REL-04.1`, `R10, R11:`, `MT-01/MT-02`, `TYP-04's`) is no finding and stays ordinary text.
+- **Nor is a line that opens with a list or a range of ids.** A sign between two ids (`R10 / F11`, `R10 & R11`) makes one whatever
+  their letters. A word of up to three small letters, a dash, two hyphens or a `·` makes one only when the two share their letters:
+  `B174 and B185` and `F63 -- F70` are lists, `SEC-01 the S3 bucket is open` is a finding. A number alone ends one after a slash
+  (`R10 / 11`), and after a dash or two hyphens where a colon or the end of the line follows (`F63 – 70: the rows left`).
 - **A tag** is a square bracket of 1 to 24 characters straight after the id, never a link: `[SHOULD]`.
-- **A separator** after the id is `·`, `:`, `.`, a dash or a hyphen, with a space or the end of the line after it.
+- **A separator** after the id is `·`, `:`, `.`, a dash or a hyphen, with a space or the end of the line after it. A full-width
+  colon and a long dash, single or double, need no space: `MT-01：説明`, `MT-01—the page`.
 
 | Where | It is a finding when |
 | --- | --- |
