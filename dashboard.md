@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 21:00 PT. Week of 2026-12-11.
+Updated Dec 24, 21:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
@@ -150,8 +150,6 @@ none
 - #1039 feat(typeset): set the nearest paragraph first, set a jump's target on demand, bound work on dense pages
 - #1046 fix(desktop): draw HTML pages and mail bodies on macOS
 - #1043 docs(work): the sealed frame for HTML pages holds on Windows and macOS
-- #1044 feat(explorer): Show in columns from any file, and Places says when the columns are open
-- #1045 docs(work): design a menu on every right-click
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
@@ -161,14 +159,14 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: in_progress, 10m ago
-- windows: ok, verify ok, 15h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
+- main CI: success, 40m ago
+- windows: ok, verify ok, 16h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
 - last cleanup macos: 10d ago
 
 ## Budget
-- last usage reading: 7h ago
+- last usage reading: 8h ago
 - automation this week: 44% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
