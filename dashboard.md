@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 14:30 PT. Week of 2026-12-11.
+Updated Dec 25, 15:01 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,7 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1210 fix(document): one document at a path when an open file is moved onto another open one
 - #1209 fix(archives): a size is a total only when every part of it is said
 - #1197 feat(names): a path in a session's turn or a big file's line opens what it names
 - #1211 fix(view): a jump made just after the page reached its end is not taken back to the end
@@ -202,7 +203,6 @@ none
 - #1062 fix(selection): Select all then Copy of a windowed reading table copies every row
 - #1061 test(desktop): mend three stale browser tests
 - #1055 perf(view): a change of a few blocks splices the page's geometry table instead of building it again
-- #1056 feat(glance): the glance shows the file as Read draws it
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
@@ -214,7 +214,7 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: in_progress, 41m ago
+- main CI: in_progress, 6m ago
 - windows: ok, verify ok, 9h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -222,6 +222,6 @@ none
 - last cleanup macos: 11d ago
 
 ## Budget
-- last usage reading: 22m ago
+- last usage reading: 53m ago
 - automation this week: 46% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
