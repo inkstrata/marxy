@@ -152,8 +152,8 @@ async function running(names: readonly string[], config = '', left?: ReadonlyMap
   const panes = { panes: [pane], focused: pane, onSplit: () => {} };
   const keeper = createKeeper({ shell, panes, ready: Promise.resolve() } as never);
   const opened: string[] = [];
-  /** Whether a file asked for comes on screen, or a question of its own is in the way. */
-  const doors = { open: false };
+  /** Whether a file asked for comes on screen, or a question of its own is in the way; and whether a page of what was typed does. */
+  const doors = { open: false, page: true };
   const offer = offerDrafts({
     keeper,
     shell,
@@ -166,7 +166,7 @@ async function running(names: readonly string[], config = '', left?: ReadonlyMap
       landed();
     },
     stage: async () => null,
-    openPage: async () => true,
+    openPage: async () => doors.page,
     openNew: async (_names: unknown, landed: (store: DocumentStore) => void) => {
       if (doors.open) landed(show('untitled:2', enc('')));
     },
@@ -589,6 +589,23 @@ run('undone and closed, thrown away in Versions and that undone: listed, never a
   app.doors.open = true;
   app.press('Your changes to a.md were not saved', 'Put them back');
   await app.said('Your changes are back in a.md');
+}, OFF);
+
+run('two undone and closed, and the page of what was typed in each refused: asked about one by one, and Marxy is not said to have closed', ['a.md', 'b.md'], async (app) => {
+  app.doors.open = true;
+  for (const name of ['a.md', 'b.md']) {
+    (await app.row(name)).answer!.run();
+    await until(`they are back in ${name}`, () => app.store()?.snapshot().path === `/w/${name}` && app.store()!.snapshot().dirty);
+    await app.idle();
+    await app.store()!.undo();
+    await app.close();
+    // Another program has written it since, so what was typed can only be shown.
+    app.disk.set(`/w/${name}`, enc('another text\n'));
+  }
+  app.doors.page = false;
+  for (const name of ['a.md', 'b.md']) (await app.row(name)).answer!.run();
+  await app.said('has changed on disk, so your unsaved changes cannot go back into it');
+  assert.ok(!app.texts().some((t) => t.includes('Marxy closed before')), JSON.stringify(app.texts()));
 }, OFF);
 
 run('the same, thrown away in Settings; or put back once more, and saved', ['a.md'], async (app) => {
