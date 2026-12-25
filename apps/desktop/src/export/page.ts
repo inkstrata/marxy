@@ -250,9 +250,29 @@ export function printPane(pane: { readonly host: HTMLElement; readonly article: 
   rules.push(paperRules(scope));
   if (c.folds === 'open') rules.push(`@media print { ${scope} :is(.marxy-fold-out, .marxy-focus-out) { display: revert !important; } }`);
   if (!c.notes) rules.push(`@media print { ${scope} .marxy-mnote { display: none !important; } }`);
+  // Laid out for paper, the page may be shorter than the reader's place in it, and the engine then takes the window
+  // elsewhere (WebKit to the top): it goes back as soon as the page is the window's again, before anything is drawn there.
+  const { scroller } = pane;
+  const top = scroller.scrollTop;
+  const paper = matchMedia('print');
+  let away = false;
+  const goBack = (): void => {
+    if (paper.matches) away = true;
+    else if (away) {
+      away = false;
+      if (scroller.scrollTop !== top) scroller.scrollTop = top;
+    }
+  };
+  const turned = (): void => {
+    away = true;
+    goBack();
+    // The print was said to be over before the page was the window's again.
+    if (printing !== done && !paper.matches) paper.removeEventListener('change', turned);
+  };
+  paper.addEventListener('change', turned);
   // What the page draws as it scrolls is all drawn for the sheet, and let go when the print is over. Such a page has no
   // cursor, so it is never printed in part.
-  const letGo = pane.article.hidden ? null : (rowsViewIn(pane.article) ?? linesViewIn(pane.article))?.toPaper();
+  const letGo = pane.article.hidden ? null : (rowsViewIn(pane.article) ?? linesViewIn(pane.article))?.toPaper(goBack);
   let out: HTMLElement[] = [];
   if (c.range) {
     out = topBlocks(pane.article).filter((el) => {
@@ -276,26 +296,15 @@ export function printPane(pane: { readonly host: HTMLElement; readonly article: 
   } catch {
     sheet = null;
   }
-  // Laid out for paper, the page may be shorter than the reader's place in it, and WebKit then takes the window to the top:
-  // it goes back as soon as the page is the window's again, before anything is drawn for where it was taken.
-  const { scroller } = pane;
-  const top = scroller.scrollTop;
-  const paper = matchMedia('print');
-  const goBack = (): void => {
-    if (paper.matches) return;
-    paper.removeEventListener('change', goBack);
-    if (scroller.scrollTop !== top) scroller.scrollTop = top;
-  };
-  paper.addEventListener('change', goBack);
   let fallback: ReturnType<typeof setTimeout> | undefined;
   const done = (): void => {
     if (printing !== done) return;
     printing = null;
     clearTimeout(fallback);
     fitted.unmark();
+    goBack();
     letGo?.();
-    // Said to be over while the page is still laid out for paper: it goes back when it no longer is.
-    if (!paper.matches) paper.removeEventListener('change', goBack);
+    if (!paper.matches) paper.removeEventListener('change', turned);
     delete root.dataset.marxyPrint;
     pane.host.removeAttribute('data-marxy-print-pane');
     if (sheet) document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);

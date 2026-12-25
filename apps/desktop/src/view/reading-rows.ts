@@ -87,9 +87,9 @@ export interface RowsView {
   still(): Promise<void>;
   /**
    * The view's rows drawn for paper in place of the ones near the screen, until the function returned
-   * is called; null when the page has every row.
+   * is called (`back`: `onPaper`); null when the page has every row.
    */
-  toPaper(): (() => void) | null;
+  toPaper(back: () => void): (() => void) | null;
   destroy(): void;
 }
 
@@ -661,13 +661,13 @@ export function mountRows(o: RowsOptions): RowsView {
     draw(true, yFor(r, vh));
   }
 
-  function toPaper(): (() => void) | null {
+  function toPaper(back: () => void): (() => void) | null {
     if (!windowed()) return null;
     const all = viewCount();
     const { html, drawn: shown } = markupFor(all, (k) => rowHtml(rows, order ? order[k]! : k));
     const made = document.createElement('template');
     made.innerHTML = html;
-    return standForPaper(tbody, made.content, root.querySelector('.marxy-reading-scroll') ?? table, shown < all ? firstOf(shown, 'row', all) : '');
+    return standForPaper(tbody, made.content, root.querySelector('.marxy-reading-scroll') ?? table, shown < all ? firstOf(shown, 'row', all) : '', back);
   }
 
   const view: RowsView = {

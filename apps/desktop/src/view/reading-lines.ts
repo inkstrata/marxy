@@ -74,9 +74,9 @@ export interface LinesView {
   still(): Promise<void>;
   /**
    * The view's lines drawn for paper in place of the ones near the screen, until the function returned
-   * is called; null when no line is kept.
+   * is called (`back`: `onPaper`); null when no line is kept.
    */
-  toPaper(): (() => void) | null;
+  toPaper(back: () => void): (() => void) | null;
   /** Find over every line the view keeps. */
   readonly find: ViewerFind;
   destroy(): void;
@@ -300,6 +300,7 @@ export function mountLines(o: LinesOptions): LinesView {
   let resizeFrame = 0;
   function rewidth(): void {
     resizeFrame = 0;
+    if (onPaper(body)) return;
     const width = body.clientWidth;
     if (width === seenWidth || width === 0) return;
     const first = seenWidth < 0;
@@ -319,7 +320,7 @@ export function mountLines(o: LinesOptions): LinesView {
     sc.scrollTop = rowsTop(sc) + ny;
   }
   const resize = new ResizeObserver(() => {
-    if (resizeFrame === 0 && body.clientWidth !== seenWidth) resizeFrame = requestAnimationFrame(rewidth);
+    if (!onPaper(body) && resizeFrame === 0 && body.clientWidth !== seenWidth) resizeFrame = requestAnimationFrame(rewidth);
   });
   resize.observe(body);
   // A taller or shorter window needs only the window of rows drawn for it.
@@ -574,13 +575,13 @@ export function mountLines(o: LinesOptions): LinesView {
     draw(true, scrollForLine(heights, viewOfByte(byte), vh, rowPx, readingLine(vh)));
   }
 
-  function toPaper(): (() => void) | null {
+  function toPaper(back: () => void): (() => void) | null {
     const all = viewCount();
     if (all === 0) return null;
     const { html, drawn: shown } = markupFor(all, (k) => lineHtml(lines, lineAtView(k)));
     const made = document.createElement('template');
     made.innerHTML = html;
-    return standForPaper(body, made.content, body, shown < all ? firstOf(shown, 'line', all) : '');
+    return standForPaper(body, made.content, body, shown < all ? firstOf(shown, 'line', all) : '', back);
   }
 
   const view: LinesView = {
