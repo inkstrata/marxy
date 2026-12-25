@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 04:31 PT. Week of 2026-12-11.
+Updated Dec 25, 05:01 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,8 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1182 docs(work): rows that have landed leave the tracker, and today's new ones come in
+- #1173 fix(selection): a link whose words are code, bold or a picture has the link's menu
 - #1178 refactor(facts): a frame rate is worked out without a closure, as the next clippy asks
 - #1165 fix(drafts): what went back into its document is kept until it is saved, with keeping off too
 - #1169 fix(links): a link to a line of the file beside the page opens it at that line
@@ -175,6 +177,7 @@ none
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
+- PR #1181 ci(window): check Marxy's own window on Linux and macOS: waits for the owner: CODEOWNERS paths .github/workflows/ci.yml, scripts/verify.mjs
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
 - PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; labe...
 - PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: labelled hold
@@ -183,7 +186,7 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 3m ago
+- main CI: pending, 0m ago
 - windows: ok, verify ok, 23h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
