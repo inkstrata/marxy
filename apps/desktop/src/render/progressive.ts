@@ -66,9 +66,10 @@ export interface ProgressiveOptions {
   readonly prepare?: (parsed: HTMLElement) => void;
   /**
    * Run on each block just before it is on the page, so what it costs is what went in, not what the file holds. Under the
-   * threshold it runs once, on the article.
+   * threshold it runs once, on the article. `far` says the block lies more than `FAR_BYTES` above the place the page is
+   * filled to: all of those go in at once, nearest that place first, and what can wait should.
    */
-  readonly entering?: (blocks: ParentNode & Node) => void;
+  readonly entering?: (blocks: ParentNode & Node, far?: boolean) => void;
   /** Idle chunks start only once this settles (the app holds them until first text has painted). */
   readonly start?: Promise<unknown>;
   /** After each append past the first: the top-level elements it added, in order. */
@@ -88,6 +89,9 @@ export interface ProgressiveOptions {
   /** Only the beginning of the page is here (`parsed`): the rest comes through `add`, until `end`. */
   readonly arriving?: boolean;
 }
+
+/** How far above the place a page is filled to a block is still near it: many screens, whatever is in them. */
+const FAR_BYTES = 200_000;
 
 /** Each article's mount, so what reads the whole page (find, a copy of all of it) can read the blocks still waiting too. */
 const mounts = new WeakMap<HTMLElement, ProgressiveMount>();
@@ -198,6 +202,32 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
     return added;
   };
 
+  /**
+   * Moves the blocks up to and with the one holding `byte` into the article in one insertion; returns the elements moved.
+   * Each gets what it gets on entering, from that block upwards.
+   */
+  const moveThrough = (byte: number): HTMLElement[] => {
+    const going: ChildNode[] = [];
+    for (let node = from.firstChild; node !== null; node = node.nextSibling) {
+      going.push(node);
+      if (node instanceof HTMLElement && reaches(node, byte)) break;
+    }
+    const batch = from.ownerDocument.createDocumentFragment();
+    const alone = from.ownerDocument.createDocumentFragment();
+    const added: HTMLElement[] = [];
+    for (let i = going.length - 1; i >= 0; i--) {
+      const node = going[i]!;
+      if (node instanceof HTMLElement) {
+        added.push(node);
+        alone.appendChild(node);
+        opts.entering?.(alone, Number(node.getAttribute('data-marxy-e') ?? byte) < byte - FAR_BYTES);
+      }
+      batch.prepend(node);
+    }
+    into.appendChild(batch);
+    return added.reverse();
+  };
+
   /** The top-level element holding `byte`: the first whose range ends past it (a gap lands on the next). */
   const reaches = (el: HTMLElement, byte: number): boolean => {
     const end = el.getAttribute('data-marxy-e');
@@ -220,7 +250,7 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
         }
       }
       if (target === null) {
-        pushAll(added, moveWhile((el) => !reaches(el, byte)));
+        pushAll(added, moveThrough(byte));
         const last = added[added.length - 1];
         if (last !== undefined && reaches(last, byte)) target = last;
       }

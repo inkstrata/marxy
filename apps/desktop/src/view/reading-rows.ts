@@ -35,6 +35,8 @@ import {
 import type { Pace } from '@marxy/core/src/data/table-view.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import type { ViewerFind } from '../viewers/types.ts';
+import type { NearNames } from '../names/marks.ts';
+import { tellNames } from '../names/written.ts';
 
 /** A slice of reading, sorting or finding holds the main thread about this long. */
 const SLICE_MS = 8;
@@ -104,6 +106,8 @@ export interface RowsOptions {
   readonly onDrawn: () => void;
   /** Scrolls the page to `top` as the reader's own move: whatever the page was holding (the end, a place) lets go. */
   readonly scrollTo: (top: number) => void;
+  /** Has the names in the rows marked, as `near` gives the rows on the page (names/marks.ts). */
+  readonly names?: (table: HTMLElement, near: () => readonly Element[]) => NearNames | undefined;
 }
 
 export function mountRows(o: RowsOptions): RowsView {
@@ -196,6 +200,8 @@ export function mountRows(o: RowsOptions): RowsView {
 
   function put(first: number, last: number, topPx: number, bottomPx: number): void {
     template.innerHTML = rowsHtml(rows, order, first, last);
+    // Rows are made again whenever they come back, so their names are told, and marked, with them.
+    tellNames(template.content);
     const span = String(table.tHead?.rows[0]?.cells.length ?? 1);
     for (const g of [top, bottom]) g.cells[0]!.colSpan = Number(span);
     top.cells[0]!.style.height = `${topPx}px`;
@@ -237,10 +243,11 @@ export function mountRows(o: RowsOptions): RowsView {
   function draw(force = false, at?: number): void {
     if (destroyed || !table.isConnected) return;
     if (!windowed()) {
-      if (force) {
-        put(0, viewCount(), 0, 0);
-        o.onDrawn();
-      }
+      const refocus = force ? names?.focus() : undefined;
+      if (force) put(0, viewCount(), 0, 0);
+      names?.look();
+      refocus?.();
+      if (force) o.onDrawn();
       return;
     }
     if (rowPx === 0) {
@@ -263,14 +270,38 @@ export function mountRows(o: RowsOptions): RowsView {
         return;
       }
     }
+    const refocus = names?.focus();
     put(want.first, want.last, want.topPx, want.bottomPx);
     holdWidths();
+    names?.look();
+    refocus?.();
     o.onDrawn();
   }
 
   function windowed(): boolean {
     return !whole();
   }
+
+  /**
+   * The rows whose names are asked about: the head's, and those drawn, or of a table drawn whole those within a screen of
+   * the window, found by halving.
+   */
+  function nearRows(): readonly Element[] {
+    const head = [...(table.tHead?.rows ?? [])];
+    if (windowed()) return [...head, ...tbody.rows];
+    const all = tbody.rows;
+    const vh = window.innerHeight;
+    let lo = 0;
+    for (let hi = all.length; lo < hi; ) {
+      const mid = (lo + hi) >> 1;
+      if (all[mid]!.getBoundingClientRect().bottom < -vh) lo = mid + 1; // scale: a dozen reads, no write between them
+      else hi = mid;
+    }
+    const near: Element[] = head;
+    for (let i = lo; i < all.length && all[i]!.getBoundingClientRect().top <= 2 * vh; i++) near.push(all[i]!); // scale: three screens of rows, reads only
+    return near;
+  }
+  const names = o.names?.(table, nearRows);
 
   const onScroll = (event: Event): void => {
     const target = event.target;
@@ -661,6 +692,7 @@ export function mountRows(o: RowsOptions): RowsView {
     settled,
     destroy() {
       destroyed = true;
+      names?.stop();
       generation++;
       findGen++;
       document.removeEventListener('scroll', onScroll, { capture: true });
@@ -672,6 +704,6 @@ export function mountRows(o: RowsOptions): RowsView {
     },
   };
   views.set(table, view);
-  if (windowed()) draw(true);
+  draw(windowed());
   return view;
 }

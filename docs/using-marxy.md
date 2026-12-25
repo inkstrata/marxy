@@ -160,6 +160,7 @@ sight; where two columns do not fit it opens in this pane, with Back to the page
 leads nowhere has no dots and is text like any other: *Go* in its menu looks once more, on the disk as well, and says so
 when nothing is there. A right-click gives the file's menu; Alt+click selects a code span without following it. The names inside a
 block of code are left alone, and so is a word that is neither a path nor a file's name (`docs`).
+The lines of a big log or text and the rows of a big table do the same, however often they scroll by.
 
 ## The Line
 
