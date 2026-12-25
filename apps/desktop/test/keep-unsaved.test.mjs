@@ -631,6 +631,33 @@ test('put back with keep_unsaved = false and killed before the save: asked about
   });
 });
 
+test('put back with keep_unsaved = false, undone and closed: Versions lists it, Settings can throw it away, and turned on and off there it goes and is named', async () => {
+  const files = { [PLAN]: TEXT, '/w/b.md': '# B\n', '/data/draft-01': await draftOver(PLAN, TEXT, OURS) };
+  const button = '[data-marxy-clear="drafts-ask"]';
+  await withApp({ files, open: [PLAN], config: 'keep_unsaved = false\n' }, async (page, app) => {
+    await asked(page, 'your changes to plan.md');
+    await press(page, 'Put them back');
+    await asked(page, 'Your changes are back in plan.md');
+    await page.keyboard.press(`${app.mod}+KeyZ`);
+    await until(page, () => !window.__marxyHandle.openDocument().dirty);
+    assert.equal(await buffer(page), TEXT);
+    await page.evaluate(() => window.__marxyHandle.panes().openIn('focused', '/w/b.md'));
+    await page.click('.marxy-tabbar .marxy-tab[data-marxy-tab-path="/w/plan.md"] .marxy-tab-close');
+    await showVersions(page);
+    await rowsAre(page, 1);
+    assert.match((await leftRows(page))[0], /plan\.md.*1 place/);
+    await openPrivacy(page);
+    await until(page, (s) => document.querySelector(s)?.disabled === false, button);
+    const turn = (on) => page.locator('[data-marxy-setting="keep_unsaved"] input[role="switch"]').setChecked(on);
+    await turn(true);
+    await eventually(page, 'on', async () => !new TextDecoder().decode(await window.__marxyHandle.shell.peekFile('/config')).includes('keep_unsaved = false'));
+    await turn(false);
+    await asked(page, 'Keeping unsaved changes was turned off · what was kept of plan.md is thrown away');
+    await kept(page, 0);
+    await until(page, (s) => document.querySelector(s)?.disabled === true, button);
+  });
+});
+
 test('keep_unsaved = false set by hand while Marxy runs: what waits is still asked about when another setting is written, and no word says it went', async () => {
   const files = { [PLAN]: TEXT, '/w/b.md': '# B\n', '/data/draft-01': await draftOver('/w/b.md', '# B\n', [{ from: 2, to: 3, text: 'Bee' }]) };
   await withApp({ files, open: [PLAN] }, async (page) => {

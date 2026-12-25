@@ -810,3 +810,78 @@ test('back with keeping on it is the document\'s: written as it changes, emptied
   assert.deepEqual(await by.drafts(), []);
   assert.equal(await by.keeper.whyNot(by.store), 'off');
 });
+
+// ---- let go of, and still on the shelf ---------------------------------------------------------------------------------
+
+test('a draft that stays when its document lets go of it is handed on, once, however that comes', async () => {
+  const cases: Record<string, (h: ReturnType<typeof harness>, store: DocumentStore) => unknown> = {
+    'closed with changes nobody was asked about': (_h, store) => store.close(),
+    'closed without saving, and not emptied': (h, store) => ((h.state.fail = () => refused('io')), h.keeper.discarded([store], false), store.close()),
+    'the settings cannot be read': (h, store) => (Object.assign(h.shell, { readHead: () => Promise.reject(refused('io')) }), store.close()),
+    'its view goes with text typed in it': (h, store) => {
+      h.type([{ start: 0, end: 0, text: enc('> ') }]);
+      h.keeper.leaving(h.views[0]!);
+      h.views[0]!.shown = h.views[0]!.text = null;
+      store.close();
+    },
+    'its view goes, and another still shows the document': (h, store) => {
+      h.open(PLAN, 1, store);
+      h.type([{ start: 0, end: 0, text: enc('> ') }]);
+      h.keeper.leaving(h.views[0]!);
+      h.views[0]!.shown = h.views[0]!.text = null;
+    },
+  };
+  for (const [what, run] of Object.entries(cases)) {
+    const h = harness({ [PLAN]: 'one two' });
+    const handed: number[] = [];
+    h.keeper.onUnheld(({ number }) => handed.push(number));
+    const store = h.open(PLAN);
+    await put(store, 0, 3, 'ONE');
+    await h.keeper.flush();
+    await run(h, store);
+    await h.keeper.flush();
+    // Every one on the shelf, but for the open document's own.
+    const there = [1, 2].filter((n) => (h.disk.get(`/data/draft-0${n}`)?.length ?? 0) > 0);
+    assert.deepEqual(handed, what.endsWith('still shows the document') ? [1] : there, what);
+    assert.ok(handed.length > 0, what);
+  }
+});
+
+test('text held apart in a second pane is handed on when that pane goes, told or not; the document keeps its own', async () => {
+  for (const told of [true, false]) {
+    const h = harness({ [PLAN]: 'one two' });
+    const handed: number[] = [];
+    h.keeper.onUnheld(({ number }) => handed.push(number));
+    const store = h.open(PLAN);
+    h.open(PLAN, 1, store);
+    const before = store.snapshot().buffer;
+    await put(store, 0, 3, 'ONE');
+    h.type([{ start: 7, end: 7, text: enc('!') }], 1, before);
+    await h.keeper.flush();
+    assert.equal((await h.drafts()).length, 2);
+    assert.deepEqual(handed, []);
+    if (told) h.keeper.leaving(h.views[1]!);
+    h.views[1]!.shown = h.views[1]!.text = null;
+    await put(store, 0, 0, '-');
+    await h.keeper.flush();
+    assert.deepEqual(handed, [2], String(told));
+    assert.equal((await h.drafts()).length, 2);
+  }
+});
+
+test('turned off by hand after a draft was written: a save writes nothing newer into it', async () => {
+  const h = harness({ [PLAN]: 'one two' }, { pause: 60_000, burst: 60_000 });
+  const store = h.open(PLAN);
+  await put(store, 0, 3, 'ONE');
+  await h.keeper.flush();
+  const was = h.disk.get('/data/draft-01')!;
+  h.disk.set('/config/config.toml', enc(OFF));
+  await put(store, 7, 7, ' three');
+  h.state.fail = (path) => (path === PLAN ? refused('io') : null);
+  await store.save();
+  assert.deepEqual(h.disk.get('/data/draft-01'), was);
+  h.state.fail = null;
+  await store.save();
+  await h.keeper.flush();
+  assert.deepEqual(await h.drafts(), []);
+});

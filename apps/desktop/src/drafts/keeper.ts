@@ -6,10 +6,10 @@
 // What it keeps is what Marxy would ask about if the window were closed (unsaved.ts): the store's changes, and what a view
 // holds typed that the store has not been given. A draft is emptied when nothing is unsaved any more (a save, an undo back
 // to what is on disk) or when the reader said "without saving". A store that closes in any other way leaves its draft where
-// it is, for the next start to ask about.
+// it is: from then on it is the offer's (offer.ts), which lists it, empties it when asked, and asks about it at the next start.
 //
-// With keeping off nothing is written. A draft that went back into its document stays as it was, though: that text is nowhere
-// else until the reader has saved it, or let it go in so many words.
+// With keeping off nothing is written. A draft that went back into its document stays as it was, though, until the document is
+// saved or closed without saving: an undo does not empty it.
 //
 // A draft is the changes over the file's bytes. It is the whole text in two cases: a document with no file, and a file that is
 // no longer the one the changes were made on (another program wrote it, or it is gone), whose old bytes are nowhere else.
@@ -97,6 +97,8 @@ export interface Keeper {
   whyNot(store: DocumentStore): Promise<NotKept | null>;
   /** `cb` when a document's changes find no room on the shelf, or room again. */
   onRoom(cb: () => void): () => void;
+  /** `cb` with a draft that stays on the shelf and that no open document holds any more. The keeper does nothing with it after. */
+  onUnheld(cb: (slot: Slot) => void): () => void;
   /** The reader has turned keeping off. */
   isOff(): Promise<boolean>;
   /** The reader turned keeping off just now, in Settings: what is kept of the open documents goes, that of an earlier start among it. */
@@ -196,6 +198,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
   const digests = new WeakMap<Uint8Array, Promise<Digest>>();
   const life = new AbortController();
   const roomHeard = new Set<() => void>();
+  const unheldHeard = new Set<(slot: Slot) => void>();
   let stopped = false;
   let isReady = false;
   void Promise.resolve(deps.ready).then(() => (isReady = true), () => undefined);
@@ -346,6 +349,15 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     kept.back = false;
   }
 
+  /** Its document has let go of it. What it still holds on the shelf is handed on, once. */
+  function unheld(kept: Kept | undefined): void {
+    if (!kept || kept.slot === null) return;
+    const { slot } = kept;
+    kept.slot = null;
+    kept.back = false;
+    for (const cb of [...unheldHeard]) cb(slot);
+  }
+
   const isOff = async (): Promise<boolean> => (await readKeepSettings(shell)).config?.keepUnsaved === false;
 
   /** Whether `kept` is to stay as it is, neither written nor emptied. Rejects when the settings cannot be read, and then it stays too. */
@@ -395,10 +407,11 @@ export function createKeeper(deps: KeeperDeps): Keeper {
       if ((places.length === 0 && !look.unsure) || why === 'off') await empty(doc, kept);
     }
     if (look.unsure) return;
-    // A view's text that was held apart and is not any more is the store's own again; one whose view has gone stays for the next start.
+    // A view's text that was held apart and is not any more is the store's own again; one whose view has gone stays.
     for (const [view, kept] of [...doc.apart]) {
       if (look.drafts.some((d) => d.view === view)) continue;
       if (views.includes(view) || doc.discarded) await empty(doc, kept);
+      else unheld(kept);
       doc.apart.delete(view);
     }
   }
@@ -515,12 +528,16 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     docs.delete(doc.store);
     const all = [doc.main, ...doc.apart.values()];
     const last = step(doc, async () => {
-      if (!left || doc.discarded) {
-        for (const kept of all) if (doc.discarded || !(await stays(kept))) await empty(doc, kept);
+      try {
+        if (!left || doc.discarded) {
+          for (const kept of all) if (doc.discarded || !(await stays(kept))) await empty(doc, kept);
+        }
+        // Closed with changes nobody was asked about: the draft stays, as whole as it can be.
+        else if (wrote && doc.snap.dirty) await settle(doc, look);
+      } finally {
+        failing.delete(doc);
+        for (const kept of [...all, ...doc.apart.values()]) unheld(kept);
       }
-      // Closed with changes nobody was asked about: the draft stays, as whole as it can be.
-      else if (wrote && doc.snap.dirty) await settle(doc, look);
-      failing.delete(doc);
     });
     closing.add(last);
     void last.finally(() => closing.delete(last));
@@ -617,7 +634,8 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     const had = doc.main;
     doc.main = { slot, back: true };
     void step(doc, async () => {
-      if (!(await stays(had))) await empty(doc, had);
+      if (await stays(had)) unheld(had);
+      else await empty(doc, had);
     });
     touch(doc, true);
     return true;
@@ -641,6 +659,10 @@ export function createKeeper(deps: KeeperDeps): Keeper {
       roomHeard.add(cb);
       return () => roomHeard.delete(cb);
     },
+    onUnheld(cb) {
+      unheldHeard.add(cb);
+      return () => unheldHeard.delete(cb);
+    },
     isOff,
     turnedOff() {
       for (const doc of docs.values()) {
@@ -663,10 +685,12 @@ export function createKeeper(deps: KeeperDeps): Keeper {
       const typed = view.typed()?.splices.length ?? 0;
       doc.leftUnsaved = unsaved(look);
       if (typed > 0 && doc.leftUnsaved && !doc.discarded) {
-        // Text goes with this view that nobody was asked about: its draft is left for the next start, and the document's next is another.
+        // Text goes with this view that nobody was asked about: its draft stays, and the document's next is another.
         if (!look.drafts.some((d) => d.view === view)) doc.main = { slot: null, back: false };
         void step(doc, async () => {
           await settle(doc, look);
+          if (look.main !== doc.main) unheld(look.main);
+          unheld(doc.apart.get(view));
           doc.apart.delete(view);
         });
       }
@@ -691,8 +715,8 @@ export function createKeeper(deps: KeeperDeps): Keeper {
           return step(doc, async () => {
             // Nothing on the shelf: nothing the next start could take for unsaved. What is due stays due, for the save may yet be
             // refused; what is written while it is under way carries the stamp as well, and one that lands leaves nothing to keep.
-            // With keeping off, no stamp: the worst is a question at the next start that need not be asked.
-            if (!doc.thrown && look.main.slot !== null && places.length > 0 && !(await stays(look.main))) await write(doc, look.main, look, places);
+            // With keeping off, no stamp, for it is written with the text: the worst is a question at the next start that need not be asked.
+            if (!doc.thrown && look.main.slot !== null && places.length > 0 && !(await isOff())) await write(doc, look.main, look, places);
           });
         });
       if (stamps.length > 0) await within(Promise.all(stamps), STAMP_MS);

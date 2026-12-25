@@ -1,6 +1,7 @@
 // The next start: once the first text is on the page, the drafts an earlier start left are read, and each is asked about in
 // a notice that waits for its answer. A draft goes back only over the very bytes it was made on; otherwise what was typed
-// opens as a page. Nothing here writes to the reader's file, and nothing empties a draft but "throw away", turning keeping off
+// opens as a page. A draft whose document closed and left it on the shelf comes here too (`Keeper.onUnheld`), to be listed and
+// thrown away like the others, and is asked about at the next start. Nothing here writes to the reader's file, and nothing empties a draft but "throw away", turning keeping off
 // (said, with an Undo), and one more: a draft a save had stamped with exactly what the file now holds is already in the file.
 //
 // A draft that holds a whole text (a document with no file, or a file that changed under the reader) opens as a new document
@@ -54,7 +55,7 @@ export interface OfferDeps {
   readonly ready: Promise<unknown>;
 }
 
-/** A draft an earlier start left. */
+/** A draft an earlier start left, or a document that is closed now. */
 interface Waiting {
   slot: Slot;
   read: ReadDraft;
@@ -164,7 +165,7 @@ export function turnedOff({ before, after, undone }: Pick<Write, 'before' | 'aft
 export interface Offer {
   /** A file or folder has another name: the drafts that wait for an answer go with it. */
   moved(move: PathMove): Promise<void>;
-  /** What earlier starts left and nobody has answered, newest first, with each file looked at now. */
+  /** What earlier starts and documents closed since left, and nobody has answered, newest first, with each file looked at now. */
   left(): Promise<readonly Left[]>;
   /** How many of them there are; how many of those can be thrown away, and their size. */
   waits(): { readonly listed: number; readonly drafts: number; readonly bytes: number };
@@ -180,7 +181,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
   const { keeper, panes, shell } = deps;
   /** Newest first. One that was answered, or dismissed until the next start, is not in it. */
   const waiting: Waiting[] = [];
-  /** Every draft of an earlier start that is on the shelf, or can be put there again by an Undo: those dismissed or only looked at too. */
+  /** Every draft on the shelf that no open document holds, or can be put there again by an Undo: those dismissed or only looked at too. */
   const shelved = new Set<Waiting>();
   /** The question that stands in each pane; `elsewhere`: about files no pane shows. */
   const standing = new Map<HTMLElement, { readonly about: readonly Waiting[]; readonly line: HTMLElement; readonly elsewhere: boolean }>();
@@ -626,6 +627,17 @@ export function offerDrafts(deps: OfferDeps): Offer {
       });
   }
 
+  const pathIn = (read: ReadDraft): string | null => (read.result !== 'ok' ? read.path : read.draft.over === null ? null : read.draft.path);
+
+  /** Not asked about now, for the reader has just closed its document. */
+  let unheld = 0;
+  const offUnheld = keeper.onUnheld((slot) => void inTurn(async () => {
+    const read = await decodeDraft(slot.bytes);
+    if (stopped) return;
+    shelved.add({ slot, read, path: pathIn(read), goingBack: false, shown: false, thrown: false, key: `closed-${++unheld}` });
+    tell();
+  }));
+
   async function start(): Promise<void> {
     await deps.ready;
     const { drafts, errors } = await keeper.shelf.read();
@@ -635,8 +647,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
       if (stopped) return;
       // Written since this start began.
       if (read.result === 'ok' && read.draft.run === keeper.run) continue;
-      const path = read.result !== 'ok' ? read.path : read.draft.over === null ? null : read.draft.path;
-      const w: Waiting = { slot, read, path, goingBack: false, shown: false, thrown: false, key: String(slot.number) };
+      const w: Waiting = { slot, read, path: pathIn(read), goingBack: false, shown: false, thrown: false, key: String(slot.number) };
       waiting.push(w);
       shelved.add(w);
     }
@@ -760,6 +771,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
       stopped = true;
       off();
       offWritten();
+      offUnheld();
       if (wayBack !== null) removeNotice(wayBack.line);
       wayBack = null;
       watching.clear();

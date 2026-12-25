@@ -184,6 +184,15 @@ async function running(names: readonly string[], config = '', left?: ReadonlyMap
     assert.ok(button, `no "${label}" beside "${words}": ${JSON.stringify(texts())}`);
     button.click();
   };
+  /** The document closes, as a tab's does; `without` saving when the reader said so. */
+  const close = async (without = false): Promise<void> => {
+    const closing = shown!;
+    if (without) keeper.discarded([closing], false);
+    shown = null;
+    closing.close();
+    await keeper.flush();
+    await idle();
+  };
   /** Every job the offer has is done, those a write has just asked for too. */
   const idle = async (): Promise<void> => {
     await offer.moved({ from: '/nowhere', to: '/nowhere-else' } as never);
@@ -193,7 +202,8 @@ async function running(names: readonly string[], config = '', left?: ReadonlyMap
   const row = async (name: string): Promise<Left> => (await offer.left()).find((l) => l.name === name)!;
   await until('the start has read the shelf', () => offer.waits().drafts === names.length);
   return {
-    disk, hooks, doors, shell, keeper, offer, opened, store, texts, kept, said, press, idle, row,
+    disk, hooks, doors, shell, keeper, offer, opened, store, texts, kept, said, press, idle, close, row,
+    show: (path: string) => void show(path, disk.get(path)!),
     set: (key: 'keep_unsaved' | 'size', value: string) => writeReaderKey(shell, key, value),
     byHand: (text: string) => void disk.set(CONFIG, enc(text)),
     stop: () => {
@@ -530,3 +540,95 @@ run('put back, then turned on and off in Settings: off throws away what is kept 
   assert.equal(dec(app.store()!.snapshot().buffer.bytes), 'typed since # mine in a.md a.md\n');
   assert.equal(await app.keeper.whyNot(app.store()!), 'off');
 }, OFF);
+
+// ---- on the shelf, and of no open document ----------------------------------------------------------------------------
+
+/** a.md's changes went back, and were undone. */
+async function undone(app: Running): Promise<void> {
+  app.doors.open = true;
+  await app.said('your changes to a.md');
+  app.press('your changes to a.md', 'Put them back');
+  await app.said('Your changes are back in a.md');
+  await app.store()!.undo();
+  await app.keeper.flush();
+}
+const rows = async (app: Running): Promise<string[]> => (await app.offer.left()).map((l) => `${l.name} · ${l.facts} · ${l.answer?.label}`);
+
+run('put back, undone and closed: listed, and turned on and off in Settings it goes, by name and with an Undo', ['a.md'], async (app) => {
+  await undone(app);
+  await app.close();
+  assert.deepEqual(await rows(app), ['a.md · 1 place · put back']);
+  assert.equal(app.offer.waits().drafts, 1);
+  assert.ok(!app.texts().some((t) => t.includes('Marxy closed before')), 'the reader has just closed it');
+  await app.set('keep_unsaved', 'true');
+  await app.set('keep_unsaved', 'false');
+  await app.said(`${TURNED_OFF} · what was kept of a.md is thrown away`);
+  assert.deepEqual(app.kept(), []);
+  app.press(TURNED_OFF, 'Undo');
+  await until('it is back', () => app.kept().length === 1);
+}, OFF);
+
+run('the same, thrown away in Settings; or put back once more, and saved', ['a.md'], async (app) => {
+  await undone(app);
+  await app.close();
+  (await app.row('a.md')).answer!.run();
+  await until('it is back in a.md', () => app.store()?.snapshot().dirty);
+  await app.idle();
+  assert.equal(app.offer.waits().listed, 0);
+  await app.store()!.undo();
+  await app.close();
+  assert.deepEqual(await app.offer.throwAll(), { thrown: 1, errors: [] });
+  assert.deepEqual([app.kept(), await rows(app)], [[], []]);
+}, OFF);
+
+run('a second draft of the file goes back in place of the first: the first is listed, and off takes both', ['a.md', 'a.md'], async (app) => {
+  await undone(app);
+  await app.said('your changes to a.md were saved');
+  app.press('your changes to a.md were saved', 'Put them back');
+  await until('the second is back', () => app.store()!.snapshot().dirty);
+  await app.keeper.flush();
+  await app.idle();
+  assert.deepEqual([app.kept().length, app.offer.waits().drafts], [2, 1]);
+  await app.set('keep_unsaved', 'true');
+  await app.set('keep_unsaved', 'false');
+  await app.said(`${TURNED_OFF} · what was kept of a.md is thrown away`);
+  await until('neither is kept', () => app.kept().length === 0);
+}, OFF);
+
+run('undone and closed, and its file renamed, then deleted: listed as it is now', ['a.md'], async (app) => {
+  await undone(app);
+  await app.close();
+  app.disk.set('/w/c.md', app.disk.get('/w/a.md')!);
+  app.disk.delete('/w/a.md');
+  await app.offer.moved({ from: '/w/a.md', to: '/w/c.md' } as never);
+  assert.deepEqual(await rows(app), ['c.md · 1 place · put back']);
+  app.disk.delete('/w/c.md');
+  assert.deepEqual(await rows(app), ['c.md · 1 place · the file is not there · open what you typed']);
+}, OFF);
+
+run('undone, typed in and closed without saving: nothing is left to list', ['a.md'], async (app) => {
+  await undone(app);
+  await edit(app, 'other ');
+  await app.close(true);
+  assert.deepEqual([app.kept(), await rows(app)], [[], []]);
+}, OFF);
+
+run('undone and closed, and another copy of Marxy threw it away meanwhile: nothing is said to go', ['a.md'], async (app) => {
+  await undone(app);
+  await app.close();
+  app.disk.set('/data/draft-01', enc(''));
+  assert.deepEqual(await app.offer.throwAll(), { thrown: 0, errors: [] });
+  assert.deepEqual(await rows(app), []);
+}, OFF);
+
+run('with keeping on, a document that closed with changes nobody was asked about is listed too, and goes with the setting', [], async (app) => {
+  app.disk.set('/w/a.md', enc('# a.md\n'));
+  app.show('/w/a.md');
+  await app.keeper.whyNot(app.store()!);
+  await edit(app, 'mine in a.md ');
+  await app.close();
+  assert.deepEqual(await rows(app), ['a.md · 1 place · put back']);
+  await app.set('keep_unsaved', 'false');
+  await app.said(`${TURNED_OFF} · what was kept of a.md is thrown away`);
+  assert.deepEqual(app.kept(), []);
+});
