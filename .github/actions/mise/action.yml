@@ -1,0 +1,12 @@
+name: mise
+description: The tools of mise.toml, through mise-action, on a runner whose cache of them is gone too.
+runs:
+  using: composite
+  steps:
+    # mise-action unpacks mise with `unzip` when its cache is gone, and the Windows image has none: unzip.cmd stands in.
+    - if: runner.os == 'Windows'
+      shell: pwsh
+      run: $env:GITHUB_ACTION_PATH >> $env:GITHUB_PATH
+    - uses: jdx/mise-action@v2
+      with:
+        cache: true
