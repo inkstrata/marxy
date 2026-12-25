@@ -1,0 +1,96 @@
+// Renames heard for tabs no page holds (files/heard.ts), over plain fakes: which are followed, and which must not be.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { FileStat } from '@marxy/shell-api';
+import { createRenamesHeard } from './heard.ts';
+
+function setUp(tabs: string[], opts: { held?: string[]; disk?: string[]; stat?: () => Promise<FileStat | null> } = {}) {
+  const moves: string[] = [];
+  const marked: string[] = [];
+  const held = new Set(opts.held);
+  const disk = new Set(opts.disk);
+  const heard = createRenamesHeard({
+    shell: {
+      stat: opts.stat ?? (async (path) => (disk.has(path) ? { path, size: 1, mtimeMs: 1, isDir: false } : null)),
+      markOpened: async (path) => void marked.push(path),
+    },
+    held: (path) => held.has(path),
+    move: async (from, to) => {
+      moves.push(`${from} > ${to}`);
+      tabs.splice(0, tabs.length, ...tabs.map((t) => (t.toLowerCase() === from.toLowerCase() ? to : t)));
+    },
+  });
+  const off = heard.tabs(() => tabs);
+  return { heard, moves, marked, held, off };
+}
+const renamed = (path: string, to: string) => ({ kind: 'renamed' as const, path, to });
+
+test('a tab nothing holds goes to the new name, once however many watches hear it, and through two renames in a row', async () => {
+  const tabs = ['/r/a.md', '/r/b.md'];
+  const { heard, moves, marked } = setUp(tabs, { disk: ['/r/d.md'] });
+  void heard.hear([renamed('/r/b.md', '/r/c.md'), renamed('/r/other.md', '/r/else.md')]);
+  void heard.hear([renamed('/r/b.md', '/r/c.md')]);
+  await heard.hear([renamed('/r/c.md', '/r/sub/d.md')]);
+  assert.deepEqual(moves, ['/r/b.md > /r/c.md', '/r/c.md > /r/sub/d.md']);
+  assert.deepEqual(marked, ['/r/c.md', '/r/sub/d.md'], 'and only the reader\'s own files are marked as opened');
+  assert.deepEqual(tabs, ['/r/a.md', '/r/sub/d.md']);
+});
+
+test('a file a page or a store holds is left to its own watch', async () => {
+  const { heard, moves } = setUp(['/r/a.md'], { held: ['/r/a.md'] });
+  await heard.hear([renamed('/r/a.md', '/r/b.md')]);
+  assert.deepEqual(moves, []);
+});
+
+test('a file moved aside and written afresh keeps its tab at its own name', async () => {
+  const { heard, moves } = setUp(['/r/a.md'], { disk: ['/r/a.md'] });
+  await heard.hear([renamed('/r/a.md', '/r/a.md~')]);
+  assert.deepEqual(moves, []);
+});
+
+test('a file gone while another came, or replaced in place, is no rename', async () => {
+  const { heard, moves } = setUp(['/r/a.md']);
+  await heard.hear([{ kind: 'removed', path: '/r/a.md' }, { kind: 'created', path: '/r/a2.md' }, { kind: 'renamed', path: '/r/a.md' }]);
+  assert.deepEqual(moves, []);
+});
+
+test('a change of case only is followed, though the old name still finds the file; a Windows tab is found in any case', async () => {
+  const { heard, moves } = setUp(['C:/r/notes.md'], { disk: ['C:/r/Notes.md', 'C:/r/notes.md'] });
+  await heard.hear([renamed('C:/r/Notes.md', 'C:/r/NOTES.md')]);
+  assert.deepEqual(moves, ['C:/r/Notes.md > C:/r/NOTES.md']);
+});
+
+test('nothing moves when the old name cannot be asked about, and the next rename is still followed', async () => {
+  let fail = true;
+  const { heard, moves } = setUp(['/r/a.md'], {
+    stat: async () => {
+      if (fail) throw new Error('permission denied');
+      return null;
+    },
+  });
+  await heard.hear([renamed('/r/a.md', '/r/b.md')]);
+  assert.deepEqual(moves, []);
+  fail = false;
+  await heard.hear([renamed('/r/a.md', '/r/b.md')]);
+  assert.deepEqual(moves, ['/r/a.md > /r/b.md']);
+});
+
+test('a tab shown while the old name is asked about is left to its own watch', async () => {
+  const at = setUp(['/r/a.md'], {
+    stat: async () => {
+      at.held.add('/r/a.md');
+      return null;
+    },
+  });
+  await at.heard.hear([renamed('/r/a.md', '/r/b.md')]);
+  assert.deepEqual(at.moves, []);
+});
+
+test('of a checkout\'s thousands of renames only the tabs\' are asked about, and one renamed on within the batch still is', async () => {
+  let asked = 0;
+  const { heard, moves } = setUp(['/r/a.md'], { stat: async () => (asked++, null) });
+  const others = Array.from({ length: 5000 }, (_, i) => renamed(`/r/x${i}.md`, `/r/y${i}.md`));
+  await heard.hear([...others, renamed('/r/a.md', '/r/b.md'), renamed('/r/b.md', '/r/c.md')]);
+  assert.equal(asked, 2);
+  assert.deepEqual(moves, ['/r/a.md > /r/b.md', '/r/b.md > /r/c.md']);
+});

@@ -78,6 +78,18 @@ export function restoreEncodingChoices(saved: Readonly<Record<string, string>>, 
   }
 }
 
+/**
+ * A file or folder moved: `carry` takes the choices (path to label) to their new names and says whether any changed, which is
+ * the answer. No listener is told, the pages follow the file themselves. How an open file's bytes were read (`held`) follows its store, not this.
+ */
+export function moveEncodingChoices(carry: (labels: Map<string, string>) => boolean): boolean {
+  const labels = new Map([...choices.values()].map(({ path, label }) => [path, label]));
+  if (!carry(labels)) return false;
+  choices.clear();
+  for (const [path, label] of labels) choices.set(key(path), { path, label });
+  return true;
+}
+
 export function clearEncodingChoices(): void {
   choices.clear();
 }

@@ -1,10 +1,11 @@
 // What follows a path when a file or a folder is renamed or moved. Marxy keys much of what it knows about a file by
-// its path (the reading place, Recent and pins, the kind chosen, trust, earlier copies, the notes, the encoding
-// chosen); a rename that leaves one behind is a quiet loss. This is the one owner of "what follows": a rename seen by
+// its path (the reading place, Recent and pins, the tabs, the kind chosen, trust, earlier copies, the notes, how it is
+// read); a rename that leaves one behind is a quiet loss. This is the one owner of "what follows": a rename seen by
 // the watcher, and the file verbs after it, say `move(from, to)` once, and each holder that keeps something under a
 // path has registered how it carries it. A holder is registered by the module that holds the state, so this file
-// imports none of them and a holder imports nothing from here but the shape.
-import { isWindowsPath, normalizePath, sameFilePath } from '@marxy/core/src/index-model/paths.ts';
+// imports none of them and a holder imports nothing from here but the shape and the helpers. `scripts/check-path-holders.mjs`
+// lists every module that keeps something by path, with the holder that carries it or why none does.
+import { dirname, isWindowsPath, normalizePath, sameFilePath } from '@marxy/core/src/index-model/paths.ts';
 
 /** A file or folder now at `to` that was at `from`. A folder moves every path under it. */
 export interface PathMove {
@@ -72,25 +73,40 @@ export function lands(move: PathMove, path: string): boolean {
 }
 
 /**
- * The record with each moved key under its new name; null when nothing changed, so a caller can keep what it has. What
- * was kept under a name the move lands on is dropped (it was another file's), and the moved entry takes its place.
- * Keys are taken from a snapshot first, so a case-only rename (`a` to `A`) cannot delete what it has just set.
+ * Moves the entries of `map`, keyed by path, to their new names, and answers with every name touched (moved from, moved to,
+ * dropped), none when nothing changed. What was kept under a name the move lands on is dropped (it was another file's), and
+ * the moved entry takes its place; with `landed` as `keep` it stays (words the reader wrote are never dropped for them). Two entries can still meet under one name (a move said again, two spellings of a
+ * Windows path): `join` makes one of the moved entry and the one there, else the moved one stands.
  */
-export function remapRecord<T>(record: Readonly<Record<string, T>>, move: PathMove): Record<string, T> | null {
-  const moves: [string, string][] = [];
+export function moveMap<V>(map: Map<string, V>, move: PathMove, join?: (moved: V, there: V) => V, landed: 'drop' | 'keep' = 'drop'): readonly string[] {
+  // Read whole before anything is written, so a case-only rename (`a` to `A`) cannot delete what it has just set.
+  const moves: { readonly from: string; readonly to: string; readonly value: V }[] = [];
   const stale: string[] = [];
-  for (const key of Object.keys(record)) {
-    const next = remap(move, key);
-    if (next === null) {
-      if (lands(move, key)) stale.push(key);
-    } else if (next !== key) moves.push([key, next]);
+  for (const [key, value] of map) {
+    const to = remap(move, key);
+    if (to === null) {
+      if (landed === 'drop' && lands(move, key)) stale.push(key);
+    } else if (to !== key) moves.push({ from: key, to, value });
   }
-  if (moves.length === 0 && stale.length === 0) return null;
-  const out: Record<string, T> = { ...record };
-  for (const key of stale) delete out[key];
-  for (const [key] of moves) delete out[key];
-  for (const [key, next] of moves) out[next] = record[key]!;
-  return out;
+  for (const key of stale) map.delete(key);
+  for (const { from } of moves) map.delete(from);
+  for (const { to, value } of moves) map.set(to, join && map.has(to) ? join(value, map.get(to)!) : value);
+  return [...stale, ...moves.flatMap(({ from, to }) => [from, to])];
+}
+
+/** `moveMap` for a set of paths; whether anything changed. */
+export function moveSet(set: Set<string>, move: PathMove): boolean {
+  const map = new Map([...set].map((path) => [path, true]));
+  if (moveMap(map, move).length === 0) return false;
+  set.clear();
+  for (const path of map.keys()) set.add(path);
+  return true;
+}
+
+/** `moveMap` for a record, which is left as it is: the record after the move, or null when nothing changed. */
+export function remapRecord<T>(record: Readonly<Record<string, T>>, move: PathMove): Record<string, T> | null {
+  const map = new Map(Object.entries(record));
+  return moveMap(map, move).length > 0 ? Object.fromEntries(map) : null;
 }
 
 /** The list with each moved path under its new name, later duplicates dropped; null when none moved. */
@@ -111,9 +127,17 @@ export function remapList(list: readonly string[], move: PathMove): readonly str
   return changed ? out : null;
 }
 
-export function createMoved(): Moved {
+/** How long a move said is taken for the same one when it is said again: watches that hear one rename say so within a moment. */
+const SAID_FOR_MS = 5000;
+
+/** Whether two paths are in one folder: a rename that a watch of that folder alone can hear whole. */
+export const sameFolder = (a: string, b: string): boolean => sameFilePath(dirname(normalizePath(a)), dirname(normalizePath(b)));
+
+export function createMoved(now: () => number = () => performance.now()): Moved {
   const holders = new Map<symbol, { readonly name: string; readonly holder: MovedHolder }>();
   let queue: Promise<unknown> = Promise.resolve();
+  /** The moves said a moment ago, with when. */
+  let said: { readonly move: PathMove; readonly at: number }[] = [];
   return {
     register(name, holder) {
       const id = Symbol(name);
@@ -121,7 +145,15 @@ export function createMoved(): Moved {
       return () => void holders.delete(id);
     },
     move(from, to, opts) {
-      const move: PathMove = { from, to, folder: opts?.folder === true, again: opts?.again === true };
+      const folder = opts?.folder === true;
+      // Two watches can each say one rename (a picture in both panes), with others said between. The second is the first again,
+      // whoever says it: read as a move of its own, it would drop what the first has just filed under the new name as another
+      // file's. Said long after, it is another file with the same name (a log rotated again).
+      const at = now();
+      said = said.filter((s) => at - s.at < SAID_FOR_MS);
+      const repeated = said.some((s) => s.move.folder === folder && sameSpelling(s.move.from, from) && sameSpelling(s.move.to, to));
+      const move: PathMove = { from, to, folder, again: opts?.again === true || repeated };
+      if (!repeated && !sameSpelling(from, to)) said.push({ move, at });
       const run = async (): Promise<readonly string[]> => {
         if (sameSpelling(from, to)) return [];
         const failed: string[] = [];

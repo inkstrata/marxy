@@ -435,14 +435,21 @@ export type ShellError = {
   readonly path?: string;
 };
 
+/**
+ * Every privileged operation. `apps/desktop/test/support/shell-promises.ts` asks every shell for what these comments promise of
+ * files (its head says what it leaves out): a promise that changes changes there too. A path is absolute, else `invalid`; one with a
+ * `..` in it, or that the reader neither opened nor chose, is `outside`.
+ */
 export interface Shell {
-  /** Raw bytes; the buffer layer decodes and keeps the original for byte-faithful saves. */
+  /** Raw bytes; the buffer layer decodes and keeps the original for byte-faithful saves. A link is followed; a folder is `refused`. */
   readFile(path: string): Promise<Uint8Array>;
   /**
    * Atomic: write to a temp file in the same directory, fsync, rename over. Never in place. With `expected` (the bytes
    * the caller last read at `path`), rejects with `code: 'changed'` and writes nothing when the file there is no longer
    * those bytes; the shell checks that itself, just before the rename, so the caller never reads the file again to
-   * save it. A file that is gone is written. Without it, a shell may check against what it last read at `path`.
+   * save it. A file that is gone is written. Without it, the save is held to what `readFile` last gave for `path`, or was last
+   * saved there, and is written over anything when that is nothing. A link at `path` is followed; a folder there is `permission`.
+   * The file's folder must be there (`not-found`), but one missing inside Marxy's own data or config folder is made.
    */
   writeFileAtomic(path: string, bytes: Uint8Array, expected?: Uint8Array): Promise<void>;
   /**
@@ -451,7 +458,7 @@ export interface Shell {
    * volume) a name that differs only in case all refuse. A link at `path` is never followed. The refusal is decided by the
    * operating system in the same step that makes the name appear, not by a look beforehand, so a creator racing this write is
    * never replaced. Staged and flushed first, like `writeFileAtomic`: the whole file appears, or none, and a failed write leaves no
-   * temporary file. Where the volume cannot do that safely it rejects (`io`) rather than risk a replace. The write for anything
+   * temporary file. A folder that is not there is as for `writeFileAtomic`. Where the volume cannot do that safely it rejects (`io`) rather than risk a replace. The write for anything
    * made beside a reader's file instead of over it; it never replaces, so it has no stale-write precondition.
    */
   writeFileNew(path: string, bytes: Uint8Array): Promise<void>;
@@ -479,8 +486,8 @@ export interface Shell {
    */
   readRange(path: string, offset: number, length: number): Promise<Uint8Array>;
   /**
-   * What an image is, from its own bytes (`ImageFacts`), or null when it is not an image the shell's reader knows. A
-   * file the page has opened only.
+   * What an image is, from its own bytes (`ImageFacts`), or null when it is not an image the shell's reader knows,
+   * cannot be read, or is not a file the page has opened.
    */
   imageFacts(path: string): Promise<ImageFacts | null>;
   /**
@@ -524,8 +531,8 @@ export interface Shell {
    */
   tablesBlob(path: string, part: string, rowid: number | null, row: number, column: string, max: number, alone?: boolean, inArchive?: ArchiveEntryRef): Promise<Uint8Array>;
   /**
-   * Directory watch, debounced by the shell; the callback receives batches. By default the folder's
-   * own files (and the folders of symlinked documents in it). With `recursive`, every file in the
+   * Directory watch, debounced by the shell; the callback receives batches, their paths spelled as `realPath` spells them.
+   * A folder that is not there rejects. By default the folder's own files (and the documents linked in it, a change to one named by the link or by where it is). With `recursive`, every file in the
    * tree, never following a symlink and skipping the index's deny-listed directories; it rejects
    * when the tree is too large or the OS refuses the watch, so the caller can fall back. A tree that
    * grows too large after the watch opened ends it: `onRefused` is then called once with the reason,
@@ -577,7 +584,7 @@ export interface Shell {
   mark(name: string, t: number, data?: string): Promise<void>;
   /** Exit the application with an optional status code. */
   quit(code?: number): Promise<void>;
-  /** List one directory level with the deny list applied in the shell. */
+  /** One directory level in path order, links left out and the deny list applied in the shell; `not-found` for no folder. */
   readDir(dir: string): Promise<readonly FileStat[]>;
   /**
    * The reader went into `dir` in the explorer: from now on it is listed (`browseDir`, `readDir`, a folder watch, never on
@@ -614,7 +621,7 @@ export interface Shell {
    */
   readRest(path: string, max: number): Promise<Uint8Array>;
   /**
-   * The path with every symlink and `.`/`..` segment resolved by the OS: the spelling `readDir` and `watch`
+   * The path with every symlink and `.` segment resolved by the OS: the spelling `readDir` and `watch`
    * report. Reads only metadata of the path and its ancestors; rejects `not-found` for a path that does not exist.
    */
   realPath(path: string): Promise<string>;
@@ -645,7 +652,7 @@ export interface Shell {
   /**
    * Search these files' contents for `query` in one shell call: nothing is
    * indexed or written, and nothing but the passed paths is read. Smart case: an all-lowercase query
-   * matches ASCII case-insensitively, any uppercase means exact bytes. Hits come in path order.
+   * matches ASCII case-insensitively, any uppercase means exact bytes. Hits come in the order of `paths`.
    */
   searchContent(paths: readonly string[], query: string, opts: ContentSearchOptions): Promise<ContentSearchResult>;
 }
