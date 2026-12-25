@@ -16,17 +16,16 @@ import type { WatchEvent } from '@marxy/shell-api';
 import type { AppShell } from '../app.ts';
 import { clearDiskChangedChooseNotices, diskChangedChooseNotice, fileOnDiskNotice, fileRefusedNotice, fileRefusedText, fileRemovedNotice, fileUnreadableText, movedWhileSavedNotice } from '../notices/disk.ts';
 import { paneOf, type NoticeTarget } from '../notices/index.ts';
-import { sameFolder } from '../files/moved.ts';
-import { whereIs, type Where } from '../files/where.ts';
+import { sameFolder, whereIs, type Where } from './where.ts';
 import type { RenderedView } from '../view/rendered-view.ts';
 import { encodingChoiceOf, heldEncoding, lookForStore } from './encoding.ts';
 import { reparsedAst, type DocumentStore } from './store.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 
 export interface LiveReloadDeps {
-  readonly shell: Pick<AppShell, 'watch' | 'readFile' | 'peekFile' | 'mark' | 'allowAssetScope' | 'markOpened' | 'decodeText'> &
-    /** Without them a grown log is read whole, as every other change is, and a rename is followed as it was heard. */
-    Partial<Pick<AppShell, 'stat' | 'readRange' | 'realPath'>>;
+  readonly shell: Pick<AppShell, 'watch' | 'readFile' | 'peekFile' | 'mark' | 'allowAssetScope' | 'markOpened' | 'decodeText' | 'stat' | 'realPath'> &
+    /** Without it a grown log is read whole, as every other change is. */
+    Partial<Pick<AppShell, 'readRange'>>;
   /**
    * Opens `path` with `at` on the reading line, replacing this store, in `view` (every view of the store in
    * turn, each at its own place; `view` is unset for a caller with one). Called from inside `serially`
@@ -429,20 +428,6 @@ export async function watchDocument(
     await reloadOpenFromDisk(diskBytes, readAt, places, { start, read });
   }
 
-  /** Where the file is, once a save under way has ended; `lost`, so the page stays, when the disk could not be asked. */
-  async function lookFor(from: string, to: string): Promise<Where> {
-    const { stat, realPath } = shell;
-    if (!stat || !realPath) return 'moved';
-    try {
-      // The file the reader has open now has this name: it is theirs to ask about, open and save there.
-      await shell.markOpened?.(to).catch(() => undefined);
-      return await whereIs({ stat, realPath }, from, to);
-    } catch (e) {
-      console.warn(`marxy: where ${from} went could not be learned: ${String(e)}`);
-      return 'lost';
-    }
-  }
-
   /**
    * The page stays on `from`. The reader is told when the file is at neither name, or when a save of Marxy's made it again;
    * written there by another program, it is read as any change is.
@@ -454,8 +439,7 @@ export async function watchDocument(
       return;
     }
     const there = store.writes() > 0 ? await readOpenFileWithRetry(from) : null;
-    const { disk } = store.snapshot();
-    if (there instanceof Uint8Array && disk !== null && sameBytes(there, disk)) {
+    if (there instanceof Uint8Array && store.snapshot().disk !== null && sameBytes(there, store.snapshot().disk!)) {
       const short = sameFolder(from, to) ? basename(to) : `${basename(dirname(to))}/${basename(to)}`;
       say((target) => movedWhileSavedNotice(basename(from), short, target));
     }
@@ -468,7 +452,8 @@ export async function watchDocument(
    */
   async function follow(from: string, to: string, events: readonly WatchEvent[]): Promise<Where> {
     refreshIndexForWatch(events, from, null);
-    let where = await store.serially(() => lookFor(from, to));
+    // Once a save under way has ended.
+    let where = await store.serially(() => whereIs(shell, from, to));
     if (closed) return 'moved';
     if (where !== 'moved') {
       await sayStayed(where, from, to);
@@ -533,7 +518,7 @@ export async function watchDocument(
    * in Marxy), and the caller reads and reloads the whole file as it does for every change.
    */
   async function followAppend(path: string, events: readonly WatchEvent[], start: number): Promise<boolean> {
-    if (!shell.stat || !shell.readRange || hasUnsavedChanges() || store.conflict() !== null) return false;
+    if (!shell.readRange || hasUnsavedChanges() || store.conflict() !== null) return false;
     const held = store.snapshot().buffer.bytes;
     if (!followsTail(path)) return false;
     const readAt = store.writes();
@@ -586,7 +571,7 @@ export async function watchDocument(
     let where: Where = 'moved';
     // The store's subscription sets the page again under the new name, at the reader's position, and
     // moves this watch to the new folder. Looked for at the store's own turn, so no save is between the look and the name.
-    await store.rename(to, { if: async () => (where = await lookFor(from, to)) === 'moved' });
+    await store.rename(to, { if: async () => (where = await whereIs(shell, from, to)) === 'moved' });
     if (where !== 'moved') return where;
     for (const view of views()) await view.settled();
     await shell.allowAssetScope(dirname(to));
@@ -608,7 +593,7 @@ export async function watchDocument(
     const run = async (): Promise<Where> => {
       if (closed || store.snapshot().path !== from) return 'moved';
       refreshIndexForWatch(events, from, null);
-      const where = await store.serially(() => lookFor(from, to));
+      const where = await store.serially(() => whereIs(shell, from, to));
       if (closed) return 'moved';
       const stay = (): void => {
         // Read when it is next shown.
@@ -623,7 +608,7 @@ export async function watchDocument(
       let now: Where = 'moved';
       try {
         if (closed || deps.dropKept?.() === true) return now;
-        await store.rename(to, { if: async () => (now = await lookFor(from, to)) === 'moved' });
+        await store.rename(to, { if: async () => (now = await whereIs(shell, from, to)) === 'moved' });
         await moving;
         if (now === 'moved') deps.unseen?.();
         else stay();

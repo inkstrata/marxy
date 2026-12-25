@@ -33,6 +33,8 @@ function fakeShell(disk: Map<string, Uint8Array>): FakeShell {
       return bytes;
     },
     peekFile: (path) => shell.readFile(path),
+    stat: async (path) => (disk.has(path) ? { path, size: disk.get(path)!.length, mtimeMs: 1, isDir: false } : null),
+    realPath: async (path) => path,
     markOpened: async () => null,
     async mark(name) {
       marks.push(name);
@@ -557,6 +559,7 @@ async function behind(over: { readonly kept: boolean; readonly typed?: string })
     },
   });
   await watchDocument(store, () => [], d);
+  fake.disk.delete('/d/b.md');
   fake.watches[0]!.emit([{ kind: 'renamed', path: '/d/b.md', to: '/e/c.md' }]);
   await d.queue;
   return { fake, store, said };
@@ -586,8 +589,7 @@ test('a file renamed while a staged edit holds it stays under its name when that
     fake.disk.clear();
     for (const path of disk) fake.disk.set(path, enc.encode('# B\n'));
     const said: string[] = [];
-    const shell = { ...fake.shell, stat: async (path: string) => (fake.disk.has(path) ? { path, size: 1, mtimeMs: 1, isDir: false } : null), realPath: async (path: string) => path };
-    const watch = await watchDocument(store, () => [], Object.assign(deps(shell), {
+    const watch = await watchDocument(store, () => [], Object.assign(deps(fake.shell), {
       pathMoved: async (from: string, to: string) => void said.push(`${from}>${to}`),
       adrift: () => void said.push('adrift'),
     }));

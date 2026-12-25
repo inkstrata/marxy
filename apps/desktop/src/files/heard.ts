@@ -15,10 +15,10 @@
 import type { WatchEvent } from '@marxy/shell-api';
 import { fileKey } from '@marxy/core';
 import { remap } from './moved.ts';
-import { stillThere, type Where, type WhereShell } from './where.ts';
+import { stillThere, type Where, type WhereShell } from '../document/where.ts';
 
 export interface HeardDeps {
-  readonly shell: WhereShell & { markOpened(path: string): Promise<unknown> };
+  readonly shell: WhereShell;
   /**
    * Takes `path` to its new name in every pane that shows it and the document held for it, with what is typed there, if the
    * file is there; answers where it was found. Null when no pane shows it and no document held has a watch.

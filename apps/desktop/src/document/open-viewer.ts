@@ -12,7 +12,7 @@ import type { PaneViewer, ViewerMemory } from '../viewers/types.ts';
 import type { WatchEvent } from '@marxy/shell-api';
 import { effectForOpenDocument } from '@marxy/core/src/position/watch-events.ts';
 import { fileOnDiskNotice, fileRemovedNotice } from '../notices/disk.ts';
-import { whereIs, type Where } from '../files/where.ts';
+import { whereIs, type Where } from './where.ts';
 import { documentName, isUntitled } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
 import { entryLine, heldEntry, isArchiveEntry } from './entries.ts';
@@ -178,9 +178,7 @@ export function createViewers(c: OpenCtx) {
 
   /** The file a viewer shows was renamed: its page is made again under the new name, when the file is there. */
   async function viewerRenamedTo(file: string, to: string): Promise<Where> {
-    // The reader opened this file: it is theirs to ask about and open under its new name.
-    await shell.markOpened?.(to).catch(() => undefined);
-    const where = await whereIs(shell, file, to).catch((): Where => 'lost');
+    const where = await whereIs(shell, file, to);
     if (s.closed || s.viewing !== file) return 'moved';
     (where === 'lost' ? fileRemovedNotice : fileOnDiskNotice)({ pane: paneOf(doc) });
     // Another file has its name: the page is that one's now, as it is when a file is written over.

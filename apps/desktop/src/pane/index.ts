@@ -20,7 +20,7 @@ import { createSince, growsByNature, type SinceTracker } from '../since/since.ts
 import { createMoved, type Moved } from '../files/moved.ts';
 import { createRenamesHeard, type RenamesHeard } from '../files/heard.ts';
 import { createSpelling, type Spelling } from '../files/spelling.ts';
-import { stillThere, type Where } from '../files/where.ts';
+import { stillThere, type Where } from '../document/where.ts';
 import { kindsMoved } from '../commands/kind.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import type { RenderedSelection } from '../selection/view.ts';

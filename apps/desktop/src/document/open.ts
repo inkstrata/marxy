@@ -27,7 +27,7 @@ import { type DocumentSnapshot, type DocumentStore } from './store.ts';
 import { isUntitled } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
 import type { GlanceOpen } from './open-glance.ts';
-import type { Where } from '../files/where.ts';
+import type { Where } from './where.ts';
 import { isArchiveEntry } from './entries.ts';
 import type { OpenRun } from './open-run.ts';
 import { createOpenState, gate, sourceHeld, TypedDuringOpen, type OpenCtx } from './open-state.ts';
