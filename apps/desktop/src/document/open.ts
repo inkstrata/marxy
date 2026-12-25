@@ -340,15 +340,16 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
    * Asks over the unsaved edits of the document on screen for an open that waits for the answer: one that stopped over typing
    * (`openReplacing` resolved true), whose `go` opens the file again, unasked, or one of a run. `stay` runs on Dismiss (or when
    * the question goes unanswered). Where nothing would be lost (the document shows in another pane too) it goes on at once.
+   * `passed` says that something newer was asked for: typed in while the answer's save ran, the document is not asked about again.
    * Neither runs on the queue an open holds: the reader's answer is not waited for there.
    */
-  function ask(go: () => void | Promise<void>, stay: () => void): void {
+  function ask(go: () => void | Promise<void>, stay: () => void, passed?: () => boolean): void {
     s.asking++;
     const over = (then: () => void | Promise<void>) => (): void | Promise<void> => {
       s.asking--;
       return then();
     };
-    if (!confirmLeaveDocument(view, over(go), over(stay))) void over(go)();
+    if (!confirmLeaveDocument(view, over(go), over(stay), passed)) void over(go)();
   }
 
   /** `openReplacing` for an entry with no callbacks: typing during its read is asked about, and the answer opens the file again. */
@@ -459,12 +460,15 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     // document: the guard finds the pane by its view.
     const leave = (): Promise<void> => {
       if (file === currentPath() || !c.save.hasUnsavedChanges()) return run();
+      const request = group?.last?.request ?? s.requests;
+      const passed = (): boolean => s.requests !== request;
       if (!group) {
-        const request = s.requests;
+        let gone = Promise.resolve();
         // Asked past while the answer's save ran: the newer open has the page, and maybe typing of its own. A scratch document is
-        // never given up.
-        const go = (): Promise<void> => (opts?.scratch || s.requests === request ? run() : Promise.resolve());
-        return confirmLeaveDocument(view, go) ? Promise.resolve() : run();
+        // never given up, so what it would now replace is looked at again.
+        const go = (): Promise<void> => (gone = !passed() ? run() : opts?.scratch ? leave() : Promise.resolve());
+        ask(go, () => undefined, () => !opts?.scratch && passed());
+        return gone;
       }
       // One of a run: the next would put its own question in this one's place, so it waits for the answer.
       return new Promise<void>((done, failed) => {
@@ -473,7 +477,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
           done();
         };
         // Asked past while the answer's save ran: the newer open has the page.
-        ask(() => (group.last?.request === s.requests ? run().then(done, failed) : stop()), stop);
+        ask(() => (passed() ? stop() : run().then(done, failed)), stop, passed);
       });
     };
     // Edits a save is just now writing are asked about only if it leaves them unsaved, or is taking too long to wait for.

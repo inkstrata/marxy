@@ -265,6 +265,71 @@ test('"Save and open" whose write lands late: a file opened since keeps the page
   assert.equal(pane.path.hasUnsavedChanges(), true);
 });
 
+for (const answer of ['Save and open', 'Open without saving'])
+  test(`the file in front asked for again while the question over one open stands, or while its answer is saved: "${answer}" still opens it`, async () => {
+    let land = (): void => undefined;
+    const pane = await unsaved((moment) => (moment === 'writeFile' ? new Promise((go) => (land = go)) : undefined));
+    void pane.path.open('/r/b.md');
+    await pane.asked();
+    await pane.path.open(FRONT);
+    assert.ok(pane.question(), 'the question stands');
+    pane.answer(answer);
+    if (answer === 'Save and open') {
+      await turns();
+      void pane.path.open(FRONT);
+      await turns();
+      land();
+    }
+    await until(() => pane.path.currentPath() === '/r/b.md', 'b.md never opened');
+    assert.deepEqual(pane.shown, [FRONT, '/r/b.md']);
+  });
+
+test('typed in while the answer is saved, with a newer open asking by then: the newer question stays, and its answer opens its file', async (t) => {
+  let land = (): void => undefined;
+  const pane = await unsaved((moment) => (moment === 'writeFile' ? new Promise((go) => (land = go)) : undefined));
+  void pane.path.open('/r/b.md');
+  await pane.asked();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  pane.answer('Save and open');
+  await turns();
+  void pane.path.open('/r/c.md');
+  await turns();
+  t.mock.timers.tick(2000);
+  t.mock.timers.reset();
+  await pane.asked();
+  // It goes in behind the write.
+  const typed = pane.type('more ');
+  land();
+  await typed;
+  for (let i = 0; i < 20; i++) await turns();
+  assert.ok(pane.question());
+  pane.answer('Open without saving');
+  await until(() => pane.path.currentPath() === '/r/c.md', 'c.md never opened');
+  assert.deepEqual(pane.shown, [FRONT, '/r/c.md']);
+});
+
+test('a scratch document whose save lands late asks over what was typed in a file opened since', async (t) => {
+  let land = (): void => undefined;
+  const pane = await unsaved((moment) => (moment === 'writeFile' ? new Promise((go) => (land = go)) : undefined));
+  void pane.path.open('untitled', { scratch: { bytes: new TextEncoder().encode('# New\n') } });
+  await pane.asked();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  pane.answer('Save and open');
+  await turns();
+  void pane.path.open('/r/c.md');
+  await turns();
+  t.mock.timers.tick(2000);
+  t.mock.timers.reset();
+  await pane.asked();
+  pane.answer('Open without saving');
+  await until(() => pane.path.currentPath() === '/r/c.md', 'c.md never opened');
+  await pane.type('kept ');
+  land();
+  assert.equal((await pane.asked()).text, 'c.md has changes that are not saved.');
+  assert.equal(pane.path.currentPath(), '/r/c.md');
+  assert.equal(pane.path.hasUnsavedChanges(), true);
+});
+
 test('of files clicked while a save is writing the last one opens, and the file in front clicked last stays', async () => {
   for (const last of ['/r/c.md', FRONT]) {
     const { pane, saved, land } = await writing();
