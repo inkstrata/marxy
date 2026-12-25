@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import { decodeReferences, escapeAttribute, escapeText } from './escape.ts';
 import { DEFAULT_POLICY, FOREIGN_ROOTS, RAW_TEXT_ELEMENTS, withProvenance } from './policy.ts';
 import { sanitizeHtml } from './sanitize-html.ts';
-import { sanitizeUrl } from './urls.ts';
+import { opensWithScheme, sanitizeHref, sanitizeUrl } from './urls.ts';
 import { cpuNow } from '../testing/cpu-clock.ts';
 
 const clean = (html: string): string => sanitizeHtml(html).html;
@@ -442,4 +442,72 @@ test('a dropped block wrapper keeps words apart, but not inside pre or code, whe
   assert.equal(sanitizeHtml('<div>a</div><div>b</div>').html.replace(/\s+/g, ' ').trim(), 'a b');
   assert.equal(sanitizeHtml('<pre>a<div>b</div>c</pre>').html, '<pre>abc</pre>');
   assert.equal(sanitizeHtml('<code>a<div>b</div>c</code>').html, '<code>abc</code>');
+});
+
+// ---------------------------------------------------------------------------------------------
+// A file's name with a line (`plan.md:68`), which a browser reads as the scheme `plan.md:`.
+// ---------------------------------------------------------------------------------------------
+
+const hrefOf = (raw: string): string | undefined => /href="([^"]*)"/.exec(clean(`<a href="${raw}">x</a>`))?.[1];
+
+test('a link to a line of the file beside the page is written as a path, which no browser reads as a scheme', () => {
+  for (const [raw, given] of [
+    ['plan.md:68', './plan.md:68'], ['plan.md:68:3', './plan.md:68:3'], ['plan.md:68-70', './plan.md:68-70'],
+    ['c++.md:1', './c++.md:1'], ['PLAN.MD:68', './PLAN.MD:68'], [' plan.md:68\n', './plan.md:68'], ['plan.md&colon;68', './plan.md:68'],
+    // As before: these never had a scheme's shape.
+    ['./plan.md:68', './plan.md:68'], ['docs/plan.md:68', 'docs/plan.md:68'], ['my_plan.md:68', 'my_plan.md:68'], ['2026.md:68', '2026.md:68'],
+  ] as const) {
+    assert.equal(hrefOf(raw), given, raw);
+    assert.throws(() => new URL(given), `${given} is an address of its own`);
+    assert.equal(clean(clean(`<a href="${raw}">x</a>`)), clean(`<a href="${raw}">x</a>`), 'and a second pass changes nothing');
+  }
+});
+
+test('a dotted scheme with nothing but a number after it is a file\'s name, and reaches the page as a path', () => {
+  // A scheme may hold dots (`com.example.app:`). These too are read as the file beside the page, and leave no scheme.
+  for (const raw of ['x.y:1', 'com.example.app:1', 'web+a.b:1', 'javascript.x:1', 'java\tscript.x:1']) {
+    const given = hrefOf(raw);
+    assert.equal(given, `./${raw.replace('\t', '')}`);
+    assert.throws(() => new URL(given!));
+  }
+  for (const raw of ['com.example.app:/1', 'com.example.app://1', 'com.example.app:open', 'x.y:1a', 'x.y:', 'x.y:0', 'x.y:1#z', 'x.y:1?z', 'x.y:1/z', 'x.y: 1', 'x.y::1', 'x.:1']) {
+    assert.equal(hrefOf(raw), undefined, raw);
+  }
+});
+
+test('every scheme stays refused, however it is written, with a number after it or not', () => {
+  const schemes = ['javascript', 'JaVaScRiPt', 'java\nscript', 'java\tscript', '\tjavascript', '\u0000javascript', '\u0001 javascript', '&#106;avascript', '&amp;#106;avascript', 'java&Tab;script', 'java&NewLine;script',
+    'data', 'vbscript', 'file', 'blob', 'ms-word', 'localhost', 'C', 'tel', 'view-source', 'web+ab'];
+  for (const scheme of schemes) {
+    for (const rest of [':1', '&colon;1', ':68:3', ':1-2', ':alert(1)', ':/x.md:1', ':x.md:1']) assert.equal(hrefOf(scheme + rest), undefined, JSON.stringify(scheme + rest));
+  }
+  assert.equal(sanitizeHref('java\u0001script.md:1', DEFAULT_POLICY).allowed, false, 'a control character in the name');
+  // `mailto:` is one of the three a reader may follow, and stays an address.
+  assert.equal(hrefOf('mailto:1'), 'mailto:1');
+  // A percent-encoded scheme has no scheme's letters: a relative path to every parser, as it was.
+  for (const raw of ['%6aavascript:1', 'javascript%3A1', '%09javascript:1']) {
+    assert.equal(hrefOf(raw), raw);
+    assert.throws(() => new URL(raw));
+  }
+});
+
+test('only the address of a link is read so: an image, a frame, a form and a stylesheet keep what they had', async () => {
+  assert.equal(clean('<img src="plan.png:68" alt="a">'), '<img alt="a" />');
+  assert.equal(clean('<img src="a.png" srcset="plan.png:68" alt="a">'), '<img src="a.png" alt="a" />');
+  assert.equal(clean('<a xlink:href="plan.md:68" action="plan.md:68" ping="plan.md:68">x</a>'), '<a>x</a>');
+  for (const context of ['link', 'subresource'] as const) assert.equal(sanitizeUrl('plan.md:68', context, DEFAULT_POLICY).allowed, false);
+  const { cleanPage, PAGE_POLICY } = await import('../page/clean.ts');
+  for (const html of ['<form action="plan.md:68">x</form>', '<link rel="stylesheet" href="plan.md:68">', '<img src="plan.md:68">', '<table background="plan.md:68"><tr><td>x</td></tr></table>']) {
+    assert.doesNotMatch(sanitizeHtml(html, PAGE_POLICY).html, /plan/, html);
+  }
+  const page = cleanPage('<iframe src="plan.md:68"></iframe><a href="plan.md:68">x</a><a href="javascript:1">y</a>');
+  assert.deepEqual(page.left.frames, ['']);
+  assert.deepEqual(page.links.map((l) => l.href), ['./plan.md:68']);
+  assert.equal(page.left.scriptLinks, 1);
+  assert.doesNotMatch(page.html, /\shref=/, 'a sandboxed page has no address to follow');
+});
+
+test('whether an address opens with a scheme has one answer for the page and for what follows its links', () => {
+  for (const href of ['mailto:a@b.c', 'javascript:1', 'C:12', 'C:/r/a.md', 'localhost:3000', 'plan.md:x', 'plan.md:0']) assert.equal(opensWithScheme(href), true, href);
+  for (const href of ['plan.md:68', 'plan.md:68:3', 'plan.md', './plan.md:68', 'docs/plan.md:68', '#a:b', '/a:b']) assert.equal(opensWithScheme(href), false, href);
 });

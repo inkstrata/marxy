@@ -25,9 +25,15 @@ export interface UrlDecision {
 const TAB_OR_NEWLINE = /[\t\n\r]/g;
 /** Stripped from both ends by every parser, NUL included. */
 const SURROUNDING_C0 = /^[\u0000-\u0020]+|[\u0000-\u0020]+$/g;
-/** What is left may not contain a control character: it would be encoded, and we would be guessing. */
 /** A leading scheme, which makes the value absolute whatever it resolves to under any one base. */
 const SCHEME_PREFIX = /^[a-z][a-z0-9+.-]*:/i;
+/**
+ * A file's name with a line, a column or a last line after it, and nothing more: `plan.md:68`, `plan.md:68:3`,
+ * `plan.md:68-70`. The name has an extension and only a line's digits follow it. A URL parser takes `plan.md` for a scheme,
+ * and a scheme may indeed hold dots (`com.example.app:`), so the address is never emitted as it is written: `sanitizeHref`.
+ */
+const NAME_AND_LINE = /^[a-z][a-z0-9+.-]*\.[a-z0-9]{1,12}:[1-9]\d{0,8}(?::\d{1,9})?(?:-\d{1,9})?$/i;
+/** What is left may not contain a control character: it would be encoded, and we would be guessing. */
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 
 /**
@@ -47,6 +53,26 @@ export function sanitizeUrl(raw: string, context: UrlContext, policy: Policy): U
   if (!strict.allowed) return strict;
   const emitted = decodeAttributeReferences(raw);
   return emitted === decoded ? strict : decide(emitted, context, policy);
+}
+
+/**
+ * Whether an address opens with a scheme: `mailto:`, `C:`, one nobody has heard of. The one exception is a file's name with
+ * a line (`plan.md:68`), which leads to the file beside the page. This is for what follows a link: a browser is given such
+ * an address only as `sanitizeHref` writes it.
+ */
+export const opensWithScheme = (address: string): boolean => SCHEME_PREFIX.test(address) && !NAME_AND_LINE.test(address);
+
+/**
+ * The address of an `<a>`: what `sanitizeUrl` says, but for a file's name with a line (`plan.md:68`), which it refuses as an
+ * unknown scheme. That one is written as the path it is, `./plan.md:68`, which no browser reads as a scheme. Only for the
+ * `href` a reader follows: a form's action, a frame's and an image's source have `sanitizeUrl`'s answer.
+ */
+export function sanitizeHref(raw: string, policy: Policy): UrlDecision {
+  const decision = sanitizeUrl(raw, 'link', policy);
+  if (decision.allowed) return decision;
+  // The value a browser would read. It holds no reference once it matches, so there is no second reading to hide in.
+  const value = decodeAttributeReferences(raw).replace(TAB_OR_NEWLINE, '').replace(SURROUNDING_C0, '');
+  return NAME_AND_LINE.test(value) ? decide(`./${value}`, 'link', policy) : decision;
 }
 
 function decide(decoded: string, context: UrlContext, policy: Policy): UrlDecision {

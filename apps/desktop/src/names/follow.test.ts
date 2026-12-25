@@ -9,6 +9,7 @@ import { referenceNotice, referenceRows } from '../line/go-rows.ts';
 import { rememberImageRoot } from '../render/images.ts';
 import { followLinkFrom, followNameFrom, readLink, type Answer, type Names } from './follow.ts';
 import { createNames } from './here.ts';
+import { entryNamed } from './in-archive.ts';
 import { hasScheme } from './link-target.ts';
 import { LEADS_OUT, NOT_THERE } from './there.ts';
 
@@ -108,7 +109,17 @@ test('a bare file name with a line is a file to a link, and what only looks like
   for (const href of ['example.com:8080/x', 'mailto:a@b.c', 'javascript:1', 'localhost:3000', 'plan.md:x', 'data:text/html,1']) assert.equal(hasScheme(href), true, href);
   const places = (url: string) => placeLinks({ docPath: DOC, links: [{ url, line: 1 }], written: [], here: n.here(), root: '/r', places: ['/r'] })[0]!;
   assert.deepEqual([places('plan.md:68').place, places('plan.md:68').at], ['file', 68]);
+  // The first number is the line; a column after it, or the last line of a range, is not. A whole address the same.
+  for (const url of ['plan.md:68:3', './plan.md:68:3', 'plan.md:68-70', '../guide/plan.md:68:3', 'file:///r/docs/guide/plan.md:68:3']) assert.deepEqual([places(url).place, places(url).at], ['file', 68], url);
   assert.equal(places('example.com:8080/x').place, 'web');
+});
+
+test('a link in an archive’s entry names another entry, at the line it cites, and nothing outside the archive', () => {
+  const from = (href: string) => entryNamed('pack/docs/README.md', href);
+  for (const href of ['plan.md:68', './plan.md:68', 'plan.md:68:3', 'plan.md:68-70']) assert.deepEqual(from(href), { name: 'pack/docs/plan.md', line: 68 }, href);
+  assert.deepEqual(from('../src/my%20app.ts#part'), { name: 'pack/src/my app.ts' });
+  assert.deepEqual(from('sub/'), { name: 'pack/docs/sub' });
+  for (const href of ['', '#part', '/x.md', '\\x.md', '../../../x.md', 'https://x.invalid', 'javascript:1', 'C:/x.md', 'mailto:1', 'com.example.app:open', 'b%E0%A4%A.md']) assert.equal(from(href), null, href);
 });
 
 test('a name in the text lands on its line, is looked for once on the disk, and says when it is nowhere', async () => {

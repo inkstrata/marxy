@@ -247,6 +247,11 @@ test('extract-links: deduplicates by URL, gives the real target, drops javascrip
   assert.equal(extractLinks.canApply({ document: onlyBad, range: onlyBad.src }), false);
 });
 
+test('extract-links: a link to a line of a file is one, copied as it is written', () => {
+  const doc = parse('# L\n\n[a](plan.md:68) [same](./plan.md:68) [b](plan.md:70) [bad](com.example.app:open) [bad](javascript:1)\n');
+  assert.equal(extractLinks.run({ document: doc, range: doc.src, text: '' }).clipboard?.text, '- [a](plan.md:68)\n- [b](plan.md:70)');
+});
+
 test('extract verbs: apply to a heading or the whole document only', () => {
   const doc = parse('# T\n\n- [ ] a [l](https://x.test/)\n\n```sh\n$ x\n```\n');
   for (const op of [extractCodeBlocks, extractTasks, extractLinks]) {
