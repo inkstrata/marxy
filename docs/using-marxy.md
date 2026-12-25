@@ -124,7 +124,7 @@ The verb bar at the foot of the pane shows the part's address (`notes.md:12–18
 quote with its source (`C`), edit it in place (`e`), tick a task (`t`), see it as stored (`x`) or with
 its markup put back (`X`), fold (`z`), show only it (`v`), open it alone (`o`), read it another way
 (`r`), move it (Alt+↑/↓), promote or demote a heading (`<` `>`), remove it (`d`), collect it into the
-tray (`y`) or write a margin note on it (`n`). Enter, a right-click, the menu key or Shift+F10 opens the part's menu, the same one each way: the operations and the bar's verbs together. On a link its own verbs lead: *Go* (a link to a file or a heading, or a file's name in the text), *Open in the browser* (a web address) and *Copy address*; a right-click or Alt+click selects the whole link, also where its words are code, bold or a picture, and never follows it (one written as HTML, `<a href="…">`, gives what stands around it). `e` puts the caret at the end of the block's text, after a list or quote marker. In the Line, Mod+P again selects what is typed; Esc closes it.
+tray (`y`) or write a margin note on it (`n`). Enter, a right-click, the menu key or Shift+F10 opens the part's menu, the same one each way: the operations and the bar's verbs together. On a link its own verbs lead: *Go* (a link to a file or a heading, or a file's name in the text), *Open in the browser* (a web address) and *Copy address*; a right-click or Alt+click selects the whole link, also where its words are code, bold or a picture, and never follows it. A link with no Markdown of its own (one written as HTML, `<a href="…">`, a footnote's number and its way back, one in a note beside its line or in a notebook) has the same menu without the operations on a part, and what is selected is what stands around it; *Go* on a footnote's number goes to the note at the end of the page. The menu key and Shift+F10 ask about a link that has the focus. `e` puts the caret at the end of the block's text, after a list or quote marker. In the Line, Mod+P again selects what is typed; Esc closes it.
 While the bar shows, the page keeps a foot as tall as it, in the page's ground, so no line of the page is under the bar, and a part the cursor moves to is scrolled clear of it.
 
 **Lenses** show only the parts that hold something: headings only, open tasks, code and fenced parts,
@@ -134,7 +134,7 @@ tables, links, noted parts, unsaved changes, odd characters, or a find. Esc ends
 its byte range. A link click follows it: an anchor lands on its heading (named as GitHub names it, accents,
 digits and all, percent-encoded or not, in the case written or lowercased, with or without GitHub's `user-content-` prefix; `#L12`, `#L12-20` and `#L12-L20` land on that line), `http`, `https` and `mailto` open
 in the system browser, a relative link opens whatever file it names as Places would open it, and a folder in
-columns (Mod+click in the other pane). A program shows its card and never runs. A link that leads outside the
+columns (Mod+click or a middle click in the other pane). However it is pressed, a link never loads in Marxy's own window or opens another at its address, and only a web link can be dragged out. A program shows its card and never runs. A link that leads outside the
 folder or repository, by its spelling or through a symlink, is refused, and so are other schemes, drives, other machines and,
 on Windows, the names of devices.
 
@@ -166,7 +166,7 @@ the scope:
 | none | files, open tabs, headings and commands, ranked by match and by how recently they were read | open (Mod+Enter beside) |
 | `>` | every command, grouped | run it |
 | `@` | headings in this document (the first 200 that hold the words; a long document's headings come from a scan of its lines, not a parse) | go there |
-| `:` | a line or range, `40` or `40-52` | put the cursor there |
+| `:` | a line or range, `40` or `40-52` (or `52-40`) | put the cursor there |
 | `/` | find in this document; `/re/flags` for a regular expression (searched off the main thread, and stopped as too slow after 1.5 seconds), a capital letter for exact case | go there; Alt+Enter shows only what matches |
 | `#` | search the text of every file in scope | open at the line |
 | `=` | filter rows: a log's levels, a table's rows, an archive's entries | keep the filter |
@@ -596,7 +596,10 @@ system's print dialog (Plain is dark ink on white, code and its colours too, wha
 prints a dark page on its own ground to the sheet's edges, whether or not the dialog prints background graphics, and on a Mac and on
 Linux, whose print leaves the margins bare, prints a dark page as Plain, which the panel says beforehand), the file as written, plain text, JSON Lines for tables, one combined page or
 Markdown file, or a zip bundle (the files as on disk, with an optional manifest of sizes and SHA-256,
-notes, unsaved changes as patches, the files they point to and a page of each). The files a Markdown page points to are the
+notes, unsaved changes as patches, the files they point to and a page of each). A PDF is laid out for its paper: lines wrap at
+the sheet's width whatever the window's is, and what scrolls sideways in the window (a wide table or data file, a formula, a
+diagram) is made smaller until all of it is on the sheet. Below about half size it breaks instead: a table inside the words
+of its widest columns, a formula at its operators. The page in the window does not change. The files a Markdown page points to are the
 ones a click on its links would open, however a link is written, with its pictures and the paths it writes out for files beside
 it (`src/main.rs`), as long as they are in its own repository and Marxy lists them: a file that a `.gitignore` or an `.ignore` names is left out. Each is there
 once, and none for a link that is refused, leads to a folder or could be several files. A viewer adds its own forms:
