@@ -191,7 +191,7 @@ test('addresses read as the regex read them, in time in proportion to the header
     for (let j = 0, n = 1 + (next() % 24); j < n; j += 1) text += pieces[next() % pieces.length];
     assert.deepEqual(parseAddresses(text), addressesByRegex(text), JSON.stringify(text));
   }
-  for (const header of ['<'.repeat(256_000), '('.repeat(256_000), `a${' '.repeat(256_000)}b)`, 'a()'.repeat(85_000), `${'('.repeat(128_000)}${')'.repeat(128_000)}`, '(a) '.repeat(64_000), `a@x${' (b)'.repeat(64_000)}`]) {
+  for (const header of ['<'.repeat(256_000), '('.repeat(256_000), `a${' '.repeat(256_000)}b)`, 'a()'.repeat(85_000), `${'('.repeat(128_000)}${')'.repeat(128_000)}`, '(a) '.repeat(64_000), `a@x${' (b)'.repeat(64_000)}`, `${'a'.repeat(128_000)}@${':'.repeat(128_000)}`]) {
     const t0 = cpuNow();
     parseAddresses(header);
     assert.ok(cpuNow() - t0 < 500, `${JSON.stringify(header.slice(0, 2))}: ${(cpuNow() - t0).toFixed(0)} ms`);
