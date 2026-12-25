@@ -545,6 +545,7 @@ function sessionSaid(ctx: Ctx, pane: PaneView, store: NonNullable<ReturnType<Pan
     });
     return;
   }
+  // unfolded: a redraw, which must not fold in what is being typed; it draws again when that lands in the store
   const now = sessions.sessionNow(pane.article, store.snapshot().buffer.bytes, () => pane.content.store()?.snapshot().buffer.bytes ?? null, () => ctx.redraw());
   const rows = now ? sessions.sessionRows(now.facts) : [];
   if (rows.length === 0) return;

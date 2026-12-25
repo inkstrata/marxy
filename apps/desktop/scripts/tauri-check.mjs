@@ -1848,7 +1848,7 @@ try {
     if (!share || !existsSync(share)) skip('a file on a network path opens', 'this account cannot read its own administrative share');
     else await opens('a network path (the loopback share)', share, 'share');
   });
-  // Last, since it reloads the app: a page at one of Marxy's own schemes, in a frame that keeps its origin. Tauri takes it for
+  // After every case that reads the page as it was, since it reloads the app: a page at one of Marxy's own schemes, in a frame that keeps its origin. Tauri takes it for
   // the app, and WebView2 runs Tauri's scripts in every frame, so only own_address.rs refuses it. Marxy serves no such page and
   // the app's policy lets no such frame load; the page is made here and the policy lifted, to see the refusal by itself.
   await caseOf('a command from another address', async () => {
@@ -1878,6 +1878,29 @@ try {
       await page.unroute('http://marxy-file.localhost/marxy-check.html').catch(() => {});
       await cdp.send('Page.setBypassCSP', { enabled: false }).catch(() => {});
     }
+  });
+
+  // The app killed while there is typing nobody saved, as a crash or a dead battery ends it, and started again on the same data
+  // folder. The very last, after the case that reloads the app: it ends the window every other case drives, and with it all
+  // that one set on the old page.
+  await caseOf('typing outlives a killed app', async () => {
+    const f = real('killed.md');
+    const text = '# Killed\n\nfirst line\n';
+    writeFileSync(f, text);
+    await openReal(f);
+    await inSource();
+    await appendText('NEVER-SAVED');
+    const drafts = () => readdirSync(dataDir).filter((n) => /^draft-\d\d$/.test(n) && tryRead(join(dataDir, n))?.includes('NEVER-SAVED'));
+    const kept = await settle(drafts, (d) => d.length === 1);
+    stop();
+    await browser.close().catch(() => {});
+    await settle(() => app.exitCode ?? app.signalCode, (code) => code !== null, 10000);
+    check('what is typed is kept while the file stays as it was', kept.length === 1 && tryRead(f)?.toString() === text, `${kept.length} drafts; ${describeDifference(tryRead(f), Buffer.from(text))}`);
+    if (!(await start())) throw new Error('the app did not start again');
+    const asked = await noticeSaid(/Marxy closed before your changes to killed\.md were saved/, 20000);
+    if (asked) await page.locator('.marxy-notice-action', { hasText: 'Put them back' }).first().click({ timeout: 8000, noWaitAfter: true });
+    const back = asked && (await noticeSaid(/Your changes are back in killed\.md/, 20000));
+    check('started again, the app offers it back, and putting it back leaves the file alone', back && tryRead(f)?.toString() === text, `asked ${asked}, back ${back}; ${describeDifference(tryRead(f), Buffer.from(text))}`);
   });
 } catch (error) {
   check('the run', false, String(error?.message ?? error).split('\n')[0]);

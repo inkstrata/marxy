@@ -85,6 +85,8 @@ export interface Config {
   readonly versions: boolean;
   /** How many earlier copies of each file are kept (the Versions panel's Backup): one of `VERSION_COPIES`. */
   readonly versionCopies: number;
+  /** Changes not saved are kept in Marxy's data folder until they are, so that a crash does not take them. `false` keeps none. */
+  readonly keepUnsaved: boolean;
   /** The page's single keys and the verb bar: `false` leaves the keys to do nothing and draws no bar; chords are unaffected. */
   readonly verbs: boolean;
   /** Read the patch before saving: Mod+S first opens the changes page, and saves from it. */
@@ -139,6 +141,7 @@ const DEFAULTS: Config = {
   copyFormat: 'markdown',
   versions: true,
   versionCopies: 20,
+  keepUnsaved: true,
   verbs: true,
   reviewChanges: false,
   linuxWeightOffset: null,
@@ -171,6 +174,7 @@ export const KNOWN_KEYS: readonly string[] = [
   'copy_format',
   'versions',
   'version_copies',
+  'keep_unsaved',
   'verbs',
   'review_changes',
   'linux',
@@ -286,6 +290,10 @@ export function parseConfig(bytes: Uint8Array, ctx: { readonly home?: string } =
   if (typeof raw.versions === 'boolean') versions = raw.versions;
   else if (raw.versions !== undefined) warnings.push('versions was invalid; versions stay on');
 
+  let keepUnsaved = DEFAULTS.keepUnsaved;
+  if (typeof raw.keep_unsaved === 'boolean') keepUnsaved = raw.keep_unsaved;
+  else if (raw.keep_unsaved !== undefined) warnings.push('keep_unsaved was invalid; unsaved changes are kept');
+
   let versionCopies = DEFAULTS.versionCopies;
   // The Settings page writes a choice as a string ("20"); a hand edit may write the number.
   const copiesRaw = typeof raw.version_copies === 'string' && /^\d+$/.test(raw.version_copies) ? Number(raw.version_copies) : raw.version_copies;
@@ -334,6 +342,7 @@ export function parseConfig(bytes: Uint8Array, ctx: { readonly home?: string } =
       copyFormat,
       versions,
       versionCopies,
+      keepUnsaved,
       verbs,
       reviewChanges,
       linuxWeightOffset,

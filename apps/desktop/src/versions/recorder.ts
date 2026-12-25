@@ -12,7 +12,7 @@
 // The copies are listed only when the reader opens Versions; nothing here compares them with the file or says what changed.
 import { dirname, joinPath } from '@marxy/core/src/index-model/paths.ts';
 import { parseCollection } from '@marxy/core/src/index-model/collection.ts';
-import { parseConfig } from '@marxy/theme/src/config.ts';
+import { parseConfig, type Config } from '@marxy/theme/src/config.ts';
 import type { DocumentSnapshot, DocumentStore } from '../document/store.ts';
 import { remap, type PathMove } from '../files/moved.ts';
 import { fileBytesOfText } from '../document/encoding.ts';
@@ -110,6 +110,33 @@ export interface VersionRecorder {
   stop(): Promise<void>;
 }
 
+/**
+ * What config.toml and collection.toml say now about what Marxy may keep of a document in its own folder, for the versions
+ * and for the unsaved changes. A file that is not there says nothing; one that cannot be read rejects.
+ */
+export async function readKeepSettings(shell: {
+  configPaths(): Promise<{ config: string; data: string }>;
+  readHead(path: string, maxBytes: number): Promise<Uint8Array>;
+}): Promise<{ readonly config: Config | null; readonly denyGlobs: readonly string[]; readonly data: string }> {
+  const { config, data } = await shell.configPaths();
+  const readOptional = async (file: string): Promise<Uint8Array | null> => {
+    try {
+      return await shell.readHead(file, 256 * 1024);
+    } catch (e) {
+      if ((e as { code?: unknown } | null)?.code === 'not-found') return null;
+      throw e;
+    }
+  };
+  if (!config) return { config: null, denyGlobs: [], data };
+  const configBytes = await readOptional(config);
+  const collectionBytes = await readOptional(joinPath(dirname(config), 'collection.toml'));
+  return {
+    config: configBytes === null ? null : parseConfig(configBytes).config,
+    denyGlobs: collectionBytes === null ? [] : parseCollection(collectionBytes, { home: inferHomeFromConfig(config) }).collection.denyGlobs,
+    data,
+  };
+}
+
 let current: VersionRecorder | null = null;
 
 /** The hook `StoreIo.beforeOverwrite` calls: the running recorder's `keepBeforeSave`, or nothing when none runs. */
@@ -166,31 +193,14 @@ export function installVersionRecorder(deps: RecorderDeps): VersionRecorder | nu
   if (!shell.configPaths) return null;
   const configPaths = shell.configPaths.bind(shell);
   const now = deps.now ?? (() => Date.now());
-  const isNotFound = (e: unknown): boolean => (e as { code?: unknown } | null)?.code === 'not-found';
-
   /** `version_copies` as config.toml said it at the last keep's policy read. */
   let copies = VERSIONS_PER_FILE;
 
   /** config.toml's `versions` and collection.toml's `[deny]`, read when asked: an edit to either counts at the next keep. */
   async function inputsFor(path: string, size: number): Promise<NotKept | null> {
-    const { config, data } = await configPaths();
-    const readOptional = async (file: string): Promise<Uint8Array | null> => {
-      try {
-        return await shell.readHead(file, 256 * 1024);
-      } catch (e) {
-        if (isNotFound(e)) return null;
-        throw e;
-      }
-    };
-    const configBytes = config ? await readOptional(config) : null;
-    const cfg = configBytes === null ? null : parseConfig(configBytes).config;
+    const { config: cfg, denyGlobs, data } = await readKeepSettings({ configPaths, readHead: (p, max) => shell.readHead(p, max) });
     const enabled = cfg?.versions ?? true;
     copies = cfg?.versionCopies ?? VERSIONS_PER_FILE;
-    let denyGlobs: readonly string[] = [];
-    if (config) {
-      const collectionBytes = await readOptional(joinPath(dirname(config), 'collection.toml'));
-      if (collectionBytes !== null) denyGlobs = parseCollection(collectionBytes, { home: inferHomeFromConfig(config) }).collection.denyGlobs;
-    }
     let root: string | null = null;
     // An archive's entry is in memory only: no copy of it is kept, as none of a scratch document is.
     const offDisk = isUntitled(path) || isArchiveEntry(path);
