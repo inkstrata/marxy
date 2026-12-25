@@ -12,7 +12,7 @@ change is tracked and carried to `main` is in [working.md](working.md).
 | pnpm | 11.18.0 | `packageManager` in `package.json` |
 | Rust | stable, MSVC target on Windows | for `apps/desktop/src-tauri` |
 | C/C++ build tools | Visual Studio Build Tools, "Desktop development with C++", on Windows; the Xcode Command Line Tools (`xcode-select --install`) on macOS | `rusqlite` builds SQLite from source |
-| WebView2 | ships with Windows 11 | the app's webview, and what `check:tauri` drives |
+| WebView2 | ships with Windows 11 | the app's webview, and what `check:tauri` drives there |
 | Playwright browsers | `pnpm exec playwright install webkit chromium` | WebKit for the browser tests and gates; Chromium for `gate-no-network`, the demo tour and a few tests |
 | Python 3 | optional | only `fixtures/media/make-xiph.py` and `fixtures/sheets/make-number-formats.py` |
 
@@ -20,7 +20,8 @@ change is tracked and carried to `main` is in [working.md](working.md).
 WebKitGTK development packages (`libwebkit2gtk-4.1-dev`, `libgtk-3-dev`,
 `libayatana-appindicator3-dev`, `librsvg2-dev`, `libsoup-3.0-dev`, `libjavascriptcoregtk-4.1-dev`, `libssl-dev`,
 `libxdo-dev`, `patchelf`, a C toolchain). CI's `linux` job installs exactly that list on `ubuntu-latest`, and `xvfb` and
-`dbus` for the smoke launch, which runs on a virtual display. On Arch the release build, the `.deb` and the AppImage need
+`dbus` for the smoke launch, which runs on a virtual display. `check:tauri` needs those two and `webkitgtk-webdriver`
+(`webkit2gtk-driver` before Ubuntu 26.04), `openbox`, `xdotool` and `xclip`. On Arch the release build, the `.deb` and the AppImage need
 `webkit2gtk-4.1 gtk3 librsvg libsoup3 openssl base-devel`; the tray library, `xdotool` and `patchelf` are not needed for
 them. macOS bundles are signed ad hoc only, so a downloaded
 build needs its quarantine flag cleared (`xattr -dr com.apple.quarantine /Applications/Marxy.app`).
@@ -30,7 +31,8 @@ pnpm install
 ```
 
 pnpm's pre and post script hooks are off (`pnpm-workspace.yaml`); `micromark@4.0.2` carries a patch
-(`patches/`) that merges adjacent text events in one pass.
+(`patches/`) that merges adjacent text events in one pass, and asks the open paragraph first about a line that runs
+on from a quote or a list.
 
 ## Repository layout
 
@@ -267,7 +269,7 @@ notes give the steps. Signing it, like notarising the Mac build, waits for a cer
 | `MARXY_SIGN` and `MARXY_SIGN_*`, `MARXY_SELF_SIGN_NAME` | signing, above |
 | `MARXY_BROWSER_HEADED` | `1`: browser tests show their WebKit window |
 | `MARXY_BROWSER_TESTS_REQUIRED` | `1`: a missing WebKit fails browser tests instead of skipping them |
-| `MARXY_CHECK_SHOTS` | folder for `check:tauri` screenshots |
+| `MARXY_CHECK_SHOTS` | folder for `check:tauri` screenshots; off Windows, one of each case that failed |
 | `MARXY_WORKTREES` | the folder `pnpm work` makes worktrees in, in place of `<checkout>-wt` beside the main checkout |
 | `MARXY_COMMONMARK_SPEC` | where the CommonMark spec file is read from |
 | `MARXY_BLESS` | `1`: `cargo test stand_in` rewrites `src/harness/native-facts.ts` |

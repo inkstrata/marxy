@@ -255,6 +255,56 @@ test('a message with no extension is found from its headers, and said as a guess
   });
 });
 
+test('a message that is not UTF-8: each part in the charset it names, the rest in the one Marxy finds; Source lands where a part lies, and Export gives the file\u2019s bytes', async () => {
+  // As a program that writes no encoded words sends it: Latin-1 in the headers and the body, KOI8-R in the HTML. Fewer
+  // than eight letters above ASCII, where the browser's stand-in for the detector would call accents Cyrillic.
+  const eml = Buffer.concat([
+    Buffer.from(
+      'From: Ren\u00e9e <renee@harbour.example> (Bureau)\r\nTo: lab@reader.example (Lab, reading)\r\nSubject: Caf\u00e9\r\nContent-Type: multipart/alternative; boundary=b\r\n\r\n' +
+        '--b\r\nContent-Type: text/plain; charset=iso-8859-1\r\nContent-Transfer-Encoding: 8bit\r\n\r\nLa r\u00e9union est \u00e0 midi.\r\n\r\n> Une ligne cit\u00e9e\r\n' +
+        '--b\r\nContent-Type: text/html\r\n\r\n<meta charset="koi8-r"><h1>',
+      'latin1',
+    ),
+    Buffer.from([0xc4, 0xc1]),
+    Buffer.from('</h1>\r\n--b--\r\n'),
+  ]);
+  const path = '/r/mail/latin.eml';
+  await withApp({ files: { ...FILES, [path]: eml, '/r/mail/words.eml': 'just words, not a message' }, open: [path] }, async (page) => {
+    await frameReady(page);
+    assert.equal(await page.evaluate(() => document.querySelector('iframe.marxy-sandbox').contentDocument.querySelector('h1').textContent), 'да');
+    assert.equal(await page.textContent('.marxy-mail-subject'), 'Café');
+    assert.equal(await page.innerText('.marxy-mail-who'), 'From\nRenée renee@harbour.example\nTo\nLab, reading lab@reader.example');
+    await page.click('.marxy-mail-bar [role="radio"]:has-text("Text")');
+    await page.waitForSelector('.marxy-mail-text');
+    assert.deepEqual(await page.$$eval('.marxy-mail-line', (ps) => ps.map((p) => p.textContent.trim())), ['La réunion est à midi.', '', 'Une ligne citée']);
+    const seen = await page.evaluate(async () => {
+      const content = window.__marxyHandle.panes().focused.content;
+      const v = content.viewer();
+      const text = content.store().snapshot().buffer.bytes;
+      const from = (at) => new TextDecoder().decode(text.subarray(at, at + 40)).split('\r\n')[0];
+      const at = [];
+      const walk = (units) => {
+        for (const u of units) {
+          if (u.at !== undefined) at.push([u.label, from(u.at)]);
+          if (u.children) walk(u.children);
+        }
+      };
+      walk(v.parts('rendered').top());
+      return { at, whole: [...(await v.exports('rendered')[0].build()).bytes] };
+    });
+    assert.deepEqual(seen.at, [
+      ['headers', 'From: Renée <renee@harbour.example> (Bu'],
+      ['body text', 'Content-Type: text/plain; charset=iso-88'],
+      ['paragraph', 'La réunion est à midi.'],
+      ['quote', '> Une ligne citée'],
+    ]);
+    assert.deepEqual(seen.whole, [...eml], 'every byte');
+    // Text with no header at all is shown, not an empty letter.
+    await open(page, '/r/mail/words.eml');
+    await page.waitForFunction(() => document.querySelector('.marxy-mail-line')?.textContent === 'just words, not a message');
+  });
+});
+
 test('Export offers the message as it is, its text, and its HTML cleaned', async () => {
   await withApp({ files: FILES, open: [NOTICE] }, async (page) => {
     await frameReady(page);
