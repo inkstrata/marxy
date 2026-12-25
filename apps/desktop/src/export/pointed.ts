@@ -1,7 +1,7 @@
 // The files here that a Markdown page points to, for a bundle that takes them along. The page's addresses are core's to
 // find (`addressesIn`), and where each leads is asked of the one owner of that question for its sort: a link of `linkHere`,
 // as a click is, a picture of what the page shows it by. What a click would refuse, or would ask the reader to choose among,
-// is not in the list. Nor is a file outside the page's repository, or one Marxy does not list (git ignores it): a bundle is
+// is not in the list. Nor is a file outside the page's repository, or one Marxy does not list (a `.gitignore` names it): a bundle is
 // sent to someone, and a page someone else wrote must not be able to name what goes into it.
 import { addressesIn, addressesInPlain, isInsideImageRoot, normalizePath, resolveImageSrc, type Addresses } from '@marxy/core';
 import { parseLarge } from '../document/open-parse.ts';

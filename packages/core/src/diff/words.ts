@@ -47,15 +47,17 @@ const LIKE = 0.4;
  * counted and not timed, so the same diff is marked the same on every machine.
  */
 const WORD_WORK = 20_000_000;
-/** What the rest of the work costs in cells: splitting off a token, a step of the walk, a pair, and each token of a pair. */
+/** What the rest of the work costs in cells: a line, splitting off a token, a step of the walk, a pair looked at, a pair compared, and each token of that. */
+const LINE_CELLS = 100;
 const TOKEN_CELLS = 25;
 const STEP_CELLS = 5;
+const LOOK_CELLS = 5;
 const PAIR_CELLS = 100;
 const PAIR_TOKEN_CELLS = 8;
 
 /**
- * The work for one diff, shared by its runs from the top down: once it is spent (`hit`), the lines that are left are not
- * marked by word.
+ * The work for one diff, shared by its runs in the order they are given: once it is spent (`hit`), the lines that are
+ * left are not marked by word.
  */
 export const wordWork = (): Budget => budget(WORD_WORK);
 
@@ -92,20 +94,23 @@ interface Common {
   readonly sameWords: number;
 }
 
-/** `common` of two lines, the words shared at their start and end set aside first when either is long; null when what is left is too much, or `work` is spent. */
-function commonOfLines(a: Ids, b: Ids, work: Budget): Common | null {
+/**
+ * `common` of two lines, what they share at their start and end set aside first, so a line pays for the stretch that
+ * changed and not for its length. Null when that is too much, or `work` is spent.
+ */
+export function commonOfLines(a: Ids, b: Ids, work: Budget): Common | null {
   if (!work.take(PAIR_CELLS + PAIR_TOKEN_CELLS * (a.length + b.length))) return null;
-  if (a.length <= MAX_TOKENS && b.length <= MAX_TOKENS) return work.take(a.length * b.length) ? common(a, b) : null;
   const most = Math.min(a.length, b.length);
   let head = 0;
   while (head < most && a[head] === b[head]) head++;
   let tail = 0;
   while (tail < most - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  const table = Math.max(a.length, b.length) - head - tail <= MAX_TOKENS;
+  if (table && !work.take((a.length - head - tail) * (b.length - head - tail))) return null;
+  if (a.length <= MAX_TOKENS && b.length <= MAX_TOKENS) return common(a, b, head, tail);
   const midA = a.subarray(head, a.length - tail);
   const midB = b.subarray(head, b.length - tail);
-  const short = midA.length <= MAX_TOKENS && midB.length <= MAX_TOKENS;
-  if (short && !work.take(midA.length * midB.length)) return null;
-  const inner = short ? common(midA, midB) : commonByEdits(midA, midB, work);
+  const inner = table ? common(midA, midB) : commonByEdits(midA, midB, work);
   if (inner === null) return null;
   // All of what stands before and after is in both.
   const keepA = new Array<boolean>(a.length).fill(true);
@@ -176,34 +181,43 @@ export function commonByEdits(a: Ids, b: Ids, work: Budget): Common | null {
   }
 }
 
-/** What two short lines share: the longest run of tokens in both, in order, from a table of every pair. */
-export function common(a: Ids, b: Ids): Common {
-  const n = a.length;
-  const m = b.length;
+/**
+ * What two short lines share: the longest run of tokens in both, in order, from a table of every pair. The table leaves
+ * out the `head` and `tail` tokens the two are known to share at their start and end, and the answer is the same.
+ */
+export function common(a: Ids, b: Ids, head = 0, tail = 0): Common {
+  const endA = a.length - tail;
+  const endB = b.length - tail;
+  const n = endA - head;
+  const m = endB - head;
   const w = m + 1;
   const table = new Uint16Array((n + 1) * w);
   for (let i = n - 1; i >= 0; i--) {
-    const token = a[i];
+    const token = a[head + i];
     const row = i * w;
     let after = 0;
     let below = 0;
     for (let j = m - 1; j >= 0; j--) {
       const diagonal = below;
       below = table[row + w + j]!;
-      after = token === b[j] ? diagonal + 1 : below > after ? below : after;
+      after = token === b[head + j] ? diagonal + 1 : below > after ? below : after;
       table[row + j] = after;
     }
   }
-  const keepA = new Array<boolean>(n).fill(false);
-  const keepB = new Array<boolean>(m).fill(false);
+  const keepA = new Array<boolean>(a.length).fill(false);
+  const keepB = new Array<boolean>(b.length).fill(false);
   let sameWords = 0;
-  for (let i = 0, j = 0; i < n && j < m; ) {
+  // Which of the two gives up a token where they differ. Past the table one of them has only the shared end left, and
+  // the other is read on to where that end begins again.
+  const skipsA = (i: number, j: number): boolean =>
+    i < endA && j < endB ? table[(i - head + 1) * w + j - head]! >= table[(i - head) * w + j - head + 1]! : i - endA < j - endB;
+  for (let i = 0, j = 0; i < a.length && j < b.length; ) {
     if (a[i] === b[j]) {
       keepA[i] = keepB[j] = true;
       if (a[i]! > 0) sameWords++;
       i++;
       j++;
-    } else if (table[(i + 1) * w + j]! >= table[i * w + j + 1]!) i++;
+    } else if (skipsA(i, j)) i++;
     else j++;
   }
   return { keepA, keepB, sameWords };
@@ -219,11 +233,12 @@ export function pairChangedLines(dels: readonly string[], adds: readonly string[
   const del = readLines(dels, ids);
   const add = readLines(adds, ids);
   const tokens = [...del, ...add].reduce((n, line) => n + line.tokens.length, 0);
-  if (!work.take(tokens * TOKEN_CELLS)) return [];
+  if (!work.take(tokens * TOKEN_CELLS + (del.length + add.length) * LINE_CELLS)) return [];
   const used = new Set<number>();
   const pairs: WordPair[] = [];
   for (const [j, to] of add.entries()) {
-    if (to.tokens.length > MAX_LINE_TOKENS) continue;
+    if (to.tokens.length > MAX_LINE_TOKENS || to.words === 0) continue;
+    if (!work.take(del.length * LOOK_CELLS)) return pairs;
     let best = -1;
     let bestScore = 0;
     let bestKeep: Common | null = null;

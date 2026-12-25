@@ -73,6 +73,53 @@ test('text taken out before something the page draws nothing for is marked under
     }
   }));
 
+/** The file before and after `Taken out.` goes, and the text the rule stands between: the nearest above it and below. */
+const WITHIN = [
+  ['in a quote, before a comment', '> One.\n>\n> Taken out.\n>\n> <!-- c -->\n>\n> Two.\n', 'One.', 'Two.', 'One.'],
+  ['in a quote, before a comment at its end', '> One.\n>\n> Taken out.\n>\n> <!-- c -->\n\nTwo.\n', 'One.', 'Two.', 'One.'],
+  ['in a quote, before a paragraph of it', '> One.\n>\n> Taken out.\n>\n> Two.\n', 'One.', 'Two.', 'Two.'],
+  ['in a quote in a quote', '> Zero.\n>\n> > One.\n> >\n> > Taken out.\n> >\n> > Two.\n', 'One.', 'Two.', 'Two.'],
+  ['in an item, before a comment', '- Zero.\n\n  One.\n\n  Taken out.\n\n  <!-- c -->\n\n- Two.\n', 'One.', 'Two.', 'One.'],
+  ['in an item, before a paragraph of it', '- One.\n\n  Taken out.\n\n  Two.\n', 'One.', 'Two.', 'Two.'],
+  ['before a note written in mid-file', 'A call[^n].\n\nOne.\n\nTaken out.\n\n[^n]: The note.\n\nTwo.\n', 'One.', 'Two.', 'One.'],
+  ['before the notes at the foot', 'A call[^n].\n\nOne.\n\nTaken out.\n\n[^n]: The note.\n', 'One.', 'The note.', 'One.'],
+  ['a note between two notes', 'A call[^a], a call[^b].\n\n[^a]: One.\n[^c]: Taken out.\n[^b]: Two.\n', '\u21a9', 'Two.', 'Two.'],
+];
+
+test('text taken out inside a quote, an item or between notes is marked where it stood', () =>
+  withPlan('# Plan\n', async (page) => {
+    const chip = '[data-marxy-head="0"] [data-marxy-chip="changed"]:not([hidden])';
+    for (const [name, was, above, below, on] of WITHIN) {
+      // Its line goes, and the empty one after it.
+      const now = was.replace(/^[^\n]*Taken out\.\n(?:[> ]*\n)?/m, '');
+      await rewrite(page, `# Plan\n\n${was}`);
+      await page.waitForSelector(chip);
+      await page.evaluate((p) => window.__marxyHandle.panes().since.seen(p), PLAN);
+      await page.waitForFunction((s) => document.querySelector(s) === null, chip);
+      await rewrite(page, `# Plan\n\n${now}`);
+      await chipSays(page, 'Changed · 1 place');
+      await page.keyboard.press('w');
+      await page.waitForSelector('.marxy-since-mark[data-marxy-since="removed"][data-marxy-since-at]');
+      const between = await page.evaluate(() => {
+        const mark = document.querySelector('.marxy-since-mark').getBoundingClientRect();
+        const texts = document.createTreeWalker(document.querySelector('.marxy-article'), NodeFilter.SHOW_TEXT);
+        const near = [null, null];
+        for (let text = texts.nextNode(); text; text = texts.nextNode()) {
+          const range = document.createRange();
+          range.selectNodeContents(text);
+          const box = range.getBoundingClientRect();
+          if (text.data.trim() === '' || box.height === 0) continue;
+          if ((box.top + box.bottom) / 2 < mark.top) near[0] = text.data.trim();
+          else near[1] ??= text.data.trim();
+        }
+        return near;
+      });
+      assert.deepEqual(between, [above, below], name);
+      assert.ok((await cursor(page))?.startsWith(on), `${name}: the cursor is on ${await cursor(page)}`);
+      await page.keyboard.press('Escape');
+    }
+  }));
+
 test('with nothing on the page before it, the walk says the page does not show the place', () =>
   withPlan('# Plan\n', async (page) => {
     const FRONT = '---\ntitle: Plan\nowner: ada\n---\n\n';
