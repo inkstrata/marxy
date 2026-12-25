@@ -5,6 +5,7 @@ import { htmlFromRange } from '../selection/copy-html.ts';
 import { textFromRange } from '../selection/copy-text.ts';
 import { isLightVariant } from '../source/page-scheme.ts';
 import { PAPER, type ExportColourSet } from './build.ts';
+import { fitToSheet, paperRules, sheetWidth } from './on-paper.ts';
 
 export type Folds = 'shown' | 'open';
 
@@ -205,12 +206,20 @@ export const paintsWholeSheet = (): boolean => 'CSSMarginRule' in window;
 /** Whether the pane's page is dark: the scheme its look was painted in, else the theme's. */
 const isDark = (host: HTMLElement): boolean => (host.dataset.marxyScheme ? host.dataset.marxyScheme === 'night' : !isLightVariant());
 
+/** The sheet's margin on every side, in mm. */
+const MARGIN = 18;
+
+/** Ends the print whose rules the window still wears: one window prints one page at a time. */
+let printing: (() => void) | null = null;
+
 /**
  * The pane in front through the system's print, the frame left out, with the choices of Export's Set as. A dark look needs
  * its ground under all of the sheet: without it (background graphics off, or bare margins) its pale text is on white, or a
  * dark block has a white frame. Where the engine cannot paint it, a dark look is printed in the paper colours.
  */
 export function printPane(pane: { readonly host: HTMLElement; readonly article: HTMLElement }, c: PrintChoices): void {
+  // Where the system never said that the last print was over, this one would wear its rules too, and be stripped by its timer.
+  printing?.();
   const root = document.documentElement;
   const dark = c.colours === 'look' && isDark(pane.host);
   const whole = dark && paintsWholeSheet();
@@ -219,18 +228,26 @@ export function printPane(pane: { readonly host: HTMLElement; readonly article: 
   pane.host.setAttribute('data-marxy-print-pane', '');
   // `exact` is inherited: every fill on the page is printed whatever the print dialog says of background graphics.
   const exact = '-webkit-print-color-adjust: exact; print-color-adjust: exact;';
-  const rules = [`@page { size: ${c.paper === 'Letter' ? 'letter' : 'A4'}; margin: 18mm;${whole ? ` background: ${ground}; ${exact}` : ''} }`];
+  let rules = [`@page { size: ${c.paper === 'Letter' ? 'letter' : 'A4'}; margin: ${MARGIN}mm;${whole ? ` background: ${ground}; ${exact}` : ''} }`];
   if (whole) rules.push(`@media print { :root[data-marxy-print], :root[data-marxy-print] body { background: ${ground} !important; ${exact} } }`);
   const scope = ':root[data-marxy-print] .marxy-pane[data-marxy-print-pane]';
+  rules.push(paperRules(scope));
   if (c.folds === 'open') rules.push(`@media print { ${scope} :is(.marxy-fold-out, .marxy-focus-out) { display: revert !important; } }`);
   if (!c.notes) rules.push(`@media print { ${scope} .marxy-mnote { display: none !important; } }`);
+  let out: HTMLElement[] = [];
   if (c.range) {
-    const out = topBlocks(pane.article).filter((el) => {
+    out = topBlocks(pane.article).filter((el) => {
       const [s, e] = span(el);
       return e <= c.range!.start || s >= c.range!.end;
     });
     if (out.length) rules.push(`@media print { ${out.map((el) => `${scope} [data-marxy-s="${span(el)[0]}"][data-marxy-e="${span(el)[1]}"]`).join(', ')} { display: none !important; } }`);
   }
+  const unprinted = new Set<Element>(out);
+  const fitted = fitToSheet(pane.article, scope, sheetWidth(c.paper, MARGIN), (el) => {
+    for (let at: Element | null = el; at && at !== pane.article; at = at.parentElement) if (unprinted.has(at)) return true;
+    return c.folds === 'shown' && hiddenOnPage(el);
+  });
+  rules = rules.concat(fitted.rules);
   // A sheet made in script, not a <style>: the window's CSP admits no inline style element.
   let sheet: CSSStyleSheet | null = null;
   try {
@@ -242,12 +259,16 @@ export function printPane(pane: { readonly host: HTMLElement; readonly article: 
   }
   let fallback: ReturnType<typeof setTimeout> | undefined;
   const done = (): void => {
+    if (printing !== done) return;
+    printing = null;
     clearTimeout(fallback);
+    fitted.undo();
     delete root.dataset.marxyPrint;
     pane.host.removeAttribute('data-marxy-print-pane');
     if (sheet) document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
     window.removeEventListener('afterprint', done);
   };
+  printing = done;
   window.addEventListener('afterprint', done);
   // WKWebView's print() can return before the sheet has drawn the page, so the rules stay until the print
   // finishes (afterprint). The long timer is only for an engine that never fires it.
