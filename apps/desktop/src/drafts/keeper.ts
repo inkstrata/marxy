@@ -424,6 +424,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
   function track(store: DocumentStore): Doc {
     const had = docs.get(store);
     if (had) return had;
+    // unfolded: where following starts; what is typed is kept as typed, and folding it in for that would change the page
     const snap = store.snapshot();
     const disk = snap.disk ?? new Uint8Array(0);
     const doc: Doc = {
