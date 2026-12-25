@@ -549,8 +549,8 @@ once you have seen what is new.
   why it cannot show where.
 - A log or a file of JSON lines that grows says nothing. Neither does a change of line endings or blank lines alone.
 - What was taken out just before text the page does not draw (a comment, link definitions), or at the end of the file, has
-  its rule under the last part before it. A change in such text itself has no bar, and `w` says so. With more than 600 places the
-  ones round you are marked. "About" before the number means the comparison was cut short, and one place may hold several changes.
+  its rule under the last part before it, in the same quote or item where it stood in one. A change in such text itself has
+  no bar, and `w` says so. With more than 600 places the ones round you are marked. "About" before the number means the comparison was cut short, and one place may hold several changes.
 - In Source the word does the same and moves the caret; the marks are Read's. A page Marxy does not set itself (HTML)
   opens both sides at once.
 
@@ -558,7 +558,8 @@ once you have seen what is new.
 
 Compare pages are scratch pages beside the document holding a summary and one diff, with changed words
 marked, in a long paragraph too: what other programs changed since you last saw the file, the unsaved changes, the file in the other pane, or an
-earlier copy. The Line's `~`, the tab menu, Places and Versions start them. Nothing is written.
+earlier copy. In a very large diff the shorter runs of changed lines have their words marked, and the longest may be shown
+as whole lines, removed and added. The Line's `~`, the tab menu, Places and Versions start them. Nothing is written.
 
 ## Find and replace
 
