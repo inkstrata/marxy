@@ -91,7 +91,7 @@ several, then by severity, then in the order they stand here.
 
 | # | What | Why | Size | Branch |
 | --- | --- | --- | --- | --- |
-| F111 | A report is an essay in another typeface: it differs by its face, lining figures and a measure a tenth wider, while its tables, its lists of findings and its long code spans are what the reader came for | The direction page: "The shape has a page of its own." A design with pictures first and then the build, a pull request each, over three real reports of this repository in a narrow, a middle and a wide window. It settles how far a wide table may run past the text, how a finding (an id, how bad, a sentence, where) is set in a list, where a long path in a code span breaks, and what the outline shows. Today's rules: `packages/theme/default/theme.css:188-194`, `packages/theme/src/look.ts:858-860` (the measure), `:898` (the figures). After F110 | M | |
+| F111 | A report is an essay in another typeface: it differs by its face, lining figures and a measure a tenth wider, while its tables, its lists of findings and its long code spans are what the reader came for | The direction page: "The shape has a page of its own." A design with pictures first and then the build, a pull request each, over three real reports of this repository in a narrow, a middle and a wide window. It settles how far a wide table may run past the text, how a finding (an id, how bad, a sentence, where) is set in a list, where a long path in a code span breaks, and what the outline shows. Today's rules: `packages/theme/default/theme.css:188-194`, `packages/theme/src/look.ts:858-860` (the measure), `:898` (the figures). After F110 | M | `report-findings` |
 
 ### An agent's session
 
