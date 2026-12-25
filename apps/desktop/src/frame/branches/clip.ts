@@ -8,9 +8,9 @@ import { asTyped } from '../../commands/edits.ts';
 import type { DocumentSnapshot } from '../../document/store.ts';
 import { isUntitled } from '../../document/untitled.ts';
 import { buildAppContext } from '../../selection/bind.ts';
-import { headingAgain, headingGone } from '../address.ts';
 import { chordText, commandChordText } from '../branch-info.ts';
 import { el, plural, section } from '../dom.ts';
+import { headingAgain, headingGone } from '../heading-again.ts';
 import type { BranchContext } from '../../left/host-branch.ts';
 import { currentRow, outlineModelFor, type HeadingRow } from '../model/outline.ts';
 import { countWords } from '../model/facts.ts';
@@ -47,7 +47,11 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
   /** The section a row names, in the document as it is at the press: scrolled or typed in since the draw. */
   const sectionNamed = (was: DocumentSnapshot, named: HeadingRow, now: DocumentSnapshot): { heading: HeadingRow; text: string } | null => {
     const before = headingsOf(was);
-    const heading = headingAgain(before, before.findIndex((r) => r.start === named.start), headingsOf(now));
+    const heading = headingAgain(
+      { rows: before, buffer: was.buffer },
+      before.findIndex((r) => r.start === named.start),
+      { rows: headingsOf(now), buffer: now.buffer },
+    );
     return heading ? { heading, text: textOf(now, heading) } : null;
   };
 
