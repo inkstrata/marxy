@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 09:31 PT. Week of 2026-12-11.
+Updated Dec 25, 10:04 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,8 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1199 fix(export): a print has every column on the sheet, and lines at the paper's width
+- #1181 ci(window): check Marxy's own window on Linux and macOS
 - #1192 fix(mail): letters, addresses and headerless text of a message read as they were sent
 - #1188 fix(links): Links lists the links in a page's own HTML, and says of each what a click does
 - #1185 fix(shell): a hand edit in a linked settings folder is taken, and config.toml is titled by its name on Windows
@@ -184,12 +186,10 @@ none
 - #1055 perf(view): a change of a few blocks splices the page's geometry table instead of building it again
 - #1056 feat(glance): the glance shows the file as Read draws it
 - #1059 feat(menu): one shape for every menu: a head, groups in one order, twelve rows, a second menu in place
-- #1058 refactor(menu): one owner of the right-click, and the menu key is a command
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
 - PR #1193 fix(media): sound and film play on Linux: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json
-- PR #1181 ci(window): check Marxy's own window on Linux and macOS: waits for the owner: CODEOWNERS paths .github/workflows/ci.yml, docs/working.md, scripts/...
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
 - PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; labe...
 - PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: labelled hold
