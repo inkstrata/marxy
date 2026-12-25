@@ -334,6 +334,55 @@ test('Open all on five ticked rows opens five tabs, the first in front', async (
   });
 });
 
+for (const [answer, written, tabs, front] of [
+  ['Save and open', true, ['a', 'b', 'c', 'd', 'e', 'z'], 'a'],
+  ['Dismiss', false, ['z'], 'z'],
+]) {
+  test(`Open all on five ticked rows over unsaved changes, then ${answer}: asked once, ${tabs.length === 6 ? 'six tabs, the first ticked in front' : 'nothing opens'}`, async () => {
+    const files = { '/r/z.md': '# Z\n\nzzz\n' };
+    for (const n of ['a', 'b', 'c', 'd', 'e']) files[`/r/${n}.md`] = `# ${n}\n\nbody ${n}\n`;
+    await withFrame({ files, open: ['/r/z.md'] }, async (page, { mod }) => {
+      await page.waitForSelector(row('f:/r/a.md'));
+      await page.keyboard.press(`${mod}+e`);
+      await page.waitForSelector('.cm-editor .cm-content');
+      await page.click('.cm-editor .cm-line >> nth=0');
+      await page.keyboard.press('End');
+      await page.keyboard.type(' typed');
+      await page.waitForFunction(() => window.__marxyHandle.panes().focused.content.hasUnsavedChanges());
+      for (const n of ['a', 'b', 'c', 'd', 'e']) {
+        await rightClick(page, row(`f:/r/${n}.md`));
+        await runRow(page, 'Tick');
+      }
+      await page.waitForFunction(() => document.querySelectorAll('.marxy-drawer .marxy-l-row.marxy-l-sel').length === 5);
+      // Every question put up from here on, by its words.
+      await page.evaluate(() => {
+        window.__questions = [];
+        new MutationObserver((changes) => {
+          for (const el of changes.flatMap((c) => [...c.addedNodes])) if (el.dataset?.noticeKind === 'decision') window.__questions.push(el.querySelector('.marxy-notice-text').textContent);
+        }).observe(document.documentElement, { childList: true, subtree: true });
+      });
+      await rightClick(page, row('f:/r/c.md'));
+      await runRow(page, 'Open all');
+      await page.locator('[data-notice-kind="decision"] button', { hasText: answer }).click();
+      await page.waitForFunction(
+        ([path, count]) => window.__marxyHandle.currentPath() === path && document.querySelectorAll('.marxy-tabbar .marxy-tab').length === count && !document.querySelector('[data-notice-kind="decision"]'),
+        [`/r/${front}.md`, tabs.length],
+      );
+      await page.evaluate(() => window.__marxyHandle.panes().focused.view.settled());
+      const now = await page.evaluate(async () => ({
+        questions: window.__questions,
+        tabs: [...document.querySelectorAll('.marxy-tabbar .marxy-tab')].map((t) => t.getAttribute('data-marxy-tab-path')).sort(),
+        text: new TextDecoder().decode(await window.__marxyHandle.shell.readFile('/r/z.md')),
+        unsaved: window.__marxyHandle.panes().focused.content.hasUnsavedChanges(),
+      }));
+      assert.deepEqual(now.questions, ['z.md has changes that are not saved.'], 'asked once');
+      assert.deepEqual(now.tabs, tabs.map((n) => `/r/${n}.md`));
+      assert.equal(now.text, written ? '# Z typed\n\nzzz\n' : '# Z\n\nzzz\n');
+      assert.equal(now.unsaved, !written);
+    });
+  });
+}
+
 // The reader clicks y.md in Places from inside a shell call the run's own open makes: while c.md is read, and once b.md is
 // drawn and its open is only finishing (its folder's watch). Both files' opens are the run's; the click is the reader's.
 for (const [when, methods, reached, notOpened] of [
