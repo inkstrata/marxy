@@ -68,13 +68,11 @@ test('a sorted, filtered sheet prints as the reader sees it, and a print after o
   await withFrame({ files: { [CSV]: sheet(ROWS) }, open: [CSV] }, async (page) => {
     await opened(page);
     await openExport(page);
-    // Print is pressed while the sort is under way: the paper is in the order asked for.
     await page.evaluate(async () => {
       const { rowsViewIn } = await import('/src/view/reading-rows.ts');
-      void rowsViewIn(document.querySelector('.marxy-article')).sortBy(0);
-      document.querySelector('.marxy-drawer .marxy-l-btns .marxy-l-pri').click();
+      await rowsViewIn(document.querySelector('.marxy-article')).sortBy(0);
     });
-    await page.waitForFunction(() => window.__prints === 1);
+    await print(page);
     await print(page);
     assert.deepEqual((await paper(page)).rows, range(ROWS, (r) => ROWS + 1 - r), 'high to low, each row once');
     await page.evaluate(async () => {
@@ -88,7 +86,7 @@ test('a sorted, filtered sheet prints as the reader sees it, and a print after o
   });
 });
 
-test('a print pressed while the rows are still being read takes them all, and past the bound the paper says how many there are', async () => {
+test('a print pressed while the rows are still being read or sorted waits for them, and past the bound the paper says how many there are', async () => {
   await withFrame({ files: { [CSV]: sheet(ROWS), '/r/longer.csv': sheet(200_000) }, open: [CSV] }, async (page) => {
     await opened(page);
     await openExport(page);
@@ -98,6 +96,14 @@ test('a print pressed while the rows are still being read takes them all, and pa
     const seen = await paper(page);
     assert.deepEqual(seen.rows, range(10_000, (r) => r));
     assert.deepEqual(seen.more, ['The first 10,000 rows of 200,000; the file open in Read has them all.']);
+    await over(page);
+    // Pressed while a sort is under way: the paper is in the order asked for.
+    await page.evaluate(async () => {
+      const { rowsViewIn } = await import('/src/view/reading-rows.ts');
+      void rowsViewIn(document.querySelector('.marxy-article')).sortBy(0);
+    });
+    await print(page);
+    assert.deepEqual((await paper(page)).rows, range(10_000, (r) => 200_001 - r));
     await over(page);
     // Pressed again, and another file has come to the pane by the time its rows are read: neither is printed, and Export
     // is free for the next.
@@ -113,7 +119,7 @@ test('a print pressed while the rows are still being read takes them all, and pa
       there();
     });
     await page.waitForFunction(() => /longer\.csv is not printed/.test(document.body.textContent));
-    assert.equal(await page.evaluate(() => window.__prints), 1);
+    assert.equal(await page.evaluate(() => window.__prints), 2);
     await print(page);
     assert.deepEqual((await paper(page)).rows, range(ROWS, (r) => r));
   });

@@ -66,5 +66,6 @@ export { readingOfHead } from './viewer/archive-reading.ts';
 export type { EntryReading } from './viewer/archive-reading.ts';
 export { sizeWords, sizeTitle } from './viewer/size.ts';
 export { UNCUT_SLICE_BYTES } from './reading/lines.ts';
+export { firstOf } from './reading/rows.ts';
 export { renderDocumentSafeHtml, renderDocumentSafeHtmlInSlices, type RenderResult } from './render/pipeline.ts';
 export type { Policy } from './sanitize/policy.ts';

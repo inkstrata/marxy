@@ -191,12 +191,13 @@ function wideBoxes(article: HTMLElement, width: number, skip: (el: Element) => b
   const gutters = Math.max(GUTTER, parseFloat(own.paddingLeft) || 0) + Math.max(GUTTER, parseFloat(own.paddingRight) || 0);
   const whole = Math.min(width - gutters, parseFloat(own.maxWidth) || Infinity);
   const known = new Map<Element, number>();
+  const partly = new Set<Element | null>([...article.querySelectorAll(`tbody[${FOR_PAPER}]`)].map((rows) => rows.parentElement));
   const wide: Wide[] = [];
   for (const el of boxes) {
     // scale: reads only, one layout. A box with no width is folded away: it is measured in case it is printed open.
     const now = Math.max(el.offsetWidth, el.scrollWidth);
     const room = Math.max(1, whole - indentOf(el, article, known));
-    const over = now > room || el.querySelector(`[${FOR_PAPER}]`) !== null;
+    const over = now > room || partly.has(el);
     if ((now !== 0 && !over) || skip(el) || el.parentElement!.closest('table')) continue;
     wide.push({ el, room, over, columns: el.matches('table') ? (columnsNow(el) ?? []) : [], need: 0, breaks: false });
   }

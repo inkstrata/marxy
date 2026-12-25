@@ -23,7 +23,7 @@ import {
 import type { Pace } from '@marxy/core/src/data/table-view.ts';
 import { scanHeadings, type ScannedHeadings } from '@marxy/core/src/reading/heading-scan.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
-import { firstOf } from '@marxy/core/src/reading/rows.ts';
+import { firstOf } from '@marxy/core';
 import type { ViewerFind } from '../viewers/types.ts';
 import { markupFor, standForPaper } from './paper-rows.ts';
 
