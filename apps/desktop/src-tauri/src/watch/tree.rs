@@ -12,10 +12,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::fs::{self, Metadata};
 use std::io;
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
 use crate::scope::plain;
 use crate::watch::ids::{file_id_at, list, Kind, Listed};
-use crate::watch::{canonical, diff, Snapshot, WatchEvent};
+use crate::watch::{canonical, diff, FileId, Snapshot, WatchEvent, WatchKind};
 
 /// Past this many files a tree is refused, so the app can fall back rather than hold a snapshot of
 /// a whole disk. Every regular file counts: the index lists every file, whatever its name says,
@@ -25,6 +26,15 @@ pub const MAX_FILES: usize = 200_000;
 /// What `open` and `apply` answer when the tree holds more than `MAX_FILES` files.
 pub const TOO_MANY: &str = "too many files";
 
+/// How many files that came or went are remembered, to know one by when its other name is reported (`TreeWatch::join`).
+/// A batch past it (a checkout, a build's output) has the rest of it reported as it is.
+const MAX_PASSED: usize = 10_000;
+
+/// How long such a file is remembered. The OS reports both names of a move at once, so the second waits only while the batch
+/// before it is gathered (50 ms) and read: seconds when that is a rescan of a large tree. Past this, one that comes back is a
+/// file that came.
+const PASSED_FOR: Duration = Duration::from_secs(5);
+
 /// A watched tree: its canonical root and the identity of every regular file under it.
 pub struct TreeWatch {
     root: PathBuf,
@@ -33,6 +43,16 @@ pub struct TreeWatch {
     max: usize,
     /// Keys (`key`) of the folders left out: the ones the index walk left out by an ignore file or a deny glob.
     ignored: BTreeSet<String>,
+    /// By id on the volume, where the files last reported gone were, and where those last reported made are.
+    gone: HashMap<u64, Passed>,
+    came: HashMap<u64, Passed>,
+}
+
+/// A file reported gone or made, by one name.
+struct Passed {
+    path: PathBuf,
+    id: FileId,
+    at: Instant,
 }
 
 impl TreeWatch {
@@ -63,6 +83,8 @@ impl TreeWatch {
             snapshot,
             max,
             ignored,
+            gone: HashMap::new(),
+            came: HashMap::new(),
         })
     }
 
@@ -151,12 +173,64 @@ impl TreeWatch {
         for region in &regions {
             examine(region, &mut next, room, &self.ignored)?;
         }
-        let events = diff(&prev, &next);
+        let mut events = diff(&prev, &next);
         for path in prev.keys() {
             self.snapshot.remove(path);
         }
         self.snapshot.extend(next);
+        self.join(&mut events, &prev);
         Ok(events)
+    }
+
+    /// The two names of a file moved to another folder are two events to the OS on every platform (a removal and a
+    /// creation on Windows, a rename of each path on macOS and Linux), and the batch can close between them. Its first name
+    /// is then reported alone, gone or made; when the other comes it is said to be what it is, the one file renamed.
+    fn join(&mut self, events: &mut [WatchEvent], prev: &Snapshot) {
+        // A name that has a file again is that file's: the one that went from it is not looked for any more.
+        let snapshot = &self.snapshot;
+        self.gone
+            .retain(|_, was| was.at.elapsed() < PASSED_FOR && !snapshot.contains_key(&was.path));
+        self.came.retain(|_, now| {
+            now.at.elapsed() < PASSED_FOR
+                && snapshot
+                    .get(&now.path)
+                    .is_some_and(|id| id.same_file(&now.id))
+        });
+        let passed = events
+            .iter()
+            .filter(|e| matches!(e.kind, WatchKind::Removed | WatchKind::Created))
+            .count();
+        if self.gone.len() + self.came.len() + passed > MAX_PASSED {
+            self.gone.clear();
+            self.came.clear();
+        }
+        for event in events {
+            let made = event.kind == WatchKind::Created;
+            if !made && event.kind != WatchKind::Removed {
+                continue;
+            }
+            let ids = if made { &self.snapshot } else { prev };
+            let Some(id) = ids.get(&event.path).copied() else {
+                continue;
+            };
+            let other = if made { &mut self.gone } else { &mut self.came };
+            if other.get(&id.ino()).is_some_and(|o| o.id.same_file(&id)) {
+                let other = other.remove(&id.ino()).expect("just found").path;
+                event.kind = WatchKind::Renamed;
+                event.to = Some(if made {
+                    std::mem::replace(&mut event.path, other)
+                } else {
+                    other
+                });
+                continue;
+            }
+            let own = if made { &mut self.came } else { &mut self.gone };
+            if own.len() < MAX_PASSED {
+                let path = event.path.clone();
+                let at = Instant::now();
+                own.insert(id.ino(), Passed { path, id, at });
+            }
+        }
     }
 
     /// The subtrees to rebuild for `changed`: each reported path under the root and outside a denied
@@ -614,6 +688,121 @@ mod tests {
             }]
         );
         cleanup(&dir);
+    }
+
+    #[test]
+    fn a_move_whose_two_names_come_in_two_batches_is_still_renamed_from_to() {
+        let dir = scratch("split-move");
+        let (a, b) = (dir.join("a/x.md"), dir.join("b/y.md"));
+        write(&a, b"x");
+        fs::create_dir_all(dir.join("b")).expect("dest");
+        let mut tree = TreeWatch::open(&dir).expect("open");
+        let one = |tree: &mut TreeWatch, path: &Path| {
+            let events = tree.apply(&[path.to_path_buf()], false).expect("apply");
+            assert_eq!(events.len(), 1, "{events:?}");
+            events[0].clone()
+        };
+        let event = |kind, path: &Path, to: Option<&Path>| WatchEvent {
+            kind,
+            path: path.to_path_buf(),
+            to: to.map(Path::to_path_buf),
+        };
+        // The old name first, then the new one first; the file goes back and forth.
+        fs::rename(&a, &b).expect("move");
+        assert_eq!(one(&mut tree, &a), event(WatchKind::Removed, &a, None));
+        assert_eq!(one(&mut tree, &b), event(WatchKind::Renamed, &a, Some(&b)));
+        fs::rename(&b, &a).expect("move back");
+        assert_eq!(one(&mut tree, &a), event(WatchKind::Created, &a, None));
+        assert_eq!(one(&mut tree, &b), event(WatchKind::Renamed, &b, Some(&a)));
+        // Moved, and a new file made at the old name before the new name is reported: that one is the file there.
+        fs::rename(&a, &b).expect("move");
+        assert_eq!(one(&mut tree, &a), event(WatchKind::Removed, &a, None));
+        write(&a, b"another");
+        assert_eq!(one(&mut tree, &a), event(WatchKind::Created, &a, None));
+        assert_eq!(one(&mut tree, &b), event(WatchKind::Created, &b, None));
+        cleanup(&dir);
+    }
+
+    #[test]
+    fn a_file_gone_is_forgotten_once_its_name_has_a_file_or_some_seconds_have_passed() {
+        let dir = scratch("forgotten");
+        let away = scratch("forgotten-away").join("kept.md");
+        let (old, back) = (dir.join("old.md"), dir.join("sub/back.md"));
+        fs::create_dir_all(dir.join("sub")).expect("dest");
+        write(&old, b"first");
+        let mut tree = TreeWatch::open(&dir).expect("open");
+        let report = |tree: &mut TreeWatch, path: &Path| {
+            let events = tree.apply(&[path.to_path_buf()], false).expect("apply");
+            assert_eq!(events.len(), 1, "{events:?}");
+            (events[0].kind, events[0].path.clone())
+        };
+        let gone = |path: &Path| (WatchKind::Removed, path.to_path_buf());
+        let came = |path: &Path| (WatchKind::Created, path.to_path_buf());
+        // Out of the tree, another file at its name for a while, and the first back under a third name.
+        fs::rename(&old, &away).expect("move out");
+        assert_eq!(report(&mut tree, &old), gone(&old));
+        write(&old, b"second");
+        assert_eq!(report(&mut tree, &old), came(&old));
+        fs::remove_file(&old).expect("remove");
+        assert_eq!(report(&mut tree, &old), gone(&old));
+        fs::rename(&away, &back).expect("move in");
+        assert_eq!(report(&mut tree, &back), came(&back));
+        // Out again and back at once is the one file; back after the time a move is waited for, a file that came.
+        fs::rename(&back, &away).expect("move out");
+        assert_eq!(report(&mut tree, &back), gone(&back));
+        for was in tree.gone.values_mut() {
+            was.at = Instant::now()
+                .checked_sub(PASSED_FOR)
+                .expect("up for seconds");
+        }
+        fs::rename(&away, &old).expect("move in");
+        assert_eq!(report(&mut tree, &old), came(&old));
+        cleanup(&dir);
+        cleanup(away.parent().expect("a folder"));
+    }
+
+    #[test]
+    fn a_file_renamed_to_a_name_that_went_a_moment_ago_is_a_rename() {
+        let dir = scratch("name-just-gone");
+        let (a, b) = (dir.join("a.md"), dir.join("b.md"));
+        write(&b, b"b");
+        // Made at another time: Windows gives the file the making time of the one that had its new name.
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        write(&a, b"a");
+        let mut tree = TreeWatch::open(&dir).expect("open");
+        fs::remove_file(&b).expect("remove");
+        let events = tree.apply(&[b.clone()], false).expect("apply");
+        assert_eq!(events.len(), 1, "{events:?}");
+        fs::rename(&a, &b).expect("rename");
+        let events = tree.apply(&[a.clone(), b.clone()], false).expect("apply");
+        assert_eq!(events.len(), 1, "{events:?}");
+        assert_eq!((events[0].kind, &events[0].path), (WatchKind::Renamed, &a));
+        assert_eq!(events[0].to.as_ref(), Some(&b));
+        cleanup(&dir);
+    }
+
+    #[test]
+    fn a_file_removed_and_another_made_are_never_a_rename() {
+        let dir = scratch("not-a-move");
+        let gone = dir.join("a/gone.md");
+        write(&gone, b"the same words");
+        fs::create_dir_all(dir.join("b")).expect("dest");
+        let mut tree = TreeWatch::open(&dir).expect("open");
+        // Some volumes stamp a file by a clock of a few milliseconds.
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        fs::remove_file(&gone).expect("remove");
+        let made: Vec<PathBuf> = (0..8).map(|i| dir.join(format!("b/{i}.md"))).collect();
+        for path in &made {
+            write(path, b"the same words");
+        }
+        // ext4 gives the first of them the id of the file just removed.
+        let mut reported = vec![gone.clone()];
+        reported.extend(made[..4].iter().cloned());
+        let mut events = tree.apply(&reported, false).expect("apply");
+        events.extend(tree.apply(&made[4..], false).expect("apply"));
+        cleanup(&dir);
+        assert!(events.iter().all(|e| e.to.is_none()), "{events:?}");
+        assert_eq!(events.len(), 9, "{events:?}");
     }
 
     #[test]

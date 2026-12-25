@@ -1,13 +1,15 @@
-// Renames heard for tabs no page holds (files/heard.ts), over plain fakes: which are followed, and which must not be.
+// Renames heard for a window's files (files/heard.ts), over plain fakes: which are followed, and which must not be.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { FileStat } from '@marxy/shell-api';
 import { createRenamesHeard } from './heard.ts';
 
-function setUp(tabs: string[], opts: { held?: string[]; disk?: string[]; stat?: () => Promise<FileStat | null>; known?: string[]; real?: (path: string) => string } = {}) {
+function setUp(tabs: string[], opts: { disk?: string[]; lost?: string[]; stat?: () => Promise<FileStat | null>; known?: string[]; real?: (path: string) => string; own?: string[] } = {}) {
   const moves: string[] = [];
   const marked: string[] = [];
-  const held = new Set(opts.held);
+  const own = new Set(opts.own);
+  /** Names at which the page finds no file. */
+  const lost = new Set(opts.lost);
   const disk = new Set(opts.disk);
   const heard = createRenamesHeard({
     shell: {
@@ -16,14 +18,25 @@ function setUp(tabs: string[], opts: { held?: string[]; disk?: string[]; stat?: 
       realPath: async (path) => (opts.real ?? ((p) => p))(path),
     },
     known: () => opts.known ?? [],
-    held: (path) => held.has(path),
+    own: (path) =>
+      own.has(path)
+        ? async (to) => {
+            if (disk.has(path)) return 'stays';
+            if (lost.has(to)) return 'lost';
+            moves.push(`page ${path} > ${to}`);
+            own.delete(path);
+            own.add(to);
+            tabs.splice(0, tabs.length, ...tabs.map((t) => (t === path ? to : t)));
+            return 'moved';
+          }
+        : null,
     move: async (from, to) => {
       moves.push(`${from} > ${to}`);
       tabs.splice(0, tabs.length, ...tabs.map((t) => (t.toLowerCase() === from.toLowerCase() ? to : t)));
     },
   });
   const off = heard.tabs(() => tabs);
-  return { heard, moves, marked, held, off };
+  return { heard, moves, marked, own, disk, off };
 }
 const renamed = (path: string, to: string) => ({ kind: 'renamed' as const, path, to });
 
@@ -38,10 +51,54 @@ test('a tab nothing holds goes to the new name, once however many watches hear i
   assert.deepEqual(tabs, ['/r/a.md', '/r/sub/d.md']);
 });
 
-test('a file a page or a store holds is left to its own watch', async () => {
-  const { heard, moves } = setUp(['/r/a.md'], { held: ['/r/a.md'] });
-  await heard.hear([renamed('/r/a.md', '/r/b.md')]);
-  assert.deepEqual(moves, []);
+test('a file a page shows is taken to its new name by its page, once however many watches hear it, and on from there', async () => {
+  const tabs = ['/r/a.md'];
+  const { heard, moves, marked } = setUp(tabs, { own: ['/r/a.md'] });
+  void heard.hear([renamed('/r/a.md', '/r/b.md')]);
+  await heard.hear([renamed('/r/a.md', '/r/b.md'), renamed('/r/b.md', '/r/sub/c.md')]);
+  assert.deepEqual(moves, ['page /r/a.md > /r/b.md', 'page /r/b.md > /r/sub/c.md']);
+  assert.deepEqual(marked, [], 'the page marks its file itself');
+});
+
+test('a page that did not find its file at the new name goes to where it is said to have gone from there, and not after another file', async () => {
+  const on = setUp(['/r/a.md'], { own: ['/r/a.md'], lost: ['/r/x.md', '/r/y.md'] });
+  await on.heard.hear([renamed('/r/a.md', '/r/x.md')]);
+  assert.deepEqual(on.moves, []);
+  await on.heard.hear([renamed('/r/x.md', '/r/y.md')]);
+  await on.heard.hear([renamed('/r/y.md', '/r/z.md')]);
+  assert.deepEqual(on.moves, ['page /r/a.md > /r/z.md']);
+  const other = setUp(['/r/a.md'], { own: ['/r/a.md'], lost: ['/r/x.md'] });
+  void other.heard.hear([renamed('/r/a.md', '/r/x.md')]);
+  await other.heard.hear([{ kind: 'created', path: '/r/x.md' }]);
+  await other.heard.hear([renamed('/r/x.md', '/r/z.md')]);
+  assert.deepEqual(other.moves, [], 'the file made at that name since is another');
+  const taken = setUp(['/r/a.md'], { own: ['/r/a.md'], lost: ['/r/x.md'] });
+  await taken.heard.hear([renamed('/r/a.md', '/r/x.md')]);
+  await taken.heard.hear([renamed('/r/b.md', '/r/x.md')]);
+  await taken.heard.hear([renamed('/r/x.md', '/r/z.md')]);
+  assert.deepEqual(taken.moves, [], 'and so is one moved there');
+});
+
+test('each step of a page\'s file that went on, heard by two watches, is one step', async () => {
+  const { heard, moves } = setUp(['/r/a.md'], { own: ['/r/a.md'], lost: ['/r/x.md', '/r/y.md'] });
+  for (const [from, to] of [['/r/a.md', '/r/x.md'], ['/r/x.md', '/r/y.md'], ['/r/y.md', '/r/z.md']] as const) {
+    void heard.hear([renamed(from, to)]);
+    await heard.hear([renamed(from, to)]);
+  }
+  assert.deepEqual(moves, ['page /r/a.md > /r/z.md']);
+});
+
+test('an open file whose name is given back a moment after it went stays where it is; one the page leaves meanwhile goes with its tab', async () => {
+  const back = setUp(['/r/a.md'], { own: ['/r/a.md'] });
+  const heard = back.heard.hear([renamed('/r/a.md', '/r/old/a.md')]);
+  setTimeout(() => back.disk.add('/r/a.md'), 10);
+  await heard;
+  assert.deepEqual([back.moves, back.marked], [[], []]);
+  const left = setUp(['/r/a.md'], { own: ['/r/a.md'] });
+  const gone = left.heard.hear([renamed('/r/a.md', '/r/sub/a.md')]);
+  setTimeout(() => left.own.delete('/r/a.md'), 10);
+  await gone;
+  assert.deepEqual(left.moves, ['/r/a.md > /r/sub/a.md']);
 });
 
 test('a file moved aside and written afresh keeps its tab at its own name', async () => {
@@ -77,15 +134,15 @@ test('nothing moves when the old name cannot be asked about, and the next rename
   assert.deepEqual(moves, ['/r/a.md > /r/b.md']);
 });
 
-test('a tab shown while the old name is asked about is left to its own watch', async () => {
+test('a tab shown while the old name is asked about is taken there by its page', async () => {
   const at = setUp(['/r/a.md'], {
     stat: async () => {
-      at.held.add('/r/a.md');
+      at.own.add('/r/a.md');
       return null;
     },
   });
   await at.heard.hear([renamed('/r/a.md', '/r/b.md')]);
-  assert.deepEqual(at.moves, []);
+  assert.deepEqual(at.moves, ['page /r/a.md > /r/b.md']);
 });
 
 test('of a checkout\'s thousands of renames only the tabs\' are asked about, and one renamed on within the batch still is', async () => {

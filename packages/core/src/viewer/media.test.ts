@@ -2,7 +2,7 @@
 // card's words, and a waveform's peaks.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canPlay, cannotPlayTitle, cannotPlayWhat, cannotPlayWords, durationWords, mediaLine, mediaRows, mimeOf, mimeOfExtension, peaksOf, seekAt, type MediaFacts, type MediaTrack } from './media.ts';
+import { canPlay, cannotPlayTitle, cannotPlayWhat, cannotPlayWords, durationWords, mediaLine, mediaRows, mimeOf, mimeOfExtension, noFactsWords, peaksOf, seekAt, type MediaFacts, type MediaTrack } from './media.ts';
 
 const track = (o: Partial<MediaTrack>): MediaTrack => ({
   kind: 'audio', codec: '', codecName: '', codecs: null, compressor: null, width: null, height: null, frameRate: null, frameRateAverage: false, frames: null,
@@ -70,6 +70,52 @@ test('the line above the player says the container, each track and the length', 
   assert.equal(mediaLine(prores), 'QuickTime · Apple ProRes 422 HQ, 1920 × 1080, 25 frames a second · PCM, little-endian, 16-bit, stereo, 48,000 Hz · 12.0 s');
   assert.equal(durationWords(125), '2 min 5 s');
   assert.equal(durationWords(null), 'length not written');
+});
+
+test('a length is rounded before it is split: no part of it ever reads 60', () => {
+  assert.equal(durationWords(59.94), '59.9 s');
+  assert.equal(durationWords(59.96), '1 min 0 s');
+  assert.equal(durationWords(119.6), '2 min 0 s');
+  assert.equal(durationWords(3599.6), '1 h 0 min');
+  assert.equal(durationWords(7199), '2 h 0 min');
+  assert.equal(durationWords(86_399.5), '24 h 0 min');
+  // 0 s to 25 h, three tenths of a second at a time: read back, each is the length it was made from, to its last part.
+  for (let i = 0; i <= 25 * 36_000; i += 3) {
+    const words = durationWords(i / 10);
+    const [, h, min, s] = /^(?:(\d+) h )?(?:(\d+) min ?)?(?:([\d.]+) s)?$/.exec(words) ?? [];
+    const said = Number(h ?? 0) * 3600 + Number(min ?? 0) * 60 + Number(s ?? 0);
+    if (!(Number(min ?? 0) < 60 && Number(s ?? 0) < 60 && Math.abs(said - i / 10) <= (h ? 30 : min ? 0.5 : 0.05))) assert.fail(`${i / 10} s reads ${words}`);
+  }
+});
+
+test('a length no recording has is not said as one, and the card gives what the file says', () => {
+  for (const duration of [-1, 1e12, Number.NaN, Number.POSITIVE_INFINITY]) {
+    assert.equal(mediaLine({ ...flac, duration }), 'FLAC · FLAC, 16-bit, mono, 8,000 Hz · length not known');
+    assert.match(cannotPlayWords({ ...flac, duration }), /: FLAC sound, length not known\./);
+    assert.ok(!mediaRows({ ...flac, duration }, 8278, true).some(([k]) => k === 'data rate'));
+  }
+  assert.equal(Object.fromEntries(mediaRows({ ...flac, duration: 1e12 }, 8278, true)).length, 'not known: the file gives 1,000,000,000,000 seconds');
+  assert.equal(durationWords(365 * 24 * 3600), '8,760 h 0 min');
+});
+
+test('a length worked out from a bit rate is said as about, and gives no data rate back', () => {
+  const mp3: MediaFacts = { ...flac, container: 'mp3', duration: 200, durationFrom: 'bitrate', tracks: [track({ codec: 'mp3', codecName: 'MP3', channels: 2, sampleRate: 44100 })] };
+  assert.equal(mediaLine(mp3), 'MP3 · MP3, stereo, 44,100 Hz · about 3 min 20 s');
+  assert.match(cannotPlayWords(mp3), /: MP3 sound, about 3 min 20 s long\./);
+  const rows = Object.fromEntries(mediaRows(mp3, 3_200_000, true));
+  assert.equal(rows.length, 'about 3 min 20 s, from its bit rate and size: an estimate');
+  assert.equal(rows['data rate'], undefined);
+  // Counted frames are not a guess.
+  const counted = { ...mp3, durationFrom: 'frames' };
+  assert.equal(mediaLine(counted), 'MP3 · MP3, stereo, 44,100 Hz · 3 min 20 s');
+  assert.equal(Object.fromEntries(mediaRows(counted, 3_200_000, true))['data rate'], '128 kbit/s over the whole file');
+});
+
+test('a file with no facts says which: a failed read, bytes that are not what its name says, a container with no reader', () => {
+  assert.equal(noFactsWords('mp4', 'permission denied'), 'Its facts could not be read: permission denied.');
+  assert.equal(noFactsWords('m4a'), 'Its bytes hold no MP4 header the app can read.');
+  assert.equal(noFactsWords('MP3'), 'Its bytes hold no MP3 header the app can read.');
+  assert.equal(noFactsWords('wma'), 'Its container is not one the app reads.');
 });
 
 test('a player is asked about the codecs the header names, a video with none by its own code', () => {

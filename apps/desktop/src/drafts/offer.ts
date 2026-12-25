@@ -386,7 +386,8 @@ export function offerDrafts(deps: OfferDeps): Offer {
     // Answered for this start, and still on the shelf.
     drop(w);
     if (await deps.openPage(typedPage(draft, name, why, typedWhen(draft.time)), `What you typed in ${name}`)) return;
-    waiting.push(w);
+    // Asked for twice while the page was refused, it is asked about once.
+    if (!waiting.includes(w)) waiting.push(w);
     soon();
   }
 
