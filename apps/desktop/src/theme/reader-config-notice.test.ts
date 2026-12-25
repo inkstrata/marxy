@@ -1,7 +1,7 @@
 // A config.toml that cannot be read says so; one that is not there says nothing.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readReaderConfig, takeConfigNotices } from './reader-config.ts';
+import { readReaderConfig, saysLockdown, takeConfigNotices } from './reader-config.ts';
 
 const enc = new TextEncoder();
 const shellFor = (read: () => Promise<Uint8Array>) => ({
@@ -44,4 +44,10 @@ test('a missing config.toml says nothing', async () => {
 test('a readable config.toml says nothing', async () => {
   await readReaderConfig(shellFor(async () => enc.encode('size = 22\n')));
   assert.deepEqual(takeConfigNotices(), []);
+});
+
+test('where Lockdown is on because config.toml cannot be read, the notice does not say every setting is at its default', async () => {
+  await readReaderConfig(shellFor(async () => enc.encode('size = \n[[')));
+  const [text] = takeConfigNotices();
+  assert.match(saysLockdown(text!), /every setting is at its default, but for Lockdown, which is on · fix the file/);
 });

@@ -575,7 +575,7 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
 /* ---- Print (Export as PDF): the page in front alone, without the frame; for paper, ink on white ---- */
 @media print {
   :root[data-marxy-print] body { display: block !important; background: #fff; }
-  :root[data-marxy-print] :is(.marxy-rail, .marxy-drawer, .marxy-panel, .marxy-head, .marxy-mmap, .marxy-quiet, .marxy-carry, .marxy-charinfo, .marxy-export-scrim) { display: none !important; }
+  :root[data-marxy-print] :is(.marxy-rail, .marxy-drawer, .marxy-panel, .marxy-head, .marxy-mmap, .marxy-quiet, .marxy-lockdown, .marxy-carry, .marxy-charinfo, .marxy-export-scrim) { display: none !important; }
   :root[data-marxy-print] .marxy-pane:not([data-marxy-print-pane]) { display: none !important; }
   :root[data-marxy-print] .marxy-pane[data-marxy-print-pane] { display: block !important; overflow: visible !important; height: auto !important; }
   :root[data-marxy-print="paper"] {
@@ -1116,6 +1116,17 @@ body[data-marxy-frame="folded"] .marxy-tabbar { display: none; }
 /* The door to every tab, only while some are out of the strip, with how many are not wholly in view. */
 .marxy-tabbar .marxy-tabs-all { display: flex; align-items: center; gap: 1px; width: auto; min-width: 26px; padding: 0 4px 0 5px; }
 .marxy-tabs-all-n { min-width: 2ch; text-align: end; font: calc(11 * var(--marxy-c)) / 1 var(--marxy-font-mono); color: var(--marxy-color-text-faint); font-variant-numeric: tabular-nums; }
+
+/* Lockdown is on (frame/lockdown-mark.ts): said in words at the row's end, and at the page's foot where the row is not shown. */
+.marxy-lockdown {
+  display: flex; align-items: center; gap: 5px; flex: none; align-self: center; box-sizing: border-box; height: 24px; margin: 0; padding: 0 9px 0 7px; border: 0; border-radius: 6px; cursor: default;
+  background: var(--marxy-frame-chrome-2); color: var(--marxy-color-text-strong); font: 600 calc(11.5 * var(--marxy-c)) / 1 var(--marxy-face-chrome); white-space: nowrap;
+}
+.marxy-lockdown[hidden] { display: none; }
+.marxy-lockdown .marxy-icon { width: 14px; height: 14px; }
+.marxy-lockdown:focus-visible { outline: 2px solid var(--marxy-color-accent); outline-offset: -2px; }
+body > .marxy-lockdown { position: fixed; left: 10px; bottom: 10px; z-index: 20; box-shadow: var(--marxy-frame-float); }
+@media (forced-colors: active) { .marxy-lockdown { border: 1px solid ButtonText; } }
 
 /* The tabs. tab-row.ts writes each tab's width: its natural width, measured in the current weight, or the one
    width every longer tab is cut to. The strip scrolls past the floor and fades at an edge with tabs beyond it. */

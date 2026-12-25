@@ -87,6 +87,11 @@ export interface Config {
   readonly versionCopies: number;
   /** Changes not saved are kept in Marxy's data folder until they are, so that a crash does not take them. `false` keeps none. */
   readonly keepUnsaved: boolean;
+  /**
+   * Lockdown is asked for: the shell opens no link or other program, runs nothing and fetches nothing. The desktop shell reads
+   * the key for itself as it starts (src-tauri/src/commands/lockdown.rs); this is what the page shows and writes.
+   */
+  readonly lockdown: boolean;
   /** The page's single keys and the verb bar: `false` leaves the keys to do nothing and draws no bar; chords are unaffected. */
   readonly verbs: boolean;
   /** Read the patch before saving: Mod+S first opens the changes page, and saves from it. */
@@ -142,6 +147,7 @@ const DEFAULTS: Config = {
   versions: true,
   versionCopies: 20,
   keepUnsaved: true,
+  lockdown: false,
   verbs: true,
   reviewChanges: false,
   linuxWeightOffset: null,
@@ -175,6 +181,7 @@ export const KNOWN_KEYS: readonly string[] = [
   'versions',
   'version_copies',
   'keep_unsaved',
+  'lockdown',
   'verbs',
   'review_changes',
   'linux',
@@ -294,6 +301,14 @@ export function parseConfig(bytes: Uint8Array, ctx: { readonly home?: string } =
   if (typeof raw.keep_unsaved === 'boolean') keepUnsaved = raw.keep_unsaved;
   else if (raw.keep_unsaved !== undefined) warnings.push('keep_unsaved was invalid; unsaved changes are kept');
 
+  // The one key whose bad value is not its default: a line that may have asked for Lockdown never means off.
+  let lockdown = DEFAULTS.lockdown;
+  if (typeof raw.lockdown === 'boolean') lockdown = raw.lockdown;
+  else if (raw.lockdown !== undefined) {
+    lockdown = true;
+    warnings.push('lockdown was neither true nor false; Lockdown is on');
+  }
+
   let versionCopies = DEFAULTS.versionCopies;
   // The Settings page writes a choice as a string ("20"); a hand edit may write the number.
   const copiesRaw = typeof raw.version_copies === 'string' && /^\d+$/.test(raw.version_copies) ? Number(raw.version_copies) : raw.version_copies;
@@ -343,6 +358,7 @@ export function parseConfig(bytes: Uint8Array, ctx: { readonly home?: string } =
       versions,
       versionCopies,
       keepUnsaved,
+      lockdown,
       verbs,
       reviewChanges,
       linuxWeightOffset,

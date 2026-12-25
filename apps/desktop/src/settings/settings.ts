@@ -14,6 +14,8 @@ import { applyBundledTheme, currentThemeName, inferHomeFromConfig } from '../the
 import { setColumnGuideChoice, setShowWhitespaceChoice } from '../source/view-aids.ts';
 import { setLineNumbersChoice } from '../source/line-numbers.ts';
 import { versionRecorder } from '../versions/recorder.ts';
+import { onLockdown } from '../lockdown.ts';
+import { LOCKDOWN_OFF_ASK, heedLockdown, lockdownSays, lockdownShownOn, type LockdownRow } from './lockdown.ts';
 import { LEAVES_THIS_MAC, NOTHING_ELSE, bytesText, pathOf, storedOnThisMac, type StoredFile } from './privacy.ts';
 import { partChoiceCount } from '../render/parts.ts';
 import { forgetPartReadings } from '../render/readings-file.ts';
@@ -62,6 +64,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
   let stored: readonly StoredFile[] | null = null;
   let confirmClear = false;
   let confirmThrow = false;
+  let confirmUnlock = false;
 
   // The parts that are built once.
   let field: HTMLInputElement;
@@ -99,6 +102,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
   /** The page as the file now says it: the same application the launch gives (`applyAppConfig`), the Source aids, the theme. */
   async function applyLive(before: typeof read.config, now: typeof read.config): Promise<void> {
     applyAppConfig(document.documentElement, now);
+    heedLockdown(shell, now);
     // A key that is absent speaks for nothing: the file's kind decides (the choices are `null`), whatever was chosen before.
     setLineNumbersChoice(now.lineNumbers ?? null);
     setShowWhitespaceChoice(now.showWhitespace ?? null);
@@ -201,6 +205,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
 
   async function change(row: SettingRow, input: string | boolean | number): Promise<void> {
     if (row.key === 'theme') return changeTheme(row, String(input));
+    if (row.key === 'lockdown') return changeLockdown(row, input === true);
     const w = writeFor(row, input);
     if (w === null) return;
     await commit(row, w);
@@ -217,7 +222,35 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     }
   }
 
+  /** On holds at once, before the file is asked to keep it; off is asked once, and is the file's: the next start reads it. */
+  async function changeLockdown(row: SettingRow, on: boolean): Promise<void> {
+    if (!on) {
+      confirmUnlock = true;
+      return render();
+    }
+    confirmUnlock = false;
+    try {
+      await shell.lockDown();
+    } catch (e) {
+      say({ kind: 'error', text: `Lockdown could not be turned on · ${e instanceof Error ? e.message : String(e)} · nothing was changed` });
+      return render();
+    }
+    // A file that is not TOML is never written to, and Marxy starts with Lockdown on while it is so: the row says it.
+    if (read.unparseable) return render();
+    if (!(await commit(row, { toml: 'true' })) && !read.config.lockdown && !read.unparseable) say({ kind: 'refused', text: 'Lockdown is on until Marxy closes. config.toml does not ask for it, so the next start would not have it on.' });
+  }
+
+  async function lockdownOff(): Promise<void> {
+    confirmUnlock = false;
+    const row = rowsOf('privacy').find((r) => r.key === 'lockdown');
+    if (!row || !(await commit(row, { toml: 'false' }))) render();
+    paneEl.querySelector<HTMLElement>('[data-marxy-control="lockdown"]')?.focus();
+  }
+
+  const lockdownRow = (state: SettingState): LockdownRow => ({ why: shell.lockdown.why, asked: state.value === true, unparseable: read.unparseable });
+
   async function reset(state: SettingState): Promise<void> {
+    if (state.row.key === 'lockdown') return changeLockdown(state.row, false);
     await commit(state.row, { remove: true }, true);
   }
 
@@ -354,7 +387,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     meta.append(el('code', 'marxy-setting-key', row.key));
     const bits: string[] = [];
     if (row.resettable) bits.push(state.changed ? `Changed · default: ${row.defaultLabel}` : `Default: ${row.defaultLabel}`);
-    if (state.invalid) bits.push('the file’s value is not one this key takes, so the default is in force');
+    if (state.invalid) bits.push(row.key === 'lockdown' ? 'the file’s value is neither true nor false, so Lockdown is on' : 'the file’s value is not one this key takes, so the default is in force');
     if (via === 'key' || via === 'words') bits.push(via === 'key' ? `Matches the key ${row.key}` : 'Matches a word of its name');
     meta.append(document.createTextNode(bits.length ? ` · ${bits.join(' · ')}` : ''));
     text.append(meta);
@@ -369,6 +402,17 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       why.id = `${id}-why`;
       describedBy.push(why.id);
       text.append(why);
+    }
+
+    if (row.key === 'lockdown') {
+      const says = lockdownSays(lockdownRow(state));
+      if (says !== null) {
+        const line = el('p', 'marxy-setting-why', says);
+        line.id = `${id}-now`;
+        describedBy.push(line.id);
+        text.append(line);
+      }
+      if (confirmUnlock) text.append(asking('lockdown-', LOCKDOWN_OFF_ASK, 'Turn off at the next start', () => (confirmUnlock = false), lockdownOff));
     }
 
     const control = el('div', 'marxy-setting-control');
@@ -449,8 +493,10 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       input.type = 'checkbox';
       input.id = id;
       input.setAttribute('role', 'switch');
-      input.checked = value === true;
-      input.disabled = disabled;
+      const lockdown = row.key === 'lockdown' ? lockdownRow(state) : null;
+      input.checked = lockdown ? lockdownShownOn(lockdown) : value === true;
+      // Nothing turns it off while the file cannot be read: neither this switch nor the next start.
+      input.disabled = disabled || (lockdown !== null && lockdown.unparseable && lockdown.why !== null);
       input.addEventListener('change', () => void change(row, input.checked));
       return input;
     }
@@ -610,6 +656,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     leaves.dataset.marxyPrivacy = 'leaves';
     leaves.append(el('h3', 'marxy-settings-group-title', 'What can leave this Mac'));
     leaves.append(el('p', 'marxy-settings-lede', 'Each thing you can do that sends something, and what it sends. Marxy opens no connection of its own, and the page it shows you has no network.'));
+    if (shell.lockdown.why !== null) leaves.append(el('p', 'marxy-settings-lede', 'Lockdown is on: Marxy opens no link and fetches no image.'));
     const list = el('ul', 'marxy-settings-leaves');
     for (const l of LEAVES_THIS_MAC) {
       if (l.needs !== undefined && !shell.can[l.needs]) continue;
@@ -630,7 +677,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
   }
 
   /** The question before something goes for good, Cancel first; `of` begins the name its buttons carry. */
-  function asking(of: '' | 'drafts-', words: string, label: string, close: () => void, run: () => Promise<void>): HTMLElement {
+  function asking(of: '' | 'drafts-' | 'lockdown-', words: string, label: string, close: () => void, run: () => Promise<void>): HTMLElement {
     const box = el('div', 'marxy-settings-clear');
     box.dataset.marxyConfirm = 'true';
     const ask = el('p', 'marxy-settings-clear-ask', words);
@@ -642,7 +689,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     cancel.addEventListener('click', () => {
       close();
       render();
-      paneEl.querySelector<HTMLElement>(`[data-marxy-clear="${of}ask"]`)?.focus();
+      paneEl.querySelector<HTMLElement>(of === 'lockdown-' ? '[data-marxy-control="lockdown"]' : `[data-marxy-clear="${of}ask"]`)?.focus();
     });
     const go = marxyButton(label, { kind: 'danger', className: 'marxy-settings-button-danger' });
     go.type = 'button';
@@ -885,12 +932,16 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     if (stored !== null) void refreshStored();
   });
 
+  // Lockdown came on: its row, and what can leave.
+  const offLockdown = onLockdown(() => render());
+
   let gone = false;
   void start();
   return () => {
     gone = true;
     offMenu();
     offLeft?.();
+    offLockdown();
     for (const off of teardown) off();
     teardown = [];
     root?.remove();

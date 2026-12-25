@@ -580,7 +580,10 @@ and keeps images in memory only (256 images or 128 MB). There is no updater and 
 
 `lockdown = true` in `config.toml` keeps Marxy to the file it shows. `src/commands/lockdown.rs` holds whether it is on, and
 each command that reaches beyond the file asks it before it does anything else, so a refusal does not rest on what the page
-asks or believes. The page learns of it in the shell's record (`ShellCan`), where the same answers turn to no.
+asks or believes. The page learns of it in the shell's record (`ShellCan`), where the same answers turn to no: at launch, and
+when the page itself turns it on. There is one window; one made later in the same process asks as it loads. The frame's mark is
+`frame/lockdown-mark.ts`, the setting `settings/lockdown.ts`, and the HTML a document was allowed is `drawHtml`, asked by
+`trust/controller.ts`.
 
 | Refused while it is on | |
 | --- | --- |
@@ -599,7 +602,7 @@ asks or believes. The page learns of it in the shell's record (`ShellCan`), wher
   nothing, and a `lockdown` that is neither `true` nor `false`. With no `config.toml` at all it is off.
 - **What is left alone:** Marxy's own readers, the files you open and the folders you choose, its own data folder, the
   clipboard, the system's pickers and, on Windows, the name given to the Recent list. A `[[command]]` already running
-  is left to its 10 s limit, and an image already fetched stays in memory.
+  is left to its 10 s limit, and an image already fetched stays on its page until the tab closes: drawing it sends nothing.
 - **What it is not:** a sandbox. Marxy does not choose to reach out; a flaw in one of its readers that let a file run code
   would still run it with your rights. On macOS the Services menu is the system's, and hands what you selected to the
   program you pick there.

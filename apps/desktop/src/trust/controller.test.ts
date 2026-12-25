@@ -4,6 +4,8 @@ import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import type { NoticeInput } from '../notices/index.ts';
 import { TRUST_UNREADABLE_TEXT } from '../notices/trust-copy.ts';
+import type { ShellCan } from '@marxy/shell-api';
+import { lock, type Held } from '../lockdown.ts';
 import { createTrustController } from './controller.ts';
 
 // grantSummaryNotice raises its line through the page's notice region; a throwaway DOM keeps it in Node.
@@ -35,7 +37,7 @@ function rig(readFile: (p: string) => Promise<Uint8Array>) {
     shell: {
       readFile,
       writeFileAtomic: async (_p: string, b: Uint8Array) => { writes.push(b); },
-      can: { ownFolder: true },
+      can: { ownFolder: true, drawHtml: true },
       configPaths: async () => ({ config: '/config', data: '/data' }) as never,
     },
     currentPath: () => DOC,
@@ -140,7 +142,7 @@ function diskRig(opts: { failReads: number; failWith?: string; failWrites?: bool
         if (opts.failWrites) throw err('io');
         disk = b;
       },
-      can: { ownFolder: true },
+      can: { ownFolder: true, drawHtml: true },
       configPaths: async () => ({ config: '/config', data: '/data' }) as never,
     },
     currentPath: () => path,
@@ -225,7 +227,7 @@ function twoPaneRig(paths: [string, string]) {
     shell: {
       readFile: async () => { throw err('not-found'); },
       writeFileAtomic: async () => {},
-      can: { ownFolder: true },
+      can: { ownFolder: true, drawHtml: true },
       configPaths: async () => ({ config: '/config', data: '/data' }) as never,
     },
     currentPath: (host) => paths[hosts.indexOf(host ?? left)] ?? null,
@@ -251,6 +253,43 @@ test('a grant leaves a pane showing another file alone', async () => {
   assert.deepEqual(rendered, ['left@0']);
 });
 
+test('Lockdown: a page drawn with its HTML is drawn again without it, the grant is kept and not used, and none is given', async () => {
+  const other = '/docs/b.md';
+  const can = { ownFolder: true, drawHtml: true };
+  const written: string[] = [];
+  const notices: NoticeInput[] = [];
+  const rendered: Array<string | null> = [];
+  const hosts = [{ name: 'left' }, { name: 'right' }] as unknown as HTMLElement[];
+  const paths = [DOC, other];
+  const at = (host?: HTMLElement) => paths[host ? hosts.indexOf(host) : 0]!;
+  const controller = createTrustController({
+    shell: {
+      readFile: async () => onDisk({ version: 1, documents: { [DOC]: { html: true, at: 5 } } }),
+      writeFileAtomic: async (_p: string, b: Uint8Array) => { written.push(new TextDecoder().decode(b)); },
+      can,
+      configPaths: async () => ({ config: '/config', data: '/data' }) as never,
+    },
+    currentPath: at,
+    buffer: () => ({ bytes: new Uint8Array(0) }) as never,
+    position: () => ({ byteOffset: 0, fraction: 0 }),
+    rerender: (_at, host) => { rendered.push(at(host)); },
+    panes: () => hosts.map((host, i) => ({ host, path: paths[i]! })),
+    showSource: async () => {},
+    notify: (n) => { notices.push(n); },
+  });
+  await controller.load();
+  assert.equal(controller.grantsFor(DOC).html, true);
+  const allowed = controller.policyFor(DOC).name;
+  lock(can as unknown as Held<ShellCan>, { why: null }, 'set');
+  assert.deepEqual(rendered, [DOC], 'the page that showed its HTML, and not the other');
+  assert.equal(controller.grantsFor(DOC).html, false);
+  assert.notEqual(controller.policyFor(DOC).name, allowed);
+  await controller.grantHtml({ path: other, pane: hosts[1] });
+  assert.deepEqual(written, [], 'trust.json is as it was');
+  assert.match(notices.at(-1)!.text, /does not show the HTML of a document here/);
+  assert.equal(notices.at(-1)!.actions, undefined, 'and nothing is offered that would lift it');
+});
+
 test('a revoke still reaches the other pane when the acting pane moved on during the write', async () => {
   const paths: [string, string] = [DOC, DOC];
   const left = { name: 'left' } as unknown as HTMLElement;
@@ -262,7 +301,7 @@ test('a revoke still reaches the other pane when the acting pane moved on during
     shell: {
       readFile: async () => { throw err('not-found'); },
       writeFileAtomic: async () => { if (moveOnWrite) paths[0] = '/docs/b.md'; },
-      can: { ownFolder: true },
+      can: { ownFolder: true, drawHtml: true },
       configPaths: async () => ({ config: '/config', data: '/data' }) as never,
     },
     currentPath: (host) => paths[hosts.indexOf(host ?? left)] ?? null,

@@ -634,6 +634,7 @@ once. A changed row has a dot that resets it.
 | Content types | How folders are read | `kind` | `[[kind]]` rules: `glob`, `is`, `read` |
 | Accessibility | Contrast | `contrast` | System, More, Normal (System) |
 | Accessibility | Reduce transparency | `reduce_transparency` | on / off (off) |
+| Privacy | Lockdown | `lockdown` | on / off (off); [below](#lockdown) |
 | Privacy | Keep a version before a file is replaced | `versions` | on / off (on) |
 | Privacy | Keep unsaved changes | `keep_unsaved` | on / off (on) |
 | Privacy | Earlier copies kept of each file | `version_copies` | 5, 20, 100 (20) |
@@ -643,7 +644,30 @@ once. A changed row has a dot that resets it.
 
 Privacy also lists the files Marxy keeps and what can leave the machine (opening a link, loading a
 message's remote images when asked, copying to the clipboard). Advanced shows the file's path, the
-keys Marxy does not know (kept as they are) and the warnings from reading it. A config.toml that exists but cannot be read, or is not valid TOML, raises a notice with the reason at launch and every setting is at its default; a missing file says nothing.
+keys Marxy does not know (kept as they are) and the warnings from reading it. A config.toml that exists but cannot be read, or is not valid TOML, raises a notice with the reason at launch and every setting is at its default, except Lockdown, which is then on; a missing file says nothing.
+
+### Lockdown
+
+Lockdown keeps Marxy to the file it shows. Turn it on in Settings, under Privacy (`lockdown = true` in config.toml).
+
+| What you do | Lockdown off | Lockdown on |
+| --- | --- | --- |
+| Follow a web or mail link | it opens in your browser or mail app | nothing opens; the notice has the address to copy |
+| Load a message's or a page's images from the network | fetched when you ask | not offered, never fetched |
+| Open with the system, or in the external editor | the other program starts | not offered, never started |
+| Run one of your own commands (`[[command]]`) | it runs | not offered, never run |
+| History in the Versions panel | git is started to read it | no History section, git is not started |
+| Show a document's HTML you allowed | shown | not shown and not offered; what you allowed is kept |
+| Follow a link to a file on a server (`\\\\server\\share`) nothing was opened from, on Windows | it opens, and Windows signs in to that server as you | refused; open a file there from Explorer, a drop or *Open…* first |
+
+Opening, searching, editing and saving files, copying, and *Reveal* (which shows the file in its folder and opens nothing of it) work as they
+do without it. What you copy goes to the system's clipboard, which other programs read and some systems share with your other devices.
+
+- **On at once.** An image already loaded stays on its page until its tab closes; nothing more is sent for it. A command already running ends within its ten seconds.
+- **Off from the next start,** and only from Settings (or config.toml by hand): it asks once, and Lockdown stays on until Marxy closes. No notice offers to lift it.
+- **Seen.** The word *Lockdown* stands at the right end of the tab row while it is on, or at the foot of the window where the row is not shown. A press on it opens Settings.
+- **When in doubt, on.** Marxy starts with it on if config.toml is there and cannot be read, or says anything but `true` or `false` for `lockdown`. The line has to stand above the first `[table]` of the file.
+- **What it is not.** It is Marxy choosing not to reach out, not a sandbox around it: a flaw in one of its readers that let a file run code would run it with your rights.
 
 ### Optional features
 

@@ -559,6 +559,19 @@ test('keep_unsaved = false keeps no unsaved changes; absent or true keeps them; 
   assert.match(bad.warnings[0]!, /keep_unsaved was invalid/);
 });
 
+test('lockdown is off where the key is absent or false; anything that is not false turns it on, and says so', () => {
+  const parse = (text: string) => parseConfig(new TextEncoder().encode(text));
+  assert.equal(parse('').config.lockdown, false);
+  assert.equal(parse('lockdown = false\n').config.lockdown, false);
+  assert.equal(parse('lockdown = true\n').config.lockdown, true);
+  assert.deepEqual(parse('lockdown = true\n').unknownKeys, []);
+  for (const value of ['"no"', '0', '"false"', '[]']) {
+    const odd = parse(`lockdown = ${value}\n`);
+    assert.equal(odd.config.lockdown, true, value);
+    assert.deepEqual(odd.warnings, ['lockdown was neither true nor false; Lockdown is on'], value);
+  }
+});
+
 test('versions = false turns local versions off; absent or true keeps them on; anything else warns and keeps them on', () => {
   const parse = (toml: string) => parseConfig(new TextEncoder().encode(toml));
   assert.equal(parse('').config.versions, true);

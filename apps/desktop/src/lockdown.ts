@@ -28,4 +28,13 @@ export type Held<T> = { -readonly [K in keyof T]: T[K] };
 export function lock(can: Held<ShellCan>, lockdown: Held<LockdownState>, why: NonNullable<LockdownState['why']>): void {
   lockdown.why = why;
   for (const need of LOCKDOWN_STOPS) can[need] = false;
+  for (const cb of [...listeners]) cb();
+}
+
+const listeners = new Set<() => void>();
+
+/** Told when Lockdown comes on, or is on for another reason. It never goes off while the app runs. */
+export function onLockdown(cb: () => void): () => void {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
 }

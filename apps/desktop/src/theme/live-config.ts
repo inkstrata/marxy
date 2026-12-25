@@ -3,6 +3,7 @@
 import { parseConfig } from '@marxy/theme';
 import type { AppHandle } from '../app-types.ts';
 import { notify } from '../notices/index.ts';
+import { heedLockdown } from '../settings/lockdown.ts';
 import { applyAppConfig } from './app-config.ts';
 import { themeMeant } from './bundled-themes.ts';
 import { resetReaderKey, writeReaderKey, type ReaderKey } from './reader-config.ts';
@@ -33,6 +34,7 @@ export async function writeAndApply(handle: AppHandle, key: ReaderKey, tomlValue
   if (bytes === null) return false;
   const config = parseConfig(bytes).config;
   applyAppConfig(document.documentElement, config);
+  heedLockdown(handle.shell, config);
   if (key === 'theme') {
     const named = themeMeant(config.theme);
     if (named === null) await handle.restartTheme();
