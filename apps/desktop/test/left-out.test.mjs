@@ -314,7 +314,7 @@ test('Before Build: the links that will not work once unpacked are listed with w
     await click(page, 'b:pointed');
     await page.waitForFunction(() => document.querySelectorAll('.marxy-drawer [data-marxy-left-row^="l:"]').length === 2);
     const rows = await rowsOf(page, 'l');
-    assert.match(rows.join('\n'), /release-plan\.md#rollback.*plans\/index\.md: names a heading or a place that the file does not have/);
+    assert.match(rows.join('\n'), /release-plan\.md#rollback · index\.md · names a part that the file does not have/);
     assert.match(rows.join('\n'), /gone\.md.*leads to nothing on this computer either/);
     await queueSave(page, '/out/links.zip');
     await button(page, 'Build ');

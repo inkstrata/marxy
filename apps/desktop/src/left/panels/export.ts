@@ -503,7 +503,7 @@ function beforeBuild(ctx: Ctx, survey: Survey | null, goes: Packed | null, said:
   }
   const { broken, at } = goes.layout;
   if (broken.length) out.push(sec('Links that will not work', plural(broken.length, 'link', 'links')));
-  for (const [i, b] of broken.slice(0, LINKS_DRAWN).entries()) out.push(row({ k: `l:${i}`, nm: b.written, title: `${b.written} ${BROKEN_WORDS[b.why]}`, lines: [[`In ${at.get(b.page) ?? basename(b.page)}: ${BROKEN_WORDS[b.why]}`]], what: b.written, go: 'open the page it is in', run: () => void handle.open(b.page) }));
+  for (const [i, b] of broken.slice(0, LINKS_DRAWN).entries()) out.push(row({ k: `l:${i}`, nm: b.written, as: basename(b.page), title: `In ${at.get(b.page) ?? basename(b.page)}: ${b.written} ${BROKEN_WORDS[b.why]}`, lines: [[BROKEN_WORDS[b.why]]], what: b.written, go: 'open the page it is in', run: () => void handle.open(b.page) }));
   if (broken.length > LINKS_DRAWN) out.push(hint(`And ${(broken.length - LINKS_DRAWN).toLocaleString('en-GB')} more: Peek the manifest lists them.`));
   if (survey.unread.length) out.push(hint(`The links of ${survey.unread.join(', ')} could not be read, so what they need is not known.`));
   return out;

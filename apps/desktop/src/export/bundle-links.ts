@@ -22,19 +22,20 @@ export interface BrokenLink {
   readonly why: Broken;
 }
 
+// Each fits a line of the panel at its first width.
 export const BROKEN_WORDS: Readonly<Record<Broken, string>> = {
   missing: 'leads to nothing on this computer either',
-  unlisted: 'leads to a file Marxy does not list, so it is not in the bundle',
+  unlisted: 'leads to a file that Marxy does not list',
   outside: 'leads out of the repository',
   several: 'could be several files',
   folder: 'leads to a folder that is not in the bundle',
   left: 'leads to a file that is not in the bundle',
-  secret: 'leads to a file left out because it may hold secrets',
-  top: 'is written from the top of the repository, which the bundle does not have',
-  name: 'is found here by its name, and not where the link says',
-  spelling: 'has other capitals or accents than the file, which only some computers take for the same',
-  windows: 'leads to a name Windows cannot hold, and changes when it is unpacked',
-  place: 'names a heading or a place that the file does not have',
+  secret: 'leads to a file that may hold secrets',
+  top: 'is written from the top of the repository',
+  name: 'is found here by its name, not its path',
+  spelling: 'has other capitals or accents than the file',
+  windows: 'leads to a name that Windows changes',
+  place: 'names a part that the file does not have',
 };
 
 /** The folder above the files' common folder: every path in the zip starts with that folder's name ("plans/a.md"). */
