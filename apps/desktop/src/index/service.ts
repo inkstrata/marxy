@@ -36,7 +36,7 @@ import { whenIdle, type MarkShell } from '../startup/idle-work.ts';
 import { textOfHead } from '../document/encoding.ts';
 import { createSessionTitles, type FileVersion } from './session-titles.ts';
 import { rootFor as detectRoot, walkRoot, type IndexLoadShell } from './walk.ts';
-import { derivesTranscript, sessionTitleOf } from '@marxy/core/src/index-model/session-title.ts';
+import { derivesTranscript, sessionTitleOf } from '@marxy/core';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 
 /**
@@ -513,8 +513,8 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
   };
   /** Titles asked for before any walk could say which version the file is: asked again when the index is done. */
   const waiting = new Set<string>();
-  /** A file no root holds, asked of with no version (a tab on a file git ignores): read once. */
-  const UNLISTED: FileVersion = { mtimeMs: 0, size: 0 };
+  /** The version of a file no root holds, asked of with none (a tab on a file git ignores): read again when it changes. */
+  let unlisted: FileVersion = { mtimeMs: 0, size: 0 };
   const titles = createSessionTitles(shell, (paths, renamed) => {
     let told = false;
     for (const root of order) {
@@ -546,7 +546,7 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
     if (entry && sessionTitleOf(entry) !== undefined) titles.learn(entry);
     else if (entry ?? version) titles.ask(path, (entry ?? version)!);
     else if (busy > 0 || order.length === 0) waiting.add(path);
-    else titles.ask(path, UNLISTED);
+    else if (!titles.shown(path)) titles.ask(path, unlisted);
   };
 
   const publish = (patch?: IndexPatch) => {
@@ -596,6 +596,7 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
         (state.entries.length > 0
           ? { version: INDEX_SNAPSHOT_VERSION, root, generatedAtMs: Date.now(), entries: state.entries }
           : undefined);
+      for (const entry of previous?.entries ?? []) titles.remember(entry);
       const deny = await denyRules();
       const policy = await policyFor(root);
       const readKinds = await readerKinds();
@@ -936,6 +937,7 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
   };
 
   const applyEvents = (events: readonly FileEvent[]) => {
+    for (const { path } of events) if (titles.shown(path) && !sessionAt(path)) titles.ask(path, (unlisted = { mtimeMs: unlisted.mtimeMs + 1, size: 0 }));
     for (const root of order) {
       const state = roots.get(root);
       if (!state) continue;

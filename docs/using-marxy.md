@@ -196,7 +196,8 @@ spine stands in for the page's. On macOS and Linux, and with forced colours, the
   file's name beside it, faint, or in the tab's tip; the name you gave a session wins over one the agent wrote, and the
   newest wins over an older one. One that gives itself no title goes by its file's name. The title is read from the last 64
   KB of the file when a row that names it is on screen, never at launch, and kept with the folder's index, so the Line and
-  Places' filter find a session by its title once a row has shown it, and by its file's name always. Two tabs with one
+  Places' filter find a session by its title once a row has shown it (one that has grown since the last launch, once a row
+  shows it again), and by its file's name always. A session a row has shown is read again when it changes. Two tabs with one
   title each show the start of their file's name. Outside your places the columns show file names, and a session kept
   online is never fetched for its title.
 - Click shows a tab in the focused pane; Ctrl+click shows it beside; a double-click keeps a glance tab.

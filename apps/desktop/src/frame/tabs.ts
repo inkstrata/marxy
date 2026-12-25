@@ -1,6 +1,6 @@
 // What a tab is named, how a name too long for its tab is cut, how wide the row's tabs are, and whether a document
 // outlives its tab. The row itself is window-tabs.ts; tab-row.ts measures and draws.
-import { basename } from '@marxy/core/src/index-model/paths.ts';
+import { basename } from '@marxy/core';
 import { isUntitled } from '../document/untitled.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { isAppPage } from '../document/page-address.ts';

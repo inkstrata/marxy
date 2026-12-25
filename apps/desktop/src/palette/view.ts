@@ -62,6 +62,7 @@ import {
 import { moveInHistory, setOpenListener } from './history.ts';
 import type { PathMove } from '../files/moved.ts';
 import { createIndexFeed, type IndexFeed } from './index-feed.ts';
+import { keepChosen } from './keep-chosen.ts';
 import type { CheckoutKey } from './fold.ts';
 import { acceptedHits, fuzzyScore, jumpForHit, paletteResults, sectionQuery, SECTION_LIMIT, type FoldCopies, type PreparedIndex, type RootRank, type SectionScope } from './search.ts';
 import { appHandle } from '../commands/app-handle.ts';
@@ -962,8 +963,6 @@ function documentRow(
     row.dataset.rowKey = key;
     row.setAttribute('role', 'option');
   }
-  // An agent's session goes by its own title once its row has been drawn; its file's name stays in the path under it.
-  appHandle()?.index.askTitle(hit.entry.path);
   const age = decor.age(hit);
   // The kind icon leads every document row: the kind the index recorded (a reader's rule included), and
   // only for an entry that records none, the path alone (no bytes are read).
@@ -1577,7 +1576,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
   const paintModel = () => {
     if (model.phase === 'operations') paintOperationRows(list, model.operationCommands, selected);
     else if (model.phase === 'content') paintContentRows(list, model.contentHits ?? [], titleOf, entryOf, selected);
-    else paintBlocks(list, model.blocks ?? [], selected, decor);
+    else paintBlocks(list, open ? feed.drawn(model.blocks ?? []) : (model.blocks ?? []), selected, decor);
     syncActive();
     syncPreview();
   };
@@ -1663,16 +1662,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
   };
 
   // Every rebuild of what the palette searches repaints it: a new walk, a folder added or dropped.
-  // The row chosen stays chosen wherever the change puts it, so Enter opens the one the reader sees.
-  feed.subscribe(() => {
-    const keys = () => [...list.querySelectorAll<HTMLElement>('.marxy-palette-row')].map((row) => row.dataset.rowKey);
-    const chosen = open ? keys()[selected] : undefined;
-    repaint();
-    const at = chosen === undefined ? -1 : keys().indexOf(chosen);
-    if (at < 0 || at === selected) return;
-    selected = at;
-    paintModel();
-  });
+  feed.subscribe(() => keepChosen(list, open ? selected : 0, repaint, (at) => { selected = at; paintModel(); }));
 
   // Ends the palette's listeners on the window and on its own elements, which outlive it in the page.
   const life = new AbortController();

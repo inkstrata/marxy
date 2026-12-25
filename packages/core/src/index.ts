@@ -36,6 +36,7 @@ export type { ContentSignals, FileType, FileTypeRow, FileKind, FileMode, FilePar
 
 export { basename, comparablePath } from './index-model/paths.ts';
 export { isDeniedName } from './index-model/deny.ts';
+export { derivesTranscript, SESSION_TITLE_BYTES, sessionTitleIn, sessionTitleOf } from './index-model/session-title.ts';
 export { isInsideImageRoot } from './render/images.ts';
 export { diffLines, splitLines, DEFAULT_MAX_LINES } from './diff/lines.ts';
 export { utf8Length } from './util/count.ts';

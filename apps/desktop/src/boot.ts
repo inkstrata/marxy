@@ -33,7 +33,7 @@ export async function bootApplication(appShell: AppShell, opts?: { argv?: readon
   // whether or not the palette's chunk arrives, and take the palette's session once it has.
   let live: PaletteController | null = null;
   const session = () => live?.session ?? emptySession('/');
-  const feed = createIndexFeed({ currentRoot: () => session().currentRoot, recentRoots: () => session().recentRoots, readAt: () => session().readAt });
+  const feed = createIndexFeed({ currentRoot: () => session().currentRoot, recentRoots: () => session().recentRoots, readAt: () => session().readAt, askTitle: (path) => handle.index.askTitle(path) });
   // Every root the index walks, for the whole session; a watch event patches only its rows.
   const heard = (events: readonly WatchEvent[]) => void handle.panes().renames.hear(events);
   const trees = keepFresh({ shell: handle.shell, index: handle.index, heard }, { feed, setIndexEntries: (entries) => feed.setEntries(entries) });

@@ -3,7 +3,7 @@
 // nothing until it is looked at, and a walk never reads one. The service (./service.ts) keeps what is learned with the
 // file's entry, so the next launch has it without a read.
 import type { IndexEntry } from '@marxy/core';
-import { SESSION_TITLE_BYTES, sessionTitleIn, sessionTitleOf } from '@marxy/core/src/index-model/session-title.ts';
+import { SESSION_TITLE_BYTES, sessionTitleIn, sessionTitleOf } from '@marxy/core';
 import { whenIdle } from '../startup/idle-work.ts';
 
 /** Which version of a file a title was read from. */
@@ -24,8 +24,10 @@ export interface SessionTitles {
   shown(path: string): boolean;
   /** A row showing `path` is on screen: its title is read, at idle, unless it was asked of this version before. */
   ask(path: string, version: FileVersion): void;
-  /** Takes the title `entry` already carries as read. */
+  /** A row showing `entry` is on screen, and it carries its title already. */
   learn(entry: IndexEntry): void;
+  /** Holds the title `entry` had, as an older index said it, until the file is read again. */
+  remember(entry: IndexEntry): void;
   /** Reads `path` now, for a caller already reading what changed in it. */
   read(path: string, version: FileVersion): Promise<void>;
   /** `entry` with the title read from its version, if one was. */
@@ -49,12 +51,16 @@ export function createSessionTitles(shell: { readTail?(path: string, maxBytes: n
 
   const read = async (path: string, version: FileVersion): Promise<void> => {
     asked.set(path, version);
-    let title = '';
+    // A title is written again as a session grows, so an end that says none has not taken it back: it was said further up.
+    let title = known.get(path)?.title ?? '';
     try {
       const tail = await shell.readTail?.(path, SESSION_TITLE_BYTES);
-      if (tail) title = sessionTitleIn(tail, tail.length < SESSION_TITLE_BYTES) ?? '';
+      if (tail) {
+        const whole = tail.length < SESSION_TITLE_BYTES;
+        title = sessionTitleIn(tail, whole) ?? (whole ? '' : title);
+      }
     } catch {
-      // Gone, out of reach or kept online: it goes by its file's name.
+      // Gone, out of reach or kept online: it goes by what it was called.
     }
     // A newer version was asked for meanwhile: its own read says the title.
     if (same(asked.get(path), version)) known.set(path, { mtimeMs: version.mtimeMs, size: version.size, title });
@@ -87,9 +93,13 @@ export function createSessionTitles(shell: { readTail?(path: string, maxBytes: n
     },
     learn(entry) {
       const title = sessionTitleOf(entry);
-      if (title === undefined || same(known.get(entry.path), entry)) return;
+      if (title === undefined) return;
       asked.set(entry.path, entry);
       known.set(entry.path, { mtimeMs: entry.mtimeMs, size: entry.size, title });
+    },
+    remember(entry) {
+      const title = sessionTitleOf(entry);
+      if (title !== undefined && !known.has(entry.path)) known.set(entry.path, { mtimeMs: entry.mtimeMs, size: entry.size, title });
     },
     read,
     titled(entry) {

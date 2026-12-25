@@ -48,7 +48,8 @@ function saidBy(line: string): Said | null {
 }
 
 /**
- * The title said in `tail`, the last bytes of a session, or null when it says none there. `whole` is whether `tail` is the
+ * The title said in `tail`, the last bytes of a session: empty when the reader took theirs back and there is no other, and
+ * null when nothing there speaks of one. `whole` is whether `tail` is the
  * whole file: when it is not, its first line began before it and is passed over. A last line still being written is no
  * JSON yet, and is passed over too.
  */
@@ -70,7 +71,7 @@ export function sessionTitleIn(tail: Uint8Array, whole: boolean): string | null 
     } else if (said && !said.custom && given === null && said.title !== '') given = said.title;
     end = start - 1;
   }
-  return given;
+  return given ?? (takenBack ? '' : null);
 }
 
 /** The title an index entry has from its session, or undefined when it goes by its file's name. */

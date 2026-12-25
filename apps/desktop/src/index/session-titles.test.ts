@@ -110,7 +110,7 @@ test('a walk that was under way does not lose a title read meanwhile', async () 
   assert.equal(titleIn(A), 'Plan the move');
 });
 
-test('a tab asked about before the index began waits for it; a file no root holds is read once', async () => {
+test('a tab asked about before the index began waits for it; a file no root holds is read once, and again when it changes', async () => {
   const files = { ...repo(), '/r/.gitignore': enc('hidden/\n'), '/r/hidden/e.jsonl': enc(title('Kept out')) };
   const shell = createMemoryShell(files);
   const index = createIndexService(shell);
@@ -125,6 +125,47 @@ test('a tab asked about before the index began waits for it; a file no root hold
   assert.deepEqual(tails().sort(), ['/r/hidden/e.jsonl', A]);
   assert.equal(index.sessionTitle('/r/hidden/e.jsonl'), 'Kept out');
   assert.ok(!index.entries().some((e) => e.path === '/r/hidden/e.jsonl'), 'it is still left out of the index');
+  index.askTitle('/r/hidden/e.jsonl');
+  await index.settled();
+  assert.equal(tails().length, 2);
+  await shell.writeFileAtomic('/r/hidden/e.jsonl', enc(title('Kept out, and renamed')));
+  index.applyEvents([{ kind: 'modified', path: '/r/hidden/e.jsonl' }]);
+  await index.settled();
+  assert.equal(index.sessionTitle('/r/hidden/e.jsonl'), 'Kept out, and renamed');
+});
+
+test('an end that says no title leaves the one it had, and so does a failed read; a session begun again loses it', async () => {
+  const { shell, index, titleIn } = await indexed(repo());
+  index.askTitle(A);
+  await index.settled();
+  const change = async () => {
+    index.applyEvents([{ kind: 'modified', path: A }]);
+    await index.settled();
+    return [index.sessionTitle(A), titleIn(A)];
+  };
+  await shell.writeFileAtomic(A, enc(title('Plan the move') + said('x'.repeat(TAIL * 2)) + said('y')));
+  assert.deepEqual(await change(), ['Plan the move', 'Plan the move']);
+  const real = shell.readTail;
+  shell.readTail = () => Promise.reject(new Error('out of reach'));
+  await shell.writeFileAtomic(A, enc(title('Unread') + said('y')));
+  assert.deepEqual(await change(), ['Plan the move', 'Plan the move']);
+  shell.readTail = real;
+  await shell.writeFileAtomic(A, enc(said('from the start, with no title')));
+  assert.deepEqual(await change(), [undefined, 'a1b2.jsonl']);
+});
+
+test('a session that grew while Marxy was shut goes by its old title until a row shows it', async () => {
+  const first = await indexed(repo());
+  first.index.askTitle(A);
+  await first.index.settled();
+  await first.shell.writeFileAtomic(A, enc(said('hello') + title('Move, done')));
+  const index = createIndexService(first.shell);
+  await index.ensureRoot('/r', { watch: true });
+  await index.settled();
+  assert.equal(index.sessionTitle(A), 'Plan the move');
+  index.askTitle(A);
+  await index.settled();
+  assert.equal(index.sessionTitle(A), 'Move, done');
 });
 
 test('a session that cannot be read goes by its name', async () => {

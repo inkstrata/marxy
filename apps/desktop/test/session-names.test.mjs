@@ -123,6 +123,40 @@ test('no session is read before the index is done, nor one whose row is not in v
   });
 });
 
+test('in the open Line the row moved to stays chosen when a change moves it, and the top row is the best match', () => {
+  const some = { [NOTES]: '# Notes\n', [`${HOME}/old-ledger-draft.md`]: 'a\n', [`${HOME}/other-ledger-of-notes.md`]: 'b\n' };
+  return withFrame({ files: some, open: [NOTES] }, async (p, { mod }) => {
+    await settled(p);
+    await p.keyboard.press(`${mod}+p`);
+    await p.waitForFunction(() => document.querySelector('#marxy-palette')?.open === true);
+    await p.locator('#marxy-palette input').first().fill('ledger');
+    const rows = () => p.evaluate(() => [...document.querySelectorAll('#marxy-palette .marxy-palette-row')].map((r) => [r.dataset.rowKey, r.getAttribute('aria-selected') === 'true']));
+    const make = (name) => p.evaluate(async (path) => {
+      const { shell, index } = window.__marxyHandle;
+      await shell.writeFileAtomic(path, new TextEncoder().encode('c\n'));
+      index.applyEvents([{ kind: 'created', path }]);
+      await index.settled();
+    }, `${HOME}/${name}`);
+    await p.waitForFunction(() => document.querySelectorAll('#marxy-palette .marxy-palette-row').length >= 2);
+    const before = await rows();
+    assert.ok(before[0][1]);
+    // Nobody chose the top row: a better match takes its place and the highlight.
+    await make('ledger.md');
+    await waitText(p, '#marxy-palette .marxy-palette-title', 'ledger.md');
+    let now = await rows();
+    assert.match(now[0][0], /\/ledger\.md/);
+    assert.ok(now[0][1], JSON.stringify(now));
+    // The row moved to is kept as a better match comes in above it.
+    await p.keyboard.press('ArrowDown');
+    const chosen = (await rows()).find((r) => r[1])[0];
+    await make('ledger.txt');
+    await waitText(p, '#marxy-palette .marxy-palette-title', 'ledger.txt');
+    now = await rows();
+    assert.ok(now.findIndex((r) => r[0] === chosen) > 1, `it moved: ${JSON.stringify(now)}`);
+    assert.equal(now.find((r) => r[1])[0], chosen);
+  });
+});
+
 test('two sessions of one title are told apart in the tab row', () =>
   withFrame({ files: { ...files, [B]: files[A] }, open: [A] }, async (p) => {
     await p.evaluate((b) => window.__marxyHandle.open(b), B);

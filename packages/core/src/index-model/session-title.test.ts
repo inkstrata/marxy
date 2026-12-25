@@ -23,7 +23,7 @@ test("the reader's own title comes before a newer one of the tool's, until it is
   assert.equal(titleOf(custom('Mine'), ai('The tool’s'), summary('Its summary')), 'Mine');
   assert.equal(titleOf(custom('Mine'), custom('Mine, again'), ai('The tool’s')), 'Mine, again');
   assert.equal(titleOf(custom('Mine'), ai('The tool’s'), custom('')), 'The tool’s');
-  assert.equal(titleOf(custom('Mine'), custom('  ')), null);
+  assert.equal(titleOf(custom('Mine'), custom('  ')), '', 'taken back, with no other');
 });
 
 test('a session that says no title has none, and neither has a file of something else', () => {
