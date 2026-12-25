@@ -20,7 +20,7 @@ import { notify } from '../notices/index.ts';
 import { treeParts } from '../parts/moves.ts';
 import { guardLongRuns } from '../render/long-runs.ts';
 import { fillOfficePage } from '../render/office-page.ts';
-import { goToLink } from '../names/go.ts';
+import { goToLink, openLanding } from '../names/go.ts';
 import { hasScheme, LINK_MALFORMED } from '../names/link-target.ts';
 import { byteCard, factsCard } from './cards.ts';
 import { fileCardElement } from './card.ts';
@@ -238,7 +238,7 @@ export function createOfficeViewer(o: OfficeOptions): PaneViewer {
     if (hasScheme(href) || href === '') return refuse(`${href || 'That link'} uses a scheme Marxy does not open · nothing was opened.`);
     // A relative link: the Markdown page's rule decides where it leads, and whether it may be followed at all.
     const handle = appHandle();
-    if (handle) void goToLink(handle.names, path, href, { at: a, open: (to) => handle.open(to.open), refuse });
+    if (handle) void goToLink(handle.names, path, href, { at: a, open: (to) => openLanding(handle, to), refuse });
   }
 
   // ---- the page ----------------------------------------------------------------------------------------------------------

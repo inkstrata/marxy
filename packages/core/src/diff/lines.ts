@@ -8,21 +8,26 @@
 // are in the same order on both (patience), and do the same in each gap between them, so one line moved is that line's
 // edit and never its neighbours'. Those anchors are left for a Myers shortest edit where that is surely smaller. A gap
 // with no such line gets a Myers search of a length its size allows; past that, the common line that occurs least often is
-// the anchor (histogram), or, when every one occurs more than 64 times, Myers has the budget. One work budget covers the whole
-// call: a region that would exceed it is reported as a coarse delete-then-insert, so no input can
-// make the call run long, and so does the clock (`maxMs`): past it every region left is reported the same
-// coarse way. Texts over `maxChars` are not split at all (null). The result is always a valid edit script; `exact` says whether it is
-// also minimal-ish (false once any region was given up on).
+// the anchor (histogram), or, when every one occurs more than 64 times, Myers has the budget at once.
+//
+// One work budget covers the whole call: a region that would exceed it is reported as a coarse delete-then-insert, so no
+// input can make the call run long, and so does the clock (`maxMs`): past it every region left is reported the same coarse
+// way. Lines are compared as numbers, and what is noted of a line stands in an array by its number, so that a unit of work
+// costs about the same wherever it is spent. Texts over `maxChars` are not split at all (null). The result is always a valid
+// edit script; `exact` says whether it is also minimal-ish (false once any region was given up on).
 
 import { utf8Length } from '../util/count.ts';
 
-export interface DiffOp {
+export interface LineRun {
   readonly kind: 'equal' | 'delete' | 'insert';
   /** Line indices, half-open, in A and in B. A delete has an empty B range and an insert an empty A range. */
   readonly aStart: number;
   readonly aEnd: number;
   readonly bStart: number;
   readonly bEnd: number;
+}
+
+export interface DiffOp extends LineRun {
   /** UTF-8 byte offsets of the same ranges, half-open. */
   readonly aByteStart: number;
   readonly aByteEnd: number;
@@ -30,17 +35,20 @@ export interface DiffOp {
   readonly bByteEnd: number;
 }
 
-export interface DiffLinesOptions {
-  /** Give up (return null) when either side has more lines than this. Default 50,000. */
-  readonly maxLines?: number;
+export interface LineUpOptions {
   /** Total work units (line comparisons) before a region degrades to a coarse diff. Default 3,000,000. */
   readonly budget?: number;
-  /** Give up (return null) before splitting when either text is longer than this in UTF-16 units. Default 20,000,000. */
-  readonly maxChars?: number;
   /** Milliseconds of wall clock before every region left degrades to a coarse diff. Default 2,000. */
   readonly maxMs?: number;
   /** The clock, in milliseconds; a test's to move time. Default `Date.now`. */
   readonly now?: () => number;
+}
+
+export interface DiffLinesOptions extends LineUpOptions {
+  /** Give up (return null) when either side has more lines than this. Default 50,000. */
+  readonly maxLines?: number;
+  /** Give up (return null) before splitting when either text is longer than this in UTF-16 units. Default 20,000,000. */
+  readonly maxChars?: number;
 }
 
 export const DEFAULT_MAX_LINES = 50_000;
@@ -107,6 +115,9 @@ interface Ctx {
   deadline: number;
   now: () => number;
   exact: boolean;
+  /** By a line's number, scratch for one step of one region and all 0 between them. */
+  inA: Int32Array;
+  inB: Int32Array;
   /** Matched blocks [aStart, bStart, length], in discovery order. */
   matches: Array<[number, number, number]>;
 }
@@ -139,13 +150,26 @@ export function diffLinesDetailed(a: string, b: string, split: LineSplit, opts: 
     }
     return out;
   };
-  const ctx: Ctx = { a: ids(aLines), b: ids(bLines), work: 0, budget: opts.budget ?? DEFAULT_BUDGET, deadline, now, exact: true, matches: [] };
-  region(ctx, 0, aLines.length, 0, bLines.length);
+  const aIds = ids(aLines);
+  const bIds = ids(bLines);
+  const { runs, exact } = lineUp(aIds, bIds, intern.size, { ...opts, maxMs: deadline - now() });
 
   const aOff = byteOffsets(aLines);
   const bOff = byteOffsets(bLines);
-  const ops = toOps(ctx.matches, aLines.length, bLines.length, aOff, bOff);
-  return { ops, aLines, bLines, exact: ctx.exact, eolChanged: eolChangedIn(ops, aLines, bLines) };
+  const ops = runs.map((run) => ({ ...run, aByteStart: aOff[run.aStart]!, aByteEnd: aOff[run.aEnd]!, bByteStart: bOff[run.bStart]!, bByteEnd: bOff[run.bEnd]! }));
+  return { ops, aLines, bLines, exact, eolChanged: eolChangedIn(ops, aLines, bLines) };
+}
+
+/**
+ * Line up two texts given as a number for each of their lines, the same number for the same line on either side and every
+ * one under `numbers`: the runs that make B of A, in order and over all of both. `exact` as in `LineDiff`.
+ */
+export function lineUp(a: Int32Array, b: Int32Array, numbers: number, opts: LineUpOptions = {}): { readonly runs: LineRun[]; readonly exact: boolean } {
+  const now = opts.now ?? Date.now;
+  const deadline = now() + (opts.maxMs ?? DEFAULT_MAX_MS);
+  const ctx: Ctx = { a, b, work: 0, budget: opts.budget ?? DEFAULT_BUDGET, deadline, now, exact: true, inA: new Int32Array(numbers), inB: new Int32Array(numbers), matches: [] };
+  region(ctx, 0, a.length, 0, b.length);
+  return { runs: toRuns(ctx.matches, a.length, b.length), exact: ctx.exact };
 }
 
 function region(ctx: Ctx, a0: number, a1: number, b0: number, b1: number): void {
@@ -175,56 +199,48 @@ function region(ctx: Ctx, a0: number, a1: number, b0: number, b1: number): void 
       continue;
     }
 
-    const anchors = onceOnBoth(a, b, ra0, ra1, rb0, rb1);
+    const anchors = onceOnBoth(ctx, ra0, ra1, rb0, rb1);
     const tries = Math.min(MYERS_BASE + MYERS_SHARE * (ra1 - ra0 + (rb1 - rb0)), (ctx.budget - ctx.work) / 4);
     if (anchors.length > 0) {
       const gaps: number[] = [];
+      /** The anchors, those that follow on from one another as one block. */
+      const blocks: Ctx['matches'] = [];
       /** No fewer lines than this are taken out and put in when the anchors hold. */
       let least = 0;
       let i = ra0;
       let j = rb0;
-      for (const [ai, bj] of [...anchors, [ra1, rb1] as const]) {
+      for (let k = 0; k <= anchors.length; k += 2) {
+        const ai = k < anchors.length ? anchors[k]! : ra1;
+        const bj = k < anchors.length ? anchors[k + 1]! : rb1;
         least += Math.abs(ai - i - (bj - j));
         if (ai > i && bj > j) gaps.push(i, ai, j, bj);
+        if (k > 0 && ai === i && bj === j) blocks[blocks.length - 1]![2]++;
+        else blocks.push([ai, bj, 1]);
         i = ai + 1;
         j = bj + 1;
       }
+      // The regions' ends were put in as an anchor of their own.
+      if (--blocks[blocks.length - 1]![2] === 0) blocks.pop();
       if (least > 0 && myers(ctx, ra0, ra1, rb0, rb1, least - 1, tries)) continue;
-      for (const [ai, bj] of anchors) ctx.matches.push([ai, bj, 1]);
+      for (const block of blocks) ctx.matches.push(block);
       for (const at of gaps) stack.push(at);
       continue;
     }
-    if (myers(ctx, ra0, ra1, rb0, rb1, Infinity, tries)) continue;
-
-    // Histogram: occurrences of each line in the A region.
-    const positions = new Map<number, number[]>();
-    for (let i = ra0; i < ra1; i++) {
-      const id = a[i] as number;
-      const list = positions.get(id);
-      if (list) list.push(i);
-      else positions.set(id, [i]);
-    }
-    let bestJ = -1;
-    let bestCount = Number.POSITIVE_INFINITY;
-    for (let j = rb0; j < rb1; j++) {
-      const list = positions.get(b[j] as number);
-      if (list && list.length < bestCount) {
-        bestCount = list.length;
-        bestJ = j;
-        if (bestCount === 1) break;
-      }
-    }
-    if (bestJ < 0) continue; // nothing in common: the region is a replace
-    if (bestCount > HISTOGRAM_LIMIT) {
+    const rare = rarestCommon(ctx, ra0, ra1, rb0, rb1);
+    if (rare === null) continue; // nothing in common: the region is a replace
+    if (rare.times > HISTOGRAM_LIMIT) {
       if (!myers(ctx, ra0, ra1, rb0, rb1, Infinity, Infinity)) ctx.exact = false;
       continue;
     }
+    if (myers(ctx, ra0, ra1, rb0, rb1, Infinity, tries)) continue;
+    const bestJ = rare.at;
     // Among the anchor line's occurrences in A, take the one whose match extends furthest.
     let bi = -1;
     let bLen = 0;
     let bAStart = 0;
     let bBStart = 0;
-    for (const i of positions.get(b[bestJ] as number) as number[]) {
+    for (let i = ra0; i < ra1; i++) {
+      if (a[i] !== b[bestJ]) continue;
       let u = 0;
       while (i - u > ra0 && bestJ - u > rb0 && a[i - u - 1] === b[bestJ - u - 1]) u++;
       let d = 0;
@@ -244,35 +260,61 @@ function region(ctx: Ctx, a0: number, a1: number, b0: number, b1: number): void 
   }
 }
 
-/** The lines that stand once in each region, the longest run of them in the same order on both sides, as [line of A, line of B]. */
-function onceOnBoth(a: Int32Array, b: Int32Array, a0: number, a1: number, b0: number, b1: number): (readonly [number, number])[] {
-  /** Where a line stands in A, `TWICE` once it is seen again there. */
-  const inA = new Map<number, number>();
-  for (let i = a0; i < a1; i++) inA.set(a[i]!, inA.has(a[i]!) ? TWICE : i);
-  const inB = new Map<number, number>();
-  for (let j = b0; j < b1; j++) if ((inA.get(b[j]!) ?? TWICE) !== TWICE) inB.set(b[j]!, inB.has(b[j]!) ? TWICE : j);
-  // Patience: the least last line of B a run of each length can end on, and the pair each pair follows.
-  const pairs: { readonly i: number; readonly j: number }[] = [];
-  const ends: number[] = [];
-  for (const [line, j] of inB) {
-    if (j !== TWICE) pairs.push({ i: inA.get(line)!, j });
+/** The line of B whose text occurs least often in A's region, of those that occur there at all: the first such, and how often. */
+function rarestCommon({ a, b, inA: times }: Ctx, a0: number, a1: number, b0: number, b1: number): { readonly at: number; readonly times: number } | null {
+  for (let i = a0; i < a1; i++) times[a[i]!]!++;
+  let at = -1;
+  let least = Infinity;
+  for (let j = b0; j < b1 && least > 1; j++) {
+    const n = times[b[j]!]!;
+    if (n > 0 && n < least) {
+      least = n;
+      at = j;
+    }
   }
-  pairs.sort((p, q) => p.i - q.i);
-  const after = new Int32Array(pairs.length);
-  for (let k = 0; k < pairs.length; k++) {
+  for (let i = a0; i < a1; i++) times[a[i]!] = 0;
+  return at < 0 ? null : { at, times: least };
+}
+
+/**
+ * The lines that stand once in each region, the longest run of them in the same order on both sides: the line of A and the
+ * line of B of each in turn.
+ */
+function onceOnBoth({ a, b, inA, inB }: Ctx, a0: number, a1: number, b0: number, b1: number): Int32Array {
+  // By a line's number: one more than where it stands, 0 while it is not seen, `TWICE` once it is seen again.
+  for (let i = a0; i < a1; i++) inA[a[i]!] = inA[a[i]!] === 0 ? i + 1 : TWICE;
+  for (let j = b0; j < b1; j++) if (inA[b[j]!]! > 0) inB[b[j]!] = inB[b[j]!] === 0 ? j + 1 : TWICE;
+  /** Each pair's line of A, in order, and its line of B. */
+  const is: number[] = [];
+  const js: number[] = [];
+  for (let i = a0; i < a1; i++) {
+    if (inB[a[i]!]! <= 0) continue;
+    is.push(i);
+    js.push(inB[a[i]!]! - 1);
+  }
+  for (let i = a0; i < a1; i++) inA[a[i]!] = inB[a[i]!] = 0;
+  // Patience: the least last line of B a run of each length can end on, and the pair each pair follows.
+  const ends: number[] = [];
+  const after = new Int32Array(is.length);
+  for (let k = 0; k < js.length; k++) {
+    // The next pair is mostly after all before it; else the place is found by halving.
     let low = 0;
     let high = ends.length;
+    if (high > 0 && js[ends[high - 1]!]! < js[k]!) low = high;
     while (low < high) {
       const mid = (low + high) >> 1;
-      if (pairs[ends[mid]!]!.j < pairs[k]!.j) low = mid + 1;
+      if (js[ends[mid]!]! < js[k]!) low = mid + 1;
       else high = mid;
     }
     after[k] = low > 0 ? ends[low - 1]! : -1;
     ends[low] = k;
   }
-  const out: (readonly [number, number])[] = [];
-  for (let k = ends.length > 0 ? ends[ends.length - 1]! : -1; k >= 0; k = after[k]!) out.push([pairs[k]!.i, pairs[k]!.j]);
-  return out.reverse();
+  const out = new Int32Array(2 * ends.length);
+  for (let k = ends.length > 0 ? ends[ends.length - 1]! : -1, at = out.length - 2; k >= 0; k = after[k]!, at -= 2) {
+    out[at] = is[k]!;
+    out[at + 1] = js[k]!;
+  }
+  return out;
 }
 
 /**
@@ -283,11 +325,12 @@ function myers(ctx: Ctx, a0: number, a1: number, b0: number, b1: number, most: n
   const { a, b } = ctx;
   const n = a1 - a0;
   const m = b1 - b0;
-  // An edit is never longer than its tries, each of its steps being one at least.
-  const max = Math.min(n + m, most, tries);
   const until = Math.min(ctx.budget, ctx.work + tries);
+  // An edit of d lines takes the sum of 1 to d in work at least: no longer one is found by then.
+  const max = Math.min(n + m, most, Math.floor(Math.sqrt(2 * (until - ctx.work))));
   const v = new Int32Array(2 * max + 3);
   const off = max + 1;
+  /** After each d, how far each diagonal it reached had come: -d, -d + 2 and so on to d. */
   const trace: Int32Array[] = [];
   v[off + 1] = 0;
   let found = -1;
@@ -308,8 +351,8 @@ function myers(ctx: Ctx, a0: number, a1: number, b0: number, b1: number, most: n
       v[off + k] = x;
       if (x >= n && y >= m) found = d;
     }
-    const slice = new Int32Array(2 * d + 1);
-    for (let k = -d; k <= d; k += 2) slice[k + d] = v[off + k] as number;
+    const slice = new Int32Array(d + 1);
+    for (let i = 0; i <= d; i++) slice[i] = v[off - d + 2 * i]!;
     trace.push(slice);
     if (ctx.work > until) return false;
   }
@@ -320,9 +363,11 @@ function myers(ctx: Ctx, a0: number, a1: number, b0: number, b1: number, most: n
   for (let d = found; d > 0; d--) {
     const prev = trace[d - 1] as Int32Array;
     const k = x - y;
-    const down = k === -d || (k !== d && (prev[k - 1 + d - 1] as number) < (prev[k + 1 + d - 1] as number));
+    /** Where diagonal k + 1 stands in `prev`; k - 1 is the one before it. */
+    const up = (k + d) / 2;
+    const down = k === -d || (k !== d && prev[up - 1]! < prev[up]!);
     const prevK = down ? k + 1 : k - 1;
-    const prevX = prev[prevK + d - 1] as number;
+    const prevX = prev[down ? up : up - 1]!;
     const prevY = prevX - prevK;
     const midX = down ? prevX : prevX + 1;
     if (x - midX > 0) found2.push([a0 + midX, b0 + (midX - k), x - midX]);
@@ -334,21 +379,11 @@ function myers(ctx: Ctx, a0: number, a1: number, b0: number, b1: number, most: n
   return true;
 }
 
-function toOps(matches: Array<[number, number, number]>, an: number, bn: number, aOff: number[], bOff: number[]): DiffOp[] {
+function toRuns(matches: Array<[number, number, number]>, an: number, bn: number): LineRun[] {
   matches.sort((p, q) => p[0] - q[0]);
-  const ops: DiffOp[] = [];
-  const push = (kind: DiffOp['kind'], aS: number, aE: number, bS: number, bE: number): void => {
-    ops.push({
-      kind,
-      aStart: aS,
-      aEnd: aE,
-      bStart: bS,
-      bEnd: bE,
-      aByteStart: aOff[aS] as number,
-      aByteEnd: aOff[aE] as number,
-      bByteStart: bOff[bS] as number,
-      bByteEnd: bOff[bE] as number,
-    });
+  const ops: LineRun[] = [];
+  const push = (kind: LineRun['kind'], aStart: number, aEnd: number, bStart: number, bEnd: number): void => {
+    ops.push({ kind, aStart, aEnd, bStart, bEnd });
   };
   const gap = (i: number, j: number, ai: number, bj: number): void => {
     if (ai > i) push('delete', i, ai, j, j);

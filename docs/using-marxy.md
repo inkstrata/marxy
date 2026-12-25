@@ -124,7 +124,7 @@ The verb bar at the foot of the pane shows the part's address (`notes.md:12–18
 quote with its source (`C`), edit it in place (`e`), tick a task (`t`), see it as stored (`x`) or with
 its markup put back (`X`), fold (`z`), show only it (`v`), open it alone (`o`), read it another way
 (`r`), move it (Alt+↑/↓), promote or demote a heading (`<` `>`), remove it (`d`), collect it into the
-tray (`y`) or write a margin note on it (`n`). Enter, a right-click, the menu key or Shift+F10 opens the part's menu, the same one each way: the operations and the bar's verbs together. On a link its own verbs lead: *Go* (a link to a file or a heading, or a file's name in the text), *Open in the browser* (a web address) and *Copy address*; a right-click selects the link and never follows it. `e` puts the caret at the end of the block's text, after a list or quote marker. In the Line, Mod+P again selects what is typed; Esc closes it.
+tray (`y`) or write a margin note on it (`n`). Enter, a right-click, the menu key or Shift+F10 opens the part's menu, the same one each way: the operations and the bar's verbs together. On a link its own verbs lead: *Go* (a link to a file or a heading, or a file's name in the text), *Open in the browser* (a web address) and *Copy address*; a right-click selects the whole link, also where its words are code, bold or a picture, and never follows it. `e` puts the caret at the end of the block's text, after a list or quote marker. In the Line, Mod+P again selects what is typed; Esc closes it.
 While the bar shows, the page keeps a foot as tall as it, in the page's ground, so no line of the page is under the bar, and a part the cursor moves to is scrolled clear of it.
 
 **Lenses** show only the parts that hold something: headings only, open tasks, code and fenced parts,
@@ -143,7 +143,9 @@ repository's top, then as the end of a path in the repository: `src/app.ts` is f
 When several files end so, you are given the list to choose from, and when none does Marxy says so. A click, the Links panel, the
 links of an HTML page or a Word document, and a reference typed in the Line all answer alike; the Line then looks in your other
 places too. A link that opened a file it did not point at says so, and a link may cite a line (`src/app.ts:40`, `plan.md:68`)
-or start at the repository's top (`/docs/plan.md`).
+or start at the repository's top (`/docs/plan.md`). In an archive's preview a link leads to another entry of the archive, and when
+it cites a line (`plan.md:68`, `plan.md#L68`) the cursor lands there, but in an entry that is an HTML page. A name with an ending and only a line after it (`plan.md:68`) is always read as a file, though
+an app's address can be spelled that way too.
 
 **Names in the text.** A path, a path with a line or a file's name does not have to be a link to be followed. When one written
 in a sentence, in a code span or in a table leads to a file here, a row of dots stands under it, and pointing at it says where it
@@ -470,12 +472,14 @@ asked about under its new name. Never kept: a file whose name says it may hold s
 A document with more than 16 MB of unsaved changes is not kept either, and a notice says so. `keep_unsaved = false` turns it off
 and throws away what was kept. Turned off in Settings, that of an earlier start goes too: a notice says of what, and stands with
 an Undo until you dismiss it, whether or not you turn it on again meanwhile. Set by hand, what an earlier start kept is still
-asked about, whichever other setting you change after (`drafts/`).
+asked about, whichever other setting you change after; and what you put back stays kept as it was until you save the document
+or let it go without saving, so a crash before that has it asked about again, without what you typed after. An undo does
+not throw it away: undone, and the document closed, it is among what was not saved last time (`drafts/`).
 
 **What was not saved last time** is listed at the top of the Versions panel until you answer, with no document open
 too, and after its question was dismissed: `o` puts it back (or opens it, where it cannot go back) and `x` throws
 it away. When what you type now is not kept, *Now* in the same panel says why. Settings › Privacy says how many of the
-files hold something and how much, and *Throw away unsaved changes…* throws away all that an earlier start left, after asking.
+files hold something and how much, and *Throw away unsaved changes…* throws all of those away, after asking.
 
 **Closing with unsaved work** asks in the pane that shows it, as a notice with "Save and close" and
 "Close without saving" (never a modal dialog); quitting walks every unsaved document in turn.
@@ -585,7 +589,9 @@ from `config.toml` run on the selection or file through the shell and show their
 The Export panel (or "Export…") writes this file, the selection, the files ticked in Places or the tray
 (and every note, or the notes of the file's place, as one Markdown file: each file under its path, each note under its line with the line quoted)
 as a web page (sanitised, no scripts, with the look or plain, notes as asides), a PDF through the
-system's print dialog (Plain is dark ink on white, code and its colours too, whatever look the page wears), the file as written, plain text, JSON Lines for tables, one combined page or
+system's print dialog (Plain is dark ink on white, code and its colours too, whatever look the page wears; the look worn
+prints a dark page on its own ground to the sheet's edges, whether or not the dialog prints background graphics, and on a Mac and on
+Linux, whose print leaves the margins bare, prints a dark page as Plain, which the panel says beforehand), the file as written, plain text, JSON Lines for tables, one combined page or
 Markdown file, or a zip bundle (the files as on disk, with an optional manifest of sizes and SHA-256,
 notes, unsaved changes as patches, the files they point to and a page of each). The files a Markdown page points to are the
 ones a click on its links would open, however a link is written, with its pictures and the paths it writes out for files beside
@@ -626,7 +632,8 @@ Settings are `config.toml` in the config folder ([data-on-disk.md](data-on-disk.
 page (`apps/desktop/src/settings/settings.ts`) draws one row per key from `SETTINGS` in
 `packages/theme/src/settings-schema.ts`, writes one line per change over the bytes it last read, and
 refuses to write if the file changed on disk or is not valid TOML. A hand edit to the file shows at
-once. A changed row has a dot that resets it.
+once; a field you are typing in, or a slider you are dragging, keeps what you gave it, and a notice
+names it. A changed row has a dot that resets it.
 
 | Section | Setting | Key | Values (default) |
 | --- | --- | --- | --- |

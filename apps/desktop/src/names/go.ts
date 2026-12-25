@@ -1,5 +1,6 @@
 // A link followed to its end, for every page that follows one: opened, chosen from a list when its name could be several
 // files, or refused in words. What opening means (this pane, the one beside, the page's own history) is the caller's.
+import type { AppHandle } from '../app-types.ts';
 import { notify } from '../notices/index.ts';
 import { followLinkFrom, followNameFrom, openLead, topOver, type Answer, type Names } from './follow.ts';
 import { whereOf } from './leads-to.ts';
@@ -12,6 +13,10 @@ export interface LinkGo {
   readonly open: (to: Opening) => void | Promise<void>;
   readonly refuse?: (say: string) => void;
 }
+
+/** What following a link comes to, opened in the focused pane, at the line or the heading the link names once it is on screen. */
+export const openLanding = (app: Pick<AppHandle, 'open' | 'selection'>, { open, fragment }: Opening): Promise<void> =>
+  app.open(open, fragment === undefined ? {} : { onLanded: () => app.selection.land(fragment) });
 
 export async function goToLink(names: Names, doc: string, href: string, go: LinkGo): Promise<void> {
   await goTo(names, await followLinkFrom(names, doc, href), go, (to) => {

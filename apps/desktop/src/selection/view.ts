@@ -209,6 +209,8 @@ export interface RenderedSelection {
    * selected when no mounted block holds the byte (a gap between blocks, or a byte past the end).
    */
   selectBlockAtByte(byte: number): void;
+  /** The focused pane's page brought to what the end of a followed link names: a line (`L68`) or a heading. */
+  land(fragment: string): void;
   /** One step back in the link history; true when it moved (the caller then has nothing left to do). */
   back(): boolean;
   /** Whether `back()` would move: the link history of the focused pane has a step before the page it is heading for. */
@@ -822,7 +824,8 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     if (name !== null) return followName(name);
 
     // Inside a fenced part read as data, the part is what a click selects: its rows name bytes of the fence, not nodes.
-    const carrier = raw.closest('.marxy-part[data-marxy-s]') ?? raw.closest('[data-marxy-s]');
+    // Inside a link the link is, whole: words set as code, bold or a picture are how it looks, not a part of their own.
+    const carrier = raw.closest('.marxy-part[data-marxy-s]') ?? raw.closest('a[data-marxy-s]') ?? raw.closest('[data-marxy-s]');
     if (!carrier) {
       selectNone();
       return Promise.resolve();
@@ -1272,6 +1275,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       const doc = treeNow();
       if (doc) move(parentOf(doc, state.selection));
     },
+    land: (fragment) => landFragment(active, fragment),
     cursorReady() {
       if (!opts.store()) return false;
       const { article } = active.target;
