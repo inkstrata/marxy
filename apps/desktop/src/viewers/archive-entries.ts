@@ -119,6 +119,10 @@ export function entryShell(shell: AppShell): AppShell {
       const e = isArchiveEntry(path) ? heldEntry(path) : null;
       return e ? blobUrl(e) : shell.fileUrl(path);
     },
+    async playable(path: string) {
+      const e = isArchiveEntry(path) ? heldEntry(path) : null;
+      return e ? { url: blobUrl(e), done() {} } : shell.playable(path);
+    },
     async readDir(dir: string) {
       if (isArchiveEntry(dir)) throw noPlace(dir);
       return shell.readDir(dir);

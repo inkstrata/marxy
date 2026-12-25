@@ -2698,6 +2698,7 @@ dependencies = [
  "toml 0.9.12+spec-1.1.0",
  "unicode_names2",
  "ureq",
+ "webkit2gtk",
  "webview2-com",
  "windows",
  "windows-core",
