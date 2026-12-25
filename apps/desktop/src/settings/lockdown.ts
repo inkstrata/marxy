@@ -1,7 +1,6 @@
-// Lockdown's row in Settings: what is said beside the switch, and a config.toml read again that asks for it. The switch shows
-// what the file says, which the next start reads; whether Lockdown is on now is the shell's to say, and it only comes on.
-import type { LockdownState, Shell } from '@marxy/shell-api';
-import { notify } from '../notices/index.ts';
+// Lockdown's row in Settings: what is said beside the switch. The switch shows what the file says, which the next start
+// reads; whether Lockdown is on now is the shell's to say, and it only comes on.
+import type { LockdownState } from '@marxy/shell-api';
 
 /** What Settings knows of Lockdown: why it is on, what config.toml says, and whether config.toml could be read at all. */
 export interface LockdownRow {
@@ -29,11 +28,3 @@ export function lockdownSays(r: LockdownRow): string | null {
 /** The question before it is turned off, asked once. */
 export const LOCKDOWN_OFF_ASK =
   'Turn Lockdown off? From the next start, links open again, images may be fetched when you ask, other programs and your own commands may be started, and the HTML you allowed is shown. Until Marxy closes, Lockdown stays on.';
-
-/** config.toml, read again while the app runs, asks for Lockdown: it comes on now. A file that no longer asks turns nothing off. */
-export function heedLockdown(shell: Pick<Shell, 'lockdown' | 'lockDown'>, config: { readonly lockdown: boolean }): void {
-  if (!config.lockdown || shell.lockdown.why !== null) return;
-  void shell.lockDown().catch((e: unknown) => {
-    notify({ kind: 'error', text: `Lockdown could not be turned on now · ${e instanceof Error ? e.message : String(e)} · config.toml asks for it, so it is on from the next start.` });
-  });
-}

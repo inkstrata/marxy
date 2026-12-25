@@ -582,7 +582,7 @@ and keeps images in memory only (256 images or 128 MB). There is no updater and 
 each command that reaches beyond the file asks it before it does anything else, so a refusal does not rest on what the page
 asks or believes. The page learns of it in the shell's record (`ShellCan`), where the same answers turn to no: at launch, and
 when the page itself turns it on. There is one window; one made later in the same process asks as it loads. The frame's mark is
-`frame/lockdown-mark.ts`, the setting `settings/lockdown.ts`, and the HTML a document was allowed is `drawHtml`, asked by
+`frame/lockdown-mark.ts`, the setting `settings/lockdown.ts` (a file read again, `lockdown-heed.ts`), and the HTML a document was allowed is `drawHtml`, asked by
 `trust/controller.ts`.
 
 | Refused while it is on | |

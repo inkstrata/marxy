@@ -58,7 +58,7 @@ const NOTHING: ShellCan = {
 test(LOCKDOWN.name, async () => {
   const locked = host();
   assert.equal(await keeps(LOCKDOWN, locked), undefined);
-  assert.deepEqual(heard(locked.shell).filter((m) => ASKED.includes(m)), ['fetchRemoteImage', 'historyLog', 'historyRead', 'openExternal', 'revealInExternalEditor']);
+  assert.deepEqual(heard(locked.shell).filter((m) => ASKED.includes(m)), ['fetchRemoteImage', 'historyLog', 'historyRead', 'openDialog', 'openExternal', 'openInSystem', 'revealInExternalEditor', 'runCommand']);
 });
 
 test('a shell in Lockdown from the start says why', () => {

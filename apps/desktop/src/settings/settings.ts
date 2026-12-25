@@ -15,7 +15,8 @@ import { setColumnGuideChoice, setShowWhitespaceChoice } from '../source/view-ai
 import { setLineNumbersChoice } from '../source/line-numbers.ts';
 import { versionRecorder } from '../versions/recorder.ts';
 import { onLockdown } from '../lockdown.ts';
-import { LOCKDOWN_OFF_ASK, heedLockdown, lockdownSays, lockdownShownOn, type LockdownRow } from './lockdown.ts';
+import { heedLockdown } from '../lockdown-heed.ts';
+import { LOCKDOWN_OFF_ASK, lockdownSays, lockdownShownOn, type LockdownRow } from './lockdown.ts';
 import { LEAVES_THIS_MAC, NOTHING_ELSE, bytesText, pathOf, storedOnThisMac, type StoredFile } from './privacy.ts';
 import { partChoiceCount } from '../render/parts.ts';
 import { forgetPartReadings } from '../render/readings-file.ts';

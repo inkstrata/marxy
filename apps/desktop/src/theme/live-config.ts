@@ -2,8 +2,8 @@
 // sizes, the measure, and the theme (a bundled one, or a folder started again).
 import { parseConfig } from '@marxy/theme';
 import type { AppHandle } from '../app-types.ts';
+import { heedLockdown } from '../lockdown-heed.ts';
 import { notify } from '../notices/index.ts';
-import { heedLockdown } from '../settings/lockdown.ts';
 import { applyAppConfig } from './app-config.ts';
 import { themeMeant } from './bundled-themes.ts';
 import { resetReaderKey, writeReaderKey, type ReaderKey } from './reader-config.ts';
