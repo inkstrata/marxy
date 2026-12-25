@@ -396,13 +396,13 @@ the limit it goes in as the text it is.
   it, and **←** goes up with the cursor on the folder left (from a drive's root it gives the columns back). Only the rows
   on screen are drawn, so a folder of 100,000 names stays quick. Going into a folder (**→**, or a click in a narrow window) or back out of one (**←**) is a step of Back (**←** to the folder just left goes back through history rather than adding a step), the tab's address following the column the cursor is in, as *Go to folder* is: the tab's address is the folder shown, and Back to a folder finds the cursor on its row, hidden names as they were, and a table sorted as it was. Going to a file and Back finds the table as it was.
   **The columns follow the disk.** A file or a folder that another program makes, renames or removes shows within a few seconds
-  while Marxy is in front, and as you come back to it (a disk formatted as FAT or exFAT may differ, below); one Marxy writes itself (Save as, Fork) shows at once. The cursor and
+  while Marxy is in front, and as you come back to it; one Marxy writes itself (Save as, Fork) shows at once. The cursor and
   the scroll stay on their names. A cursor whose file is gone is on no row until an arrow key moves it on from there, and a
   folder that is gone says *No longer here* in its column. A file written in place keeps the size and time last read until
-  you come back to the window (in a folder of up to 1,000 names) or press **r**. The same goes for every
-  change on a disk formatted as FAT or exFAT, whose folders may keep no time of their own: a built-in one, a USB hard disk or
-  a portable SSD. Only what the system calls removable (most sticks and cards) and had when the columns were opened, or at the
-  last **r**, is listed whole at every look, so there a change shows as on any disk. A folder on a network volume or a disc is
+  you come back to the window (in a folder of up to 1,000 names) or press **r**. A disk formatted as FAT or exFAT (most
+  sticks and cards, many USB hard disks) may keep no time of change for its folders, so a folder there is listed whole at
+  every look: a file written in place shows its new size and time by itself too, and where the listing is slow a change may
+  take up to a minute to show. A folder on a network volume or a disc is
   listed again only by **r**, and says so. No folder is watched for this, so looking at one never keeps another program from
   renaming the folders above it.
   **Getting there.** *Go to folder* (Mod+Shift+G), **/** in a column, or a click on the path in the head turns the path into a
@@ -631,7 +631,8 @@ Settings are `config.toml` in the config folder ([data-on-disk.md](data-on-disk.
 page (`apps/desktop/src/settings/settings.ts`) draws one row per key from `SETTINGS` in
 `packages/theme/src/settings-schema.ts`, writes one line per change over the bytes it last read, and
 refuses to write if the file changed on disk or is not valid TOML. A hand edit to the file shows at
-once. A changed row has a dot that resets it.
+once; a field you are typing in, or a slider you are dragging, keeps what you gave it, and a notice
+names it. A changed row has a dot that resets it.
 
 | Section | Setting | Key | Values (default) |
 | --- | --- | --- | --- |
