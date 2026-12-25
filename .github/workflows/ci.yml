@@ -10,9 +10,9 @@ name: ci
 #   none). A push to main runs `full`, so every suite still runs once per merge. `--skip` takes steps out of the tier
 #   without losing that change mapping (`--only` would run its steps whatever changed).
 # - Left out on both: `browser` (two hours on a hosted runner, and 14 files fail there), and on Windows `tauri` (the
-#   real-window check, about 120 cases in WebView2). A run's integrator runs those on a desktop. The one thing CI runs of
+#   real-window check in WebView2, several minutes). A run's integrator runs those on a desktop. The one thing CI runs of
 #   its own is `browser-smoke`: on a pull request, the browser test files of scripts/browser-smoke.json (Windows).
-# - Linux has `tauri` on both: ten cases in WebKitGTK, in under a minute once `build` has made the release (about four
+# - Linux has `tauri` on both: ten cases in WebKitGTK, about five seconds once `build` has made the release (three
 #   minutes). A pull request has the two only when it changes what they cover (WINDOW_PATHS in scripts/verify.mjs). The
 #   macOS job has it wherever it runs, on a debug build made for it.
 # - macOS also leaves out `unit-desktop-browser`: its first WebKit boot misses the 90 s budget on a hosted macOS runner

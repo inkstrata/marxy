@@ -298,10 +298,11 @@ what the window showed instead, and `MARXY_CHECK_SHOTS=<dir>` keeps a picture of
 | Shows nothing of | Wayland, a tray, a window manager's own look | a click, the Dock, a file opened from Finder, the character Option makes of a letter |
 
 On Linux the window opens on a display of its own, so the check never touches the desktop you work at. On macOS it comes to
-the front and has the keyboard for its run.
+the front, has the keyboard for its run and leaves a line in the clipboard. A `NOTE` says a second launch crashed as it
+ended, which X11 does to about one in two hundred; the file was handed over all the same.
 
 macOS has no driver for a web view inside another app: `safaridriver` drives Safari. So the app has to answer for itself
-there, and that is a way in which no reader's Marxy may have. The feature `window-check` holds all of it, nothing turns it on
+there, which is a way in that no reader's Marxy may have. The feature `window-check` holds all of it, nothing turns it on
 but the check's own build, and a release with it does not compile. A new case goes in `CASES` in `window-check.mjs` and runs
 on both; show that it fails when what it checks is broken.
 
