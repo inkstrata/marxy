@@ -52,9 +52,11 @@ Text.
 Text.
 `;
 const LIST = '# One\n\nText.\n\n- MT-01 [SHOULD] one\n- MT-02 two\n';
+const PARTS = '### REL-04 [SHOULD] Words\n\n- **MT-01 [SHOULD] Bold.** Plain.\n- `MT-02`: two\n- [MT-03 [x]](#x) three\n\nText.\n\n- [ ] MT-08 [x] a task\n';
 const files = {
   '/r/audit.md': REPORT,
   '/r/notes/2026-10-08.md': `2026-10-08\n\n${REPORT}`,
+  '/r/notes/2026-10-09.md': `2026-10-09\n\n# Friday\n\n${PARTS}`,
 };
 
 const kind = () => document.querySelector('section.marxy-pane').getAttribute('data-marxy-kind');
@@ -149,13 +151,15 @@ test('an item with no id keeps its bullet, and numbered lists and other kinds ar
   }));
 
 test('the marks change no text, marking twice marks once, and taking them out leaves the page as it was', () =>
-  withApp({ files, open: ['/r/audit.md'], full: false }, async (page) => {
+  withApp({ files, open: ['/r/notes/2026-10-09.md'], full: false }, async (page) => {
+    // A page of notes, which has none of its own: what it is before is what no mark has touched.
     const seen = await page.evaluate(async () => {
       const { markFindings, unmarkFindings } = await import('/src/render/findings.ts');
-      const root = document.createElement('div');
-      root.innerHTML = '<h3>REL-04 [SHOULD] Words</h3><ul><li><p><strong>MT-01 [SHOULD] Bold.</strong> Plain.</p></li><li><code>MT-02</code>: two</li><li><a href="#x">MT-03 [x]</a> three</li></ul><ul><li><input type="checkbox"> MT-08 [x] a task</li></ul>';
+      const root = document.getElementById('doc').cloneNode(true);
+      root.normalize();
       const was = root.innerHTML;
       const text = root.textContent;
+      const none = root.querySelector('.marxy-id') === null;
       markFindings(root);
       const marked = root.innerHTML;
       const ids = [...root.querySelectorAll('.marxy-id')].map((e) => e.textContent);
@@ -164,9 +168,9 @@ test('the marks change no text, marking twice marks once, and taking them out le
       markFindings(root);
       const twice = root.innerHTML === marked;
       unmarkFindings(root);
-      return { same, twice, back: root.innerHTML === was, ids, tags };
+      return { none, same, twice, back: root.innerHTML === was, ids, tags };
     });
-    assert.deepEqual(seen, { same: true, twice: true, back: true, ids: ['REL-04', 'MT-01', 'MT-02', ':', 'MT-03'], tags: ['[SHOULD]', '[SHOULD]'] });
+    assert.deepEqual(seen, { none: true, same: true, twice: true, back: true, ids: ['REL-04', 'MT-01', 'MT-02', ':', 'MT-03'], tags: ['[SHOULD]', '[SHOULD]'] });
   }));
 
 test("the page and core's list of findings agree", () =>
@@ -204,6 +208,13 @@ test('find shows an id, the cursor walks the findings, and a copy of one is its 
     await page.keyboard.press('l');
     await page.keyboard.press('j');
     assert.equal(await at(), 'MT-02', 'from one finding to the next');
+    // Only this: the finding is alone, and its id with it.
+    await page.keyboard.press('v');
+    await page.waitForFunction(() => document.querySelector('.marxy-article .marxy-focus-out'));
+    const alone = await page.evaluate(() => [...document.querySelectorAll('#doc .marxy-hung:not(.marxy-separator) .marxy-id')].filter((e) => e.getBoundingClientRect().width > 0 && !e.closest('.marxy-focus-out')).map((e) => [e.textContent, e.getBoundingClientRect().left >= document.getElementById('marxy-main').getBoundingClientRect().left]));
+    assert.deepEqual(alone, [['MT-02', true]]);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.querySelectorAll('.marxy-article .marxy-focus-out').length), 0);
   }));
 
 test('a reload that adds a finding marks it, and Show as takes the marks out and puts them back', () =>
