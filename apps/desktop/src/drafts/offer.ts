@@ -344,6 +344,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
     if (!turnedOff(write) || write.path !== (await shell.configPaths()).config) return;
     // On again by now: nothing goes.
     if (!(await keeper.isOff()) || stopped) return;
+    keeper.turnedOff();
     const { gone, errors } = await emptied(throwable());
     const { host } = panes.focused;
     if (errors.length > 0) notify({ kind: 'error', text: `Unsaved changes kept from before could not all be thrown away · ${plainReason(errors[0], '')}` }, { pane: host });

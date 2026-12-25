@@ -1,4 +1,5 @@
-// What an earlier start kept goes only when a change of the settings turns keeping off, and what is said of it is true: the
+// What an earlier start kept goes only when a change of the settings turns keeping off, and what is said of it is true; and
+// with keeping off, what went back into its document is still kept until that is saved. Each is the
 // offer over the real keeper, shelf and settings writer, with config.toml and the data folder in memory. The notices are read
 // and pressed in a small stand-in for the DOM.
 import assert from 'node:assert/strict';
@@ -106,10 +107,10 @@ async function draftOf(name: string, typed: string): Promise<Uint8Array> {
   return encodeDraft({ path: `/w/${name}`, time: '2026-01-02T10:00:00.000Z', run: 'earlier', over: await digestOf(file), places: keptPlaces([{ from: 2, to: 2, text: enc(typed) }], file), saving: null });
 }
 
-/** A start with what an earlier one left in `names`, and config.toml as `config`. */
-async function running(names: readonly string[], config = '') {
-  const disk = new Map<string, Uint8Array>([[CONFIG, enc(config)]]);
-  for (const [i, name] of names.entries()) {
+/** A start with what an earlier one left in `names`, and config.toml as `config`; or on `left`, the disk as another start left it. */
+async function running(names: readonly string[], config = '', left?: ReadonlyMap<string, Uint8Array>) {
+  const disk = new Map<string, Uint8Array>(left ?? [[CONFIG, enc(config)]]);
+  if (!left) for (const [i, name] of names.entries()) {
     disk.set(`/w/${name}`, enc(`# ${name}\n`));
     disk.set(`/data/draft-0${i + 1}`, await draftOf(name, `mine in ${name} `));
   }
@@ -145,6 +146,8 @@ async function running(names: readonly string[], config = '') {
   body.append(host);
   let shown: DocumentStore | null = null;
   const store = (): DocumentStore | null => shown;
+  const show = (path: string, bytes: Uint8Array): DocumentStore =>
+    (shown = openDocumentStore({ writeFileAtomic: shell.writeFileAtomic, beforeSave: (now) => keeper.beforeSave(now) }, path, bytes));
   const pane = { host, content: { store, onDocumentChange: () => () => {} }, view: { store, typed: () => null, sourceHasUnfoldedEdits: () => false, sourceHeldApart: () => false } };
   const panes = { panes: [pane], focused: pane, onSplit: () => {} };
   const keeper = createKeeper({ shell, panes, ready: Promise.resolve() } as never);
@@ -159,12 +162,14 @@ async function running(names: readonly string[], config = '') {
     openFile: async (path: string, landed: () => void) => {
       opened.push(path);
       if (!doors.open) return;
-      shown = openDocumentStore({ writeFileAtomic: shell.writeFileAtomic }, path, disk.get(path)!);
+      show(path, disk.get(path)!);
       landed();
     },
     stage: async () => null,
     openPage: async () => true,
-    openNew: async () => undefined,
+    openNew: async (_names: unknown, landed: (store: DocumentStore) => void) => {
+      if (doors.open) landed(show('untitled:2', enc('')));
+    },
     onDocument: () => () => {},
     ready: Promise.resolve(),
   } as never);
@@ -443,3 +448,85 @@ run('a window that closes in the middle keeps what had not gone', ['a.md', 'b.md
   await app.idle();
   assert.deepEqual(app.kept(), ['b.md']);
 });
+
+// ---- back in its document, with keeping off ----------------------------------------------------------------------------
+
+/** Marxy stops, with no time to do anything more, and is started again. */
+async function crash(app: Running, waiting: readonly string[]): Promise<Running> {
+  app.stop();
+  const next = await running(waiting, '', app.disk);
+  next.doors.open = true;
+  return next;
+}
+const edit = (app: Running, text: string): Promise<boolean> => {
+  const { path } = app.store()!.snapshot();
+  return app.store()!.apply({ range: { file: path, start: 0, end: 0 }, replacement: text, label: 'edit' });
+};
+const inOwnFolder = (app: Running): string => [...app.disk].filter(([p]) => p.startsWith('/data/')).map(([, b]) => dec(b)).join('');
+const OFF = 'keep_unsaved = false\n';
+
+test('put back with keeping off, and stopped before the save: asked about again, as it was kept; after the save, no more', async () => {
+  let app = await running(['a.md'], OFF);
+  app.doors.open = true;
+  const was = app.disk.get('/data/draft-01');
+  for (let start = 1; start <= 2; start++) {
+    await app.said('Marxy closed before your changes to a.md were saved');
+    app.press('your changes to a.md', 'Put them back');
+    await app.said('Your changes are back in a.md');
+    assert.equal(dec(app.store()!.snapshot().buffer.bytes), '# mine in a.md a.md\n');
+    // What is typed after is not kept, with keeping off, and what went back is not lost for it.
+    await edit(app, 'typed since ');
+    await app.keeper.flush();
+    assert.deepEqual(app.disk.get('/data/draft-01'), was);
+    assert.equal(inOwnFolder(app).includes('typed since'), false);
+    assert.equal(await app.keeper.whyNot(app.store()!), 'back');
+    // It is the document's: not offered a second time, nor counted with what waits.
+    assert.deepEqual([await app.offer.left(), app.offer.waits().listed], [[], 0]);
+    app = await crash(app, ['a.md']);
+  }
+  await app.said('Marxy closed before your changes to a.md were saved');
+  app.press('your changes to a.md', 'Put them back');
+  await app.said('Your changes are back in a.md');
+  assert.equal((await app.store()!.save()).result, 'saved');
+  await app.keeper.flush();
+  assert.equal(dec(app.disk.get('/w/a.md')), '# mine in a.md a.md\n');
+  assert.deepEqual(app.kept(), []);
+  app = await crash(app, []);
+  await app.idle();
+  assert.deepEqual(app.texts(), []);
+  app.stop();
+});
+
+test('a new document opened again with keeping off: kept until it is saved as a file', async () => {
+  const left = new Map([[CONFIG, enc(OFF)], ['/data/draft-01', await encodeDraft({ path: 'untitled:1', time: '2026-01-02T10:00:00.000Z', run: 'earlier', over: null, places: keptPlaces([{ from: 0, to: 0, text: enc('mine in b.md') }], enc('')), saving: null })]]);
+  let app = await running(['b.md'], '', left);
+  app.doors.open = true;
+  await app.said('Marxy closed before a new document was saved');
+  app.press('a new document', 'Open it');
+  await app.said('It is back as a new document');
+  await app.keeper.flush();
+  app = await crash(app, ['b.md']);
+  await app.said('Marxy closed before a new document was saved');
+  app.press('a new document', 'Open it');
+  await app.said('It is back as a new document');
+  assert.equal((await app.store()!.save({ to: '/w/b.md' })).result, 'saved');
+  await app.keeper.flush();
+  assert.equal(dec(app.disk.get('/w/b.md')), 'mine in b.md');
+  assert.deepEqual(app.kept(), []);
+  app.stop();
+});
+
+run('put back, then turned on and off in Settings: off throws away what is kept of the open documents, this one too', ['a.md'], async (app) => {
+  app.doors.open = true;
+  await app.said('your changes to a.md');
+  app.press('your changes to a.md', 'Put them back');
+  await app.said('Your changes are back in a.md');
+  await app.set('keep_unsaved', 'true');
+  await edit(app, 'typed since ');
+  await app.keeper.flush();
+  assert.ok(inOwnFolder(app).includes('typed since'));
+  await app.set('keep_unsaved', 'false');
+  await until('nothing is kept', () => app.kept().length === 0);
+  assert.equal(dec(app.store()!.snapshot().buffer.bytes), 'typed since # mine in a.md a.md\n');
+  assert.equal(await app.keeper.whyNot(app.store()!), 'off');
+}, OFF);

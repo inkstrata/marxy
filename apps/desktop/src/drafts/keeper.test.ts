@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { openDocumentStore, type DocumentStore, type StoreIo } from '../document/store.ts';
 import { createKeeper, type Keeper, type KeeperView, type ScratchNames } from './keeper.ts';
 import { over, type Splice, type TypedText } from './patch.ts';
-import { decodeDraft, sha256, wholeOf, type Draft } from './record.ts';
+import { decodeDraft, digestOf, encodeDraft, keptPlaces, sha256, wholeOf, type Draft } from './record.ts';
 import type { Slot } from './shelf.ts';
 
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
@@ -694,4 +694,119 @@ test('put back: one step over the very bytes, the draft is the document\'s again
   await next.flush();
   assert.deepEqual(await h.drafts(), []);
   next.stop();
+});
+
+// ---- gone back with keeping off --------------------------------------------------------------------------------------
+
+/** `ONE two`, kept by an earlier start, is back in plan.md. `slot`: the shelf's file, as that start wrote it. */
+async function backIn(config: string) {
+  const h = harness({ [PLAN]: 'one two', '/config/config.toml': config });
+  const over = await digestOf(enc('one two'));
+  const draft: Draft = { path: PLAN, time: '2026-01-02T10:00:00.000Z', run: 'earlier', over, places: keptPlaces([{ from: 0, to: 3, text: enc('ONE') }], enc('one two')), saving: null };
+  const was = await encodeDraft(draft);
+  h.disk.set('/data/draft-01', was);
+  const store = h.open(PLAN);
+  assert.equal(await h.keeper.putBack(store, { number: 1, bytes: was }, draft), 'done');
+  await h.keeper.flush();
+  const setTo = (text: string): void => void h.disk.set('/config/config.toml', enc(text));
+  const writes = (): string[] => h.state.writes.filter((p) => p.startsWith('/data/'));
+  const holds = (): Uint8Array => h.disk.get('/data/draft-01')!;
+  return { ...h, store, was, setTo, writes, holds };
+}
+const OFF = 'keep_unsaved = false\n';
+
+test('back with keeping off: typing, an undo, a redo and a save that fails neither write it nor empty it', async () => {
+  const h = await backIn(OFF);
+  await put(h.store, 7, 7, ' three');
+  h.type([{ start: 0, end: 0, text: enc('> ') }]);
+  await h.keeper.flush();
+  h.views[0]!.text = null;
+  await h.store.undo();
+  await h.store.undo();
+  assert.equal(h.store.snapshot().dirty, false);
+  await h.keeper.flush();
+  assert.deepEqual(h.holds(), h.was, 'Redo brings the text back');
+  await h.store.redo();
+  h.state.fail = (path) => (path === PLAN ? refused('io') : null);
+  assert.equal((await h.store.save()).result, 'failed');
+  await h.keeper.flush();
+  assert.deepEqual(h.holds(), h.was);
+  assert.deepEqual(h.writes(), []);
+  h.state.fail = null;
+  assert.equal((await h.store.save()).result, 'saved');
+  await h.keeper.flush();
+  assert.equal(h.holds().length, 0);
+});
+
+test('back with keeping off, it goes with the reader\'s own answer and with no other end', async () => {
+  const ends: Record<string, { readonly kept: boolean; run(h: Awaited<ReturnType<typeof backIn>>): unknown }> = {
+    'closed without saving': { kept: false, run: (h) => (h.keeper.discarded([h.store], false), h.store.close()) },
+    'the window closed without saving': { kept: false, run: (h) => h.keeper.discarded([h.store], true) },
+    'the version on disk taken': { kept: false, run: async (h) => (await h.outside(h.store, 'theirs'), await h.keeper.flush(), assert.deepEqual(h.holds(), h.was), await h.store.resolveConflict('theirs')) },
+    'saved under another name': { kept: false, run: (h) => h.store.save({ to: '/w/other.md' }) },
+    'closed, and nobody asked': { kept: true, run: (h) => h.store.close() },
+    'undone, then closed': { kept: true, run: async (h) => (await h.store.undo(), h.store.close()) },
+    'undone, then written by another program': { kept: true, run: async (h) => (await h.store.undo(), await h.outside(h.store, 'theirs')) },
+    'the settings cannot be read': { kept: true, run: async (h) => (h.disk.delete('/config/config.toml'), Object.assign(h.shell, { readHead: () => Promise.reject(refused('io')) }), await h.store.undo(), h.store.close()) },
+  };
+  for (const [what, { kept, run }] of Object.entries(ends)) {
+    const h = await backIn(OFF);
+    await run(h);
+    await h.keeper.flush();
+    assert.deepEqual(h.holds(), kept ? h.was : enc(''), what);
+  }
+});
+
+test('back with keeping off, and its file renamed: the draft says the new name, and nothing else in it is another', async () => {
+  const h = await backIn(OFF);
+  await put(h.store, 7, 7, ' three');
+  await h.store.rename('/w/plans.md');
+  await h.keeper.flush();
+  const was = ((await decodeDraft(h.was)) as { draft: Draft }).draft;
+  assert.deepEqual(await h.drafts(), [{ ...was, path: '/w/plans.md' }]);
+  await h.store.save();
+  await h.keeper.flush();
+  assert.deepEqual(await h.drafts(), []);
+});
+
+test('back, undone, and another of the same file back in its place: with keeping off, both stay', async () => {
+  const h = await backIn(OFF);
+  await h.store.undo();
+  const was = ((await decodeDraft(h.was)) as { draft: Draft }).draft;
+  const other = await encodeDraft({ ...was, run: 'one before' });
+  h.disk.set('/data/draft-02', other);
+  assert.equal(await h.keeper.putBack(h.store, { number: 2, bytes: other }, was), 'done');
+  await h.keeper.flush();
+  assert.deepEqual([h.holds(), h.disk.get('/data/draft-02')], [h.was, other]);
+});
+
+test('back with keeping on it is the document\'s: written as it changes, emptied by an undo; turned off by hand, what is kept stays', async () => {
+  const h = await backIn('');
+  await put(h.store, 7, 7, ' three');
+  await h.keeper.flush();
+  assert.equal(await h.kept('one two'), 'ONE two three');
+  await h.store.undo();
+  await h.store.undo();
+  await h.keeper.flush();
+  assert.deepEqual(await h.drafts(), []);
+  // What is typed from here on did not come from an earlier start.
+  await put(h.store, 0, 0, '-');
+  await h.keeper.flush();
+  h.setTo(OFF);
+  await put(h.store, 0, 0, '-');
+  await h.keeper.flush();
+  assert.deepEqual(await h.drafts(), []);
+
+  const by = await backIn('');
+  await put(by.store, 7, 7, ' three');
+  await by.keeper.flush();
+  by.setTo(OFF);
+  await put(by.store, 0, 0, '-');
+  await by.keeper.flush();
+  assert.equal(await by.kept('one two'), 'ONE two three');
+  assert.equal(await by.keeper.whyNot(by.store), 'back');
+  by.keeper.turnedOff();
+  await by.keeper.flush();
+  assert.deepEqual(await by.drafts(), []);
+  assert.equal(await by.keeper.whyNot(by.store), 'off');
 });
