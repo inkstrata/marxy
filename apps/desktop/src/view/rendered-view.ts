@@ -56,7 +56,7 @@ import { createFoot, type Foot } from './foot.ts';
 import { joinRest, preparePart, type FirstPart, type Join, type JoinHost } from './first-screen.ts';
 import { openDocumentOf, sanitisedPage } from './made-page.ts';
 import { mapThroughTransition, removedBy } from './transition-place.ts';
-import type { MountedSourceEditor } from './source-mount.ts';
+import type { MountedSourceEditor, SourcePosition } from './source-mount.ts';
 import { isGlanceStore } from '../document/open-glance.ts';
 import { readOnlyRefusal } from '../document/entries.ts';
 
@@ -215,7 +215,7 @@ export interface RenderedView {
   /** Where the reader is: the line on the reading line in Source, else the block position in this mode. */
   position(): ReadingPosition;
   /** The reader's place while Source shows; null in Rendered or before the editor loaded. */
-  sourcePosition(): ReadingPosition | null;
+  sourcePosition(): SourcePosition | null;
   /** The block position for `path` in `mode` (this view's mode by default), from the block list. */
   blockPosition(path: string, mode?: 'rendered' | 'source'): ReadingPosition;
   /** Mounts through `p` and puts it on the reading line. */
@@ -594,22 +594,20 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * given back) re-wraps the lines and the engine clamps the offset, often to 0, with no script involved: the place is
    * put back from here. A scroll at another box than the one noted is that clamp, not the reader, and is not noted.
    */
-  let sourceKept: { readonly editor: MountedSourceEditor; box: string; byteOffset: number | null } | null = null;
+  let sourceKept: { readonly editor: MountedSourceEditor; box: string; pos: number | null } | null = null;
   let sourceKeeper: ResizeObserver | null = null;
   const sourceBox = (el: HTMLElement): string => `${el.clientWidth}x${el.clientHeight}`;
   function noteSourcePlace(): void {
     const kept = sourceKept;
-    const path = openPathNow();
-    if (!kept || kept.editor !== sourceEditor || viewMode !== 'source' || sourceHost.hidden || !path) return;
+    if (!kept || kept.editor !== sourceEditor || viewMode !== 'source' || sourceHost.hidden || !openPathNow()) return;
     const box = sourceBox(kept.editor.view.scrollDOM);
     if (box !== kept.box) return;
-    const place = sourcePosition(path);
-    kept.byteOffset = place && place.byteOffset > 0 ? place.byteOffset : null;
+    kept.pos = lineOnReadingLine()?.pos || null;
   }
   function keepSourcePlace(editor: MountedSourceEditor): void {
     sourceKeeper?.disconnect();
     const scrollDOM = editor.view.scrollDOM;
-    sourceKept = { editor, box: sourceBox(scrollDOM), byteOffset: null };
+    sourceKept = { editor, box: sourceBox(scrollDOM), pos: null };
     scrollDOM.addEventListener('scroll', noteSourcePlace, { passive: true });
     if (typeof ResizeObserver === 'undefined') return;
     sourceKeeper = new ResizeObserver(() => {
@@ -618,8 +616,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       const box = sourceBox(scrollDOM);
       if (box === kept.box) return;
       kept.box = box;
-      if (viewMode !== 'source' || sourceHost.hidden || scrollDOM.clientHeight === 0 || kept.byteOffset === null) return;
-      editor.scrollToByte(kept.byteOffset);
+      if (viewMode !== 'source' || sourceHost.hidden || scrollDOM.clientHeight === 0 || kept.pos === null) return;
+      editor.scrollToPos(kept.pos);
     });
     sourceKeeper.observe(scrollDOM);
   }
@@ -675,7 +673,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   let swapPlace: { path: string; version: number; exact: number; landed: ReadingPosition } | null = null;
   /** `sourceReadingPosition` (source/mode-switch.ts), loaded with the editor: CM6 stays on the lazy chunk. */
   let sourceReadingPositionIn:
-    | ((buffer: Buffer, view: never, readingLinePx: number) => { readonly byteOffset: number; readonly fraction: number })
+    | ((view: never, readingLinePx: number) => { readonly pos: number; readonly fraction: number })
     | null = null;
 
   /**
@@ -978,15 +976,20 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * scrolled (no `scrollTop` above 0) is at the top of the file, byte 0, as `positionAtScroll` reads it in
    * Rendered: a line under the reading line would put them below text written above.
    */
-  function sourcePosition(path: string): ReadingPosition | null {
-    const buffer = bufferNow();
-    if (viewMode !== 'source' || !sourceEditor || !buffer || !sourceReadingPositionIn) return null;
+  function lineOnReadingLine(): { readonly pos: number; readonly fraction: number } | null {
+    if (viewMode !== 'source' || !sourceEditor || !bufferNow() || !sourceReadingPositionIn) return null;
     // What scrolls in Source is the editor's own scroller in the frame (frame.css fixes the mount under the
     // head), else the window or the mount, depending on the page's rules: at the top only when none has moved.
     const atTop = scroller.scrollTop <= 0 && sourceHost.scrollTop <= 0 && sourceEditor.view.scrollDOM.scrollTop <= 0;
-    if (atTop) return { path, byteOffset: 0, fraction: 0, mode: 'source' };
-    const place = sourceReadingPositionIn(buffer, sourceEditor.view as never, readingLinePx());
-    return { path, byteOffset: place.byteOffset, fraction: place.fraction, mode: 'source' };
+    return atTop ? { pos: 0, fraction: 0 } : sourceReadingPositionIn(sourceEditor.view as never, readingLinePx());
+  }
+
+  /** That line in the bytes: a byte of the buffer the editor was given, whatever was typed over it since. */
+  function sourcePosition(path: string): SourcePosition | null {
+    const line = lineOnReadingLine();
+    if (!line) return null;
+    const { over, typed } = line.pos === 0 ? { over: 0, typed: 0 } : sourceEditor!.placeAt(line.pos);
+    return { path, byteOffset: over, typedOffset: typed, fraction: line.fraction, mode: 'source' };
   }
 
   /**
@@ -1073,7 +1076,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     sourceEntryPlace = null;
     const editor = await ensureSourceEditor();
     // The place a Source shown again had before is not put back over the one it is entered at.
-    if (sourceKept) sourceKept.byteOffset = null;
+    if (sourceKept) sourceKept.pos = null;
     plainText = false;
     setModeChrome('source');
     dropRetiredSource();
@@ -1271,12 +1274,11 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    */
   function focusSource(): void {
     const editor = sourceEditor;
-    const buffer = bufferNow();
-    if (!editor || !buffer || viewMode !== 'source') return;
+    if (!editor || !bufferNow() || viewMode !== 'source') return;
     const pane = doc.closest('section.marxy-pane');
     if (pane && !pane.hasAttribute('data-marxy-focus')) return;
     if (!caretKept) {
-      const at = utf16ToCmPos(buffer, editor.view.state as CmStateLike, byteToUtf16(buffer, lastReadingByteOffset));
+      const at = editor.posAt(lastReadingByteOffset);
       editor.view.dispatch({ selection: { anchor: at, head: at } });
     }
     editor.view.dom.querySelector<HTMLElement>('.cm-content')?.focus({ preventScroll: true });
