@@ -1,13 +1,12 @@
 // DOM reading position: current() and restore() over the block list.
 
-import type { ReadingPosition } from '@marxy/core';
+import type { DrawnPlace, ReadingPosition } from '@marxy/core';
 import {
   blockIndexAtReadingLine,
   blockPositionAtScroll,
   readingLine,
   scrollTopForPosition,
 } from '@marxy/core/src/position/blocks.ts';
-import type { DrawnPlace } from '@marxy/core/src/position/drawn.ts';
 import type { BlockList } from '../render/post.ts';
 
 /** What a reading position is read from: a scroller, or its offset and height as last seen. */

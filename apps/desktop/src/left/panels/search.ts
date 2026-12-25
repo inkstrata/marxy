@@ -5,7 +5,7 @@
 // the rest from disk, narrowed first by the shell's content search where the text is plain.
 import { searchSkipReason, fileTypeFor } from '@marxy/core/src/kind/registry.ts';
 import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
-import { offsetThroughEdit } from '@marxy/core/src/position/restore.ts';
+import { offsetThroughEdit } from '@marxy/core';
 import type { AppHandle } from '../../app-types.ts';
 import { changesOf } from '../../changes/patch.ts';
 import { beginSaveQuery, collectionOf, saveQuery } from '../../collection/load.ts';
@@ -399,6 +399,7 @@ const saveChord = (handle: AppHandle): string => commandChordText(handle.keymap(
 
 /** The Line reads files as they are on the disk: in one with unsaved changes its match is carried to where it is now. */
 function keptOf(handle: AppHandle, path: string, line: number, at: number): NonNullable<SearchState['kept']> {
+  // unfolded: the list's texts are read the same way, and the match is looked for among them.
   const now = storeAt(handle, path)?.snapshot();
   if (!now?.dirty || !now.disk) return { path, line, at, version: now?.version ?? 0 };
   const moved = offsetThroughEdit(at, now.disk, now.buffer.bytes);

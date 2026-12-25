@@ -4,7 +4,7 @@
 // store owns the bytes; the view subscribes to the store it shows and sets the page again when they
 // change. Nothing here is held at module scope, so a second view can be created beside the first.
 
-import { byteToUtf16, contentHash, readingLine, utf16ToByte, type Buffer, type Document } from '@marxy/core';
+import { byteToUtf16, contentHash, drawnPlace, readingLine, utf16ToByte, type Buffer, type Document } from '@marxy/core';
 import { offsetThroughEdit } from '@marxy/core/src/position/restore.ts';
 import { blockedImagesFrom, renderDocumentSafeHtml, renderDocumentSafeHtmlInSlices } from '@marxy/core/src/render/index.ts';
 import { readingOf, type Reading } from '@marxy/core/src/reading/index.ts';
@@ -25,7 +25,6 @@ import { wireArticle } from '../commands/document.ts';
 import type { DocumentSnapshot, DocumentStore, Transition } from '../document/store.ts';
 import { parserOfPath } from '../document/store.ts';
 import { documentName } from '../document/untitled.ts';
-import { drawnPlace } from '@marxy/core/src/position/drawn.ts';
 import { currentPosition as positionOf, drawnShare, restoreScrollToPosition, type HeldPosition } from '../position/index.ts';
 import type { ScrollerGeometry } from '../position/position.ts';
 import type { TypedText } from '../drafts/patch.ts';
