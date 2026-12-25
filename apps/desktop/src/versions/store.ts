@@ -21,7 +21,7 @@
 import { isDeniedName } from '@marxy/core/src/index-model/deny.ts';
 import { denyRulesFor } from '@marxy/core/src/index-model/collection.ts';
 import { isIgnored } from '@marxy/core/src/index-model/ignore.ts';
-import { otherSpellings } from '@marxy/core/src/index-model/paths.ts';
+import { otherSpellings } from '@marxy/core';
 import { remap, type PathMove } from '../files/moved.ts';
 
 /** At most this many versions of one file. */

@@ -11,7 +11,7 @@
 // Only a rename is followed, which the shell says when the very file (its id on the volume) has another name. A file gone and
 // another come is never one, however alike the two.
 import type { FileStat, WatchEvent } from '@marxy/shell-api';
-import { fileKey, otherSpellings, sameFilePath } from '@marxy/core/src/index-model/paths.ts';
+import { fileKey, otherSpellings, sameFilePath } from '@marxy/core';
 import { remap } from './moved.ts';
 
 export interface HeardDeps {

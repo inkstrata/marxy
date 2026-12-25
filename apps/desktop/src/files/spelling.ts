@@ -6,7 +6,7 @@
 // It is asked at the door. What the reader opens is spelled as the disk writes it before anything is read or looked up, so
 // Recent, the pins, the notes, the kinds, the trust and the copies are only ever given one spelling of a file and compare paths
 // letter for letter. What an earlier Marxy kept under another spelling joins it then, through `files/moved.ts`.
-import { normalizePath, otherSpellings, respelled } from '@marxy/core/src/index-model/paths.ts';
+import { normalizePath, otherSpellings, respelled } from '@marxy/core';
 
 export interface SpellingDeps {
   readonly shell: {
