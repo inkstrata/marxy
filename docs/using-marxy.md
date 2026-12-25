@@ -124,7 +124,7 @@ The verb bar at the foot of the pane shows the part's address (`notes.md:12–18
 quote with its source (`C`), edit it in place (`e`), tick a task (`t`), see it as stored (`x`) or with
 its markup put back (`X`), fold (`z`), show only it (`v`), open it alone (`o`), read it another way
 (`r`), move it (Alt+↑/↓), promote or demote a heading (`<` `>`), remove it (`d`), collect it into the
-tray (`y`) or write a margin note on it (`n`). Enter, a right-click, the menu key or Shift+F10 opens the part's menu, the same one each way: the operations and the bar's verbs together. On a link its own verbs lead: *Go* (a link to a file or a heading, or a file's name in the text), *Open in the browser* (a web address) and *Copy address*; a right-click selects the whole link, also where its words are code, bold or a picture, and never follows it. `e` puts the caret at the end of the block's text, after a list or quote marker. In the Line, Mod+P again selects what is typed; Esc closes it.
+tray (`y`) or write a margin note on it (`n`). Enter, a right-click, the menu key or Shift+F10 opens the part's menu, the same one each way: the operations and the bar's verbs together. On a link its own verbs lead: *Go* (a link to a file or a heading, or a file's name in the text), *Open in the browser* (a web address) and *Copy address*; a right-click or Alt+click selects the whole link, also where its words are code, bold or a picture, and never follows it (one written as HTML, `<a href="…">`, gives what stands around it). `e` puts the caret at the end of the block's text, after a list or quote marker. In the Line, Mod+P again selects what is typed; Esc closes it.
 While the bar shows, the page keeps a foot as tall as it, in the page's ground, so no line of the page is under the bar, and a part the cursor moves to is scrolled clear of it.
 
 **Lenses** show only the parts that hold something: headings only, open tasks, code and fenced parts,
@@ -144,7 +144,7 @@ When several files end so, you are given the list to choose from, and when none 
 links of an HTML page or a Word document, and a reference typed in the Line all answer alike; the Line then looks in your other
 places too. A link that opened a file it did not point at says so, and a link may cite a line (`src/app.ts:40`, `plan.md:68`)
 or start at the repository's top (`/docs/plan.md`). In an archive's preview a link leads to another entry of the archive, and when
-it cites a line (`plan.md:68`, `plan.md#L68`) the cursor lands there, but in an entry that is an HTML page. A name with an ending and only a line after it (`plan.md:68`) is always read as a file, though
+it cites a line (`plan.md:68`, `plan.md#L68`) the cursor lands there, but in an entry that is an HTML page, a notebook, a mail or a drawing, which opens at its top. A name with an ending and only a line after it (`plan.md:68`) is always read as a file, though
 an app's address can be spelled that way too.
 
 **Names in the text.** A path, a path with a line or a file's name does not have to be a link to be followed. When one written
