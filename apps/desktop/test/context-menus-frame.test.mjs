@@ -193,6 +193,65 @@ test('a heading in the address opens its section\'s menu, as its tick on the spi
   });
 });
 
+/** Source open in the focused pane and its caret in it; what is typed from here is not folded into the store. */
+async function inSource(page, mod) {
+  await page.keyboard.press(`${mod}+e`);
+  await page.waitForFunction(() => document.querySelector('.cm-editor .cm-content'));
+  await page.click('.cm-editor .cm-line >> nth=0');
+}
+const crumbOf = (page, words) => page.locator('[data-marxy-head="0"] [data-marxy-crumb="section"]', { hasText: new RegExp(`^${words}$`) });
+async function rightClickCrumb(page, words) {
+  await crumbOf(page, words).waitFor();
+  assert.equal(await page.evaluate(() => window.__marxyHandle.hasUnfoldedSource()), true, 'what was typed is not in the store yet');
+  await crumbOf(page, words).click({ button: 'right' });
+  return opened(page);
+}
+
+test('a heading\'s menu in Source copies the section with what was just typed, and goes to where the typing moved it', async () => {
+  const long = `# Notes\n\n## Scope\n\n${'What is in scope.\n\n'.repeat(120)}## Rollback\n\nPut it back.\n`;
+  await withFrame({ files: { [NOTES]: long }, open: [NOTES] }, async (page, { mod }) => {
+    await inSource(page, mod);
+    await page.keyboard.press(`${mod}+Home`);
+    await page.keyboard.type('Typed above everything. ');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press(`${mod}+End`);
+    await page.keyboard.type('TYPED-NOW');
+    const menu = await rightClickCrumb(page, 'Rollback');
+    assert.deepEqual([menu.head, menu.groups], ['Section · Rollback', [['Go to it'], ['Copy section']]]);
+    await runRow(page, 'Copy section');
+    await page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'clipboardWriteItem'));
+    assert.deepEqual((await pasted(page)).map((s) => s.trimEnd()), ['## Rollback\n\nPut it back.\nTYPED-NOW']);
+
+    // Again with typing above, not folded: Go to it lands on the heading, not on the bytes it had.
+    await page.click('.cm-editor .cm-line >> nth=-1');
+    await page.keyboard.press(`${mod}+Home`);
+    await page.keyboard.type('More words, typed above all of it, so the heading is further down than it was. ');
+    await page.keyboard.press(`${mod}+End`);
+    await rightClickCrumb(page, 'Rollback');
+    await runRow(page, 'Go to it');
+    await page.waitForFunction(() => !window.__marxyHandle.hasUnfoldedSource());
+    await page.waitForFunction(() => {
+      const { text } = window.__marxyHandle.document().snapshot().buffer;
+      return text.startsWith('More words') && window.__marxyHandle.sourceHarness().byteOffset === text.indexOf('## Rollback');
+    }, null, { timeout: 15_000 });
+  });
+});
+
+test('a heading typed away in Source: its menu says so, and copies nothing', async () => {
+  await withFrame({ files: FILES, open: [NOTES] }, async (page, { mod }) => {
+    await inSource(page, mod);
+    await page.keyboard.press(`${mod}+a`);
+    await page.keyboard.type('No headings now.');
+    await rightClickCrumb(page, 'Notes');
+    await runRow(page, 'Copy section');
+    const said = page.locator('[data-marxy-pane="0"] .marxy-notice', { hasText: 'gone or can’t be told apart' });
+    await said.waitFor();
+    assert.match(await said.textContent(), /§ Notes is gone or can’t be told apart · nothing was copied/);
+    assert.deepEqual(await pasted(page), []);
+  });
+});
+
 test('the spine: a heading\'s section to go to, copy or fold; above the first heading, the document\'s menu', async () => {
   await withFrame({ files: FILES, open: [NOTES] }, async (page) => {
     await page.waitForSelector('[data-marxy-pane="0"] .marxy-spine:not([hidden]) .marxy-spine-tick');
@@ -343,6 +402,64 @@ test('a sheet shown modal: the menu is drawn inside it, over it, with its button
     await runRow(page, 'Close');
     await page.waitForFunction(() => !document.getElementById('marxy-transform')?.open);
     assert.equal(await page.evaluate((sel) => document.querySelector(sel), MENU), null);
+  });
+});
+
+const LINE_ROW = '#marxy-palette .marxy-palette-row';
+/** The Line on Go with `words` typed, and its row whose title is `title`. */
+async function lineOn(page, mod, words, title) {
+  await page.keyboard.press(`${mod}+KeyK`);
+  await page.waitForSelector('#marxy-palette[open]');
+  await page.locator('#marxy-palette .marxy-palette-query').fill(words);
+  const row = page.locator(LINE_ROW, { has: page.locator('.marxy-palette-title', { hasText: new RegExp(`^${title}$`) }) }).first();
+  await row.waitFor();
+  return row;
+}
+
+test('a row of the Line: the list drawn again under its menu, the menu still runs the row it names', async () => {
+  await withFrame({ files: FILES, open: [NOTES] }, async (page, { mod }) => {
+    const row = await lineOn(page, mod, 'new', 'New file');
+    await row.click({ button: 'right' });
+    assert.equal((await opened(page)).head, 'New file');
+    const place = await row.evaluate((el, s) => [...document.querySelectorAll(s)].indexOf(el), LINE_ROW);
+    // Two files that match appear in the folder, above the command.
+    await page.evaluate(async () => {
+      const { shell } = window.__marxyHandle;
+      for (const path of ['/r/new-a.md', '/r/new-b.md']) await shell.writeFileAtomic(path, new TextEncoder().encode('Words.\n'));
+      shell.emit(['/r/new-a.md', '/r/new-b.md'].map((path) => ({ kind: 'created', path })));
+    });
+    await page.waitForFunction(([s, i]) => /^new-[ab]/i.test(document.querySelectorAll(s)[i]?.querySelector('.marxy-palette-title')?.textContent ?? ''), [LINE_ROW, place]);
+    assert.equal((await menuOf(page)).head, 'New file', 'the menu is still up');
+    await page.locator(`${MENU} [role="menuitem"]`).first().click();
+    await page.waitForFunction((p) => !document.getElementById('marxy-palette').open && window.__marxyHandle.currentPath() !== p, NOTES);
+    assert.doesNotMatch(await page.evaluate(() => window.__marxyHandle.currentPath()), /new-[ab]\.md$/, 'New file ran, not the file that took its place');
+  });
+});
+
+test('a heading\'s row in the Line: its menu opens the heading, here or beside, as Enter does', async () => {
+  const LONG = '/r/long.md';
+  const long = `# Long\n\n${'Words before it.\n\n'.repeat(200)}## Zebra crossing\n\n${'Words after it.\n\n'.repeat(200)}`;
+  /** The heading's top in pane `slot` is inside the window: the page landed on it. */
+  const landed = (page, slot) =>
+    page.waitForFunction((n) => {
+      const h = [...document.querySelectorAll(`[data-marxy-pane="${n}"] .marxy-article h2`)].find((e) => e.textContent.trim() === 'Zebra crossing');
+      const top = h?.getBoundingClientRect().top;
+      return top !== undefined && top > 0 && top < window.innerHeight;
+    }, slot, { timeout: 30_000 });
+  await withFrame({ files: { ...FILES, [LONG]: long }, open: [NOTES] }, async (page, { mod }) => {
+    await (await lineOn(page, mod, 'zebra', 'Zebra crossing')).click({ button: 'right' });
+    const menu = await opened(page);
+    assert.deepEqual([menu.head, menu.groups], ['Zebra crossing', [['Open'], ['Open beside']]]);
+    await runRow(page, 'Open');
+    await page.waitForFunction((p) => window.__marxyHandle.currentPath() === p && !document.getElementById('marxy-palette').open, LONG);
+    await landed(page, 0);
+    await page.evaluate((p) => window.__marxyHandle.open(p), NOTES);
+    await page.waitForFunction((p) => window.__marxyHandle.currentPath() === p, NOTES);
+    await (await lineOn(page, mod, 'zebra', 'Zebra crossing')).click({ button: 'right' });
+    await opened(page);
+    await runRow(page, 'Open beside');
+    await page.waitForFunction((p) => window.__marxyHandle.panes().panes[1]?.path() === p, LONG);
+    await landed(page, 1);
   });
 });
 
