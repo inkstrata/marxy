@@ -643,7 +643,6 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
   const result = (block: JsonObject, id: string | undefined, lineSrc: Source): number => {
     const unshown: UnshownValue[] = [];
     const leaves = contentLeaves(field(b, block, 'content'), 'tool-output', 'plain', unshown);
-    if (leaves.length === 0) return 0;
     const failed = field(b, block, 'is_error')?.k === 't';
     // A result that names no id answers the turn's oldest call that named none either, as a session without ids writes
     // them. Results of calls run in parallel that come back in another order cannot be told apart without ids: each is
@@ -660,8 +659,11 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
       pushAll(call.unshown, unshown);
       call.answered = true;
       call.failed = failed;
+      // One that holds no text (a picture alone) answers its call all the same; its line, which no leaf comes from, is
+      // counted as left out.
       return leaves.length;
     }
+    if (leaves.length === 0) return 0;
     const t = turnFor('agent', lineSrc);
     const s = src(block.s, block.e);
     const unit: WTool = { type: 'tool', src: s, from: [s], children: leaves, answered: true, orphan: true, failed, unshown };
@@ -1007,8 +1009,7 @@ export function deriveTranscript(bytes: Uint8Array, file: string): DerivedTransc
   return d.tree;
 }
 
-/** Whether `path` names a file this deriver reads (a `.jsonl`); the kind must also be `transcript` for Read to use it. */
-export const derivesTranscript = (path: string | null | undefined): boolean => path != null && /\.jsonl$/i.test(path);
+export { derivesTranscript } from '../index-model/session-title.ts';
 
 /** The 1-based line holding byte `at` (the last line for `at` past the end). */
 export function lineOfByte(tree: DerivedTranscript, at: number): number {

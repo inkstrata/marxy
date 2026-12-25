@@ -86,12 +86,37 @@ function balanced(text, open) {
   return text.slice(open + 1);
 }
 
+/** Whether what stands before `i` is the `)` that closes an `if`, `while`, `for` or `with` condition. */
+function afterCondition(text, i) {
+  let j = i - 1;
+  while (j >= 0 && /\s/.test(text[j])) j--;
+  if (text[j] !== ')') return false;
+  for (let depth = 0; j >= 0; j--) {
+    if (text[j] === ')') depth++;
+    else if (text[j] === '(' && --depth === 0) return /\b(?:if|while|with|for(?:\s+await)?)\s*$/.test(text.slice(Math.max(0, j - 20), j));
+  }
+  return false;
+}
+
+/** Whether the line break at `i`, outside every bracket, ends the statement that began at `from`, with no `;` to say so. */
+function breaksStatement(text, from, i) {
+  let j = i - 1;
+  while (j >= from && /\s/.test(text[j])) j--;
+  // Nothing yet, or a line left open by an operator or an arrow: it goes on. A `/` ends a regular expression as often.
+  if (j < from || /[=,&|?:+\-*%<>!~^.]/.test(text[j])) return false;
+  let k = i + 1;
+  while (k < text.length && /\s/.test(text[k])) k++;
+  // A next line that opens with an operator, a bracket or one of these words carries it on.
+  return !/^(?:!=|[.?:&|+\-*/%<>=,([{`]|(?:else|as|satisfies|instanceof|in)\b)/.test(text.slice(k, k + 12));
+}
+
 /** The index just past the string, template literal or regular expression that opens at `i`, or `i` when none does. */
 function pastLiteral(text, i) {
   const quote = text[i];
   if (quote === '/') {
-    // A slash after a value divides; after an operator, an opening bracket or a keyword it opens an expression.
-    if (!/(?:^|[=(,:;!&|?{}[+\-*%<>~^]|\b(?:return|typeof|case|in|of|void|delete))\s*$/.test(text.slice(Math.max(0, i - 40), i))) return i;
+    // A slash after a value divides; after an operator, an opening bracket, a keyword or the `)` of a condition it opens
+    // an expression.
+    if (!/(?:^|[=(,:;!&|?{}[+\-*%<>~^]|\b(?:return|typeof|case|in|of|void|delete))\s*$/.test(text.slice(Math.max(0, i - 40), i)) && !afterCondition(text, i)) return i;
     const literal = /^\/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\[\n])+\//.exec(text.slice(i, i + 2000));
     return literal ? i + literal[0].length : i;
   }
@@ -104,7 +129,10 @@ function pastLiteral(text, i) {
   return text.length;
 }
 
-/** The index where the code from `from` ends: the bracket that closes around it, or (`semicolon`) the first `;` outside every bracket. */
+/**
+ * The index where the code from `from` ends: the bracket that closes around it, or (`semicolon`) the first `;` outside
+ * every bracket, or the line break there that ends a statement written without one.
+ */
 function statementEnd(text, from, semicolon = true) {
   let depth = 0;
   for (let i = from; i < text.length; i++) {
@@ -112,7 +140,7 @@ function statementEnd(text, from, semicolon = true) {
     if (past > i) i = past - 1;
     else if ('([{'.includes(text[i])) depth++;
     else if (')]}'.includes(text[i]) && --depth < 0) return i;
-    else if (semicolon && depth === 0 && text[i] === ';') return i;
+    else if (semicolon && depth === 0 && (text[i] === ';' || (text[i] === '\n' && breaksStatement(text, from, i)))) return i;
   }
   return text.length;
 }

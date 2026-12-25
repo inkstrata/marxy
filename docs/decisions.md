@@ -16,6 +16,8 @@ came to be and bind nobody.
 - A save replaces the file in one step, and is refused when the file changed on disk since it was read.
 - Typed text lost without a word is the most serious kind of bug, whatever caused it. (18 Dec 2026)
 - A document is held once per window: two panes on one file share its unsaved changes.
+- What is typed and not saved is kept in Marxy's own folder until it is saved, undone or let go, and offered at the next
+  start. It is never put over bytes it was not typed on, and nothing about it writes to the reader's file. (24 Dec 2026)
 - An earlier copy is kept before Marxy saves over a file and before an outside change replaces it, and at no
   other time. Marxy keeps no record of what was read.
 - When another program rewrites an open file, the page says so in a word and nothing moves; `w` marks the changes
@@ -73,6 +75,8 @@ came to be and bind nobody.
 - A file is read when the cursor rests on it, up to about 2 MB. One kept online is never fetched unasked.
   (10 Dec 2026)
 - Each device reads its own disk. (10 Dec 2026)
+- An agent's session goes by the title it gives itself, its file's name beside it. The title is read from the file's end,
+  only once a row has shown the session and again when it changes, and only in the reader's places. (24 Dec 2026)
 - A repository's history is read with three plumbing calls to `git` in an emptied environment, so nothing the
   repository names is run. Marxy writes nothing to a repository.
 
@@ -97,6 +101,8 @@ came to be and bind nobody.
 - 0.2.0 is a pre-release for Windows, macOS and Linux, unsigned. (19 Dec 2026)
 - A tag publishes a release, on a commit whose `ci` is green. A failed build leaves a draft and publishes
   nothing.
+- `ci` runs nothing on a Mac for now: GitHub often had no machine, and each job it dropped held every merge. The
+  owner decides when the job comes back; until then it is run by hand before a tag. (24 Dec 2026)
 
 ## How it is built
 

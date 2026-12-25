@@ -36,10 +36,11 @@ export type { ContentSignals, FileType, FileTypeRow, FileKind, FileMode, FilePar
 
 export { basename, comparablePath, dirname, normalizePath, pathRoot, posixJoin } from './index-model/paths.ts';
 export { isDeniedName } from './index-model/deny.ts';
+export { derivesTranscript, SESSION_TITLE_BYTES, sessionTitleIn, sessionTitleOf } from './index-model/session-title.ts';
 export { collapsePath, isInsideImageRoot } from './render/images.ts';
 export { lineFragment } from './render/heading-ids.ts';
 export { diffLines, splitLines, DEFAULT_MAX_LINES } from './diff/lines.ts';
-export { utf8Length } from './util/count.ts';
+export { plural, utf8Length } from './util/count.ts';
 export type { DiffOp, DiffLinesOptions } from './diff/lines.ts';
 export { unifiedDiff } from './diff/unified.ts';
 export type { UnifiedDiff, UnifiedOptions } from './diff/unified.ts';

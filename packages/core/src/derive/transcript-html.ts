@@ -234,7 +234,7 @@ const attachedName = (node: DerivedAttached): DerivedText => node.children[0]!;
 const attachedText = (node: DerivedAttached): DerivedText | undefined => node.children.find((c) => c.role === 'attached-text');
 
 /** The prompt an attachment holds, typed while the agent's calls were out; null for a file. */
-const attachedPrompt = (node: DerivedAttached): string | null =>
+export const attachedPrompt = (node: DerivedAttached): string | null =>
   node.children[0]!.role === 'attached-prompt' ? node.children.map((c) => c.value).join('\n\n') : null;
 const MEANWHILE = 'You, meanwhile';
 

@@ -5,6 +5,7 @@
 import { lineOpens, lineQuery, paletteChordFor, type PaletteChord } from './chords.ts';
 import type { Keymap } from '../keys/keymap.ts';
 import { mayAct } from '../keys/event.ts';
+import { dialogOver } from '../keys/owner.ts';
 import { isMac } from '../platform.ts';
 
 export interface HeldChords {
@@ -38,7 +39,8 @@ export function holdPaletteChords(): HeldChords {
 
 /** True when something other than the palette holds the screen: an open dialog or a modal (a sheet, the settings) that opened while the palette's chunk was on its way. */
 export function modalOpenOutsidePalette(doc: Document = document): boolean {
-  return doc.querySelector('[aria-modal="true"][open]:not(#marxy-palette), dialog[open]:not(#marxy-palette)') !== null;
+  const over = dialogOver(doc);
+  return over !== null && over !== 'line';
 }
 
 /**

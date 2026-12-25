@@ -27,10 +27,12 @@ import { parserOfPath } from '../document/store.ts';
 import { documentName } from '../document/untitled.ts';
 import { currentPosition as positionOf, restoreScrollToPosition, type HeldPosition } from '../position/index.ts';
 import type { ScrollerGeometry } from '../position/position.ts';
+import type { TypedText } from '../drafts/patch.ts';
 import { renderRecord, spliceRendered, type RenderRecord } from '../render/incremental.ts';
 import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
+import { markFindings, unmarkFindings } from '../render/findings.ts';
 import { guardLongRuns } from '../render/long-runs.ts';
 import { tellNames } from '../names/written.ts';
 import { markArticleDirection, markBlockDirections } from '../render/direction.ts';
@@ -57,6 +59,7 @@ import { readOnlyRefusal } from '../document/entries.ts';
 /** Minimal surface used by the view; CM6 types stay on the lazy chunk. */
 interface MountedSourceEditor {
   docText(): string;
+  typed(of?: Uint8Array): TypedText | null;
   scrollToByte(byteOffset: number): void;
   /** The buffer the editor maps bytes through; its text is kept when it already matches. */
   replaceBuffer(buffer: Buffer): void;
@@ -81,6 +84,8 @@ interface MountedSourceEditor {
 export interface BlockEdit {
   /** The reader's text differs from the block it was opened on: the store does not have it. */
   dirty(): boolean;
+  /** That text as places in the store's bytes; null once it has closed. */
+  typed(): TypedText | null;
   /** That text into the store as one history entry, then the editor closes; true when the store changed. */
   fold(): Promise<boolean>;
   /** Whether `change` is this editor's own commit (its `fold`), not another view's or the disk's. */
@@ -147,6 +152,9 @@ export interface RenderedViewDeps {
   refreshTitle?(): Promise<void>;
   /** The reader switched this view's document to `mode` (a key, a button, Jump to source): not an open's landing. */
   modeChosen?(path: string, mode: 'rendered' | 'source'): void;
+  /** Something was typed here, on every key; and this view lets go of its document, which it still holds as it says so. */
+  typed?(): void;
+  leaving?(): void;
 }
 
 export type SourceHarness = {
@@ -268,6 +276,9 @@ export interface RenderedView {
   /** Source text into the store as one history entry; true when it changed the store. */
   foldSource(): Promise<boolean>;
   sourceHasUnfoldedEdits(): boolean;
+  /** What is typed here and not in the store, as places; with `of`, what was typed over those bytes (`TypingRecord.typed`). */
+  typed(of?: Uint8Array): TypedText | null;
+  noteTyped(): void;
   /** Source's text as its editor holds it now, an immutable value compared by identity (another value: the text changed), or null when Source is not showing. */
   sourceDoc(): unknown;
   /** Source text this view's fold cannot take because another pane's fold went another way: a save would not write it. */
@@ -292,6 +303,8 @@ export interface RenderedView {
   relayout(reason?: 'theme' | 'resize', from?: ReadingPosition | null): Promise<void>;
   /** A user theme was applied: every paragraph set again, the reader kept on the same block. */
   relayoutForTheme(): Promise<void>;
+  /** The pane's kind was decided again with its page up: a report's marks go in or come out, and the page is set again. */
+  kindChanged(): Promise<void>;
   /**
    * One Commonplace piece, through the one parse and the sanitiser, into the article.
    * `pieces` null is the bundled Commonplace. Returns its name, or null when there is none to show
@@ -989,7 +1002,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     if (!linesView) void current.complete.then(attach);
   }
   // A wide table's note line comes and goes with its width: the page below it goes back on the grid.
-  const offWideTables = installWideTables(doc, (box) => {
+  const wideTables = installWideTables(doc, (box) => {
     let block: HTMLElement = box;
     while (block.parentElement && block.parentElement !== doc) block = block.parentElement;
     if (block.parentElement === doc) scheduleChanged(doc, block);
@@ -1107,6 +1120,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       parent: sourceHost,
       buffer,
       refusal: () => readOnlyRefusal(store),
+      onTyped: () => deps.typed?.(),
       // The editor's style sheet restyles the whole page, and Source is about to cover it: hide it first, in the very
       // task that makes the editor and shows it (nothing paints between), so that the restyle skips the article.
       beforeMount: () => {
@@ -1605,6 +1619,14 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     putBack({ ...pos, path: openPath, mode: 'rendered' }, offset);
   }
 
+  async function kindChanged(): Promise<void> {
+    if (!shown || derived || reading) return;
+    if (kindNow() === 'report') markFindings(doc);
+    else unmarkFindings(doc);
+    wideTables.measure();
+    await relayoutForTheme();
+  }
+
   /**
    * Whether the page is behind Source. A hidden element keeps no computed style, so a grid pass over a hidden article
    * resolves the style of every block it reads from nothing: on a 2 MB page, seconds of the main thread in one task.
@@ -2041,6 +2063,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * The store is not the view's: whoever opened it closes it.
    */
   function clear(keepSourceShowing = false): void {
+    deps.leaving?.();
     if (viewer) {
       foot?.hide();
       viewer.destroy();
@@ -2287,7 +2310,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       record,
       snapshot.ast,
       { live: doc, pending: mount.pending() },
-      { policy: trust.policyFor(file), prepare: (parsed) => prepareParsed(parsed, file, partsPage(file, snapshot.ast, snapshot.buffer)) },
+      { policy: trust.policyFor(file), prepare: (parsed) => { prepareParsed(parsed, file, partsPage(file, snapshot.ast, snapshot.buffer)); entering(parsed); } },
     );
     if (!result.spliced) return result.reason;
     const { record: next, added, from, removed } = result.value;
@@ -2794,6 +2817,11 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     markBlockDirections(parsed);
   }
 
+  /** What blocks get as they go on the page, by the kind the pane has then. */
+  function entering(blocks: ParentNode & Node): void {
+    if (kindNow() === 'report') markFindings(blocks);
+  }
+
   function mountDocument(html: string, file: string, page: PartsPage | null, landing?: number, start?: Promise<unknown>, parsed?: HTMLElement): ProgressiveMount {
     mount?.cancel();
     cancelScheduledSnap();
@@ -2807,6 +2835,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       start,
       parsed,
       prepare: (parsed) => prepareParsed(parsed, file, page),
+      entering,
       hold: pageHidden,
       onChunk: (added) => {
         if (mount !== current) return;
@@ -3194,6 +3223,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       return foldEditorInto(open, sourceEditor);
     },
     sourceHasUnfoldedEdits: unfoldedSourceEdits,
+    typed: (of) => blockEdit?.typed() ?? (viewMode === 'source' || of ? (sourceEditor?.typed(of) ?? null) : null),
+    noteTyped: () => deps.typed?.(),
     sourceDoc: () => (viewMode === 'source' && sourceEditor ? sourceEditor.view.state.doc : null),
     sourceHeldApart: stillHeldApart,
     get blockEdit() {
@@ -3233,6 +3264,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     },
     relayout: relayoutKeepingReader,
     relayoutForTheme,
+    kindChanged,
     async showFrontispiece(pieces) {
       try {
         const frontispiece = await import('../frontispiece/index.ts');
@@ -3273,7 +3305,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       rowsView = null;
       linesView?.destroy();
       linesView = null;
-      offWideTables();
+      wideTables.stop();
       offPartChoice();
       offColourChoice();
       offTreeWays();

@@ -237,8 +237,9 @@ they run on that glibc and later).
   `apps/desktop/src-tauri/Cargo.toml`, `apps/desktop/src-tauri/Cargo.lock` and
   `apps/desktop/package.json`, write the notes as `docs/releases/<version>.md`, land both on `main`,
   wait for `ci` to pass there, then push the tag `v<version>` on that commit. While the macOS job of `ci` is off
-  (`docs/testing.md`), start it by hand first, `gh workflow run ci.yml --ref main -f tier=quick`, and see it pass: nothing
-  else tests the code on a Mac.
+  (`docs/testing.md`), no run of `ci` on `main` has a Mac in it, whatever its tier: start one by hand first, `gh workflow
+  run ci.yml --ref main -f tier=quick`, and see it pass. It is the only thing that runs the unit suites and the Rust tests
+  on a Mac.
 
 A tag publishes nothing until it passes. A first job stops the run if the tag and the four version strings
 differ, if the notes are missing, or if no `ci` run passed on the tagged commit; it then makes one draft

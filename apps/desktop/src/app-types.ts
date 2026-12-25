@@ -28,6 +28,7 @@ export type AppShell = Pick<
   Shell,
   | 'readFile'
   | 'readHead'
+  | 'readTail'
   | 'readRange'
   | 'imageFacts'
   | 'listArchive'

@@ -1,5 +1,6 @@
 // Binds registry commands to keyboard chords and builds AppContext.
 import { composing, mayAct } from '../keys/event.ts';
+import { dialogOver, keyOwner } from '../keys/owner.ts';
 import { appHandle } from '../commands/app-handle.ts';
 import { commands, type AppContext, type Command } from '../commands/index.ts';
 import { recordPointer } from '../commands/copy-as.ts';
@@ -18,7 +19,7 @@ import { copyDefault } from './verbs.ts';
 import { openVerbMenu, verbMenuIsOpen, type MenuAnchor } from './verb-menu.ts';
 import { applyDocumentMutation } from '../commands/edits.ts';
 import { bindFocus, focusRules } from '../pane/focus.ts';
-import { installPaneKeys, isAltGraphText, isMacOptionText, pageModalOpen } from '../pane/keys.ts';
+import { installPaneKeys, isAltGraphText, isMacOptionText } from '../pane/keys.ts';
 import type { AppHandle } from '../app.ts';
 import { isMac } from '../platform.ts';
 import { LEADS } from '../names/marks.ts';
@@ -97,7 +98,7 @@ function inEditable(event: KeyboardEvent): boolean {
  * editor, a pane's head, a kit's panel in the Side, a menu, a list that moves with keys, or under a dialog. Only then may a single key act.
  */
 export function keysOnPage(event: KeyboardEvent): boolean {
-  if (composing(event) || !verbsOn() || verbMenuIsOpen() || pageModalOpen() || document.querySelector('dialog[open]') !== null) return false;
+  if (composing(event) || !verbsOn() || keyOwner() !== 'page') return false;
   const target = event.target;
   if (target === document.body || target === document.documentElement || target === document) return true;
   if (!(target instanceof HTMLElement) || target.isContentEditable) return false;
@@ -167,10 +168,10 @@ function menuOptions(): { registered: ReturnType<typeof commands>; allActions: (
  */
 function installEnterOpener(signal: AbortSignal): void {
   document.addEventListener('keydown', (event) => {
-    if (event.defaultPrevented || verbMenuIsOpen()) return;
+    if (event.defaultPrevented) return;
     if (composing(event)) return;
     if (event.key !== 'Enter' || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-    if (inEditable(event) || document.querySelector('dialog[open]') !== null || pageModalOpen()) return;
+    if (inEditable(event) || keyOwner() !== 'page') return;
     if (activatesOnEnter(event.target)) return;
     // A name in the text that leads somewhere takes the focus as a link does, and Enter follows it.
     const name = event.target instanceof Element ? event.target.closest(LEADS) : null;
@@ -280,7 +281,7 @@ export function installCommandKeys(handle: AppHandle): void {
     // German AltGr+ß types `\`, which `Mod+Alt+\` would otherwise take: such a character is only ever a page key.
     const typed = typedCharacter(event, isMac());
     // Export's dialog owns the keyboard: no command runs on the document under it.
-    if (pageModalOpen()) return;
+    if (dialogOver() === 'modal') return;
     const editable = inEditable(event);
     if (typed !== null) {
       if (editable || !keysOnPage(event)) return;

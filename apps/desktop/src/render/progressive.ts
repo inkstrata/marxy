@@ -53,6 +53,11 @@ export interface ProgressiveOptions {
    * `src` that is not a local asset, so nothing is fetched). Under the threshold it runs on the article.
    */
   readonly prepare?: (parsed: HTMLElement) => void;
+  /**
+   * Run on the blocks of each append just before they are on the page, so what it costs is what went in, not what the
+   * file holds. Under the threshold it runs once, on the article.
+   */
+  readonly entering?: (blocks: ParentNode & Node) => void;
   /** Idle chunks start only once this settles (the app holds them until first text has painted). */
   readonly start?: Promise<unknown>;
   /** After each append past the first: the top-level elements it added, in order. */
@@ -103,6 +108,7 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
   if (html.length < threshold && opts.parsed === undefined) {
     article.innerHTML = html;
     opts.prepare?.(article);
+    opts.entering?.(article);
     const made = whole();
     mounts.set(article, made);
     return made;
@@ -154,6 +160,7 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
         if (!more(node)) break;
       }
     }
+    opts.entering?.(batch);
     into.appendChild(batch);
     return added;
   };

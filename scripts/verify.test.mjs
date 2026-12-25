@@ -196,6 +196,9 @@ test('plan: tiers add steps; only and from select', () => {
   const names = t => plan({ ...ctx, tier: t }, {}).map(s => s.name);
   assert.deepEqual(names('quick'), ['install', 'typecheck', 'lint', 'check', 'golden', 'fidelity', 'licences', 'unit-desktop', 'unit-desktop-browser']);
   assert.ok(names('changed').includes('browser') && !names('changed').includes('cargo'));
+  const kindMoved = { ...ctx, tier: 'changed', change: { ...change, files: ['packages/core/goldens/kinds.json'] } };
+  assert.ok(plan(kindMoved, {}).some(s => s.name === 'aesthetics'), 'a page whose kind moved is rendered in its new look');
+  assert.ok(!names('changed').includes('aesthetics') && names('full').includes('aesthetics'));
   assert.ok(names('full').includes('tauri') && names('full').includes('cargo') && names('full').includes('build'));
   assert.ok(!plan({ ...ctx, tier: 'full', platform: 'darwin' }, {}).some(s => s.name === 'tauri'), 'the real-window check is Windows only');
   assert.deepEqual(plan(ctx, { only: ['lint', 'check'] }).map(s => s.name), ['lint', 'check']);

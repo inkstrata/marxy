@@ -12,7 +12,7 @@ const keymap = keymapOf(lineCommands());
 const replayedOpening = (chords: Parameters<typeof replayed>[0], modalOpen: boolean) => replayed(chords, modalOpen, keymap);
 
 // No DOM library runs under node --test, so the document is a stub: elements carry a tag and attributes (an open dialog
-// has `open`, a closed one does not, as the browser sets it), and querySelector matches the compound selectors the
+// has `open`, a closed one does not, as the browser sets it), and querySelectorAll matches the compound selectors the
 // guard uses (tag, #id, [attr], [attr="v"], :not(...)) against them.
 type Stub = { tag: string; attrs: Record<string, string> };
 function matchCompound(el: Stub, compound: string): boolean {
@@ -29,8 +29,8 @@ function matchCompound(el: Stub, compound: string): boolean {
 }
 function stubDocument(elements: Stub[]): Document {
   return {
-    querySelector: (selector: string) =>
-      selector.split(',').some((compound) => elements.some((el) => matchCompound(el, compound.trim()))) ? {} : null,
+    querySelectorAll: (selector: string) =>
+      elements.filter((el) => selector.split(',').some((compound) => matchCompound(el, compound.trim()))).map((el) => ({ tagName: el.tag.toUpperCase(), id: el.attrs.id ?? '' })),
   } as unknown as Document;
 }
 
@@ -62,4 +62,8 @@ test('a closed sheet that keeps aria-modal does not stop a chord held before mou
   assert.deepEqual(replayedOpening([k!], modalOpenOutsidePalette(stubDocument([closedSheet]))), { query: undefined }, 'the palette still opens');
   const openSheet: Stub = { tag: 'dialog', attrs: { id: 'marxy-replace', 'aria-modal': 'true', open: '' } };
   assert.equal(modalOpenOutsidePalette(stubDocument([openSheet])), true, 'an open sheet still holds the screen');
+  const line: Stub = { tag: 'dialog', attrs: { id: 'marxy-palette', open: '' } };
+  assert.equal(modalOpenOutsidePalette(stubDocument([line])), false, 'the Line itself does not');
+  const exporting: Stub = { tag: 'div', attrs: { role: 'dialog', 'aria-modal': 'true' } };
+  assert.equal(modalOpenOutsidePalette(stubDocument([exporting])), true, 'a modal that is no dialog element does');
 });

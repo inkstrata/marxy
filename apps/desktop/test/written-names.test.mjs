@@ -201,3 +201,16 @@ test('on a page of 5,000 names only those near the screen are asked about', () =
     assert.ok((await count()).marked < 1200, 'and not those between');
   });
 });
+
+test('in a report’s table a name kept whole in pieces is still one name, marked and followed', () => {
+  const row = (i) => `| MT-0${i} | \`src/app.ts:${i + 200}\` | High | docs/plan.md and src/app.ts:${i} |`;
+  const text = `# Audit\n\n## Summary\n\nThe page \`src/app.ts\` was read, with \`pnpm check\` and \`git log\` beside it.\n\n- one\n- two\n- three\n- four\n- five\n\n## Findings\n\n| Id | Where | Severity | Also |\n| --- | --- | --- | --- |\n${[1, 2, 3, 4, 5, 6].map(row).join('\n')}\n\n## Details\n\nSee \`src/app.ts:212\` and \`docs/plan.md\`.\n`;
+  return withApp({ files: { ...files, '/r/reviews/audit.md': text }, open: ['/r/reviews/audit.md'] }, async (page, app) => {
+    await app.until(() => document.querySelector('#doc td .marxy-name') && document.querySelectorAll('#doc td [data-marxy-name="one"]').length === 18);
+    const cell = page.locator('#doc td [data-marxy-name="one"]', { hasText: 'src/app.ts:203' });
+    assert.ok(await cell.locator('.marxy-name').count() > 1, 'the path may break after its slash');
+    assert.equal(await cell.getAttribute('title'), 'src/app.ts · line 203');
+    await cell.click();
+    await opened(app, ['/r/reviews/audit.md', '/r/src/app.ts']);
+  });
+});

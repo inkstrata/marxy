@@ -16,6 +16,8 @@ export interface IndexFeed {
   rootRank(): RootRank;
   /** The palette's notice line: the scope's cap left entries out, or a folder is not watched. */
   notice(): string | undefined;
+  /** `blocks`, as given: the rows about to be drawn. A session among them is asked for its own title (`askTitle`). */
+  drawn<T extends DrawnBlocks>(blocks: T): T;
   /** `cb` is called after every rebuild or patch. Returns the unsubscribe. */
   subscribe(cb: () => void): () => void;
   /** Every entry the index holds (the service's `subscribe` hands them over). */
@@ -37,7 +39,12 @@ export interface IndexFeed {
   refresh(): void;
 }
 
+/** What `drawn` reads of the Line's groups of rows: the document each document row stands for. */
+type DrawnBlocks = readonly { readonly items: readonly ({ readonly type: string } & { readonly hit?: { readonly entry: IndexEntry } })[] }[];
+
 export interface IndexFeedSource {
+  /** A row that names `path` is drawn (`IndexService.askTitle`). */
+  askTitle?(path: string): void;
   /** The palette session's current root, the stand-in until `setCurrent`. */
   currentRoot(): string;
   recentRoots(): readonly string[];
@@ -124,6 +131,10 @@ export function createIndexFeed(source: IndexFeedSource): IndexFeed {
     prepared: () => prepared,
     rootRank: () => rank,
     notice: () => (notice !== undefined && watchNotice !== undefined ? `${notice} ${watchNotice}` : notice ?? watchNotice),
+    drawn(blocks) {
+      for (const block of blocks) for (const { hit } of block.items) if (hit) source.askTitle?.(hit.entry.path);
+      return blocks;
+    },
     subscribe(cb) {
       subscribers.add(cb);
       return () => {

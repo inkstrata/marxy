@@ -62,6 +62,7 @@ import {
 import { moveInHistory, setOpenListener } from './history.ts';
 import type { PathMove } from '../files/moved.ts';
 import { createIndexFeed, type IndexFeed } from './index-feed.ts';
+import { keepChosen } from './keep-chosen.ts';
 import type { CheckoutKey } from './fold.ts';
 import { acceptedHits, fuzzyScore, jumpForHit, paletteResults, sectionQuery, SECTION_LIMIT, type FoldCopies, type PreparedIndex, type RootRank, type SectionScope } from './search.ts';
 import { appHandle } from '../commands/app-handle.ts';
@@ -1575,7 +1576,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
   const paintModel = () => {
     if (model.phase === 'operations') paintOperationRows(list, model.operationCommands, selected);
     else if (model.phase === 'content') paintContentRows(list, model.contentHits ?? [], titleOf, entryOf, selected);
-    else paintBlocks(list, model.blocks ?? [], selected, decor);
+    else paintBlocks(list, open ? feed.drawn(model.blocks ?? []) : (model.blocks ?? []), selected, decor);
     syncActive();
     syncPreview();
   };
@@ -1661,7 +1662,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
   };
 
   // Every rebuild of what the palette searches repaints it: a new walk, a folder added or dropped.
-  feed.subscribe(() => repaint());
+  feed.subscribe(() => keepChosen(list, open ? selected : 0, repaint, (at) => { selected = at; paintModel(); }));
 
   // Ends the palette's listeners on the window and on its own elements, which outlive it in the page.
   const life = new AbortController();

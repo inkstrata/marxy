@@ -19,6 +19,11 @@ test('a state file named in code is found, one in a comment or an import is not'
   assert.deepEqual(stateFilesIn("// `marks.json`\nimport ids from './ids.json';"), []);
 });
 
+test('a numbered file with no ending is found, a number padded for show is not', () => {
+  assert.deepEqual(stateFilesIn("const name = (n: number) => `draft-${String(n).padStart(2, '0')}`;"), ['draft-*']);
+  assert.deepEqual(stateFilesIn("const at = `${String(h).padStart(2, '0')}:${m}`;\nconst id = `row-${i}`;"), []);
+});
+
 test('something new kept by path fails until a registered holder carries it or the list says why it stays', () => {
   const sources = { [app('marks/store.ts')]: "const F = 'marks.json';\nconst marks = new Map<string, M>();\nmarks.set(path, m);" };
   const none = problemsOf(sources, { carried: {}, stays: {} });

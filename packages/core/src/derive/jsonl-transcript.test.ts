@@ -121,7 +121,7 @@ test('no node knows a model, a session id, a cost, a token count or a per-event 
   }
 });
 
-test('nothing derived goes into the index: no index or kind module imports the deriver, and a session\'s entry holds none of its text', () => {
+test('nothing a session says goes into the index from a walk: no index or kind module imports the deriver, and its entry is titled by its name', () => {
   for (const dir of ['index-model', 'kind']) {
     const folder = new URL(`../${dir}/`, import.meta.url);
     for (const name of readdirSync(folder).filter((n) => n.endsWith('.ts') && !n.endsWith('.test.ts'))) {
@@ -134,7 +134,7 @@ test('nothing derived goes into the index: no index or kind module imports the d
   for (const leaf of leavesOf(deriveTranscript(fixtureBytes, FIXTURE))) {
     if (leaf.value.length >= 8) assert.equal(seen.includes(leaf.value.slice(0, 24)), false, `the index entry holds ${JSON.stringify(leaf.value.slice(0, 24))}`);
   }
-  assert.equal(entry.title, '40-session.jsonl', 'titled by its name, not by a derived prompt');
+  assert.equal(entry.title, '40-session.jsonl', 'titled by its name: no derived prompt, and its own title only once a row shows it (session-title.ts)');
 });
 
 test('the type checker refuses a DerivedNode where an operation takes a Node', () => {
@@ -257,6 +257,17 @@ test('the last line: pending while unfinished, unreadable once a newline ends it
   assert.equal(derive(`${user('a')}\n${user('b')}`).children.length, 1, 'a finished last line with no newline is read, and joins the turn');
   assert.equal(derive('').from.length, 0, 'an empty file has no line');
   assert.deepEqual(derive('\n').dropped.map((d) => d.record), ['blank']);
+});
+
+test('a result that holds only a picture, or nothing, answers its call; one that names no call is left out', () => {
+  const call = (id: string) => agent([{ type: 'tool_use', id, name: 'Read', input: {} }]);
+  const text = [call('p1'), user([{ type: 'tool_result', tool_use_id: 'p1', content: [{ type: 'image', source: { data: 'AAAA' } }] }]), attachment({ type: 'queued_command', prompt: 'And the next one?', commandMode: 'prompt' }), call('p2'), user([{ type: 'tool_result', tool_use_id: 'p2' }]), user([{ type: 'tool_result', tool_use_id: 'gone', content: [] }]), ''].join('\n');
+  const tree = derive(text);
+  // The call is closed, so a prompt typed after its result is a turn of its own.
+  assert.deepEqual(turns(tree).map((t) => t.speaker), ['agent', 'you', 'agent']);
+  assert.equal(turnText(turns(tree)[0]!), 'Tool · Read · no output · 1 value not shown');
+  assert.equal(turnText(turns(tree)[2]!), 'Tool · Read · no output');
+  assert.deepEqual(tree.dropped.map((d) => d.line), [2, 5, 6], 'a line no text comes from is counted as left out');
 });
 
 test('records of other shapes: a role and content at the top, a role: tool result, a message with no text', () => {

@@ -31,6 +31,8 @@ export interface CloseGuardHost {
   readonly shell: Pick<Shell, 'onCloseRequested' | 'confirmClose'>;
   /** The window's panes, left to right. */
   panes(): readonly GuardPane[];
+  /** The reader said "without saving" of these: what is kept of their changes goes, now when the window `closes`, else with the store. */
+  discarded?(stores: readonly DocumentStore[], closes: boolean): void;
 }
 
 /** Stores with unsaved changes held outside the panes: the left section's staged files, which name themselves (left/held.ts). */
@@ -192,7 +194,9 @@ let walk: Walk | null = null;
 const unanswered = (w: Walk, doc: DirtyDocument): boolean => (doc.stores ?? [doc.store]).some((s) => w.discarded.get(s) !== s.snapshot().version);
 
 /** The window goes; the look a moment ago chosen is written by the shell's close, within its bound (app.ts, flushingOnExit). */
-async function closeWindow(host: CloseGuardHost): Promise<void> {
+async function closeWindow(host: CloseGuardHost, answered?: Walk): Promise<void> {
+  // Only what the reader answered for. A window closed by asking twice leaves the last document unanswered, and what was kept of it stays.
+  if (answered) host.discarded?.([...answered.discarded].flatMap(([s, version]) => (s.snapshot().version === version ? [s] : [])), true);
   await host.shell.confirmClose();
 }
 
@@ -217,7 +221,7 @@ export function installCloseGuard(host: CloseGuardHost): () => void {
       if (rest.length > 0) return;
       walk = null;
       notice.line.remove();
-      void closeWindow(host);
+      void closeWindow(host, current);
       return;
     }
     if (unsavedOf(host).length === 0) {
@@ -250,7 +254,7 @@ async function askNext(host: CloseGuardHost, current: Walk): Promise<void> {
   const doc = unsavedOf(host).find((d) => unanswered(current, d));
   if (!doc) {
     walk = null;
-    void closeWindow(host);
+    void closeWindow(host, current);
     return;
   }
   showPrompt({
@@ -426,6 +430,7 @@ function showPrompt(prompt: Prompt): void {
           answered();
           void (async () => {
             await prompt.discarded?.();
+            if (prompt.kind !== 'close') installed?.discarded?.(doc.stores ?? [doc.store], false);
             await prompt.proceed();
           })();
         },

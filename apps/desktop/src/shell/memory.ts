@@ -39,6 +39,7 @@ export type MemoryShell = Pick<
   Shell,
   | 'readFile'
   | 'readHead'
+  | 'readTail'
   | 'readRange'
   | 'imageFacts'
   | 'listArchive'
@@ -402,6 +403,12 @@ function createScope(fold: (path: string) => string, assetScopes: ReadonlySet<st
 }
 
 /**
+ * Files Marxy writes on a schedule of its own: a file's earlier copies (`versions-<sha1>`) and what is typed and not saved
+ * (`draft-NN`). The next write a test has refused is the reader's or Marxy's other state, and these do not take it.
+ */
+const OWN_SCHEDULE = /\/(?:versions-[0-9a-f]{40}(?:\.json|-\d\d)|draft-\d\d)$/;
+
+/**
  * An in-memory filesystem the Playwright harness drives. Paths are POSIX absolute; a missing
  * `readFile` rejects with `code: 'not-found'`.
  */
@@ -543,6 +550,15 @@ export function createMemoryShell(
   const guard = (path: string, need: Need): void => {
     if (scope && !scope.holds(path, need)) throw outside(path);
   };
+  /** Refuses a path whose head and end the app's own shell would not read: out of reach, gone, a folder or a link. */
+  const regularFile = (path: string): void => {
+    onDiskOnly(path);
+    guard(path, 'read');
+    if (!store.has(path)) {
+      if (occupant(path) !== null) throw refusal('invalid', `${path}: not a regular file`, path);
+      throw notFound(path);
+    }
+  };
 
   const assertAssetScope = (path: string): void => {
     for (const dir of assetScopes) {
@@ -618,13 +634,16 @@ export function createMemoryShell(
     },
     async readHead(path, maxBytes) {
       record('readHead', [path, maxBytes]);
-      onDiskOnly(path);
-      guard(path, 'read');
-      if (!store.has(path)) {
-        if (occupant(path) !== null) throw refusal('invalid', `${path}: not a regular file`, path);
-        throw notFound(path);
-      }
+      regularFile(path);
       return rangeOf(path, 0, Math.min(maxBytes, HEAD_CAP_BYTES));
+    },
+    async readTail(path, maxBytes) {
+      record('readTail', [path, maxBytes]);
+      regularFile(path);
+      if (keptOnline.has(onlineKey(path))) throw refusal('online-only', `${path}: kept online, not read until it is opened`, path);
+      const size = sizeOf(path, store.get(path));
+      const take = Math.max(0, Math.min(maxBytes, HEAD_CAP_BYTES, size));
+      return rangeOf(path, size - take, take);
     },
     async readRange(path, offset, length) {
       record('readRange', [path, offset, length]);
@@ -840,9 +859,7 @@ export function createMemoryShell(
       record('writeFileAtomic', [path, bytes]);
       onDiskOnly(path);
       guard(path, 'write');
-      // The next write a test means is the reader's or Marxy's other state; Marxy's version copies (`versions-<sha1>`) are
-      // written on their own schedule after first text and must not take the refusal meant for a save.
-      if (writeReject && (writeReject.path === undefined || writeReject.path === path) && !/\/versions-[0-9a-f]{40}(?:\.json|-\d\d)$/.test(path)) {
+      if (writeReject && (writeReject.path === undefined || writeReject.path === path) && !OWN_SCHEDULE.test(path)) {
         const { code } = writeReject;
         writeReject = null;
         const err = new Error(`${path}: refused`) as Error & { code: typeof code; path: string };
@@ -871,7 +888,7 @@ export function createMemoryShell(
       onDiskOnly(path);
       guard(path, 'create');
       beforeNew?.(path);
-      if (writeReject && (writeReject.path === undefined || writeReject.path === path)) {
+      if (writeReject && (writeReject.path === undefined || writeReject.path === path) && !OWN_SCHEDULE.test(path)) {
         const { code } = writeReject;
         writeReject = null;
         const err = new Error(`${path}: refused`) as Error & { code: typeof code; path: string };

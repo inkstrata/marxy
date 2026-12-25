@@ -15,6 +15,12 @@ chord asks it. Three listeners hear the keys, in this order:
 2. Then the command registry (`installCommandKeys`, `apps/desktop/src/selection/bind.ts`): the first
    command whose key matches and whose condition holds runs. Then the focused viewer's own keys.
 
+Whether a key is the page's at all is asked of `keyOwner` (`apps/desktop/src/keys/owner.ts`): an open menu, the Line, a
+sheet or a modal has the keyboard while it is up. The pane chords, the command registry, Enter on a selection, the
+frame's two Escapes, the left section's keys and the archive filter's Escape ask it. Not every handler does yet: a log's
+level filter and the peek in Links hear Escape on the whole document without asking, and an app page, the viewers' keys
+and paging look at what is around the key's target instead.
+
 The menu key and Shift+F10 are a command's like any other (`menu.open`): outside a field and under no dialog, they open
 the menu of what has the focus, asked of its surface by the right-click's owner (`apps/desktop/src/menu/context.ts`): a
 tab's, a table lens cell's, a transcript's turn's, a panel's cursor row's, a Kits row's, a rail button's, the divider's,
@@ -23,7 +29,7 @@ and anywhere else the page's selection's; where nothing answers (no selection, a
 Single-character keys and two-key sequences (`g g`) are **page keys**: they act only when the page or
 nothing has focus, the `verbs` setting is on, and no field, editor, menu, dialog or list has focus. A
 sequence's second key must come within 900 ms. Inside a field or the Source editor only global chords
-act. A held key runs its command once, so `d` held removes one part; the same holds for the keys the pages and menus hear themselves (a tab's Delete, the column page's `.`, Fit's answers, the verb menu's Enter, the Line's chords), which ask `mayAct` in `apps/desktop/src/keys/event.ts` before they act. Only what is reversible or only moves repeats: the cursor (`j` `k` `h` `l`, `Shift+J` `Shift+K`, `[` `]`, `g g`, `Shift+G`), Alt+arrows (select, or move the part), undo and redo (`u`, `Shift+U`, Mod+Z), text size (`=` `+` `-`, Mod+= Mod+-) and tab cycling. Back and forward run once per press. A few Source chords are written with `Ctrl` and exist on macOS only; off a Mac the Line, menus and palette show no chord for them (`shownChord`). A held key that opens a file (Enter from the Line or the column page, `Shift+O` there) or unfolds a fold in Source takes its hold with it: the repeats are swallowed wherever focus goes next, until the key is released (`carryHold` in `apps/desktop/src/keys/held.ts`), so they never type into the text that took focus.
+act. A held key runs its command once, so `d` held removes one part; the same holds for the keys the pages and menus hear themselves (a tab's Delete, the column page's `.`, Fit's answers, the verb menu's Enter, the Line's chords, every verb of a row in the left section, `u` for undo there included), which ask `mayAct` in `apps/desktop/src/keys/event.ts` before they act. Only what is reversible or only moves repeats: the cursor (`j` `k` `h` `l`, `Shift+J` `Shift+K`, `[` `]`, `g g`, `Shift+G`), Alt+arrows (select, or move the part), undo and redo (`u`, `Shift+U`, Mod+Z), text size (`=` `+` `-`, Mod+= Mod+-) and tab cycling. Back and forward run once per press. A few Source chords are written with `Ctrl` and exist on macOS only; off a Mac the Line, menus and palette show no chord for them (`shownChord`). A held key that opens a file (Enter from the Line or the column page, `Shift+O` there), unfolds a fold in Source, or does anything in the left section that is not a move takes its hold with it: the repeats are swallowed wherever focus goes next, until the key is released (`carryHold` in `apps/desktop/src/keys/held.ts`), so they never type into the text that took focus.
 
 A key that belongs to an input method's composition (Japanese, Chinese, Korean and other IMEs) is the input method's,
 never Marxy's: the Enter that confirms a candidate and the Escape that cancels one do nothing else. A margin note being
