@@ -3,8 +3,7 @@
 // file under the document's folder or repository; never another machine (`//host/share`, `\\host\share`, however it is
 // encoded), a drive, a scheme or a NUL. A share would be reached the moment its name is looked up, and Windows offers the
 // reader's credentials to it, so such a name is refused before anything is read.
-import { normalizePath } from '@marxy/core/src/index-model/paths.ts';
-import { collapsePath, isInsideImageRoot } from '@marxy/core/src/render/images.ts';
+import { collapsePath, isInsideImageRoot, normalizePath } from '@marxy/core';
 import { isUntitled } from '../document/untitled.ts';
 import { pathsForDocument } from '../render/images.ts';
 

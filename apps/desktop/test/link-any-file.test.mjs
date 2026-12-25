@@ -1,7 +1,7 @@
 // A link in a page opens whatever it names: a data file, a script, a picture, a program's card, a folder as its column
 // page, each as a list in the drawer would open it, with Back to the page. A program is never started, and a link that a
 // symlink takes out of the repository opens nothing. The refusals by spelling (another machine, a drive, a scheme, outside
-// the repository) are selection/link-target.test.ts's. Booted on the shipped skeleton over the memory shell.
+// the repository) are names/link-target.test.ts's. Booted on the shipped skeleton over the memory shell.
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
