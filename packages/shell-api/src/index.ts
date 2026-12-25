@@ -740,8 +740,10 @@ function stubShellImpl(): Shell {
   return {
     can: {
       files: 'granted', ownFolder: false, watch: false, pick: false, openLinks: false, openFiles: false, reveal: false,
-      runPrograms: false, readHistory: false, fetchImages: false, menuBar: false,
+      runPrograms: false, readHistory: false, fetchImages: false, drawHtml: false, runPages: false, menuBar: false,
     },
+    lockdown: { why: null },
+    lockDown: async () => {},
     readFile: async () => new Uint8Array(),
     writeFileAtomic: async () => {},
     writeFileNew: async () => {},
