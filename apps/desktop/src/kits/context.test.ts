@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { AppHandle } from '../app-types.ts';
+import { installChangesWatch } from '../changes/state.ts';
+import { setAppHandle } from '../commands/app-handle.ts';
 import { panelContext } from '../left/panel-context.ts';
 import type { KitPanelContext, KitPanelDef, PanelDef } from '../left/types.ts';
 import { KIT_FOLDER_KEYS } from './context-folder.ts';
@@ -275,4 +277,20 @@ test('a path with a . or .. part, or on another folder, is in no place; backslas
   assert.deepEqual([scoped, wrote], [[], []]);
   await kit.files.allowPictures('/r/shots');
   assert.deepEqual(scoped, ['/r/shots']);
+});
+
+test('textOf of a held file takes the typed Source in before it reads', async () => {
+  let text = 'saved';
+  const store = { snapshot: () => ({ path: '/r/held.md', buffer: { text } }) };
+  const { handle } = fakeHandle({ focused: { path: () => '/r/held.md', content: { store: () => store } } });
+  const panes = { panes: [{ path: () => '/r/held.md', content: { store: () => ({ ...store, subscribe: () => () => undefined }) } }], onChange: () => () => undefined, onAnyDocumentChange: () => () => undefined };
+  const off = installChangesWatch({ panes: () => panes } as unknown as AppHandle);
+  const folded = { foldSourceOf: async () => void (text = 'saved, typed') };
+  setAppHandle(folded as unknown as AppHandle);
+  try {
+    assert.equal(await kitContextOf(handle).textOf('/r/held.md'), 'saved, typed');
+  } finally {
+    setAppHandle(null as unknown as AppHandle);
+    off();
+  }
 });

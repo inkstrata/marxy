@@ -31,6 +31,7 @@ import { appHandle } from './app-handle.ts';
 import { readReaderKinds } from '../index/reader-kinds.ts';
 import type { Command } from './registry.ts';
 import { rereadPanes } from '../read-as/reread.ts';
+import { refusedOverUnsaved } from '../read-as/reopen.ts';
 import { remapRecord, type MovedHolder, type PathMove } from '../files/moved.ts';
 import type { AppShell } from '../app-types.ts';
 import type { IndexService } from '../index/service.ts';
@@ -71,6 +72,7 @@ async function showAs(kind: Kind | undefined): Promise<void> {
   const path = handle?.currentPath() ?? null;
   if (!handle || path === null) return;
   if (isUntitled(path)) return say(NO_FOLDER_YET);
+  if (await refusedOverUnsaved(handle, path)) return;
   const shell = handle.shell;
   if (!shell.configPaths) {
     say(KIND_SAYS.noDataFolder());
@@ -134,6 +136,7 @@ async function alwaysOpenFolderAs(kind: Kind): Promise<void> {
   const path = handle?.currentPath() ?? null;
   if (!handle || path === null) return;
   if (isUntitled(path)) return say(NO_FOLDER_YET);
+  if (await refusedOverUnsaved(handle, path)) return;
   const shell = handle.shell;
   if (!shell.configPaths) {
     say(KIND_SAYS.noConfigFolder());

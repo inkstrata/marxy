@@ -183,7 +183,8 @@ test('Settings\' rows, Clip\'s and Kits\': the verbs their keys and dots do, in 
       return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     });
     await page.mouse.click(grow.x, grow.y, { button: 'right' });
-    assert.deepEqual(await opened(page), { head: 'Rail', groups: [['Arrange the rail…']] }, 'the rail\'s empty stretch keeps its menu');
+    const rail = await opened(page);
+    assert.deepEqual({ head: rail.head, first: rail.groups[0][0] }, { head: 'Rail', first: 'Arrange the rail…' }, 'the rail\'s empty stretch keeps its menu, the window\'s after it');
     await runRow(page, 'Arrange the rail…');
     const search = '.marxy-kits-row[data-marxy-kit="search"]';
     await page.waitForSelector(search);
