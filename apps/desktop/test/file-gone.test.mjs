@@ -128,6 +128,33 @@ test('text typed and not saved goes along to the file offered, in both panes, an
   });
 });
 
+test('a change that waits for the reader\'s choice is what the file last held: an older copy is not offered, and one of the change is, the choice still to be made', async () => {
+  const THEIRS = '# Theirs\n\nWords of another program.\n';
+  await inProject(['/r/A.md'], async (page) => {
+    const last = async () => page.evaluate(() => window.__said.filter((t) => t !== 'gone').at(-1));
+    await toSource(page, 0);
+    await typeAtLineEnd(page, 0, 1, 'Qz');
+    await makes(page, '/r/sub/A-before.md', files['/r/A.md']);
+    await page.evaluate((text) => window.__outside('/r/A.md', text), THEIRS);
+    await page.waitForFunction(() => window.__marxyHandle.panes().focused.view.store()?.conflict() != null, null, { timeout: 8000 });
+    await page.evaluate(() => {
+      window.__marxyHandle.shell.remove('/r/A.md');
+      window.__marxyHandle.shell.emit([{ kind: 'removed', path: '/r/A.md' }]);
+    });
+    await said(page, 0, PLAIN);
+    await idle(page);
+    assert.equal(await last(), PLAIN, 'the older copy is not of the same bytes');
+    await makes(page, '/r/disk2/A.md', THEIRS);
+    await said(page, 0, offerOf('disk2/A.md'));
+    await press(page);
+    await allAt(page, ['/r/disk2/A.md']);
+    await idle(page);
+    assert.match(await editorText(page, 0), /Alpha.*Qz/);
+    assert.equal(await page.evaluate(() => new TextDecoder().decode(window.__marxyHandle.panes().focused.view.store().conflict() ?? new Uint8Array())), THEIRS, 'the choice still waits');
+    assert.deepEqual(await appWrites(page), []);
+  });
+});
+
 test('nothing is offered for a file alike that was there before, one of the same size, or two that are new', async () => {
   await inProject(['/r/A.md', '/r/B.md'], async (page) => {
     await makes(page, '/r/sub/other.md', files['/r/B.md'].replace('Bravo', 'Oscar'));

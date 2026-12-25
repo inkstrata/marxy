@@ -8,6 +8,7 @@
 // letter for letter. What an earlier Marxy kept under another spelling joins it then, through `files/moved.ts`.
 import { normalizePath, otherSpellings, respelled } from '@marxy/core';
 import { appPageName, appPageSubject, filesPageOf, filesSubjectOf } from '../document/page-address.ts';
+import { isPlainAbsolute } from '../explorer/model.ts';
 
 export interface SpellingDeps {
   readonly shell: {
@@ -68,7 +69,8 @@ export function createSpelling(deps: SpellingDeps): Spelling {
     },
     async address(address, mark) {
       const { folder, pick } = appPageName(address) === 'files' ? filesSubjectOf(appPageSubject(address)) : { folder: null, pick: null };
-      if (folder === null) return address;
+      // What the page will refuse is not told to the shell either.
+      if (folder === null || !isPlainAbsolute(folder)) return address;
       const realFolder = (path: string): Promise<string | null> => mark(path).then(normalizePath, () => null);
       const real = await realFolder(folder);
       const to = real === null ? folder : await asOnDisk(folder, real, realFolder);

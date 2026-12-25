@@ -19,7 +19,7 @@ import { paneOf, type NoticeTarget } from '../notices/index.ts';
 import { createGone, type NewPlace } from './gone.ts';
 import { sameFolder, whereIs, type Where } from './where.ts';
 import type { RenderedView } from '../view/rendered-view.ts';
-import { bytesOnDisk, encodingChoiceOf, heldEncoding, lookForStore } from './encoding.ts';
+import { encodingChoiceOf, fileBytesOfText, heldEncoding, lookForStore } from './encoding.ts';
 import { reparsedAst, type DocumentStore } from './store.ts';
 import { isUntitled } from './untitled.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
@@ -359,6 +359,14 @@ export async function watchDocument(
     for (const view of views()) notice(targetOf(view));
   };
 
+  /** The file's own bytes as they were last read, a change that still waits for the reader's choice too; null when they are not known. */
+  function lastOnDisk(): Uint8Array | null {
+    // unfolded: what the disk last held is asked for, not what the reader typed.
+    const { path, disk } = store.snapshot();
+    const text = store.conflict() ?? disk;
+    return text && fileBytesOfText(path, text);
+  }
+
   /** The file of the store when it has gone: what the page says of it, once that is sure, and the new file it offers. */
   const gone = createGone({
     path: () => (closed ? null : store.snapshot().path),
@@ -366,8 +374,8 @@ export async function watchDocument(
     serially: (fn) => deps.serially(fn),
     followed: deps.followed,
     same: async (path, since) => {
-      const held = store.snapshot().disk;
-      return held === null ? null : ((await deps.arrivals?.same(path, bytesOnDisk(path, held), since)) ?? null);
+      const held = lastOnDisk();
+      return held === null ? null : ((await deps.arrivals?.same(path, held, since)) ?? null);
     },
     onArrival: deps.arrivals?.onChange,
     say(place) {
@@ -386,10 +394,10 @@ export async function watchDocument(
   /** The reader takes the new file offered for the one gone: the page goes there as it follows a rename, with what is typed. */
   function goTo(from: string, to: string): Promise<void> {
     return deps.serially(async () => {
-      const [since, held] = [gone.since(), store.snapshot().disk];
+      const [since, held] = [gone.since(), lastOnDisk()];
       if (closed || store.snapshot().path !== from || since === null || held === null || !views()[0]?.document()) return;
       // Written, removed or no longer the only one since it was offered: the notice says what is so now.
-      if ((await deps.arrivals?.same(from, bytesOnDisk(from, held), since))?.path !== to) return gone.look();
+      if ((await deps.arrivals?.same(from, held, since))?.path !== to) return gone.look();
       await follow(from, to, [{ kind: 'renamed', path: from, to }]);
     });
   }

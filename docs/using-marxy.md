@@ -40,8 +40,8 @@ What happens on open (`document/open.ts`):
    once the file has been gone for half a second and no watch has said where it went, so the notice is not taken back a moment
    later. When exactly one file that is new in the project or in a watched folder has the same bytes, the notice names it, and *Open
    it here* takes the page there, with what is typed and with the notes and the place kept for the old file, as a rename does.
-   New is from a minute before the file went, since a copy is made first. None is named when two have the bytes, for an empty file,
-   for one shown by a viewer (a picture, a PDF), and when more than 8 files or 64 MB would have to be read to tell. A file
+   New is from a minute before the file went, since a copy is made first. None is named when two have the bytes, when
+   the one is open already, for an empty file, for one shown by a viewer (a picture, a PDF), and when more than 8 files or 64 MB would have to be read to tell. A file
    moved while Marxy was saving it is not followed: the save made the old name again, the page stays there, and a notice says
    the moved file has the text from before. When an open file is moved onto the path of another open one, the page and the tab
    there are the moved file's; what you had typed in the other and not saved stays on screen as a new document, *Your version of*

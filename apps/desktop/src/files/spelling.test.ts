@@ -123,3 +123,13 @@ test('a column page on a folder that is not there, or that only differs in case 
     assert.equal(await spelling.address(address, mark), address);
   }
 });
+
+test('a folder the column page refuses is not told to the shell', async () => {
+  const { spelling } = setUp(['/r/Notes/a.md'], []);
+  const told: string[] = [];
+  const mark = async (path: string): Promise<string> => (told.push(path), path);
+  for (const folder of ['rel/a', '//server/share/x', '\\\\server\\share\\x', '/r/../r']) await spelling.address(`marxy:files:${folder}`, mark);
+  assert.deepEqual(told, []);
+  await spelling.address('marxy:files:/r/Notes', mark);
+  assert.deepEqual(told, ['/r/Notes']);
+});
