@@ -264,7 +264,7 @@ test('two noted files that meet: each note stays on its own line of the text tha
   const { mod, moved, off } = await setup({ read: async () => fileOf({ '/r/draft.md': [note(0, 'new top', 'mine')], '/r/report.md': [note(1, 'b', 'theirs')] }), docs: [doc] });
   await moved.move('/r/draft.md', '/r/report.md');
   doc.set({ path: '/r/report.md' }, { kind: 'rename', from: '/r/draft.md' });
-  assert.deepEqual(mod.notesFor('/r/report.md'), [note(2, 'b', 'theirs'), note(0, 'new top', 'mine')]);
+  assert.deepEqual(mod.notesFor('/r/report.md'), [note(0, 'new top', 'mine'), note(2, 'b', 'theirs')]);
   off();
 });
 
@@ -272,7 +272,7 @@ test('a Save As over a noted file keeps the notes of both', async () => {
   const doc = fakeDoc('/r/a.md', 'a\nb\n');
   const { mod, off } = await setup({ read: async () => fileOf({ '/r/a.md': [note(0, 'a', 'mine')], '/r/b.md': [note(0, 'b', 'theirs')] }), docs: [doc] });
   doc.set({ path: '/r/b.md' }, { kind: 'rename', from: '/r/a.md' });
-  assert.deepEqual(mod.notesFor('/r/b.md'), [note(1, 'b', 'theirs'), note(0, 'a', 'mine')]);
+  assert.deepEqual(mod.notesFor('/r/b.md'), [note(0, 'a', 'mine'), note(1, 'b', 'theirs')]);
   assert.deepEqual(mod.notesFor('/r/a.md'), []);
   off();
 });

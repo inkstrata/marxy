@@ -65,6 +65,12 @@ test('the keydown ratchet also sees a destructured key, an imported handler, an 
   assert.equal(unguardedKeydowns(`el.onkeydown = async (e) => { e.stopPropagation(); if (e.key === 'd') drop(); };`), 1, 'an async arrow');
   assert.equal(unguardedKeydowns('el.onkeydown = e => { say("};", `${n ? `}` : ";"};`, /[/}];/); if (e.key === "d") drop(); };'), 1, 'a bracket or a semicolon in a string, a template or a regular expression ends nothing');
   assert.equal(unguardedKeydowns(`el.onkeydown = e => { half(a / 2); stop(); };\nconst at = b / 2;\nif (other.key === 'd') drop();`), 0, 'and what follows the statement is not the handler');
+  // Written without semicolons: the line break ends the statement, so a later handler's words are not this one's.
+  assert.equal(unguardedKeydowns(`a.onkeydown = (e) => { if (e.key === 'd') drop() }\nb.onkeydown = (e) => { if (e.key === 'd' && mayAct(e)) drop() }\n`), 1, "a later handler's mayAct does not hide this one");
+  assert.equal(unguardedKeydowns(`el.onkeydown = () => { stop() }\nif (other.key === 'd') drop()`), 0, "and a later .key is not this handler's");
+  assert.equal(unguardedKeydowns(`el.onkeydown = (e) =>\n  e.key === 'd'\n    ? drop()\n    : keep()`), 1, 'an expression carried over several lines is read whole');
+  assert.equal(unguardedKeydowns(`el.onkeydown = (e) => { if (a) /[}]/.test(s); if (e.key === 'd') drop(); };`), 1, 'a regular expression right after a condition');
+  assert.equal(unguardedKeydowns(`el.onkeydown = (e) => { n = (a) / 2; if (e.key === 'd') drop(); n /= 2; };`), 1, 'and a division after a bracket still divides');
   assert.equal(unguardedKeydowns(`function onKey({ key }) { if (key === 'd') drop(); }\nel.addEventListener('keydown', onKey);`), 1, 'a destructured key of a declared handler');
   assert.equal(unguardedKeydowns(`el.addEventListener('keydown', function ({ key }) { if (key === 'd') drop(); });`), 1, 'and of an inline function');
   assert.equal(unguardedKeydowns(`el.addEventListener('keydown', (e) => {\n  mayAct(e);\n  if (e.key === 'd') drop();\n});`), 1, 'a result nobody reads');

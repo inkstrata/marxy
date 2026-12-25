@@ -89,10 +89,11 @@ export function mergedSince(isoDate, page = 1) {
 }
 
 // The newest run, whatever its state (the dashboard shows it), or with `completed` the newest that finished and was not
-// cancelled: a run another push superseded says nothing about whether main is red. Pushes only: a pull request from a
+// cancelled: a run another push superseded says nothing about whether main is red. Fifty are asked for, since a row of quick
+// merges cancels several in a row and the finished one behind them is still the word on main. Pushes only: a pull request from a
 // fork whose branch is called main is listed under that name too, and a stranger's run must not speak for this one.
 export function mainCi({ completed = false } = {}, run) {
-  const { workflow_runs: runs = [] } = api(`actions/workflows/ci.yml/runs?branch=main&event=push&per_page=${completed ? 5 : 1}${completed ? '&status=completed' : ''}`, 'GET', undefined, run) || {};
+  const { workflow_runs: runs = [] } = api(`actions/workflows/ci.yml/runs?branch=main&event=push&per_page=${completed ? 50 : 1}${completed ? '&status=completed' : ''}`, 'GET', undefined, run) || {};
   const r = completed ? runs.find((x) => !['cancelled', 'skipped'].includes(String(x.conclusion).toLowerCase())) : runs[0];
   return r ? { conclusion: r.conclusion, status: r.status, url: r.html_url, createdAt: r.created_at } : null;
 }

@@ -150,8 +150,9 @@ export function onNotesMoved(cb: (move: PathMove) => void): () => void {
   return () => moveListeners.delete(cb);
 }
 
-/** Two lists that meet under one name: every note of both, one that is in both once. */
-const bothLists = (moved: readonly Note[], there: readonly Note[]): Note[] => [...there, ...moved.filter((n) => !there.some((t) => sameSpot(t, n) && t.text === n.text))];
+/** Two lists that meet under one name: every note of both, one that is in both once, in the order of their lines (the margin stacks them as listed). */
+const bothLists = (moved: readonly Note[], there: readonly Note[]): Note[] =>
+  [...there, ...moved.filter((n) => !there.some((t) => sameSpot(t, n) && t.text === n.text))].sort((a, b) => a.l0 - b.l0);
 
 /**
  * The notes of `from` are about to join those `path` has: these are found in the text that comes, which is `from`'s, first by
