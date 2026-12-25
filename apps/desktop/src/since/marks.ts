@@ -5,7 +5,7 @@
 // The layer follows the page: drawn again, once a frame, when blocks come in, change size or are set again, and only
 // while the marks are up.
 import type { SinceTracker } from './since.ts';
-import { drawnBefore, elementsAt, footOf } from './elements.ts';
+import { elementsAt, footOf, goneAt } from './elements.ts';
 import type { DocumentStore } from '../document/store.ts';
 
 const LAYER = 'marxy-since-layer';
@@ -68,19 +68,19 @@ export function followSinceMarks(pane: SincePane, since: SinceTracker): () => vo
     const from = Math.max(0, Math.min(now.at - PLACES_MAX / 2, now.places.length - PLACES_MAX));
     for (const [k, place] of now.places.slice(from, from + PLACES_MAX).entries()) {
       const at = from + k === now.at;
-      const found = elementsAt(article, place, bytes);
-      if (found.length === 0) {
-        // Taken out before text the page does not show, or at the file's end: it stood after the last part drawn before that.
-        const before = place.kind === 'removed' ? drawnBefore(article, place.start) : null;
-        if (before === null) continue;
-        bars.push({ top: footOf(before) + 2 * RULE_PX, height: 0, kind: 'removed', at });
+      if (place.kind === 'removed') {
+        const gone = goneAt(article, place.start, bytes);
+        const box = gone?.part.getBoundingClientRect(); // scale: at most PLACES_MAX places, reads only
+        if (!gone || !box || box.height === 0) continue;
+        bars.push({ top: gone.under ? footOf(gone.part) + 2 * RULE_PX : box.top, height: 0, kind: 'removed', at });
         continue;
       }
+      const found = elementsAt(article, place, bytes);
+      if (found.length === 0) continue;
       const first = found[0]!.getBoundingClientRect(); // scale: at most PLACES_MAX places, reads only
       const last = found[found.length - 1]!.getBoundingClientRect(); // scale: as the line above
       if (first.height === 0 && last.height === 0) continue;
-      const { top } = first;
-      bars.push(place.kind === 'removed' ? { top, height: 0, kind: 'removed', at } : { top, height: last.bottom - top, kind: place.kind, at });
+      bars.push({ top: first.top, height: last.bottom - first.top, kind: place.kind, at });
     }
     const made = document.createDocumentFragment();
     for (const b of bars) {
