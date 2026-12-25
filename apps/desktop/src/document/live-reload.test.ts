@@ -539,3 +539,49 @@ test('a removal behind a queued reload is not folded into it', async () => {
   assert.equal(reads, 2, 'the reload before the removal and the one after it');
   assert.equal(new TextDecoder().decode(store.snapshot().buffer.bytes), '# B\n');
 });
+
+/** A watch over `/d/b.md` with no view, and what it was told, in order. */
+async function behind(over: { readonly kept: boolean; readonly typed?: string }) {
+  const fake = fakeShell(new Map([['/d/b.md', enc.encode('# B\n')], ['/e/c.md', enc.encode('# B\n')]]));
+  const store = storeFor(fake, '/d/b.md');
+  if (over.typed !== undefined) await store.apply({ range: { file: '/d/b.md', start: 2, end: 3 }, replacement: over.typed, label: 'edit' });
+  const said: string[] = [];
+  const d = Object.assign(deps(fake.shell), {
+    pathMoved: async (from: string, to: string, again?: boolean) => void said.push(`${from}>${to}${again ? ' again' : ''}`),
+    unseen: () => void said.push('unseen'),
+    dropKept: () => {
+      if (over.kept) store.close();
+      return over.kept;
+    },
+  });
+  await watchDocument(store, () => [], d);
+  fake.watches[0]!.emit([{ kind: 'renamed', path: '/d/b.md', to: '/e/c.md' }]);
+  await d.queue;
+  return { fake, store, said };
+}
+
+test('a file renamed while no view shows it: what is kept for it moves, and the store kept for its tab goes', async () => {
+  const { fake, store, said } = await behind({ kept: true });
+  assert.deepEqual(said, ['/d/b.md>/e/c.md', '/d/b.md>/e/c.md again']);
+  assert.equal(store.snapshot().path, '/d/b.md', 'closed as it was, not renamed');
+  assert.equal(fake.watches[0]!.closed, true);
+});
+
+test('a file renamed while a staged edit holds it and no view shows it: the store takes the new name with the edit, and is watched there', async () => {
+  const { fake, store, said } = await behind({ kept: false, typed: 'mine' });
+  assert.deepEqual(said, ['/d/b.md>/e/c.md', 'unseen', '/d/b.md>/e/c.md again']);
+  assert.equal(store.snapshot().path, '/e/c.md');
+  assert.equal(store.snapshot().dirty, true);
+  assert.equal(new TextDecoder().decode(store.snapshot().buffer.bytes), '# mine\n');
+  assert.deepEqual(fake.watches.map((w) => [w.root, w.closed]), [['/d', true], ['/e', false]]);
+});
+
+test('every batch the folder hears is passed on, one that names only another file too', async () => {
+  const fake = fakeShell(new Map([['/d/b.md', enc.encode('# B\n')]]));
+  const heard: string[] = [];
+  const d = Object.assign(deps(fake.shell), { heard: (events: readonly { readonly path: string; readonly to?: string }[]) => void heard.push(...events.map((e) => `${e.path}>${e.to}`)) });
+  await watchDocument(storeFor(fake, '/d/b.md'), () => [], d);
+  fake.watches[0]!.emit([{ kind: 'renamed', path: '/d/x.png', to: '/d/y.png' }]);
+  await d.queue;
+  assert.deepEqual(heard, ['/d/x.png>/d/y.png']);
+});

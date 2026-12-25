@@ -44,7 +44,12 @@ export function distinctTrees(roots: readonly string[]): string[] {
  * shell refuses (a tree too large, the OS's limit) is reported to the index as `refused`: the palette
  * says so once and the tree is walked again whenever the palette is summoned.
  */
-export function startTreeWatches(deps: { readonly shell: TreeWatchShell; readonly index: TreeWatchIndex }): TreeWatchHandle {
+export function startTreeWatches(deps: {
+  readonly shell: TreeWatchShell;
+  readonly index: TreeWatchIndex;
+  /** Every batch a tree hears, besides the index (`files/heard.ts`). */
+  readonly heard?: (events: readonly WatchEvent[]) => void;
+}): TreeWatchHandle {
   const { shell, index } = deps;
   /** Open watches by tree; a refused tree is held with no handle. */
   const open = new Map<string, { close(): void; setIgnore?(folders: readonly string[]): Promise<void> } | null>();
@@ -92,7 +97,11 @@ export function startTreeWatches(deps: { readonly shell: TreeWatchShell; readonl
               if (handle && open.get(tree) === handle) refuse(reason, handle);
               else refusal = reason;
             };
-            handle = await shell.watch(tree, (events) => index.applyEvents(events), {
+            const onEvents = (events: readonly WatchEvent[]) => {
+              index.applyEvents(events);
+              deps.heard?.(events);
+            };
+            handle = await shell.watch(tree, onEvents, {
               recursive: true,
               onRefused,
               ...(ignore.length > 0 ? { ignore } : {}),
@@ -156,7 +165,7 @@ export function startTreeWatches(deps: { readonly shell: TreeWatchShell; readonl
  * folders get their tree watches. Summoning the palette (`palette/view.ts`) re-walks one that could not be.
  */
 export function keepFresh(
-  handle: { readonly shell: TreeWatchShell; readonly index: IndexService },
+  handle: { readonly shell: TreeWatchShell; readonly index: IndexService; readonly heard?: (events: readonly WatchEvent[]) => void },
   palette: { readonly feed: Pick<IndexFeed, 'applyPatch' | 'setWatchNotice'>; setIndexEntries(entries: readonly IndexEntry[]): void },
 ): TreeWatchHandle {
   const { index } = handle;
@@ -165,5 +174,5 @@ export function keepFresh(
     if (patch) palette.feed.applyPatch(entries, patch);
     else palette.setIndexEntries(entries);
   });
-  return startTreeWatches({ shell: handle.shell, index });
+  return startTreeWatches({ shell: handle.shell, index, heard: handle.heard });
 }

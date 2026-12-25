@@ -119,6 +119,7 @@ export function createViewers(c: OpenCtx) {
   async function watchViewer(file: string): Promise<void> {
     try {
       const watch = await shell.watch(dirname(file), (events) => {
+        deps.heard?.(events);
         void serially(() => viewerFileChanged(file, events));
       });
       // Another file, or this one opened again, took the pane while the watch was set up.
