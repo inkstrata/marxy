@@ -24,24 +24,64 @@ export function headingsOf(ast: Document | null | undefined): readonly HeadingMa
   return marks;
 }
 
+/** Each heading by its words, its level and the headings it stands under; one lone title over everything is left out. */
+function pathKeys(rows: readonly Pick<HeadingMark, 'level' | 'text'>[], titled: boolean): string[] {
+  const above: { level: number; key: string }[] = [];
+  return rows.map(({ level, text }) => {
+    while (above.length > 0 && above[above.length - 1]!.level >= level) above.pop();
+    const key = JSON.stringify([above[above.length - 1]?.key ?? '', level, text]);
+    if (!(titled && level === 1)) above.push({ level, key });
+    return key;
+  });
+}
+
+/** Past this many pairs of headings the two documents are not lined up: only a heading alone under its own is found. */
+const PAIRS_MAX = 25_000_000;
+
 /**
- * The heading at `at` of `was`, in `now`: the document may have been typed in since. Headings repeat (a changelog's), so it
- * is told by the order of all of them: the same place from the top where every heading down to it is as it was, else from
- * the end where every heading from it on is, else the only one of its level and words, then and now. Otherwise none:
- * another of its name must not be taken for it.
+ * The heading at `at` of `was`, in `now`: the document may have been typed in since. Headings repeat (a changelog's), so
+ * each is told by the headings it stands under, and the two documents are lined up to keep as many as can be kept. The
+ * heading is found when every such line-up puts it in the same place. Otherwise none: another of its name must not be
+ * taken for it.
  */
 export function headingAgain<T extends Pick<HeadingMark, 'level' | 'text'>>(was: readonly T[], at: number, now: readonly T[]): T | undefined {
-  const named = was[at];
-  if (!named) return undefined;
-  const same = (a: T, b: T | undefined): boolean => a.level === b?.level && a.text === b.text;
-  const fromEnd = now.length - (was.length - at);
-  const only = (rows: readonly T[]): T | undefined => {
-    const alike = rows.filter((r) => same(r, named));
-    return alike.length === 1 ? alike[0] : undefined;
-  };
-  if (was.slice(0, at + 1).every((r, i) => same(r, now[i]))) return now[at];
-  if (fromEnd >= 0 && was.slice(at).every((r, i) => same(r, now[fromEnd + i]))) return now[fromEnd];
-  return only(was) && only(now);
+  if (!was[at]) return undefined;
+  const lone = (rows: readonly T[]): boolean => rows.filter((r) => r.level === 1).length <= 1;
+  const titled = lone(was) && lone(now);
+  const a = pathKeys(was, titled);
+  const b = pathKeys(now, titled);
+  if (a.length === b.length && a.every((k, i) => k === b[i])) return now[at];
+  const key = a[at]!;
+  if (a.length * b.length > PAIRS_MAX) {
+    const places = b.flatMap((k, i) => (k === key ? [i] : []));
+    return places.length === 1 && a.filter((k) => k === key).length === 1 ? now[places[0]!] : undefined;
+  }
+  // The most headings kept above `at` within the first j of now, and below it from j on.
+  let above = new Uint32Array(b.length + 1);
+  for (let i = 0; i < at; i++) {
+    const next = new Uint32Array(b.length + 1);
+    for (let j = 0; j < b.length; j++) next[j + 1] = a[i] === b[j] ? above[j]! + 1 : Math.max(above[j + 1]!, next[j]!);
+    above = next;
+  }
+  let below = new Uint32Array(b.length + 1);
+  for (let i = a.length - 1; i > at; i--) {
+    const next = new Uint32Array(b.length + 1);
+    for (let j = b.length - 1; j >= 0; j--) next[j] = a[i] === b[j] ? below[j + 1]! + 1 : Math.max(below[j]!, next[j + 1]!);
+    below = next;
+  }
+  let without = 0;
+  for (let j = 0; j <= b.length; j++) without = Math.max(without, above[j]! + below[j]!);
+  let most = without;
+  let found: number[] = [];
+  for (let j = 0; j < b.length; j++) {
+    if (b[j] !== key) continue;
+    const kept = above[j]! + 1 + below[j + 1]!;
+    if (kept > most) {
+      most = kept;
+      found = [j];
+    } else if (kept === most && kept > without) found.push(j);
+  }
+  return found.length === 1 ? now[found[0]!] : undefined;
 }
 
 /** What is said when `headingAgain` finds none. */
