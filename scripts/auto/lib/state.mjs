@@ -19,6 +19,11 @@ export function stateDir() {
   return dir;
 }
 
+/** The names in a folder; one that is not there holds none. */
+export const namesIn = (dir) => { try { return fs.readdirSync(dir); } catch { return []; } };
+/** What a JSON file holds, or null when it cannot be read. */
+export const readJson = (file) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return null; } };
+
 const jsonlPath = (name) => path.join(stateDir(), name.endsWith('.jsonl') ? name : `${name}.jsonl`);
 
 export const appendJsonl = (name, obj) => fs.appendFileSync(jsonlPath(name), `${JSON.stringify(obj)}\n`);

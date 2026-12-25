@@ -6,10 +6,12 @@ import * as co from './codeowners.mjs';
 import * as gh from './github.mjs';
 import { lastReset, pacificDate, POLICY } from './governor.mjs';
 import * as policy from './merge-policy.mjs';
-import { mergedTreeHold } from './merged-tree.mjs';
+import { mergedTreeHold, words } from './merged-tree.mjs';
 import * as state from './state.mjs';
 
-const OWNER_REASON = /owner|hold|reset|changes requested|review.*change|plan/i;
+// The merged tree's own words name checks and files, which say nothing about who is waited for; a builder answers those.
+const TREE_RED = /^red once merged|^conflicts with main/;
+const OWNER_REASON = /owner|hold|reset|changes requested|review.*change|plan|^merged tree not checked/i;
 const ptStamp = (d) => `${new Intl.DateTimeFormat('en-US', { timeZone: POLICY.tz, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(d))} PT`;
 
 export function age(from, now) {
@@ -62,7 +64,7 @@ function changelog(d) {
 }
 
 function waiting(d) {
-  const mine = (p) => (p.reasons || []).filter((r) => OWNER_REASON.test(r));
+  const mine = (p) => (p.reasons || []).filter((r) => OWNER_REASON.test(r) && !TREE_RED.test(r));
   // The plan pull request's Decisions section is where the owner ticks answers, so it comes first.
   const plan = d.prs.find((p) => String(p.headRefName).startsWith('agent/plan-'));
   const out = plan ? [`- Decisions to tick in the plan: #${plan.number}`] : [];
@@ -167,13 +169,16 @@ export async function evaluatedPRs({ root = state.ROOT, now = new Date() } = {})
 /**
  * The last question of the gate: why the tree this merge would make holds it back, or null. What it compares is GitHub's
  * own word for both ends, fetched by id, because a clone's old `main` would pass a tree that nobody will get.
+ * This runs the pull request's code, so only the merge asks it, and its dry run.
  */
 export function treeHold(pr) {
+  const main = () => gh.gh(['api', `repos/${gh.REPO}/commits/main`, '--jq', '.sha']).trim();
   try {
-    const base = gh.gh(['api', `repos/${gh.REPO}/commits/main`, '--jq', '.sha']).trim();
+    const base = main();
     execFileSync('git', ['-C', state.ROOT, 'fetch', '-q', 'origin', base, pr.headRefOid], { stdio: ['ignore', 'ignore', 'pipe'] });
-    return mergedTreeHold({ repo: state.ROOT, base, head: pr.headRefOid });
-  } catch (e) { return `merged tree not checked: ${firstLine(e)}`; }
+    // Another session can merge while the checks run.
+    return mergedTreeHold({ repo: state.ROOT, base, head: pr.headRefOid }) ?? (main() === base ? null : 'main moved while the merged tree was checked');
+  } catch (e) { return `merged tree not checked: ${words(firstLine(e))}`; }
 }
 
 /**
@@ -193,6 +198,12 @@ export function* gatePass(prs, { dry, hold = treeHold, send = gh.mergePR }) {
   }
 }
 
+/** The verdicts with what the merge last found in the merged tree of the same head (`log`, its own rows on this machine). */
+export const withRecorded = (prs, log) => prs.map((p) => {
+  const said = p.merge && log.findLast((r) => r.number === p.number && r.head === p.headRefOid)?.reasons.filter((r) => TREE_RED.test(r) || r.startsWith('merged tree not checked'));
+  return said?.length ? { ...p, merge: false, reasons: said } : p;
+});
+
 export function newestWeek(root = state.ROOT) {
   try {
     const dir = path.join(root, 'work', 'weeks');
@@ -203,7 +214,7 @@ export function newestWeek(root = state.ROOT) {
 
 export async function collect({ root = state.ROOT, now = new Date() } = {}) {
   let prs = [], offline = false;
-  try { prs = [...gatePass(await evaluatedPRs({ root, now }), { dry: true })]; } catch (e) { offline = true; console.error(`dashboard: ${firstLine(e)}`); }
+  try { prs = withRecorded(await evaluatedPRs({ root, now }), state.readJsonl('merge')); } catch (e) { offline = true; console.error(`dashboard: ${firstLine(e)}`); }
   const weekFile = newestWeek(root);
   const read = (file, fallback) => quiet(() => fs.readFileSync(path.join(root, file), 'utf8'), fallback);
   // The nightly, device and clean runs publish their newest result per OS as <kind>/<os>.json.

@@ -48,16 +48,18 @@ No agent merges on its own judgement. `auto.mjs tick` merges one pull request at
 When all of that holds, and before it merges, the gate makes the tree the merge would make with the `main` of that moment
 (`git merge-tree`, in a temporary folder that it removes) and runs over it the checks of `pnpm check` that read files
 alone, listed in `lib/merged-tree.mjs`: two pull requests that are green alone can be red together. It takes 15 to 30
-seconds. A text conflict or a red check holds the pull request with the check's own words, which the dashboard and
-`auto.mjs status` show, and a run sends it a builder. Not being able to tell holds it too: a commit that cannot be
-fetched, a clone whose history ends before the branch began (`git fetch --unshallow`), `typescript` not installed, or 120
-seconds gone. An owner's override does not stand in for it.
+seconds. A text conflict or a red check holds the pull request with the check's own words. Not being able to tell holds it
+too: a commit that cannot be fetched, a clone whose history ends before the branch began (`git fetch --unshallow`),
+`typescript` not installed, a check that says nothing, 120 seconds gone, or a `main` that moved meanwhile. An owner's
+override does not stand in for it. `auto.mjs status` and the dashboard ask nothing themselves: they show what the merge on
+the same machine last found for that head, and a run sends a red one a builder.
 
 **What that step trusts.** It runs the pull request's own check scripts on the gate's machine, as the account that is
 logged in to `gh`. It passes them no token, but it is no sandbox: a script written to look for the login would find it.
-So it comes last, for a pull request that everything above lets through: the same code would be on `main` a moment later,
-and the nightly run executes `main` on the owner's machine. The checks are the pull request's and not `main`'s because
-one that moves code changes a check's list with it, and `main`'s copy would hold it for good.
+Only `merge` does this, and only for a pull request that everything above lets through, whose code would be on `main` a
+moment later, and which the nightly run then executes on the owner's machine. **`merge --dry-run` runs them too**, with no
+merge after it, so ask it only where the merge itself could run. The checks are the pull request's and not `main`'s
+because one that moves code changes a check's list with it, and `main`'s copy would hold it for good.
 
 Only comments by `inkstrata` count. A marker counts only as the last line of a comment, or of a pull request's body,
 above nothing but the footer a cloud session adds. A time that cannot be read holds. The rules are

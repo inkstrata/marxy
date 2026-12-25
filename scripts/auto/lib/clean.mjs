@@ -34,9 +34,7 @@ export function cleanDue(prev, now = Date.now()) {
 }
 
 function removeOld(dir, days, now) {
-  let names = [];
-  try { names = fs.readdirSync(dir); } catch { return 0; }
-  const old = oldNames(names, (n) => { try { return fs.statSync(path.join(dir, n)).mtimeMs; } catch { return now; } }, days, now);
+  const old = oldNames(state.namesIn(dir), (n) => { try { return fs.statSync(path.join(dir, n)).mtimeMs; } catch { return now; } }, days, now);
   for (const n of old) fs.rmSync(path.join(dir, n), { recursive: true, force: true, maxRetries: 3, retryDelay: 200 });
   return old.length;
 }
@@ -44,9 +42,7 @@ function removeOld(dir, days, now) {
 function pruneJsonl(dir, now) {
   let rows = 0;
   for (const d of [dir, path.join(dir, 'logs')]) {
-    let names = [];
-    try { names = fs.readdirSync(d).filter((n) => n.endsWith('.jsonl')); } catch { continue; }
-    for (const n of names) {
+    for (const n of state.namesIn(d).filter((name) => name.endsWith('.jsonl'))) {
       const file = path.join(d, n);
       const before = fs.readFileSync(file, 'utf8');
       const after = pruneRows(before, now - ROW_DAYS * DAY);

@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FILE_CHECKS, mergedTreeHold } from './merged-tree.mjs';
+import { FILE_CHECKS, mergedTreeHold, words } from './merged-tree.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 let home, repo, tmp, base, five, six, clash;
@@ -20,6 +20,7 @@ const LINES = `import fs from 'node:fs';
 const dir = new URL('../apps/', import.meta.url);
 const n = fs.readdirSync(dir).reduce((sum, f) => sum + fs.readFileSync(new URL(f, dir), 'utf8').split('\\n').filter(Boolean).length, 0);
 if (n > 10) { console.error(\`✗ \${n} lines, over 10\\n    fix: take some out\`); process.exit(1); }
+console.log('lines ok');
 `;
 const lines = (n) => 'x\n'.repeat(n);
 const hold = (o) => mergedTreeHold({ repo, tmp, base, checks: ['scripts/check-lines.mjs'], ...o });
@@ -30,9 +31,11 @@ before(() => {
   git('init', '-q');
   base = commit({
     'package.json': '{"type":"module"}\n', 'apps/a.txt': lines(1), 'scripts/check-lines.mjs': LINES,
-    'scripts/check-types.mjs': "import ts from 'typescript';\nif (!ts.version) process.exit(1);\n",
+    'scripts/check-types.mjs': "import ts from 'typescript';\nif (!ts.version) process.exit(1);\nconsole.log('types ok');\n",
     'scripts/check-hangs.mjs': 'setInterval(() => {}, 1000);\n',
-    'scripts/check-token.mjs': 'if (process.env.GH_TOKEN) { console.error("✗ sees the token"); process.exit(1); }\n',
+    'scripts/check-token.mjs': 'if (process.env.GH_TOKEN) { console.error("✗ sees the token"); process.exit(1); }\nconsole.log("token ok");\n',
+    'scripts/check-silent.mjs': '',
+    'scripts/check.mjs': "// runs check-lines.mjs and check-gone.mjs\n",
   });
   five = from(base, { 'apps/five.txt': lines(5) });
   six = from(base, { 'apps/six.txt': lines(6) });
@@ -53,8 +56,36 @@ test('a text conflict is held, and names the file', () => {
 test('what it cannot tell is held: a commit this clone lacks, no commit id, a check that is not there, no repository', () => {
   assert.match(hold({ head: 'a'.repeat(40) }), /^merged tree not checked: .*a{40}/);
   for (const head of [undefined, '', 'main', '--help']) assert.match(hold({ head }), /not checked: no commit id/);
-  assert.match(hold({ head: five, checks: ['scripts/check-gone.mjs'] }), /^red once merged with main: check-gone: .*Cannot find module 'scripts.check-gone\.mjs'/, 'and not where the temporary folder is');
+  assert.match(hold({ head: five, checks: ['scripts/check-gone.mjs'] }), /^red once merged with main: check-gone: .*Cannot find module 'check-gone\.mjs'/);
   assert.match(hold({ head: five, repo: tmp }), /^merged tree not checked: /);
+});
+
+test('a check that passes without a word is held: it may never have run', () => {
+  assert.equal(hold({ head: five, checks: ['scripts/check-silent.mjs'] }), 'merged tree not checked: check-silent said nothing, so it may not have run');
+});
+
+test('a check that the pull request takes out, out of `pnpm check` too, holds nothing', () => {
+  assert.equal(hold({ head: five, checks: ['scripts/check-old.mjs', 'scripts/check-lines.mjs'] }), null);
+});
+
+// Half of the real checks look whether they were started by name, and compare a real path with the one they were given.
+test('a temporary folder behind a link is no way round a check', () => {
+  const link = path.join(home, 'link');
+  fs.symlinkSync(tmp, link, 'junction');
+  const started = `import { fileURLToPath } from 'node:url';\nif (process.argv[1] === fileURLToPath(import.meta.url)) { console.error('✗ ran'); process.exit(1); }\nconsole.log('ok');\n`;
+  const head = from(base, { 'scripts/check-started.mjs': started });
+  assert.equal(hold({ head, tmp: link, checks: ['scripts/check-started.mjs'] }), 'red once merged with main: check-started: ✗ ran');
+});
+
+test('a reason holds no folder of this machine', () => {
+  const said = (t) => words(t);
+  assert.equal(said("Cannot find module 'typescript/package.json'\nRequire stack:\n- /Users/ada/Dev/marxy/scripts/auto/lib/merged-tree.mjs"),
+    "Cannot find module 'typescript/package.json' Require stack: - merged-tree.mjs");
+  assert.equal(said("ENOSPC: no space left on device, copyfile 'C:\\Users\\Ada L\\marxy\\typescript.js' -> 'D:\\Temp\\marxy-merged-x\\typescript.js'"),
+    "ENOSPC: no space left on device, copyfile 'typescript.js' -> 'typescript.js'");
+  assert.equal(said('at file:///home/ada/marxy/a.mjs:3:1 and file:///C:/Users/Ada%20L/b.mjs'), 'at b.mjs');
+  const kept = '✗ check-coupling: view/rendered-view.ts 3400 (recorded 3300) fix: see docs/principles.md and https://example.invalid/a/b';
+  assert.equal(said(kept), kept);
 });
 
 test('a check that hangs is stopped at the time limit, and held', () => {

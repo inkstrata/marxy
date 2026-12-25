@@ -175,10 +175,6 @@ function ownerBusy() {
   return p.busy ? p.why.join('; ') : null;
 }
 
-function readJson(file) {
-  try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return null; }
-}
-
 function publishResult(result, date) {
   const body = `${JSON.stringify(result, null, 2)}\n`;
   state.publish({ [`nightly/${date}-${result.os}.json`]: body, [`devices/${result.os}.json`]: body }, `${result.os} install check ${date}`);
@@ -258,7 +254,7 @@ export async function nightly() {
     skipped.push('verify');
   } else {
     const v = await exec(process.execPath, ['scripts/verify.mjs', '--tier', 'full', '--skip', 'browser', '--logs', logs], { cwd: wt, env: { MARXY_NICE: '1' }, log: join(logs, 'verify.out'), timeoutMs: 3 * HOUR });
-    const summary = readJson(join(logs, 'summary.json'));
+    const summary = state.readJson(join(logs, 'summary.json'));
     verify = summarizeVerify(summary, v.code);
     if (v.timedOut) verify = { ...verify, ok: false, reason: timeoutReason(v, 180) };
     else {
@@ -349,7 +345,7 @@ async function macCheck(prev, logs, halted) {
     const [c3, a3] = awake(process.execPath, 'scripts/verify.mjs', '--only', 'browser', '--logs', join(logs, 'browser'));
     const v = await exec(c3, a3, { cwd: main, env: { MARXY_NICE: '1' }, log: join(logs, 'browser.out'), timeoutMs: 2 * HOUR });
     const b1 = new Date();
-    verify = summarizeVerify(readJson(join(logs, 'browser', 'summary.json')), v.code);
+    verify = summarizeVerify(state.readJson(join(logs, 'browser', 'summary.json')), v.code);
     if (v.timedOut) verify = { ...verify, ok: false, reason: timeoutReason(v, 120) };
     if (sleptIn(b0, b1)) {
       slept = true;

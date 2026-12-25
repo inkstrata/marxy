@@ -4,7 +4,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { tableRows } from './dashboard.mjs';
 import { lastReset, localParts, pacificDate, POLICY } from './governor.mjs';
-import { readJsonl } from './state.mjs';
+import { namesIn, readJsonl } from './state.mjs';
 
 const TOP_UP_ROWS = 2;
 // In ten days of December four hunts added 104 rows, and the tracker went from 26 to 188: past this many open bug rows,
@@ -130,8 +130,6 @@ export function gatherFacts(collected, { root, now = new Date(), runId } = {}) {
   const read = (p) => { try { return fs.readFileSync(path.join(root, p), 'utf8'); } catch { return ''; } };
   const runs = readJsonl('runs');
   const todo = read('work/todo.md');
-  let hunts = [];
-  try { hunts = fs.readdirSync(path.join(root, 'work', 'runs')); } catch { /* none yet */ }
   const queued = new Set((collected.queue?.rows || []).flatMap((r) => String(r[1]).split(/[^A-Za-z0-9]+/)));
   const l = localParts(now);
   const branches = originBranches(root);
@@ -144,7 +142,7 @@ export function gatherFacts(collected, { root, now = new Date(), runId } = {}) {
     // A row the week's queue already names is that piece's, not spare work.
     readyRows: readyRows(todo).filter((r) => !queued.has(r.id)),
     bugRows: bugRows(todo),
-    ...huntFacts(huntDates({ folders: hunts, runs, prs: collected.prs }), now),
+    ...huntFacts(huntDates({ folders: namesIn(path.join(root, 'work', 'runs')), runs, prs: collected.prs }), now),
     ...runCounts(runs, runId),
     offline: !!collected.offline,
     weekday: l.weekday,

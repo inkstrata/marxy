@@ -5,7 +5,7 @@ import path from 'node:path';
 import * as board from './lib/dashboard.mjs';
 import { upsertDashboardIssue } from './lib/github.mjs';
 import { decide, fromGetUsage, lastReset, pacificDate } from './lib/governor.mjs';
-import { ROOT, readJsonl, appendJsonl, publish, attribution, stateDir } from './lib/state.mjs';
+import { ROOT, readJson, readJsonl, appendJsonl, publish, attribution, stateDir } from './lib/state.mjs';
 
 const out = (o) => console.log(JSON.stringify(o, null, 2));
 const flag = (args, name) => { const i = args.indexOf(name); return i < 0 ? undefined : args[i + 1]; };
@@ -59,8 +59,7 @@ async function status(args = []) {
   const d = await board.collect();
   const { gatherFacts, nextSteps, resumable } = await import('./lib/next.mjs');
   const facts = gatherFacts(d, { root: ROOT, runId: flag(args, '--run') });
-  let saved = null;
-  try { saved = JSON.parse(fs.readFileSync(path.join(stateDir(), 'run-state.json'), 'utf8')); } catch { /* none saved */ }
+  const saved = readJson(path.join(stateDir(), 'run-state.json'));
   out({ prs: d.prs, devices: d.devices, plan: board.newestWeek(), resume: resumable(saved, readJsonl('runs'), flag(args, '--job')), next: { facts, steps: nextSteps(facts) } });
 }
 
@@ -68,8 +67,8 @@ async function merge(args) {
   const dry = args.includes('--dry-run');
   const only = flag(args, '--pr'); // one pull request now, as after the owner's override
   const prs = (await board.evaluatedPRs()).filter((pr) => !only || String(pr.number) === String(only));
-  for (const { number, merge, reasons, override } of board.gatePass(prs, { dry })) {
-    if (!dry) appendJsonl('merge', { at: new Date().toISOString(), number, merge, reasons, dryRun: dry, override });
+  for (const { number, headRefOid: head, merge, reasons, override } of board.gatePass(prs, { dry })) {
+    if (!dry) appendJsonl('merge', { at: new Date().toISOString(), number, head, merge, reasons, dryRun: dry, override });
     console.log(`#${number} ${merge ? (dry ? 'would merge' : 'merged') : 'held'}${override ? ' (owner override)' : ''}${reasons.length ? `: ${reasons.join('; ')}` : ''}`);
   }
 }

@@ -18,8 +18,11 @@ export const FILE_CHECKS = ['boundaries', 'one-parse', 'text-owner', 'tokens', '
   'scale', 'whole-store', 'path-holders'].map((name) => `scripts/check-${name}.mjs`);
 // What Node needs to start, so that no token of the gate is handed over or printed by a check that fails.
 const ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => /^(path|systemroot|windir|temp|tmp|tmpdir)$/i.test(k)));
-// One line. The temporary folder's path goes, because it can hold a home folder's name and the dashboard is public.
-const words = (text) => String(text ?? '').replace(/(file:\/\/\/?)?([a-z]:)?[\\/][^'"()\n]*marxy-merged-\w+([\\/]tree)?[\\/]?/gi, '').replace(/\s+/g, ' ').trim().slice(0, 900);
+/**
+ * One line, with every absolute path cut to its last part: the reason goes to a public dashboard, and the folders of this
+ * machine (the temporary one, the clone) can hold a person's name.
+ */
+export const words = (text) => String(text ?? '').replace(/(?:file:\/\/\/?|\b(?=[a-z]:[\\/])|(?<![\w.*/-])(?=\/[^\s/]+\/))[^'"()\n]*[\\/]/gi, '').replace(/\s+/g, ' ').trim().slice(0, 900);
 
 /**
  * Why merging `head` into `base` has to wait, in one line, or null when the merged tree passes every check. Both are full
@@ -35,7 +38,8 @@ export function mergedTreeHold({ base, head, repo, checks = FILE_CHECKS, limitMs
   };
   try {
     for (const id of [base, head]) if (!/^[0-9a-f]{40}$/i.test(String(id))) return `merged tree not checked: no commit id (${words(id)})`;
-    dir = fs.mkdtempSync(path.join(tmp, 'marxy-merged-'));
+    // The real path: half of the checks do nothing when they are started through a link, and macOS's temporary folder is one.
+    dir = fs.realpathSync(fs.mkdtempSync(path.join(tmp, 'marxy-merged-')));
     const [tree, made] = ['tree', 'objects'].map((name) => path.join(dir, name));
     for (const d of [tree, made]) fs.mkdirSync(d);
     const [gitDir, objects] = run('git', ['rev-parse', '--path-format=absolute', '--git-dir', '--git-path', 'objects'], { cwd: repo }).trim().split('\n');
@@ -53,9 +57,15 @@ export function mergedTreeHold({ base, head, repo, checks = FILE_CHECKS, limitMs
     const from = path.dirname(createRequire(import.meta.url).resolve('typescript/package.json'));
     for (const f of ['package.json', 'lib/typescript.js']) fs.cpSync(path.join(from, f), path.join(tree, 'node_modules/typescript', f));
     for (const check of checks) {
-      try { run(process.execPath, [path.join(tree, check)], { cwd: tree, env: ENV }); } catch (e) {
+      const [script, name] = [path.join(tree, check), path.basename(check, '.mjs')];
+      // Taken out by the pull request, and out of `pnpm check` with it. One that is only missing is held below.
+      if (!fs.existsSync(script) && !fs.readFileSync(path.join(tree, 'scripts/check.mjs'), 'utf8').includes(name)) continue;
+      try {
+        // Each says what it looked at when it passes, so silence is a check that never ran.
+        if (!run(process.execPath, [script], { cwd: tree, env: ENV }).trim()) return `merged tree not checked: ${name} said nothing, so it may not have run`;
+      } catch (e) {
         if (e.code === 'ETIMEDOUT') throw e;
-        return `red once merged with main: ${path.basename(check, '.mjs')}: ${words(`${e.stdout ?? ''}${e.stderr ?? ''}`) || words(e.message)}`;
+        return `red once merged with main: ${name}: ${words(`${e.stdout ?? ''}${e.stderr ?? ''}`) || words(e.message)}`;
       }
     }
     return null;
