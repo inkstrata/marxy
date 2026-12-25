@@ -191,6 +191,7 @@ test('the follow of an outside rename, typed over while the new path is read: no
       await window.__marxyHandle.shell.writeFileAtomic(to, new TextEncoder().encode('# Alpha\n\nFirst page.\n'));
     }, [renamed]);
     await typedDuring(page, app.mod, ['readFile', renamed], () => {
+      window.__marxyHandle.shell.remove('/r/a.md');
       window.__marxyHandle.shell.emit([{ kind: 'renamed', path: '/r/a.md', to: '/r/a-renamed.md' }]);
     });
     await page.waitForFunction((p) => window.__marxyHandle.currentPath() === p, renamed);
