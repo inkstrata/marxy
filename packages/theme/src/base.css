@@ -1032,7 +1032,6 @@ th:where([data-marxy-kind="report"] .marxy-article table:not(.marxy-reading-tabl
   color: var(--marxy-color-text-secondary);
 }
 .marxy-name { white-space: nowrap; }
-.marxy-name > wbr { white-space: normal; }
 
 /* A scrolling table is reachable from the keyboard (the app gives it tabindex) and shows where focus is. */
 :is(pre, table):focus-visible { outline: 2px solid var(--marxy-color-accent); outline-offset: 2px; }

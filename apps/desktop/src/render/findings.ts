@@ -45,13 +45,14 @@ function markNames(node: Text): void {
     const pieces = piecesOf(m[0], inCode);
     if (pieces === null) continue;
     if (m.index > from) out.append(data.slice(from, m.index));
-    const name = doc.createElement('span');
-    name.className = NAME_CLASS;
+    // The break stands between two spans, not inside one: WebKit takes none, a `<wbr>`'s either, where a line may not wrap.
     pieces.forEach((piece, i) => {
-      if (i > 0) name.append(doc.createElement('wbr'));
-      name.append(piece);
+      if (i > 0) out.append(doc.createElement('wbr'));
+      const name = doc.createElement('span');
+      name.className = NAME_CLASS;
+      name.textContent = piece;
+      out.append(name);
     });
-    out.append(name);
     from = m.index + m[0].length;
   }
   if (from === 0) return;
@@ -78,9 +79,8 @@ export function markFindings(root: ParentNode & Node): void {
 /** Takes every mark out again: the page of another kind, element for element. */
 export function unmarkFindings(root: ParentNode): void {
   const cells = new Set<Element>();
+  for (const wbr of root.querySelectorAll(`.${NAME_CLASS} + wbr`)) wbr.remove();
   for (const name of root.querySelectorAll(`.${NAME_CLASS}`)) {
-    // scale: one name, at most NAME_CHARS long
-    for (const wbr of name.querySelectorAll('wbr')) wbr.remove();
     if (name.parentElement) cells.add(name.parentElement);
     while (name.firstChild) name.before(name.firstChild);
     name.remove();
