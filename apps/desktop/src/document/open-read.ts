@@ -313,7 +313,7 @@ export function createReading(c: OpenCtx) {
     // the page itself, sanitised, which is what the grant allows.
     const webPage = !untitled && isWebPage(file) && s.detected?.reasons.find((r) => r.decisive)?.tier !== 1 && !(await trust.load().then(() => trust.grantsFor(file).html));
     const textViewer =
-      !untitled && (fileTypeFor(file).viewer === 'image' || fileTypeFor(file).viewer === 'mail' || (fileTypeFor(file).viewer === 'office' && /\.rtf$/i.test(file)) || fileTypeFor(file).id === 'certificate' || webPage)
+      !untitled && (fileTypeFor(file).viewer === 'image' || fileTypeFor(file).viewer === 'mail' || fileTypeFor(file).id === 'rtf' || fileTypeFor(file).id === 'certificate' || webPage)
         ? await (await import('../viewers/index.ts')).createViewer({ shell, path: file, signals: null, paneHost: paneHostOf(), text: () => opened.snapshot().buffer.bytes, remember: viewerMemory(c, file) })
         : undefined;
     if (s.current !== opened) {
