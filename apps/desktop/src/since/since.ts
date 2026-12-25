@@ -277,6 +277,8 @@ export function createSince(deps: SinceDeps): SinceTracker {
       });
       if (r.walk && r.places?.length === 0) away(r);
     } else if (pageWas === page) return;
+    // Too many edits to find the changes among, and one is taken back: they may be found now.
+    else if (r.base && !r.places && !r.stale && (change.kind === 'undo' || (r.held && sameBytes(page, r.held)))) later(r);
     trim();
     tell(r.path);
   }

@@ -128,6 +128,19 @@ test('bytes read as they are, in UTF-16 or with every kind of line ending: the c
   assert.deepEqual(utf16.marked.map((s) => s.replaceAll('\0', '')), ['Theirs']);
 });
 
+test('a paragraph far below moved up above a change: the change is still marked, and new', async () => {
+  const store = open(doc(20));
+  const { since, settle } = follow(store);
+  await store.reload(enc.encode(doc(20, { 4: 'Theirs!' })));
+  settle();
+  const parts = doc(20, { 4: 'Theirs!' }).slice(0, -1).split('\n\n');
+  parts.splice(2, 0, ...parts.splice(15, 1));
+  await fold(store, `${parts.join('\n\n')}\n`);
+  assert.deepEqual(marked(since, store), ['Theirs!']);
+  assert.equal(since.of(PATH)?.unseen, true);
+  assert.equal(since.step(PATH, 0).kind, 'place');
+});
+
 test('typed over exactly, a change is the reader’s; a section moved takes the changes in it along', async () => {
   const store = open('# A\n\nOne.\n\n# B\n\nTwo.\n\n# C\n\nThree.\n');
   const { since, settle } = follow(store);
@@ -172,6 +185,14 @@ test('no time to find the change among the words typed: it is still said to be t
   await fold(store, doc(8, { 1: 'Other words.', 4: 'Theirs!', 6: 'And others.' }));
   settle();
   assert.equal(sinceWords(since.of(PATH)), 'Changed');
+  t.mock.restoreAll();
+  await store.undo();
+  settle();
+  assert.deepEqual(marked(since, store), ['Theirs!'], 'found once an edit is taken back');
+
+  t.mock.method(Date, 'now', () => (now += 1000));
+  await store.redo();
+  settle();
   assert.equal(since.step(PATH, 0).kind, 'incomparable', 'and never that nothing has changed');
 });
 
