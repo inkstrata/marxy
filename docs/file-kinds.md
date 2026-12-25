@@ -10,7 +10,7 @@ in `packages/core/src/kind/`; readings in `packages/core/src/reading/`; viewers 
 | Question | Answered by | Example |
 | --- | --- | --- |
 | What type of file is it? | the file-type registry: name first, then content corrections | `Cargo.lock` is TOML; a PNG named `notes.txt` is an image |
-| What kind of document is it? | reader-kind detection over the name, format and shape | a Markdown file with "Summary" and "Next step" headings is a report |
+| What kind of document is it? | reader-kind detection over the name, format and shape | a Markdown file full of code spans, paths and tables is a report |
 | How should it be read? | the row's reading, the kind, the reader's own choices | JSON reads as a data tree; a `.txt` poem reads as verse; a `.txt` that is a log reads as a log |
 
 ## The file-type registry
@@ -114,7 +114,7 @@ Metadata panel shows.
 | Kind | Given when |
 | --- | --- |
 | article | the default; front matter with an author and a date or source |
-| report | two working headings (Summary, Context, Risk, Next step, Open question, Verified, Recommendation), or a task list |
+| report | the shape of one: three of six signs (below); or two working headings (Summary, Context, Risk, Next step, Open question, Verified, Recommendation), or a task list |
 | book | a "Chapter" heading with long paragraphs, or a chapter-numbered name |
 | readme | names like README, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, SUPPORT, FAQ |
 | docs | alerts, `:::` or `!!!` blocks, or Parameters / Returns / Errors / Example headings |
@@ -135,6 +135,30 @@ a `terminal` or a `diff` is that kind's page, parsed as that kind's code as a `.
 maths; prose kinds read plain text by its shape (below); a reader's choice of a prose kind for text
 with no reading parses it as Markdown; `data` gets data readings, `changelog` offers Copy release
 notes, `log` gets level counts and the time strip.
+
+### A report by its shape
+
+`reportShape` (`packages/core/src/kind/report-shape.ts`) counts six signs in the 16 KB of body detection reads, outside
+fences and HTML comments: four code spans or more, two that name a path, a table, five list items, three headings, a
+fenced block. Three of the six make a report. It reads no word, so it works in any language and says nothing of who
+wrote the page. The reader's choice, the file's name, its front matter and every other shape come first: a README, a
+dated note and a page with a byline stay what they are.
+
+Two pages carry those signs and stay articles. One is a page of links, where most lines are list items or table rows that
+open with a link. The other is an essay that shows code: more than 70% of it is paragraphs, and it names a path less
+than once in 1,200 characters.
+
+Of this repository's working pages that are nothing more particular, about 87% read as reports, and none of the bundled
+literature does. On Markdown from elsewhere it finds more than eight in ten plans, audits and research reports, and takes no chapter
+of a novel or of philosophy, and next to no recipe or minutes, for one. It is wrong in two ways:
+
+- A tutorial, a set of study notes or a post about programming that is mostly lists and code reads as a report: about
+  half of the notes tried, and a quarter of the posts.
+- A report written as plain paragraphs, with few paths and no table, stays an article: about half of the long design
+  proposals tried.
+
+*Read this file as…* in the palette puts either right for that file and is remembered (`kinds.json`); a `[[kind]]` rule
+does it for a folder. Metadata gives the signs that decided.
 
 ### Log lines
 
@@ -195,7 +219,7 @@ or code page:
 | Written | anything else, and a data file or notebook that does not parse (under 256 KB; from there it is shown as Lines, with why it is not a tree in its head) | every line numbered, as written |
 | Lines | a log, plain text, code or Markdown from 5 MiB | every line numbered, as written, only the lines on screen drawn; a log's time in the comment colour, a warning or error level in bold, ANSI colour drawn in the theme's tones; find, the level filter and the Outline read every line; Markdown's headings listed from a scan, and Show rendered (`g r`) draws its page |
 | Notebook | `.ipynb` | Markdown cells rendered, code cells as fences, text, HTML and image outputs; scripts named, never run |
-| Conversation | JSON Lines agent sessions | turns of text, thinking and tool calls with results; a result that names no id answers the turn's first call that named none, whether it is a block in a prompt, a `tool_result` line of its own or a `role: tool` line |
+| Conversation | JSON Lines agent sessions | turns of text, thinking and tool calls with results; a result that names no id answers the turn's first call that named none, whether it is a block in a prompt, a `tool_result` line of its own or a `role: tool` line; a chat-completions message's `tool_calls` are calls like any other. A file or folder given with a prompt is a folded row in its turn, and a prompt typed while the agent worked is a prompt, or a folded row of the agent's turn (*You, meanwhile*) while a call still waits for its result. Thinking whose text the tool did not keep has no row. The bookkeeping tools write (`KNOWN_RECORDS`) is counted as not shown, any other type as unknown; Metadata has the models the session names, its first and last time, and its tokens, each message counted once however many lines it is written on |
 
 Plain text keeps its lines. It is read as Markdown only when it carries Markdown marks
 (`carriesMarkdown`, looked for in the first 1,000 characters of each of the first 50,000 lines): a `# ` heading, or two lines

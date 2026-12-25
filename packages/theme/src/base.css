@@ -412,10 +412,11 @@ html, body { margin: 0; background: var(--marxy-color-bg); color: var(--marxy-co
   }
 }
 .marxy-article, .marxy-article * { font-variation-settings: 'wght' var(--marxy-wght); }
-.marxy-article > :first-child, .marxy-article > div[data-marxy-s]:not(.marxy-part):first-child > :first-child { margin-top: 0; }
-.marxy-article > :last-child, .marxy-article > div[data-marxy-s]:not(.marxy-part):last-child > :last-child { margin-bottom: 0; }
+.marxy-article > :first-child, .marxy-article > :where(div[data-marxy-s]:not(.marxy-part):first-child) > :first-child { margin-top: 0; }
+.marxy-article > :last-child, .marxy-article > :where(div[data-marxy-s]:not(.marxy-part):last-child) > :last-child { margin-bottom: 0; }
 /* A raw HTML block is wrapped in a div that carries its bytes (so the cursor can stop on it); the rules
-   below that style the article's own blocks as its direct children reach through that wrapper too. */
+   below that style the article's own blocks as its direct children reach through that wrapper too. It stands in
+   `:where()` so that they weigh what they weighed without it: a theme's own `.marxy-article > ol` must still win. */
 /* Larger screens: the gutter's floor rises from 16px to 24px (Reader Typography ch.4); the
    column still sets the margin above this floor. */
 @media (min-width: 30em) {
@@ -502,8 +503,8 @@ dt { --marxy-wght: calc(var(--marxy-weight-heading) + var(--marxy-weight-offset)
    all, and at 20 px type a bullet hangs fully from about 710 px, a number from about 750 px.
    Bullets (their ink is 1.15em) and checkboxes hang within 1.25em, ordered markers 2.25em (below). */
 ul, ol { padding-inline-start: 1.25em; }
-:is(.marxy-article, .marxy-article > div[data-marxy-s]:not(.marxy-part)) > :is(ul, ol) { padding-inline-start: max(0em, 1.25em - var(--marxy-room-start)); }
-:is(.marxy-article, .marxy-article > div[data-marxy-s]:not(.marxy-part)) > ol, .marxy-footnotes { padding-inline-start: max(0em, 2.25em - var(--marxy-room-start)); }
+:is(.marxy-article, .marxy-article > :where(div[data-marxy-s]:not(.marxy-part))) > :is(ul, ol) { padding-inline-start: max(0em, 1.25em - var(--marxy-room-start)); }
+:is(.marxy-article, .marxy-article > :where(div[data-marxy-s]:not(.marxy-part))) > ol, .marxy-footnotes { padding-inline-start: max(0em, 2.25em - var(--marxy-room-start)); }
 li { margin: 0; }
 li > :is(ul, ol) { margin-bottom: 0; }
 li::marker { color: var(--marxy-color-text-secondary); font-variant-numeric: tabular-nums; }
@@ -512,8 +513,8 @@ li::marker { color: var(--marxy-color-text-secondary); font-variant-numeric: tab
    The number is the built-in list-item counter, which already honours <ol start> and reversed,
    so no counter of our own can drift from the list. The box is 2.25em at least and grows with a
    longer number ("1000."), pushing the item's text right instead of running into it. */
-:is(.marxy-article, .marxy-article > div[data-marxy-s]:not(.marxy-part)) > ol { list-style: none; }
-:is(.marxy-article, .marxy-article > div[data-marxy-s]:not(.marxy-part)) > ol > li::before {
+:is(.marxy-article, .marxy-article > :where(div[data-marxy-s]:not(.marxy-part))) > ol { list-style: none; }
+:is(.marxy-article, .marxy-article > :where(div[data-marxy-s]:not(.marxy-part))) > ol > li::before {
   content: counter(list-item) ".";
   display: inline-block;
   box-sizing: border-box;
@@ -1921,8 +1922,8 @@ pre[data-marxy-diagram-source] .marxy-diagram-scroll > svg { display: none; }
    as it was. An indented paragraph takes back the half line above it, so it stays on the grid with no space between. */
 .marxy-article :is(h1, h2, h3, h4) { font-style: var(--marxy-heading-style); text-transform: var(--marxy-heading-case); }
 .marxy-article { font-variant-numeric: var(--marxy-figures); }
-.marxy-article > p + p, .marxy-article > div[data-marxy-s]:not(.marxy-part) > p + p { text-indent: var(--marxy-paragraph-indent); }
-[data-marxy-look-para="indent"] :is(.marxy-article, .marxy-article > div[data-marxy-s]:not(.marxy-part)) > p + p { margin-top: calc(-1 * var(--marxy-half)); }
+.marxy-article > p + p, .marxy-article > :where(div[data-marxy-s]:not(.marxy-part)) > p + p { text-indent: var(--marxy-paragraph-indent); }
+[data-marxy-look-para="indent"] :is(.marxy-article, .marxy-article > :where(div[data-marxy-s]:not(.marxy-part))) > p + p { margin-top: calc(-1 * var(--marxy-half)); }
 
 /* Reveal on a kind's reading (parts/kind-reveal.ts): a value the reading drew in its own way
    gives its place to the value as written, and a log's stamps and spacing are drawn as the file writes them. */

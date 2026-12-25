@@ -2,7 +2,7 @@
 // or repository, never another machine, a drive, a scheme or a NUL, however the link spells it.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { LINK_ELSEWHERE, LINK_MALFORMED, localLinkTarget } from './link-target.ts';
+import { LINK_DEVICE, LINK_ELSEWHERE, LINK_MALFORMED, localLinkTarget } from './link-target.ts';
 
 const BS = '\\';
 
@@ -73,4 +73,21 @@ test('on a share, a link opens beside the document and never on another machine'
   for (const href of ['..%5C..%5Cx.md', 'sub%5C..%5C..%5Cx.md', './x:y.md', 'a/D:/x.md']) {
     assert.deepEqual(localLinkTarget('//srv/share/docs/a.md', href, '//srv/share/docs'), { refused: LINK_ELSEWHERE }, href);
   }
+});
+
+test('on Windows, a name kept for a device is refused wherever it stands; elsewhere it is a file', () => {
+  const names = ['NUL', 'nul.md', 'con', 'Aux.txt', 'prn .log', 'COM1', 'com9.json', 'lpt1.md', 'COM%C2%B9', 'CONIN$', 'sub/nul', 'aux/a.md', 'NUL.tar.gz'];
+  for (const href of names) {
+    assert.deepEqual(localLinkTarget('C:/r/docs/a.md', href, 'C:/r'), { refused: LINK_DEVICE }, href);
+    assert.deepEqual(localLinkTarget('//srv/share/docs/a.md', href, '//srv/share/docs'), { refused: LINK_DEVICE }, `${href} on a share`);
+    assert.ok('target' in localLinkTarget('/r/docs/a.md', href, '/r'), `${href} on another system`);
+  }
+  for (const href of ['null.md', 'console.ts', 'com.md', 'com10.md', 'auxiliary/a.md', 'my.con', 'lpt.txt']) assert.ok('target' in localLinkTarget('C:/r/docs/a.md', href, 'C:/r'), href);
+});
+
+test('a folder is a target with or without the slash after it, and the document\'s own folder is one too', () => {
+  for (const [href, target] of [['sub', '/r/docs/sub'], ['sub/', '/r/docs/sub'], ['./', '/r/docs'], ['..', '/r'], ['../', '/r'], ['../src//', '/r/src']] as const) {
+    assert.deepEqual(localLinkTarget('/r/docs/a.md', href, '/r'), { target, fragment: undefined }, href);
+  }
+  assert.ok('refused' in localLinkTarget('/r/docs/a.md', '../..', '/r'), 'the folder above the repository');
 });

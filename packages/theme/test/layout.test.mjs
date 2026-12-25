@@ -342,3 +342,18 @@ test('a raw blockquote callout in a docs file is drawn as a callout, as a Markdo
   assert.notEqual(grounds[0], 'rgba(0, 0, 0, 0)', 'the native callout has a ground');
   assert.equal(grounds[1], grounds[0], 'the raw one has the same ground');
 });
+
+// The base sheet's rules for the article's own blocks reach through that wrapper. They must not weigh more for it: a theme
+// is loaded after the base sheet and says `.marxy-article > ol`, and it has to win as it always did.
+test("a theme's own rule for the article's lists and paragraphs wins over the base sheet's", async () => {
+  const page = await openPage(browser, renderMarkdown('1. one\n2. two\n\nA paragraph.\n\nAnother.\n'), { width: 320 });
+  const drawn = await page.evaluate(() => {
+    const theme = document.createElement('style');
+    theme.textContent = '.marxy-article > ol { padding-inline-start: 7px; list-style: square; } .marxy-article > p + p { text-indent: 7px; }';
+    document.head.append(theme);
+    const list = getComputedStyle(document.querySelector('#doc > ol'));
+    return { start: list.paddingInlineStart, mark: list.listStyleType, indent: getComputedStyle(document.querySelector('#doc > p + p')).textIndent };
+  });
+  await page.close();
+  assert.deepEqual(drawn, { start: '7px', mark: 'square', indent: '7px' });
+});

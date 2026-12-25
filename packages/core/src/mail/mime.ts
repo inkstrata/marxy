@@ -1,6 +1,7 @@
 // A mail message as it travels (RFC 5322 headers, MIME parts), read in core so the
 // browser build and the app read it alike from the store's own bytes. Bounded: parts, depth, headers and the message's
 // size are capped, and a cap that cuts says so. Nothing is fetched, run or written. Pure: no DOM, no I/O.
+import { latin1Text } from '../buffer/latin1.ts';
 import { type Budget, budget, figure } from '../util/budget.ts';
 import { pushAll } from '../util/spread.ts';
 import { lfLinesOf } from '../util/text.ts';
@@ -83,12 +84,6 @@ export interface MailMessage {
   /** What a cap cut, in a sentence each. */
   readonly capped: readonly string[];
 }
-
-const latin1 = (bytes: Uint8Array, from = 0, to = bytes.length): string => {
-  let out = '';
-  for (let i = from; i < to; i += 8192) out += String.fromCharCode(...bytes.subarray(i, Math.min(to, i + 8192)));
-  return out;
-};
 
 /** Text in `charset`, read as UTF-8 when the label is unknown or missing (US-ASCII is a subset of both). */
 export function decodeCharset(bytes: Uint8Array, charset: string | null): string {
@@ -183,7 +178,7 @@ function headerText(bytes: Uint8Array, from: number, to: number): string {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(slice);
   } catch {
-    return latin1(slice);
+    return latin1Text(slice);
   }
 }
 
