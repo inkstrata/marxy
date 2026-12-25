@@ -33,7 +33,7 @@ function fakeShell(disk: Map<string, Uint8Array>): FakeShell {
       return bytes;
     },
     peekFile: (path) => shell.readFile(path),
-    async markOpened() {},
+    markOpened: async () => null,
     async mark(name) {
       marks.push(name);
     },
