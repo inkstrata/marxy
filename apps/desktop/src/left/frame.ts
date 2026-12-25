@@ -24,7 +24,7 @@ import type { ExtraId, Left, PanelContext, PanelDef, PanelId, RailBadge, RowEven
 import { describeBody, describeLit, describeRow, nameControls } from './aria.ts';
 import { empty, enterOf, h, key as keyCap, onRowPress, rowOptions, scrollWithin } from './ui.ts';
 import { hostExtra, type HostedBranch } from './host-branch.ts';
-import { pageClaim } from './page-claim.ts';
+import { sectionClaims, type Claim } from './page-claim.ts';
 import { panelContext } from './panel-context.ts';
 import { windowOf } from './row-window.ts';
 import { railButtonMenu } from './rail-menu.ts';
@@ -99,11 +99,13 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   const cursorOf = new Map<PanelId, string>();
   /**
    * A row a panel asked the cursor onto (`ctx.cursorTo`, the Line's Tab): put there once drawn, with the page following only
-   * while its claim on the page stands. A file the reader has asked for since is theirs, and the page stays on it.
+   * while its claim on the page stands (page-claim.ts). What the reader has asked for since is theirs, and the page is left to it.
    */
-  const aimed = new Map<PanelId, { readonly key: string; readonly stands: () => boolean }>();
+  const aimed = new Map<PanelId, { readonly key: string; readonly stands: Claim }>();
   let extra: { readonly id: ExtraId; readonly hosted: HostedBranch } | null = null;
   let gone = false;
+  const listening = new AbortController();
+  const claims = sectionClaims(handle, drawer, listening.signal);
 
   drawer.tabIndex = -1;
   const headEl = h('div', 'marxy-l-head');
@@ -288,7 +290,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       },
       cursorTo(key) {
         cursorOf.set(def.id, key);
-        aimed.set(def.id, { key, stands: pageClaim(handle) });
+        aimed.set(def.id, { key, stands: claims.page() });
       },
     }) as PanelContext<any>;
     contexts.set(def.id, ctx);
@@ -335,6 +337,26 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   const keysEl = (): HTMLElement => (bodyEl.hasAttribute('role') ? bodyEl : drawer);
   function focusKeys(): void {
     keysEl().focus({ preventScroll: true });
+  }
+  /**
+   * The keys to the section as the reader asks for them, before what they asked for is loaded: pressed meanwhile, a key is
+   * not the page's, and Escape gives them back. `take`, once it is loaded, says whether the keys are still its to place.
+   * They are not when it could not be loaded, or the reader has asked for something else: then keys that sit in the section
+   * still, or were put back in it as the Line closed, go to the page. In a panel shown since, and once the reader has used
+   * what the section shows, they are the reader's and stay. Asked again meanwhile, the newer one places them.
+   */
+  function askKeys(): { readonly stands: Claim; take(loaded: boolean): boolean } {
+    const lent = claims.lent();
+    focusKeys();
+    const stands = claims.page();
+    return {
+      stands,
+      take(loaded) {
+        if (loaded && stands()) return true;
+        if (!gone && lent() && drawer.contains(document.activeElement)) handle.panes().focus(handle.panes().focused);
+        return false;
+      },
+    };
   }
   /** Points the focused element at the cursor row; the drawer holds the keys itself where there are no rows. */
   function point(row: HTMLElement | null): void {
@@ -444,7 +466,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     if (row.dataset.marxyLeftRow !== undefined) cursorOf.set(id, row.dataset.marxyLeftRow);
     scrollWithin(row);
     drawFoot();
-    if (!alone) rowOptions(row)?.at?.();
+    if (!alone) rowOptions(row)?.at?.(claims.keys());
   }
   onRowPress((row) => {
     if (bodyEl.contains(row)) setCur(row, true);
@@ -462,7 +484,6 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   // the pointer, and its click is lost (a search's result landing as Aa or word is pressed): such a draw waits for the click.
   let pressed = false;
   let owed = false;
-  const listening = new AbortController();
   const release = (): void => {
     if (!pressed) return;
     pressed = false;
@@ -617,7 +638,14 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     extra = { id, hosted: hostExtra(id, handle, host.frame, kit, () => extra?.id === id && drawExtra()) };
     view.sync();
     drawExtra();
-    if (focus) extra.hosted.focusSoon();
+    if (focus) focusExtra(extra.hosted);
+  }
+
+  /** The keys to a branch's first control, once the branch is there. */
+  function focusExtra(hosted: HostedBranch): void {
+    const keys = askKeys();
+    hosted.focusSoon(keys.stands);
+    void hosted.ready.then((loaded) => keys.take(loaded));
   }
 
   function hideExtra(): void {
@@ -680,6 +708,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   }
 
   function toPage(): void {
+    claims.end();
     const had = drawer.contains(document.activeElement);
     host.leave();
     if (had || document.activeElement === document.body) handle.panes().focus(handle.panes().focused);
@@ -918,17 +947,19 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       closeExtra();
       host.visit();
       store.update({ leftPanel: id, leftMode: 'open', folded: false });
-      // Asked for now: the panel's code may come only after the reader has opened something else, which keeps the page and the keys.
-      const stands = pageClaim(handle);
+      // Asked for now: the panel's code may come only after the reader has asked for something else, which keeps the page and the keys.
+      claims.end();
+      const keys = focus ? askKeys() : null;
+      const stands = keys?.stands ?? claims.page();
       void ensure(id).then((def) => {
+        const takes = keys?.take(def !== null) ?? false;
         if (!def || shownId() !== id || extra) return;
         aimed.delete(id);
-        if (arg !== undefined && def.take) safe(() => def.take?.(contextOf(def), arg), undefined);
+        if (arg !== undefined && def.take) safe(() => def.take?.(contextOf(def), arg, stands), undefined);
         // A take that named a row gives the keys to the rows, not the field: the result is under the cursor.
         const aim = aimed.get(id);
         if (aim) aimed.set(id, { ...aim, stands });
         const toRow = aim !== undefined;
-        const takes = focus && stands();
         if (toRow && takes) focusKeys();
         draw();
         if (takes) focusFirst(id, arg !== undefined && def.field === true && !toRow);
@@ -957,13 +988,14 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     },
     focusPanel() {
       // Look has the keys pass through it: the looks where the drawer shows them, else its panel in the Side.
-      if (extra && kitOf(extra.id).side && host.drawerShown()) return void extra.hosted.focusSoon();
+      if (extra && kitOf(extra.id).side && host.drawerShown()) return focusExtra(extra.hosted);
       if (!host.drawerShown() && kit.side.isOpen()) return kit.side.focus();
       if (!host.drawerShown() || extra) {
         view.show(shownId());
         return;
       }
-      void ensure(shownId()).then(() => focusFirst(shownId(), false));
+      const keys = askKeys();
+      void ensure(shownId()).then((def) => keys.take(def !== null) && focusFirst(shownId(), false));
     },
     toggleExtra(id, focus = true) {
       const m = kitOf(id);
@@ -979,7 +1011,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     openExtra(id) {
       const m = kitOf(id);
       const shown = extra?.id === id && host.drawerShown();
-      if (shown) extra?.hosted.focusSoon();
+      if (shown && extra) focusExtra(extra.hosted);
       else if (m.side && bothUp(m)) kit.side.focus();
       else view.toggleExtra(id, true);
     },
