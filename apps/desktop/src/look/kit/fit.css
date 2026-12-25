@@ -1,9 +1,8 @@
-/* Fit: an eye test over the stage, quiet as an optician's chart. Colours only from tokens. */
+/* Fit: an eye test that fills its page, quiet as an optician's chart. Colours only from tokens. */
 
 .marxy-lk-fit {
   position: absolute;
   inset: 0;
-  z-index: 3;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 12px;
@@ -72,6 +71,12 @@
 .marxy-lk-fit-honest { margin: 2px 0; color: var(--marxy-color-text-secondary); }
 .marxy-lk-fit-label { display: flex; flex-direction: column; gap: 4px; color: var(--marxy-color-text-secondary); }
 .marxy-lk-fit-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* A pane too narrow for the passage beside what was found: one over the other, read by scrolling. */
+@container (width < 640px) {
+  .marxy-lk-fit-summary { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(140px, 1fr) auto; overflow: auto; }
+  .marxy-lk-fit-aside { overflow: visible; }
+}
 
 .marxy-lk-fit-foot { display: flex; flex-wrap: wrap; gap: 6px 22px; color: var(--marxy-color-text-faint); font-size: calc(11.5 * var(--marxy-c)); }
 .marxy-lk-fit-key {

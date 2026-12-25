@@ -3,7 +3,7 @@
 // live change is kept, and whatever the page or the window was only being shown ends. It paints through the look painter,
 // which writes nothing, and changes the looks through the session, which does.
 import { COLUMN_PLACES, lookById, merged, pointRule, resolve, rulesOf, saveAs, schemeOf, setLook, setMode, shownScheme, type ColumnPlace, type LookContext, type LookState, type Resolved, type Scheme } from '@marxy/theme';
-import { isMarkdownPath } from '@marxy/core';
+import { fitPageOf, isAppPage, SPECIMEN_PAGE } from '../../document/page-address.ts';
 import type { KitContext } from '../../kits/context.ts';
 import { notify } from '../../notices/index.ts';
 import { COLUMN_ATTRIBUTE } from '../../theme/reader-config.ts';
@@ -15,9 +15,6 @@ import { themeLookId } from '../theme-look.ts';
 import type { LookCtx, SectionId } from './context.ts';
 import { mountMeasureEdge } from './measure-edge.ts';
 import { mountSeeing } from './seeing.ts';
-
-/** Fit reads the opening of a long document: it needs a passage, not all of it. */
-const PROSE_MAX = 60_000;
 
 interface Open {
   readonly ctx: LookCtx;
@@ -199,8 +196,7 @@ function openLook(painter: LookPainter, kit: KitContext): Open {
       const kept: LookState = rule ? pointRule({ ...next, id: base.id }, rule.id, look.id) : next;
       session.apply(kept, { mine: look.id });
       const said = rule ? rulesOf(kept).find((r) => r.id === rule.id)?.label : undefined;
-      ctx.say(`${look.name} is a theme of your own now, kept in looks/${look.id}.look.toml${said ? ` · ${said}` : ''}`);
-      return look;
+      return { look, said: `${look.name} is a theme of your own now, kept in looks/${look.id}.look.toml${said ? ` · ${said}` : ''}` };
     },
     revert() {
       settle();
@@ -224,16 +220,13 @@ function openLook(painter: LookPainter, kit: KitContext): Open {
     tabs: () => kit.look.tabs(),
     showTab: (path) => kit.look.showTab(path),
     rowMenu: (el, at) => kit.look.rowMenu(el, at),
-    prose() {
-      const doc = kit.doc();
-      if (!doc || !isMarkdownPath(doc.path)) return null;
-      const { text } = doc.store.snapshot().buffer;
-      return text.length > PROSE_MAX ? text.slice(0, text.indexOf('\n', PROSE_MAX) + 1 || PROSE_MAX) : text;
-    },
-    openSheet(which) {
+    openPage(which) {
       settle();
-      void import('./sheet.ts').then((m) => open.has(painter) && m.openSheet(ctx, which));
+      const { path, kind } = page();
+      const doc = path && !isAppPage(path) ? { path, kind: kind ?? null } : null;
+      void kit.look.openPage(which === 'fit' ? fitPageOf(doc) : SPECIMEN_PAGE);
     },
+    ownPage: () => kit.look.ownPage(),
     section: () => openSection,
     setSection(id) {
       openSection = id;
