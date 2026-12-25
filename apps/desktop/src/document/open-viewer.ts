@@ -82,6 +82,7 @@ export function createViewers(c: OpenCtx) {
     const evidence = await view.showViewer(made, {
       mode,
       onMounted: () => {
+        s.pageIn?.();
         for (const follow of [...s.followers]) follow(null);
       },
     });
@@ -102,6 +103,7 @@ export function createViewers(c: OpenCtx) {
       s.viewing = file;
       await view.showViewer(createFailedViewer({ path: file, error: e }), {
         onMounted: () => {
+          s.pageIn?.();
           for (const follow of [...s.followers]) follow(null);
         },
       });
@@ -184,6 +186,7 @@ export function createViewers(c: OpenCtx) {
     await view.showViewer(made, {
       mode: view.mode,
       onMounted: () => {
+        s.pageIn?.();
         for (const follow of [...s.followers]) follow(null);
       },
     });
