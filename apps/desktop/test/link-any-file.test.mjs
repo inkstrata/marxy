@@ -28,11 +28,11 @@ const files = {
   '/elsewhere/key.json': '{ "secret": true }\n',
 };
 
-async function withPlan(fn, open = ['/r/docs/plan.md']) {
+async function withPlan(fn, open = ['/r/docs/plan.md'], full = false) {
   const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1470, height: 900 } });
-    await bootTwoPanes(page, { files, open });
+    await bootTwoPanes(page, { files, open, full });
     await page.evaluate(async () => {
       const { rememberImageRoot } = await import('/src/render/images.ts');
       rememberImageRoot('/r/docs/plan.md', '/r');
@@ -129,6 +129,20 @@ test('a link to nothing, and one that climbs out by its spelling, say so and lea
     assert.equal(await path(page), '/r/docs/plan.md');
     assert.equal(await page.evaluate(() => window.__marxyHandle.shell.calls.some((c) => String(c.args[0]).startsWith('/etc'))), false);
   });
+});
+
+test('a pin on a link whose file has since gone can still be taken off there', async () => {
+  await withPlan(async (page) => {
+    const env = (act) => page.evaluate(async (a) => (await import('/src/files/env-of.ts')).fileEnvOf(window.__marxyHandle)[a]('/r/docs/gone.csv'), act);
+    await env('togglePin');
+    assert.equal(await env('isPinned'), true);
+    await page.evaluate(() => document.querySelectorAll('.marxy-notice').forEach((n) => n.remove()));
+    await click(page, 'gone.csv', { button: 'right' });
+    await page.locator('[role="menu"] [role="menuitem"]', { hasText: 'Unpin' }).click();
+    assert.equal(await env('isPinned'), false);
+    assert.deepEqual(await texts(page), ['Unpinned gone.csv']);
+    // Booted whole: pins are kept by the Line.
+  }, ['/r/docs/plan.md'], true);
 });
 
 test('Mod+click opens a picture and a folder in the other pane, and this one stays', async () => {

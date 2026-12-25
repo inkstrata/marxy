@@ -52,7 +52,9 @@ function linkFileRows(handle: AppHandle, ctx: AppContext, taken: readonly VerbMe
     if ('refused' in there) notify({ kind: 'refused', text: there.refused });
     else await run();
   };
-  return rows.map((r) => (r.group === 'copy' || r.run === undefined ? r : { ...r, run: looked(r.run) }));
+  // Unpin and the rows on held text ask nothing of what is at the link's end: they stand when the file has since gone.
+  const own = new Set(['file.save', 'file.read-changes', 'file.discard', ...(fileEnvOf(handle).isPinned(local.target) ? ['file.pin'] : [])]);
+  return rows.map((r) => (r.group === 'copy' || r.run === undefined || own.has(r.key ?? '') ? r : { ...r, run: looked(r.run) }));
 }
 
 /**
