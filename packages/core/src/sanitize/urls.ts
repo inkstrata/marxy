@@ -32,7 +32,7 @@ const SCHEME_PREFIX = /^[a-z][a-z0-9+.-]*:/i;
  * `plan.md:68-70`. The name has an extension and only a line's digits follow it. A URL parser takes `plan.md` for a scheme,
  * and a scheme may indeed hold dots (`com.example.app:`), so the address is never emitted as it is written: `sanitizeHref`.
  */
-const NAME_AND_LINE = /^[a-z][a-z0-9+.-]*\.[a-z0-9]{1,12}:[1-9]\d{0,8}(?::\d{1,9})?(?:-\d{1,9})?$/i;
+const NAME_AND_LINE = /^[a-z][a-z0-9+.-]*\.[a-z0-9]{1,12}:0{0,8}[1-9]\d{0,8}(?::\d{1,9})?(?:-\d{1,9})?$/i;
 /** What is left may not contain a control character: it would be encoded, and we would be guessing. */
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/;
 

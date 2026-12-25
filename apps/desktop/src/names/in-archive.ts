@@ -22,6 +22,6 @@ export function entryNamed(name: string, href: string): { readonly name: string;
     } else out.push(seg);
   }
   if (out.length === 0) return null;
-  const line = cited === null ? undefined : lineFragment(cited.fragment);
-  return { name: out.join('/'), ...(line === undefined ? {} : { line }) };
+  const line = lineFragment(cited?.fragment ?? /#(.*)$/s.exec(href)?.[1] ?? '');
+  return { name: out.join('/'), ...(line ? { line } : {}) };
 }

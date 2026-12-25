@@ -32,7 +32,7 @@ const FILES = {
   [NOTE]: `# Note\n\n${LINKS}.\n\n${REFUSED.map((href, i) => `[refused ${i}](${href})`).join(' ')}\n`,
   [PAGE]: `<!doctype html><title>Page</title><p><a href="plan.md:68">to the line</a> <a href="plan.md#the-last-part">to a heading</a> <a href="javascript:1">refused</a></p>\n`,
   [WORD]: word(),
-  [ZIP]: storedZip({ 'pack/README.md': `# Pack\n\n${LINKS}.\n`, 'pack/plan.md': PLAN_TEXT }),
+  [ZIP]: storedZip({ 'pack/README.md': `# Pack\n\n${LINKS}, [as a fragment](plan.md#L68).\n`, 'pack/plan.md': PLAN_TEXT }),
 };
 
 /** Waits for the plan in the pane with line 68 in view. */
@@ -106,7 +106,7 @@ test('a Word document: a click on its link to a line opens the file at that line
 test('an archive\'s page: a link to a line of another entry puts the cursor on that line of it', async () => {
   await withFrame({ files: FILES, open: [ZIP] }, async (page) => {
     const body = '.marxy-arch-pbody';
-    for (const text of ['to the line', 'its column', 'a range', 'with a dot']) {
+    for (const text of ['to the line', 'its column', 'a range', 'with a dot', 'as a fragment']) {
       await link(page, text, body).click();
       await page.waitForFunction(() => document.querySelector('.marxy-verb-bar:not([hidden]) .marxy-verb-bar-where')?.textContent === 'pack.zip!/pack/plan.md:68');
       await inView(page, body);

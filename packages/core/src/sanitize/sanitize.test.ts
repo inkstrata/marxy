@@ -453,7 +453,7 @@ const hrefOf = (raw: string): string | undefined => /href="([^"]*)"/.exec(clean(
 test('a link to a line of the file beside the page is written as a path, which no browser reads as a scheme', () => {
   for (const [raw, given] of [
     ['plan.md:68', './plan.md:68'], ['plan.md:68:3', './plan.md:68:3'], ['plan.md:68-70', './plan.md:68-70'],
-    ['c++.md:1', './c++.md:1'], ['PLAN.MD:68', './PLAN.MD:68'], [' plan.md:68\n', './plan.md:68'], ['plan.md&colon;68', './plan.md:68'],
+    ['plan.md:068', './plan.md:068'], ['c++.md:1', './c++.md:1'], ['PLAN.MD:68', './PLAN.MD:68'], [' plan.md:68\n', './plan.md:68'], ['plan.md&colon;68', './plan.md:68'],
     // As before: these never had a scheme's shape.
     ['./plan.md:68', './plan.md:68'], ['docs/plan.md:68', 'docs/plan.md:68'], ['my_plan.md:68', 'my_plan.md:68'], ['2026.md:68', '2026.md:68'],
   ] as const) {
@@ -509,5 +509,5 @@ test('only the address of a link is read so: an image, a frame, a form and a sty
 
 test('whether an address opens with a scheme has one answer for the page and for what follows its links', () => {
   for (const href of ['mailto:a@b.c', 'javascript:1', 'C:12', 'C:/r/a.md', 'localhost:3000', 'plan.md:x', 'plan.md:0']) assert.equal(opensWithScheme(href), true, href);
-  for (const href of ['plan.md:68', 'plan.md:68:3', 'plan.md', './plan.md:68', 'docs/plan.md:68', '#a:b', '/a:b']) assert.equal(opensWithScheme(href), false, href);
+  for (const href of ['plan.md:68', 'plan.md:068', 'plan.md:68:3', 'plan.md', './plan.md:68', 'docs/plan.md:68', '#a:b', '/a:b']) assert.equal(opensWithScheme(href), false, href);
 });
