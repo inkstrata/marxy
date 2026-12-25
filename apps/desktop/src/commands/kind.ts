@@ -135,6 +135,7 @@ async function alwaysOpenFolderAs(kind: Kind): Promise<void> {
   const path = handle?.currentPath() ?? null;
   if (!handle || path === null) return;
   if (isUntitled(path)) return say(NO_FOLDER_YET);
+  if (await refusedOverUnsaved(handle, path)) return;
   const shell = handle.shell;
   if (!shell.configPaths) {
     say(KIND_SAYS.noConfigFolder());

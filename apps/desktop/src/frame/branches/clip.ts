@@ -45,19 +45,16 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
 
   /**
    * The section a row names, in the document as it is at the press: the page may have scrolled and Source been typed in
-   * since the draw. Of the headings with its level and words, the one nearest where it was, moved by what was typed above.
+   * since the draw. Headings repeat (a changelog's), so it is the one in the same turn among those with its level and
+   * words; where their number changed, the one nearest where it was, moved by what the file grew.
    */
   const sectionNamed = (was: DocumentSnapshot, named: HeadingRow, now: DocumentSnapshot): { heading: HeadingRow; text: string } | null => {
-    const a = was.buffer.bytes;
-    const b = now.buffer.bytes;
-    let same = 0;
-    while (same < named.start && a[same] === b[same]) same++;
-    const expected = same >= named.start ? named.start : named.start + b.length - a.length;
-    let heading: HeadingRow | undefined;
-    for (const row of headingsOf(now)) {
-      if (row.level !== named.level || row.text !== named.text) continue;
-      if (!heading || Math.abs(row.start - expected) < Math.abs(heading.start - expected)) heading = row;
-    }
+    const alike = (snap: DocumentSnapshot): readonly HeadingRow[] => headingsOf(snap).filter((r) => r.level === named.level && r.text === named.text);
+    const before = alike(was);
+    const after = alike(now);
+    const expected = named.start + now.buffer.bytes.length - was.buffer.bytes.length;
+    const nearest = (): HeadingRow | undefined => [...after].sort((a, b) => Math.abs(a.start - expected) - Math.abs(b.start - expected))[0];
+    const heading = before.length === after.length ? after[before.findIndex((r) => r.start === named.start)] : nearest();
     return heading ? { heading, text: textOf(now, heading) } : null;
   };
 
@@ -96,7 +93,11 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
         void asTyped(store).then((snap) => {
           const now = sectionNamed(drawn, here.heading, snap);
           const app = buildAppContext(handle);
-          if (!now) return app.showNotice(`§ ${here.heading.text} is no longer in the file · nothing was copied · the file is unchanged`, { kind: 'info', fades: true });
+          if (!now) {
+            app.showNotice(`§ ${here.heading.text} is no longer in the file · nothing was copied · the file is unchanged`, { kind: 'info', fades: true });
+            // The rows named what is gone: drawn again, they name what is there.
+            return draw();
+          }
           const got = from(now.text);
           void writeCopy(app, { text: got.text }, got.said);
         });
