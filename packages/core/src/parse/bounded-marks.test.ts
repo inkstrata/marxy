@@ -38,6 +38,7 @@ const SHAPES: Record<string, (size: number) => string> = {
   'a declaration never closed': of('a <!A '),
   'a host refused for its underscore': of('www.a_'),
   'dots in an address': (n) => `www.a.b/${'.'.repeat(n)}x`,
+  'marks that close nothing, after a span': (n) => `*b* ${'a* '.repeat(n / 3)}`,
   'emphasis in emphasis': (n) => '*a '.repeat(n / 6) + 'a* '.repeat(n / 6),
   'a run of marks that closes a run': (n) => `${'*'.repeat(n / 2)}a${'*'.repeat(n / 2)}`,
   'a paragraph that runs on from a quote': (n) => `> a\n${'b\n'.repeat(n / 2)}`,
@@ -82,9 +83,8 @@ const bounded = [boundedAttention(), boundedLabels(), boundedHtml(), boundedCode
 let seed = 90210;
 const next = (n: number): number => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) >> 8) % n;
 
-/** `count` texts, each of up to `most` of `pieces`, parsed as stock micromark and GFM parse them. */
-function sameAsStock(pieces: string[], count: number, most: number): void {
-  const heads = ['', '', '[a]: u\n\n', '[^a]: n\n\n', '[a b]: u\n[x]: v\n[^a]: n\n\n> '];
+/** `count` texts, each one of `heads` and up to `most` of `pieces`, parsed as stock micromark and GFM parse them. */
+function sameAsStock(pieces: string[], count: number, most: number, heads = ['', '', '[a]: u\n\n', '[^a]: n\n\n', '[a b]: u\n[x]: v\n[^a]: n\n\n> ']): void {
   for (let i = 0; i < count; i += 1) {
     let text = heads[next(heads.length)]!;
     for (let j = 0, n = 2 + next(most); j < n; j += 1) text += pieces[next(pieces.length)];
@@ -113,6 +113,13 @@ test('emphasis and strikethrough of many runs parse to the same tree as stock mi
   sameAsStock(['*a ', 'a* ', '**a ', 'a** ', '***a ', 'a*** ', '_a ', 'a_ ', '~a ', 'a~ ', '~~a ', 'a~~ ', '*', '_', 'a*b', '[', '](u) ', '\n', '.'], 600, 250);
 });
 
+test('a span of many runs is matched again on the inside, where a run that closed nothing may close', () => {
+  const many = ['**w** '.repeat(33), '*w* _w_ '.repeat(33), '~~w~~ *w* '.repeat(24), '***w*** '.repeat(24)];
+  const text = `${many[0]}_**~*******~*a*b*\na_`;
+  assert.equal(tree(text, bounded), tree(text, [gfm()]));
+  sameAsStock(['*', '**', '***', '_', '__', '~', '~~', '*******', 'a', 'a', 'b ', ' ', '\n', '.', '_**', '**_'], 3000, 24, many);
+});
+
 test('images inside each other stay an image with its words to a depth nobody writes, and are their own text past it', () => {
   const nest = (depth: number): string => `${'![a '.repeat(depth)}x${'](b)'.repeat(depth)}`;
   const inlines = (text: string): readonly Inline[] => (parseMarkdown(text).children as Block[]).flatMap((b) => (b.type === 'paragraph' ? b.children : []));
@@ -134,16 +141,18 @@ test('images inside each other stay an image with its words to a depth nobody wr
   assert.ok(deep[0]!.type === 'text' && (deep[0] as { value: string }).value.startsWith('![a ![a '));
 });
 
-test('emphasis inside emphasis is drawn to the depth the page draws, and the marks past it are text', () => {
+test('emphasis inside emphasis is drawn to the depth the page draws, and what lies past it is shown as its source', () => {
   const nest = (depth: number, open = '*a ', close = ' a*'): string => `${open.repeat(depth)}x${close.repeat(depth)}`;
-  const texts = [nest(65), nest(500), nest(500, '_a ', ' a_'), nest(300, '~~a ', ' a~~'), nest(300, '**a ', ' a**'), nest(200, '***a ', ' a***'), nest(100, '*a **b ', ' c** d*'), `${'*'.repeat(501)}a${'*'.repeat(499)}`, nest(100, '*a [', '](u) a*')];
+  const texts = [nest(65), nest(500), nest(500, '_a ', ' a_'), nest(300, '~~a ', ' a~~'), nest(300, '**a ', ' a**'), nest(200, '***a ', ' a***'), nest(100, '*a **b ', ' c** d*'), `${'*'.repeat(501)}a${'*'.repeat(499)}`, nest(100, '*a [', '](u) a*'), ...[64, 65, 66, 200].map((n) => `${'*a '.repeat(n)}\`code\` [link](u.md) ![pic](p.png) \\* &amp; ~~s~~ x${' a*'.repeat(n)}`)];
   for (const text of texts) {
     // What the page draws of the tree with every level in it, as stock micromark builds it, and of ours.
     const shown = (extensions: unknown[]): string => {
       let out = '';
       const walk = (node: any, depth: number): void => {
         const span = ['emphasis', 'strong', 'delete', 'link'].includes(node.type);
-        if (node.type === 'text' || (span && depth >= MAX_NESTING_DEPTH)) out += text.slice(node.position.start.offset, node.position.end.offset);
+        const source = (): string => text.slice(node.position.start.offset, node.position.end.offset);
+        if (node.type === 'text' || (span && depth >= MAX_NESTING_DEPTH)) out += source();
+        else if (node.children === undefined) out += `<${node.type}>${source()}</${node.type}>`;
         else {
           if (span) out += `<${node.type}>`;
           for (const child of node.children) walk(child, depth + (span ? 1 : 0));

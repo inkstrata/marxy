@@ -4,7 +4,7 @@
 // the same at the next `<`: a paragraph of n openings costs n squared (10,000 `a <!A ` took 2.6 s). An opening that
 // ran out says no later one of its kind closes either, for what would close that one would have closed it too. So
 // each kind may run out once in one text; after that its openings are read no further than the opening itself, and
-// are the text they were. Tags end at the next `<`, and are micromark's own.
+// are the text they were. Tags are micromark's own: outside a quoted value they end at the next `<`.
 
 import { constructOf, type Construct } from './bounded-attention.ts';
 
