@@ -30,16 +30,57 @@ test('an id is the line\'s own only where it ends: text that runs straight on fr
   const none = {
     'a longer id': ['REL-04.1 the first part', 'MT-02-x1 a', 'MT-02_a b', 'B174B a', 'MT-02345 a'],
     'a range': ['F63\u2013F70: the rows left', 'F63-F70 a', 'F63 \u2013 F70: a', 'F63\u2013 F70 a', 'F63 - F70 a', 'F63\u201370: a', 'F63 \u2013 70: a'],
-    'a list of ids': ['R10, R11: decide', 'R10,R11 a', 'R10; R11', 'R10 & F11 a', 'R10+R11 a', 'R10 \u00b7 R11 \u00b7 R12', 'B174 and B185 share', 'B174 \u0438 F50 a'],
+    'a list of ids': ['R10, R11: decide', 'R10,R11 a', 'R10; R11', 'R10 & F11 a', 'R10+R11 a', 'R10 \u00b7 R11 \u00b7 R12', 'B174 and B185 share', 'A4 and A5', 'B174 \u0438 B185 a'],
     'a slash': ['MT-01/MT-02 both fail', 'MT-01 / MT-02 both fail', 'F63/x.ts a'],
     'a bracket': ['F63) a', 'F63(a) b', 'F63[0].x a', 'F63[a tag that is far too long for one] b'],
     'a mark or a letter': ["TYP-04's WebKit bug", 'TYP-04\u2019s bug', 'F42, because', 'F63; a', 'F63? a', 'F63" a', 'F4:x', 'F63\u2026 a'],
-    'letters of another script': ['F63\u306e\u8aac\u660e', 'F63\uff1a\u8aac\u660e', 'F63\u060c \u05d0', '\u05d0 F63', 'F63\u200f a'],
+    'letters of another script': ['F63\u306e\u8aac\u660e', 'F63\u060c \u05d0', '\u05d0 F63', 'F63\u200f a'],
     'what is no text': [`F63${NOT_TEXT}`, `F63${NOT_TEXT} a`],
   };
   for (const [kind, texts] of Object.entries(none)) for (const text of texts) assert.equal(leadOf(text), null, `${kind}: ${text}`);
   const own = ['F63', 'F63 a', 'F63\u00a0a', 'F63\na', 'F63: a', 'F63: B174 again', 'F63. A', 'F63 \u2013 a', 'F63 (a) b', 'F63 \u05d0', 'F63[SHOULD] a', 'F63 [SHOULD]: a', 'F63 - 3 files are lost', 'EDS-05 \u00b7 CM6 on a phone', 'BUF-11 \u00b7 SHA-256 speed', 'MT-03 repeats MT-01', `F63 ${NOT_TEXT}`];
   for (const text of own) assert.equal(leadOf(text)?.idEnd, /^[A-Z\d-]+/.exec(text)![0].length, text);
+});
+
+test('a line about another id keeps its own, and a list or a range of ids has none', () => {
+  // What the line gives: its id with what is hung beside it, or null.
+  const table: [string, string | null][] = [
+    ['SEC-01 the S3 bucket is open', 'SEC-01'],
+    ['SEC-01 the SHA-1 sum is trusted', 'SEC-01'],
+    ['B174 \u0438 F50 a', 'B174'],
+    ['MT-01\uff1athe page', 'MT-01\uff1a'],
+    ['MT-01\uff1a\u8aac\u660e', 'MT-01\uff1a'],
+    ['MT-01\uff1a', 'MT-01\uff1a'],
+    ['MT-01\u2014the page', 'MT-01\u2014'],
+    ['MT-01\u2014CM6 on a phone', 'MT-01\u2014'],
+    ['MT-01 -- the page', 'MT-01'],
+    ['MT-01 -- CM6 on a phone', 'MT-01'],
+    ['MT-01 -- 3 files are lost', 'MT-01'],
+    ['GPT-4 is a model', 'GPT-4'],
+    ['ISO-8601 dates', 'ISO-8601'],
+    ['SEC-01 and SEC-02 are open', null],
+    ['A4 and A5', null],
+    ['R10 / 11', null],
+    ['R10 / 11 are left', null],
+    ['R10 / R11', null],
+    ['F63 -- F70', null],
+    ['F63 -- F70: the rows left', null],
+    ['F63 -- 70: the rows left', null],
+    ['F63--F70', null],
+    ['F63\u2014F70: the rows left', null],
+    ['F63\u201470: the rows left', null],
+    ['F63\u2013F70', null],
+  ];
+  for (const [text, gives] of table) {
+    const lead = leadOf(text);
+    assert.equal(lead && text.slice(lead.idStart, lead.separatorEnd), gives, text);
+  }
+});
+
+test('one line about another id does not unset its list, and a term alone is no finding', () => {
+  assert.deepEqual(found('- SEC-01 the S3 bucket is open\n- SEC-02 a key is in the log\n').map(([, id]) => id), ['SEC-01', 'SEC-02']);
+  assert.deepEqual(found('- MT-01\uff1aone\n- MT-02\u2014two\n').map(([, id, , sentence]) => [id, sentence]), [['MT-01', 'one'], ['MT-02', 'two']]);
+  for (const text of ['- GPT-4 is a model\n', '- ISO-8601 dates\n- UTF-8 text\n', '- A4 and A5\n- A3 and A4\n', '- F63 -- F70\n- F71 -- F85\n']) assert.deepEqual(found(text), [], text);
 });
 
 test('an id inside a link, code or strong words goes by the text that follows it, wherever that stands', () => {
