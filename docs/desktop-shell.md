@@ -10,8 +10,8 @@ which implements the `Shell` interface of `packages/shell-api`.
 - One binary, `src/main.rs`, package `marxy`. Release builds use `windows_subsystem = "windows"`
   (no console). Profiles: `release` (LTO, one codegen unit, stripped) and `ci` (thin LTO).
 - `build.rs` lists the commands (`COMMANDS`); tauri-build generates an `allow-<command>` permission
-  for each. `capabilities/main.json`, the only capability, grants those and event listen/unlisten,
-  nothing else: no plugin permission reaches the page. `apps/desktop/scripts/shell-boundary.test.mjs`
+  for each. `capabilities/main.json`, the only capability, grants those and
+  nothing else: no plugin permission, Tauri's own event plugin included, reaches the page. `apps/desktop/scripts/shell-boundary.test.mjs`
   holds the three lists (`build.rs`, `generate_handler!` in `main.rs`, the capability) equal.
 - `tauri.conf.json`: identifier `dev.marxy.app`; one window `main`, 960×760, minimum 564×480,
   created hidden and shown once placed; `withGlobalTauri: false`; Tauri's asset protocol off.
@@ -164,6 +164,16 @@ lines for the page's startup marks and exit after the first paint; a render with
 
 ## Commands
 
+**A command is answered only for the app's own page** (`own_address.rs`). Tauri takes a page at any scheme
+Marxy registers (`marxy-file:`, `marxy-remote:`) for the app itself, so every command first passes one check
+in Rust: the window must be at the app's address (`tauri://localhost`, on Windows `http://tauri.localhost`, and
+a local dev server in a debug build only), and so must the `Origin` the engine wrote on the request, which names
+the frame that asks. Anyone else is refused, and the refusal goes to stderr with the page's scheme and host
+(50 at most in a run). When Tauri falls back to a posted message there is no `Origin`: WebView2 passes on only
+the window's own messages, and on WebKit no frame is given the key every message needs, so there the window's
+address decides. One command of Tauri's is answered before the check: `plugin:__TAURI_CHANNEL__|fetch`, which
+fetches an event too long (8 KB) to be sent as a script.
+
 All commands are registered in `generate_handler!` in `src/main.rs` and called only from
 `apps/desktop/src/shell/tauri.ts` (the pasteboard ones from `shell/clipboard.ts`). Byte payloads
 travel as raw IPC bodies, never JSON arrays; write paths ride percent-encoded in an `x-marxy-path`
@@ -177,6 +187,7 @@ header. Errors serialise as `{code, message, path?}` with codes `not-found`, `in
 | `set_fullscreen`, `is_fullscreen` | put the window in or out of full screen; whether it is | `main.rs` |
 | `close_confirmed`, `quit` | the page's answer to a close request; quit with a code | `main.rs` |
 | `mark_from_webview`, `startup_marks` | print a startup mark; whether this is a harness launch | `main.rs` |
+| `listen_event`, `unlisten_event` | send the page one of the shell's events (below) from now on, through a channel it gives; stop | `events.rs` |
 | `take_pending_opens` | files queued before the page listened | `main.rs` |
 | `config_paths` | the config file and data folder (created if missing) | `commands/app.rs` |
 | `save_dialog`, `open_dialog` | native pickers | `main.rs` |
@@ -212,8 +223,9 @@ header. Errors serialise as `{code, message, path?}` with codes `not-found`, `in
 | `run_command` | run one of the reader's `[[command]]` entries from `config.toml` | `commands/run.rs` |
 | `fetch_remote_image` | fetch one https image into memory, served as `marxy-remote://` | `remote.rs` |
 
-Rust emits `fs-watch` (watch events), `marxy:open-files`, `marxy:close-requested` and, on macOS,
-`marxy:menu`.
+Rust tells the page of `fs-watch` (watch events), `marxy:open-files`, `marxy:close-requested` and, on
+macOS, `marxy:menu` (`events::tell`). The page hears them through `listen_event`, not Tauri's event plugin,
+whose commands Tauri would answer to any page it takes for the app.
 
 ## Files
 

@@ -276,7 +276,7 @@ Two implementations:
 
 | Shell | Used by | Notes |
 | --- | --- | --- |
-| `apps/desktop/src/shell/tauri.ts` | the desktop app | the only module that calls Tauri's `invoke` and `listen`; sends bytes as raw IPC bodies; refuses relative and archive-entry paths before they reach Rust; debounces watch events |
+| `apps/desktop/src/shell/tauri.ts` | the desktop app | the only module that calls Tauri's `invoke` (with `clipboard.ts` and `events.ts` beside it); sends bytes as raw IPC bodies; refuses relative and archive-entry paths before they reach Rust; debounces watch events |
 | `apps/desktop/src/shell/memory.ts` | the browser dev loop, the demo build, the tests | files in memory, watch events emitted by hand, an in-memory archive reader and encoder, stand-ins for the native readers; with `scoped` (the browser build and the app harness), the desktop shell's scope |
 
 **Scope.** The path commands answer only for files the reader opened, folders the reader chose and Marxy's own

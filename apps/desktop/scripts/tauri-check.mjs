@@ -1848,6 +1848,35 @@ try {
     if (!share || !existsSync(share)) skip('a file on a network path opens', 'this account cannot read its own administrative share');
     else await opens('a network path (the loopback share)', share, 'share');
   });
+  // Last, since it reloads the app: a page at one of Marxy's own schemes, in a frame that keeps its origin. Tauri takes it for
+  // the app, and WebView2 runs Tauri's scripts in every frame, so only own_address.rs refuses it. Marxy serves no such page and
+  // the app's policy lets no such frame load; the page is made here and the policy lifted, to see the refusal by itself.
+  await caseOf('a command from another address', async () => {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Page.setBypassCSP', { enabled: true });
+    await page.route('http://marxy-file.localhost/marxy-check.html', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><p>a page of its own</p>' }));
+    try {
+      await page.reload({ waitUntil: 'load' });
+      await page.waitForSelector('.marxy-rail', { timeout: 20000 });
+      await ev(() => new Promise((loaded) => {
+        const frame = Object.assign(document.createElement('iframe'), { id: 'marxy-check-frame', src: 'http://marxy-file.localhost/marxy-check.html' });
+        frame.onload = loaded;
+        document.body.append(frame);
+      }));
+      const frame = await (await page.$('#marxy-check-frame')).contentFrame();
+      const asked = await frame.evaluate(async () => {
+        const ask = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args).then(() => 'answered', (e) => String(e));
+        return { origin: location.origin, args: await ask('args'), events: await ask('plugin:event|listen', { event: 'fs-watch', target: { kind: 'Any' }, handler: 1 }) };
+      });
+      const own = await ev(() => window.__TAURI_INTERNALS__.invoke('args').then(() => 'answered', (e) => String(e)));
+      check('a page at one of Marxy\'s own schemes is refused a command the app\'s page is answered',
+        asked.origin === 'http://marxy-file.localhost' && /^refused: /.test(asked.args) && own === 'answered', JSON.stringify({ ...asked, own }));
+      check('and may not listen for events through Tauri\'s own command', asked.events !== 'answered', asked.events.slice(0, 80));
+    } finally {
+      await page.unroute('http://marxy-file.localhost/marxy-check.html').catch(() => {});
+      await cdp.send('Page.setBypassCSP', { enabled: false }).catch(() => {});
+    }
+  });
 } catch (error) {
   check('the run', false, String(error?.message ?? error).split('\n')[0]);
   if (/Call log/.test(String(error?.message))) console.log(String(error.message).slice(0, 1500));

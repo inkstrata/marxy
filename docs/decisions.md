@@ -74,6 +74,8 @@ came to be and bind nobody.
 - Nothing in a file runs because the file was opened. (17 Dec 2026, replacing "nothing in a file is ever
   run") Run is a press per file, in a frame that keeps no origin, with no network. Run online is a later step
   of its own, host by host.
+- The shell answers a command only for the app's own address, whatever Tauri counts as local. Every command goes
+  through that one check, so no plugin's command is granted to the page. (24 Dec 2026)
 - Raw HTML and remote images are granted per file, and an image's host by name.
 - One piece of code reaches the network: the fetch of a remote image the reader allowed.
 - Marxy calls no model. AI reaches Marxy through files. (17 Dec 2026)
