@@ -1,7 +1,9 @@
 // The names a page's author wrote in its text: a path, a path with a line, a file's name, in a code span or in plain words.
-// This is their shape alone, told as the page is parsed and before it is mounted, so that nothing on the page moves later: a
-// code span that reads as a name takes an attribute, and one in plain words is put in a `span` of its own with it, which
-// changes no character and draws nothing. Where each leads is asked once it is near the screen (marks.ts).
+// This is their shape alone, told of each block just before it goes on the page (view/page-marks.ts), so that a page costs
+// what is put on it and nothing on it moves later: a code span that reads as a name takes an attribute, and one in plain
+// words is put in a `span` of its own with it, which changes no character and draws nothing. Where each leads is asked once
+// it is near the screen (marks.ts).
+import { LONG_RUN_CLASS } from '../render/long-runs.ts';
 import { readName } from './leads-to.ts';
 
 /** On an element that holds a name: empty until the name is known to lead somewhere, then `one` or `several`. */
@@ -23,44 +25,68 @@ export function readsAsName(text: string): boolean {
   return name !== null && SHAPE.test(name.path);
 }
 
-/** A run of characters that a name in plain words is made of: quotes, brackets, commas, bars and dashes between words end it. */
-const RUN = /[^\s"'“”‘’«»‹›()<>[\]{},;|`*—→·•]+/g;
+/** What ends the run of characters a name in plain words is made of: quotes, brackets, commas, bars and dashes between words. */
+const ENDS = /[\s"'“”‘’«»‹›()<>[\]{},;|`*—→·•]/;
+const NEXT_END = new RegExp(ENDS.source, 'g');
+/** What a run has somewhere if it is a name: a slash, or a full stop with a letter after it. Prose has few, so most of its words are never looked at. */
+const SIGN = /[\\/]|\.[A-Za-z]/g;
 /** In plain words an ending starts with a letter (`0.3` is a number), and a full stop after a name is the sentence's. */
 const IN_WORDS = /[\\/]|\.[A-Za-z][A-Za-z0-9]{0,11}(?:[:#]|$)/;
 
 /** Where the names in a stretch of plain words are: pairs of offsets, start and end. */
 export function namesIn(text: string): number[] {
   const out: number[] = [];
-  if (!/[\\/]|\.[A-Za-z]/.test(text)) return out;
-  for (const run of text.matchAll(RUN)) {
-    if (run[0].length > 1024) continue;
-    let end = run[0].length;
-    while (end > 0 && '.:!?…'.includes(run[0][end - 1]!)) end--;
-    const word = run[0].slice(0, end);
-    if (word.length > 2 && IN_WORDS.test(word) && !word.includes('@') && readsAsName(word)) out.push(run.index, run.index + word.length);
+  const next = (what: RegExp, from: number): number => {
+    what.lastIndex = from;
+    return what.exec(text)?.index ?? text.length;
+  };
+  // `past` is where the last run ended: no character is looked at in two runs.
+  for (let past = 0, at = next(SIGN, 0); at < text.length; at = next(SIGN, past)) {
+    let start = at;
+    while (start > past && !ENDS.test(text[start - 1]!)) start--;
+    past = next(NEXT_END, at);
+    if (past - start > 1024) continue;
+    let end = past;
+    while (end > start && '.:!?…'.includes(text[end - 1]!)) end--;
+    const word = text.slice(start, end);
+    if (word.length > 2 && IN_WORDS.test(word) && !word.includes('@') && readsAsName(word)) out.push(start, end);
   }
   return out;
 }
 
-/** Tells the names written under `root`, a parsed page not mounted yet, or a piece of one. */
+/** Text whose names are told: a name in plain words, a code span, and a report's own pieces of either (render/findings.ts). */
+const TOLD = `code, .marxy-name, [${NAME}], ${NOT_HERE}`;
+
+/** Whether the name from `from` to `to` of `node` touches a break put in a run too long to lay out (render/long-runs.ts): a part of a longer word. */
+function goesOn(node: Text, from: number, to: number): boolean {
+  if (node.parentElement?.classList.contains(LONG_RUN_CLASS) !== true) return false;
+  if (from === 0 && node.previousSibling?.nodeName === 'WBR') return true;
+  return node.nextSibling?.nodeName === 'WBR' && !/[^.:!?…]/.test(node.data.slice(to));
+}
+
+/**
+ * Tells the names written under `root`: blocks about to go on the page, or a piece of one. Blocks told already (a change
+ * put them among those still to come) are left as they are, answers and all.
+ */
 export function tellNames(root: ParentNode): void {
   const doc = root instanceof Document ? root : root.ownerDocument;
   if (doc === null) return;
-  // scale: each piece of the page once, as it is parsed
+  // scale: each piece of the page once, as it goes on it
   for (const code of root.querySelectorAll('code')) {
-    if (readsAsName(code.textContent ?? '') && code.closest(NOT_HERE) === null) code.setAttribute(NAME, '');
+    if (!code.hasAttribute(NAME) && readsAsName(code.textContent ?? '') && code.closest(NOT_HERE) === null) code.setAttribute(NAME, '');
   }
   const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const found: { readonly node: Text; readonly at: readonly number[] }[] = [];
   for (let node = walker.nextNode() as Text | null; node !== null; node = walker.nextNode() as Text | null) {
     const at = namesIn(node.data);
-    if (at.length > 0 && node.parentElement !== null && node.parentElement.closest(`code, ${NOT_HERE}`) === null) found.push({ node, at });
+    if (at.length > 0 && node.parentElement !== null && node.parentElement.closest(TOLD) === null) found.push({ node, at });
   }
   for (const { node, at } of found) {
     const text = node.data;
     const parts = doc.createDocumentFragment();
     let from = 0;
     for (let i = 0; i < at.length; i += 2) {
+      if (goesOn(node, at[i]!, at[i + 1]!)) continue;
       if (at[i]! > from) parts.append(text.slice(from, at[i]));
       const span = doc.createElement('span');
       span.className = WRITTEN;
@@ -68,6 +94,7 @@ export function tellNames(root: ParentNode): void {
       span.textContent = text.slice(at[i], (from = at[i + 1]!));
       parts.append(span);
     }
+    if (from === 0) continue;
     if (from < text.length) parts.append(text.slice(from));
     node.replaceWith(parts);
   }

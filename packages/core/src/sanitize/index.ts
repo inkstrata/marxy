@@ -9,6 +9,6 @@ export {
 } from './policy.ts';
 export { GATE_DOCUMENT_DIRECTORY, GATE_DOCUMENT_ORIGIN, RESOLUTION_BASES } from './document-origin.ts';
 export type { AttributeRule, ElementRule, Policy, ProvenanceNames, UrlContext } from './policy.ts';
-export { sanitizeUrl } from './urls.ts';
+export { opensWithScheme, sanitizeHref, sanitizeUrl } from './urls.ts';
 export type { UrlDecision } from './urls.ts';
 export { escapeAttribute, escapeText } from './escape.ts';

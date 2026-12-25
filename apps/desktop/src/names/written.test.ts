@@ -24,7 +24,7 @@ test('a word with neither a slash nor an ending is no name', () => {
 });
 
 test('a line of a million characters is read once', () => {
-  for (const text of ['.'.repeat(1e6), 'a/'.repeat(5e5), `${'.'.repeat(1000)}x `.repeat(1000), 'a.b '.repeat(2.5e5), `${':1'.repeat(500)} `.repeat(1000)]) {
+  for (const text of ['.'.repeat(1e6), 'a/'.repeat(5e5), `${'.'.repeat(1000)}x `.repeat(1000), 'a.b '.repeat(2.5e5), `${':1'.repeat(500)} `.repeat(1000), `${'x'.repeat(1e6)}/a.ts`, 'x'.repeat(1000).concat('/ ').repeat(1000)]) {
     const t0 = performance.now();
     namesIn(text);
     assert.ok(performance.now() - t0 < 2000, `${text.slice(0, 6)} took ${performance.now() - t0} ms`);
