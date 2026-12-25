@@ -48,6 +48,10 @@ export interface KitFiles {
   mark(dir: string): Promise<string>;
   /** The folder's entries, hidden names, links and entries with no access flagged; at most 100,000, with the count. */
   list(dir: string, signal?: AbortSignal): Promise<BrowseListing>;
+  /** The folder's entries again, or null when the `known` stamp of an earlier listing still holds: no name in it changed. */
+  again(dir: string, known: string, signal?: AbortSignal): Promise<BrowseListing | null>;
+  /** Calls `cb` with the path of each file Marxy itself has just written; returns what stops it. */
+  onWritten(cb: (path: string) => void): () => void;
   /** One entry's facts; null when it is not there. */
   stat(path: string): Promise<FileStat | null>;
   /** At most `max` bytes (2 MB at most) from the start of a file directly in a browsed folder. */
@@ -161,6 +165,8 @@ function filesOf(handle: AppHandle): KitFiles {
     computer: () => handle.shell.computer(),
     mark: (dir: string) => handle.shell.markBrowsed(dir),
     list: (dir: string, signal?: AbortSignal) => until(() => handle.shell.browseDir(dir), signal),
+    again: (dir: string, known: string, signal?: AbortSignal) => until(() => handle.shell.browseAgain(dir, known), signal),
+    onWritten: (cb: (path: string) => void) => handle.shell.onWritten?.(cb) ?? (() => {}),
     stat: (path: string) => handle.shell.stat(path),
     rest: (path: string, max: number, signal?: AbortSignal) => until(() => handle.shell.readRest(path, max), signal),
     async allowPictures(dir: string) {

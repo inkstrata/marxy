@@ -37,6 +37,7 @@ import { holdSystemOpens } from './startup/system-opens.ts';
 import { createFrameStore, firstLeftMode, pageColumn } from './frame/state.ts';
 import { keepPartChoices } from './render/readings-file.ts';
 import { flushingOnExit } from './startup/exit-flush.ts';
+import { sayingWrites } from './files/written.ts';
 import { flushNotesAtExit } from './notes/margin.ts';
 import { flushLooks } from './look/store.ts';
 import type { AppHandle, AppShell } from './app-types.ts';
@@ -75,6 +76,7 @@ export async function startApp(
   const shell: AppShell = {
     ...injected,
     configPaths: pathsOnce(injected.configPaths?.bind(injected)),
+    ...sayingWrites(injected),
     ...flushingOnExit(injected, () => [persistence, frameStore, readings, { flush: flushNotesAtExit }, { flush: flushLooks }]),
   };
   const persistence = createReadingPersistence(shell, () => paletteSession?.());

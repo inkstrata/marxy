@@ -5,7 +5,7 @@
 // folder the reader went into; nothing is read from a file), and opens a file or another address through `open`.
 import { composing, mayAct } from '../keys/event.ts';
 import { carryHold } from '../keys/held.ts';
-import { basename } from '@marxy/core/src/index-model/paths.ts';
+import { basename, sameFilePath } from '@marxy/core/src/index-model/paths.ts';
 import { filesPageOf, filesSubjectOf } from '../document/page-address.ts';
 import type { BrowseListing, Computer } from '@marxy/shell-api';
 import { el } from '../frame/dom.ts';
@@ -18,8 +18,9 @@ import { windowRows, type RowWindow } from '../left/row-window.ts';
 import { row as drawRow } from '../left/ui.ts';
 import {
   chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, HEAD_BYTES, iconKindOf, listingRows, longestName,
-  jumpTo, nearestListed, opensColumn, pickedEntry, plainPath, readsHead, REST_MS, volumeWords, type Row,
+  jumpTo, looksItself, nearestListed, opensColumn, parentOf, pickedEntry, placeIn, plainPath, readsHead, REST_MS, sameEntry, sameListing, volumeWords, type Row,
 } from './model.ts';
+import { lookAgain } from './again.ts';
 import { viewerChanged } from '../viewers/signal.ts';
 import type { AppPageHandle } from '../viewers/app-pages.ts';
 import { explorerSubject } from './subject.ts';
@@ -29,7 +30,10 @@ import { columnPictures, isImage, isImageFolder, type PictureHow } from './pictu
 import { changedCell, DEFAULT_SORT, HEADERS, keepView, kindCell, nextSort, sizeCell, sortRows, viewOf, type Sort, type SortKey } from './table-model.ts';
 
 /** The column keys that act once however long they are held: the rest (arrows, Home, End, PageUp, PageDown) only move. */
-const ONCE_KEYS: ReadonlySet<string> = new Set(['Enter', 'o', 'O', ' ', '.', 'v', '/', '+', 'c', 'f', '~']);
+const ONCE_KEYS: ReadonlySet<string> = new Set(['Enter', 'o', 'O', ' ', '.', 'v', '/', '+', 'c', 'f', 'r', '~']);
+
+/** Up to this many names a folder is listed again whole as the window comes back to the front, which also finds a file written in place. */
+const SMALL_FOLDER = 1000;
 
 const FOLDER = '<path d="M2 4.5a1 1 0 0 1 1-1h3l1.5 1.5H13a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/>';
 const DRIVE = '<rect x="2" y="6" width="12" height="6" rx="1.5"/><path d="M4.5 9h.01" stroke-width="2.4"/>';
@@ -61,7 +65,7 @@ interface Col {
   readonly body: HTMLElement;
   readonly note: HTMLElement;
   readonly abort: AbortController;
-  state: 'reading' | 'ready' | 'denied' | 'failed';
+  state: 'reading' | 'ready' | 'denied' | 'failed' | 'gone';
   listing: BrowseListing | null;
   /** The listing's rows in folder order under the hidden-names setting: made once per listing or setting, so a sort starts from it. */
   base: readonly Row[];
@@ -69,6 +73,13 @@ interface Col {
   win: RowWindow | null;
   /** The key of the row the cursor is on; null before any. */
   cursor: string | null;
+  /** Where the keys go on from when the cursor's name has left the listing: the row that stands in its place. */
+  gap: number;
+  /** Whether the page looks at the folder again by itself (`looksItself`); false until it was listed once. */
+  looks: boolean;
+  /** A look is under way; `more` asks for another after it, for what was written meanwhile. */
+  asking: boolean;
+  more: boolean;
   fit: number;
   manual: number | null;
   /** The small pictures of a folder of images; null for any other column. */
@@ -82,7 +93,7 @@ interface Col {
 }
 
 export async function mountColumns(column: HTMLElement, kit: KitContext, subject: string | null): Promise<AppPageHandle> {
-  const computer: Computer = await kit.files.computer().catch(() => ({ volumes: [] }));
+  let computer: Computer = await kit.files.computer().catch(() => ({ volumes: [] }));
   // Show in columns from an open file names the file: its folder is listed with the cursor on it.
   const named = filesSubjectOf(subject);
   let pick = named.pick;
@@ -326,6 +337,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     if (c.state === 'reading') say(c, 'Reading…');
     else if (c.state === 'denied') say(c, 'No access', c.note.dataset.why);
     else if (c.state === 'failed') say(c, 'Could not be read', c.note.dataset.why);
+    else if (c.state === 'gone') say(c, 'No longer here', c.note.dataset.why);
     else if (c.rows.length === 0) say(c, 'Empty');
     else {
       const rows = c.rows;
@@ -357,8 +369,20 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     if (volume) parts.push(`${volume.label || c.dir} · ${volumeWords(volume)}`);
     const cut = c.listing ? cutWords(c.listing) : null;
     if (cut) parts.push(cut);
+    if (c.listing && !c.looks) parts.push('r lists it again');
     c.note.textContent = parts.join(' · ');
     c.note.hidden = parts.length === 0;
+  }
+
+  const codeOf = (e: unknown): unknown => (e as { code?: unknown } | null)?.code;
+
+  /** Whether a listing is a folder of images, and how its pictures are had. */
+  async function howPictured(c: Col, listing: BrowseListing): Promise<PictureHow | null> {
+    if (!isImageFolder(showHidden ? listing.entries : listing.entries.filter((e) => !e.hidden))) return null;
+    if (!inPlace(c.dir!, kit.places())) return 'rest';
+    // The shell serves a picture only from a folder it was told of: tell it before any is asked for. A folder outside the
+    // places is never told of: its pictures are read on rest, a file at a time.
+    return kit.files.allowPictures(c.dir!).then(() => 'served', () => null);
   }
 
   async function load(c: Col): Promise<void> {
@@ -368,19 +392,15 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       const listing = await kit.files.list(dir, c.abort.signal);
       if (destroyed || c.abort.signal.aborted) return;
       c.listing = listing;
+      c.looks = looksItself(dir, listing, computer.volumes);
       rebase(c);
       c.rows = rowsOf(c);
-      const images = isImageFolder(c.rows.flatMap((r) => (r.entry ? [r.entry] : [])));
-      c.pictured = !images ? null : inPlace(dir, kit.places()) ? 'served' : 'rest';
-      // The shell serves a picture only from a folder it was told of: tell it before any is asked for. A folder outside the
-      // places is never told of: its pictures are read on rest, a file at a time.
-      if (c.pictured === 'served') await kit.files.allowPictures(dir).catch(() => { c.pictured = null; });
+      c.pictured = await howPictured(c, listing);
       if (destroyed || c.abort.signal.aborted) return;
       c.state = 'ready';
     } catch (e) {
       if (destroyed || c.abort.signal.aborted) return;
-      const code = (e as { code?: unknown } | null)?.code;
-      c.state = code === 'permission' ? 'denied' : 'failed';
+      c.state = codeOf(e) === 'permission' ? 'denied' : 'failed';
       c.note.dataset.why = e instanceof Error ? e.message : String(e);
     }
     noteOf(c);
@@ -399,6 +419,119 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     reveal();
   }
 
+  // ---- the disk changes ----
+  /**
+   * The folder of `c` is looked at again: `look` on the beat (listed only when a name in it changed), `front` as the window
+   * comes back (a small folder is listed whole), `now` for the reader's key and for a file Marxy itself wrote there.
+   */
+  async function refresh(c: Col, how: 'look' | 'front' | 'now'): Promise<void> {
+    if (c.dir === null || c.state === 'reading') return;
+    if (c.asking) {
+      if (how === 'now') c.more = true;
+      return;
+    }
+    c.asking = true;
+    try {
+      do {
+        c.more = false;
+        const known = how === 'now' || (how === 'front' && c.rows.length <= SMALL_FOLDER) ? undefined : c.listing?.stamp;
+        const signal = c.abort.signal;
+        try {
+          const listing = known === undefined ? await kit.files.list(c.dir, signal) : await kit.files.again(c.dir, known, signal);
+          if (listing) {
+            const same = c.state === 'ready' && c.listing !== null && sameListing(c.listing, listing);
+            const pictured = same ? c.pictured : await howPictured(c, listing);
+            if (destroyed || signal.aborted) return;
+            if (same) c.listing = listing;
+            else takeListing(c, listing, pictured);
+          }
+        } catch (e) {
+          if (destroyed || signal.aborted) return;
+          const code = codeOf(e);
+          c.note.dataset.why = e instanceof Error ? e.message : String(e);
+          takeListing(c, null, null, code === 'not-found' ? 'gone' : code === 'permission' ? 'denied' : 'failed');
+        }
+        how = 'now';
+      } while (c.more);
+    } finally {
+      c.asking = false;
+    }
+  }
+
+  /** The row at the top of the view stays there by name, how far it was scrolled past too; a list at its top stays at its top. */
+  function keepPlace(c: Col, before: readonly Row[], was: RowWindow, scrolled: number): void {
+    if (!c.win || scrolled <= 0 || before.length === 0) return;
+    const rowH = Math.max(1, was.top(1) - was.top(0));
+    const at = Math.min(before.length - 1, Math.floor(scrolled / rowH));
+    c.body.scrollTop = c.win.top(placeIn(before, c.rows, at)) + (scrolled - was.top(at));
+    c.win.fill();
+  }
+
+  /**
+   * What a look found takes the place of the listing drawn: the cursor and the scroll stay on their names. A cursor whose
+   * name is gone is on no row, so Enter opens nothing the reader did not choose, and the arrows go on from where it stood.
+   */
+  function takeListing(c: Col, listing: BrowseListing | null, pictured: PictureHow | null, state: Col['state'] = 'ready'): void {
+    if (!listing && c.state === state) return;
+    const before = c.rows;
+    const was = c.win;
+    const at = was && c.cursor !== null ? was.indexOf(c.cursor) : -1;
+    const seen = at >= 0 && was!.inView(at);
+    const scrolled = c.body.scrollTop;
+    c.state = state;
+    c.listing = listing;
+    c.pictured = pictured;
+    if (listing) {
+      c.looks = looksItself(c.dir!, listing, computer.volumes);
+      rebase(c);
+    } else c.base = [];
+    c.rows = rowsOf(c);
+    c.gap = placeIn(before, c.rows, at >= 0 ? at : c.gap);
+    noteOf(c);
+    paint(c);
+    if (was) keepPlace(c, before, was, scrolled);
+    const to = c.win && c.cursor !== null ? c.win.indexOf(c.cursor) : -1;
+    // The cursor's row, in view before, stays in view; one the reader had scrolled away from is only named again.
+    const node = to < 0 ? null : seen ? c.win!.bring(to) : c.win!.drawn(to);
+    if (node) c.body.setAttribute('aria-activedescendant', node.id);
+    listCursors();
+    if (!sameEntry(before[at]?.entry, c.rows[to]?.entry)) {
+      if (c === cols[cols.length - 1] && !glancing()) drawFacts();
+      aboutMoved();
+    }
+    // The folder the next column lists left this one: it says so now, not at its own next look.
+    const next = cols[cols.indexOf(c) + 1];
+    if (next && at >= 0 && to < 0) void refresh(next, 'now');
+  }
+
+  /** Whether any of the column is in the page's view: one scrolled aside, or not drawn beside a table, waits until it is. */
+  function onScreen(c: Col): boolean {
+    const box = c.el.getBoundingClientRect();
+    const view = scroller.getBoundingClientRect();
+    return box.width > 0 && box.right > view.left && box.left < view.right;
+  }
+
+  /** The columns in view that the page may look at by itself, one after another. */
+  async function look(front: boolean): Promise<void> {
+    for (const c of cols.filter((k) => k.looks && onScreen(k))) await refresh(c, front ? 'front' : 'look');
+  }
+
+  /** `r`: every folder drawn is listed again whatever its disk, and This computer's volumes are asked for again. */
+  async function listAgain(): Promise<void> {
+    const now = await kit.files.computer().catch(() => computer);
+    if (destroyed) return;
+    computer = now;
+    const c = cols[0]!;
+    const scrolled = c.body.scrollTop;
+    c.rows = computerRows(computer);
+    c.base = c.rows;
+    paint(c);
+    c.body.scrollTop = scrolled;
+    if (active === 0) bringCursor(c);
+    await Promise.all(cols.map((k) => refresh(k, 'now')));
+    if (!destroyed) kit.say('Listed again');
+  }
+
   function makeCol(dir: string | null): Col {
     const colEl = el('div', 'marxy-ex-col');
     const note = el('div', 'marxy-ex-note');
@@ -412,7 +545,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     div.setAttribute('aria-orientation', 'vertical');
     colEl.dataset.marxyExCol = dir ?? '';
     colEl.append(note, body, div);
-    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, base: [], rows: [], win: null, cursor: null, fit: COLUMN_MIN, manual: null, pictures: null, pictured: null, tabular: false, thead: null };
+    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, base: [], rows: [], win: null, cursor: null, gap: 0, looks: false, asking: false, more: false, fit: COLUMN_MIN, manual: null, pictures: null, pictured: null, tabular: false, thead: null };
     div.addEventListener('dblclick', () => {
       c.manual = null;
       setWidth(c);
@@ -619,7 +752,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   let restTimer: ReturnType<typeof setTimeout> | null = null;
   let restRead: AbortController | null = null;
   /** The first lines already read, for the file they came from. */
-  let shown: { readonly stamp: string; readonly text: string } | null = null;
+  let shown: { readonly path: string; readonly stamp: string; readonly text: string } | null = null;
 
   function dropRest(): void {
     if (restTimer !== null) clearTimeout(restTimer);
@@ -642,9 +775,10 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     const path = row.path;
     // A file that changed since it was read is read again.
     const stamp = `${path}|${row.entry?.size}|${row.entry?.mtimeMs}`;
-    if (shown?.stamp === stamp) {
+    if (shown?.path === path) {
+      // The lines it had stay until the new ones are here.
       showHead(shown.text);
-      return;
+      if (shown.stamp === stamp) return;
     }
     restTimer = setTimeout(() => {
       restTimer = null;
@@ -656,7 +790,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
           restRead = null;
           const text = headOf(path, bytes);
           if (text === null) return;
-          shown = { stamp, text };
+          shown = { path, stamp, text };
           showHead(text);
         },
         () => { if (restRead === read) restRead = null; },
@@ -941,15 +1075,15 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       const page = Math.max(1, Math.floor(target.clientHeight / rowH) - 1);
       let handled = true;
       switch (e.key) {
-        case 'ArrowDown': step(at < 0 ? 0 : at + 1); break;
-        case 'ArrowUp': step(at < 0 ? 0 : at - 1); break;
+        case 'ArrowDown': step(at < 0 ? c.gap : at + 1); break;
+        case 'ArrowUp': step((at < 0 ? c.gap : at) - 1); break;
         case 'Home': step(0); break;
         case 'End': step(n - 1); break;
-        case 'PageDown': step(at < 0 ? 0 : at + page); break;
-        case 'PageUp': step(at < 0 ? 0 : at - page); break;
+        case 'PageDown': step(at < 0 ? c.gap : at + page); break;
+        case 'PageUp': step((at < 0 ? c.gap : at) - page); break;
         case 'ArrowRight': {
           const r = rowUnder(i);
-          if (!r) step(0);
+          if (!r) step(c.gap);
           else if (opensColumn(r)) into(i);
           break;
         }
@@ -986,6 +1120,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
         case '/': goto?.open(); break;
         case '+': addHere(); break;
         case 'c': copyHere(i); break;
+        case 'r': void listAgain(); break;
         case 'f':
           if (c.dir === null) kit.say('Find looks in a folder: open one first');
           else kit.folder.findIn(c.dir);
@@ -1078,6 +1213,12 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   addr = start.length;
   if (start.length > 0 && (pick || saved?.cursor)) landIn = cols[active]!;
   settled = true;
+  lookAgain(window, look, pageLife.signal);
+  // A file Marxy wrote itself (Save as, Fork, an export) is shown at once.
+  const offWritten = kit.files.onWritten((path) => {
+    const folder = parentOf(path);
+    for (const c of cols) if (folder !== null && c.dir !== null && sameFilePath(c.dir, folder)) void refresh(c, 'now');
+  });
   if (start.length === 0) cols[0]!.body.focus({ preventScroll: true });
   else cols[active]!.body.focus({ preventScroll: true });
   reveal();
@@ -1085,6 +1226,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   const destroy = (): void => {
     destroyed = true;
     offMenu();
+    offWritten();
     if (glanceWanted) void closeGlance();
     sizes.disconnect();
     dropRest();

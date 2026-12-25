@@ -45,6 +45,7 @@ export type AppShell = Pick<
   | 'readDir'
   | 'markBrowsed'
   | 'browseDir'
+  | 'browseAgain'
   | 'computer'
   | 'readRest'
   | 'realPath'
@@ -57,6 +58,8 @@ export type AppShell = Pick<
   | 'confirmClose'
   | 'searchContent'
 > & {
+  /** Calls `cb` with the path of each file Marxy itself has just written (files/written.ts); returns what stops it. */
+  onWritten?(cb: (path: string) => void): () => void;
   args(): Promise<string[]>;
   mark(name: string, t: number, data?: string): Promise<void>;
   quit(code?: number): Promise<void>;

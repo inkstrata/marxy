@@ -190,7 +190,7 @@ test('the explorer\'s three commands are granted, and only the shell and the kit
   for (const c of ['mark_browsed', 'browse_dir', 'read_rest']) assert.ok(commands.includes(c), c);
   // A browsed folder reaches past the places: the page reaches it through the kit context's `files`, never on its own.
   const page = files.filter((f) => f.rel.startsWith(join('apps', 'desktop', 'src') + sep) && !f.rel.startsWith(shellDir + sep) && !/\.test\.[mt]s$/.test(f.rel));
-  const callers = page.filter((f) => /\.(markBrowsed|browseDir|readRest)\b/.test(f.text)).map((f) => f.rel);
+  const callers = page.filter((f) => /\.(markBrowsed|browseDir|browseAgain|readRest)\b/.test(f.text)).map((f) => f.rel);
   assert.deepEqual(callers, [join('apps', 'desktop', 'src', 'kits', 'context.ts')]);
 });
 
