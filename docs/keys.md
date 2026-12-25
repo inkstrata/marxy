@@ -128,7 +128,7 @@ find: show only what matches), Tab keeps the result in its panel, Mod+. pins a f
 | `g ]` / `g [`, Mod+Alt+] / Mod+Alt+[ | open the next / previous file in this file's folder, in the column page's order, in the same tab; none past either end (the chords are left to a Source editor, where Cmd+Alt+[ and ] fold on macOS) |
 | Alt+W | close the tab |
 | Mod+Shift+T | reopen the last tab closed |
-| Mod+= or Mod++ (the number pad's too) / Mod+- / Mod+0 | text larger / smaller / default |
+| Mod+= or Mod++ (the number pad's too) / Mod+- / Mod+0 | text larger / smaller / default (a PDF in front zooms instead) |
 | Mod+Alt+N | focus the newest notice |
 
 ## Looks
@@ -192,7 +192,7 @@ opens the row's menu: these keys as rows, each with its key. Kits has no chord o
 | --- | --- |
 | Hex | arrows and PageUp/PageDown move the byte; Mod+Home / Mod+End first and last byte; Enter in Go to jumps to an offset |
 | Image | ← / → previous and next image in the folder; `+` `-` zoom; `0` fit; `1` 100%; Ctrl or Cmd with the wheel zooms |
-| PDF | `+` `-` zoom, `0` fit width, `1` 100%; Home / End first and last page; PageDown or → next, PageUp or ← previous |
+| PDF | `+` `-` zoom, `0` fit width (with Ctrl or Cmd too), `1` 100%; Home / End first and last page; PageDown or → next, PageUp or ← previous |
 | Sheet, database | ← → Home End step the sheets or tables; Esc lets go of a cell; Enter in Go to row jumps |
 | Font, archive | Esc lets go of the glyph, clears the archive's filter |
 | Table lens (CSV in Source) | arrows and PageUp/PageDown move the cell; Mod+C copies the value; Mod+Shift+C Copy as; Esc back to Source |

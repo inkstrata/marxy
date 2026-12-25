@@ -51,6 +51,12 @@ async function useVariant(ctx: AppContext, variant: 'light' | 'dark'): Promise<v
   await remember(ctx, 'variant', `"${variant}"`);
 }
 
+/** Whether the page in front has a zoom of its own on these keys (a PDF's), and no text the size would change. */
+function pageZooms(): boolean {
+  const pane = appHandle()?.panes().focused;
+  return pane?.content.viewer()?.zooms?.(pane.view.mode) ?? false;
+}
+
 async function useSize(ctx: AppContext, size: number): Promise<void> {
   const next = Math.min(MAX_SIZE, Math.max(MIN_SIZE, size));
   applyReaderConfig(document.documentElement, { variant: currentVariant(), size: next });
@@ -122,7 +128,7 @@ export function appearanceCommands(): readonly Command[] {
       repeats: true,
       global: true,
       group: 'view',
-      when: () => currentTextSize() < MAX_SIZE,
+      when: () => !pageZooms() && currentTextSize() < MAX_SIZE,
       run: (ctx) => useSize(ctx, currentTextSize() + 1),
     },
     {
@@ -132,7 +138,7 @@ export function appearanceCommands(): readonly Command[] {
       repeats: true,
       global: true,
       group: 'view',
-      when: () => currentTextSize() > MIN_SIZE,
+      when: () => !pageZooms() && currentTextSize() > MIN_SIZE,
       run: (ctx) => useSize(ctx, currentTextSize() - 1),
     },
     {
@@ -149,7 +155,7 @@ export function appearanceCommands(): readonly Command[] {
       key: 'Mod+0',
       global: true,
       group: 'view',
-      when: () => currentTextSize() !== DEFAULT_SIZE,
+      when: () => !pageZooms() && currentTextSize() !== DEFAULT_SIZE,
       run: (ctx) => useSize(ctx, DEFAULT_SIZE),
     },
   ];
