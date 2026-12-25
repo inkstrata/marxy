@@ -11,4 +11,4 @@ function heldBy(handle: AppHandle): boolean {
 }
 
 /** The focused tab of `handle`, as the checks see it. */
-export const focusAt = (handle: AppHandle): Focus => focusOf(handle.panes().focused, heldBy(handle));
+export const focusAt = (handle: AppHandle): Focus => focusOf(handle.panes().focused, heldBy(handle), (handle.panes().left()?.waits().listed ?? 0) > 0);

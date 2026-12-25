@@ -234,13 +234,16 @@ test('killed between the write of the file and the emptying of the draft: nothin
   });
 });
 
+/** `draft` as a Marxy to come would write it: a newer format keeps the sum (drafts/record.ts), which is how it is told from a damaged one. */
+async function newerOf(draft) {
+  const [, head, body] = /^(.*),"sum":"[0-9a-f]{64}"\}\n([^]*)$/.exec(draft.toString('latin1').replace('"version":1', '"version":3'));
+  return Buffer.from(`${head},"sum":"${await sha256(Buffer.from(head + body, 'latin1'))}"}\n${body}`, 'latin1');
+}
+
 test('a damaged draft is said and can be thrown away, a newer Marxy\'s is left alone, and a file that is gone is offered as a page', async () => {
   const damaged = await draftOf();
   damaged[damaged.length - 1] ^= 1;
-  // A newer format keeps the sum (drafts/record.ts), which is how it is told from a damaged one.
-  const whole = (await draftOf({ path: '/w/later.md' })).toString('latin1').replace('"version":1', '"version":3');
-  const [, head, body] = /^(.*),"sum":"[0-9a-f]{64}"\}\n([^]*)$/.exec(whole);
-  const newer = Buffer.from(`${head},"sum":"${await sha256(Buffer.from(head + body, 'latin1'))}"}\n${body}`, 'latin1');
+  const newer = await newerOf(await draftOf({ path: '/w/later.md' }));
   assert.equal((await decodeDraft(new Uint8Array(newer))).result, 'newer');
   const files = { [PLAN]: TEXT, '/data/draft-01': damaged, '/data/draft-02': newer, '/data/draft-03': await draftOf({ path: '/w/gone.md' }) };
   await withApp({ files, open: [PLAN] }, async (page, app) => {
@@ -451,4 +454,198 @@ test('keep_unsaved = false: nothing is written', async () => {
     await page.evaluate(() => window.__marxyHandle.panes().drafts.flush());
   });
   assert.deepEqual(draftsIn(disk), []);
+});
+
+// ---- seen, and thrown away ----------------------------------------------------------------------------------------------
+
+/** A draft as an earlier start left it. */
+const draftOver = async (path, text, places, time = new Date().toISOString()) =>
+  Buffer.from(await encodeDraft({ path, time, run: 'earlier', over: await digestOf(Buffer.from(text)), places: keptPlaces(places.map((p) => ({ ...p, text: Buffer.from(p.text) })), Buffer.from(text)), saving: null }));
+const draftOfNew = async (text) =>
+  Buffer.from(await encodeDraft({ path: 'untitled', time: '2026-01-02T10:00:00.000Z', run: 'earlier', over: null, places: keptPlaces([{ from: 0, to: 0, text: Buffer.from(text) }], new Uint8Array(0)), saving: null }));
+const OURS = [{ from: 2, to: 6, text: 'Our plan' }];
+
+const showVersions = (page) => page.evaluate(() => window.__marxyHandle.frame().left.show('versions', undefined, false));
+/** The rows of Versions about an earlier start, as text. */
+const leftRows = (page) => page.evaluate(() => [...document.querySelectorAll('.marxy-drawer [data-marxy-left-row^="left:"]')].map((r) => r.textContent));
+const rowsAre = (page, n) => until(page, (n) => document.querySelectorAll('.marxy-drawer [data-marxy-left-row^="left:"]').length === n, n);
+/** Gives the panel the keys, moves its cursor with j to the row about `name`, and presses `key` there. */
+const onRow = async (page, name, key) => {
+  await page.evaluate(() => window.__marxyHandle.frame().left.focusPanel());
+  await until(page, () => document.querySelector('.marxy-drawer').contains(document.activeElement));
+  const at = () => page.evaluate(() => document.querySelector('.marxy-drawer .marxy-l-prow.marxy-l-cur')?.textContent ?? '');
+  for (let i = 0; i < 20 && !(await at()).includes(name); i++) await page.keyboard.press('j');
+  assert.ok((await at()).includes(name), `the cursor reaches ${name}`);
+  await page.keyboard.press(key);
+};
+
+test('Versions lists what an earlier start left, with nothing open and after the question was dismissed', async () => {
+  const files = { [PLAN]: TEXT, '/w/b.md': '# B\n', '/data/draft-01': await draftOver(PLAN, TEXT, OURS), '/data/draft-02': await draftOfNew('Groceries for the weekend\n'), '/data/draft-03': await draftOver('/w/b.md', '# Before\n', OURS, '2026-01-03T10:00:00.000Z') };
+  await withApp({ files, open: [] }, async (page) => {
+    await asked(page, '3 documents were saved');
+    await page.locator('.marxy-notice-action', { hasText: 'Dismiss' }).first().click().catch(() => page.keyboard.press('Escape'));
+    await showVersions(page);
+    await rowsAre(page, 3);
+    const rows = await leftRows(page);
+    assert.match(rows[0], /plan\.md.*1 place.*today/);
+    assert.match(rows[1], /b\.md.*1 place · the file has changed/);
+    assert.match(rows[2], /A new document.*4 words/);
+    // The file opens, and its changes are back in it.
+    await onRow(page, 'plan.md', 'o');
+    await asked(page, 'Your changes are back in plan.md');
+    assert.equal(await buffer(page), TEXT.replace('Plan', 'Our plan'));
+    await rowsAre(page, 2);
+  });
+});
+
+test('a row thrown away in Versions is gone from the folder, and its Undo brings it back', async () => {
+  const files = { [PLAN]: TEXT, '/w/b.md': '# B\n', '/data/draft-01': await draftOver('/w/b.md', '# B\n', [{ from: 2, to: 3, text: 'Bee' }]) };
+  await withApp({ files, open: [PLAN] }, async (page) => {
+    await asked(page, 'your changes to b.md');
+    await showVersions(page);
+    await rowsAre(page, 1);
+    await onRow(page, 'b.md', 'x');
+    await asked(page, 'Thrown away');
+    await kept(page, 0);
+    await rowsAre(page, 0);
+    await press(page, 'Undo');
+    await kept(page, 1, 'Bee');
+    await rowsAre(page, 1);
+    // And it is asked about again.
+    await asked(page, 'your changes to b.md');
+  });
+});
+
+const openPrivacy = async (page) => {
+  await page.keyboard.press('ControlOrMeta+Comma');
+  await until(page, () => document.querySelector('[data-marxy-stored="drafts"]') !== null);
+};
+const storedDrafts = (page) => page.evaluate(() => document.querySelector('[data-marxy-stored="drafts"] .marxy-settings-stored-size').textContent);
+
+test('Settings says how many drafts hold something and how much, and throws away those of an earlier start after asking', async () => {
+  const one = await draftOver('/w/b.md', '# B\n', [{ from: 2, to: 3, text: 'Bee' }]);
+  const two = await draftOfNew('Groceries\n');
+  const files = { [PLAN]: TEXT, '/w/b.md': '# B\n', '/data/draft-01': one, '/data/draft-02': two, '/data/draft-03': Buffer.alloc(0) };
+  await withApp({ files, open: [PLAN] }, async (page, app) => {
+    await asked(page, '2 documents were saved');
+    await typeInSource(page, app, ' of mine');
+    await kept(page, 3, ' of mine');
+    await openPrivacy(page);
+    assert.match(await storedDrafts(page), /^3 files hold something, [\d.]+ K?B$/);
+    await page.click('[data-marxy-clear="drafts-ask"]');
+    assert.match(await page.textContent('.marxy-settings-clear-ask'), new RegExp(`2 drafts, .*permanent`));
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('data-marxy-clear')), 'drafts-cancel', 'Cancel is the default');
+    await page.click('[data-marxy-clear="drafts-cancel"]');
+    await kept(page, 3);
+    await page.click('[data-marxy-clear="drafts-ask"]');
+    await page.click('[data-marxy-clear="drafts-confirm"]');
+    await asked(page, 'Threw away 2 drafts');
+    // What is typed in the open document is still there, and still kept.
+    await kept(page, 1, ' of mine');
+    await until(page, () => /^1 file holds something/.test(document.querySelector('[data-marxy-stored="drafts"] .marxy-settings-stored-size')?.textContent ?? ''));
+    assert.equal(await page.evaluate(() => document.querySelector('[data-marxy-clear="drafts-ask"]').disabled), true);
+    assert.equal((await textsOf(page, QUESTION)).some((t) => t.startsWith('Marxy closed')), false, 'nothing is asked about what is gone');
+  });
+});
+
+test('Keep unsaved changes turned off in Settings: what was kept goes, of the open document and of an earlier start, and that is said, with an Undo', async () => {
+  const files = { [PLAN]: TEXT, '/w/b.md': '# B\n', '/data/draft-01': await draftOver('/w/b.md', '# B\n', [{ from: 2, to: 3, text: 'Bee' }]) };
+  await withApp({ files, open: [PLAN] }, async (page, app) => {
+    await asked(page, 'your changes to b.md');
+    await typeInSource(page, app, ' of mine');
+    await kept(page, 2, ' of mine');
+    await openPrivacy(page);
+    await page.locator('[data-marxy-setting="keep_unsaved"] input[role="switch"]').uncheck();
+    await asked(page, 'Unsaved changes are not kept any more · what was kept of b.md is thrown away');
+    await kept(page, 0);
+    await press(page, 'Undo');
+    await kept(page, 1, 'Bee');
+    await asked(page, 'your changes to b.md');
+  });
+});
+
+test('the way back to what turning it off took stands until it is answered, whatever is opened meanwhile', async () => {
+  const files = { [PLAN]: TEXT, '/w/b.md': '# B\n', '/w/c.md': '# C\n', '/data/draft-01': await draftOver('/w/b.md', '# B\n', [{ from: 2, to: 3, text: 'Bee' }]) };
+  await withApp({ files, open: [PLAN] }, async (page) => {
+    await asked(page, 'your changes to b.md');
+    await openPrivacy(page);
+    await page.locator('[data-marxy-setting="keep_unsaved"] input[role="switch"]').uncheck();
+    const gone = 'what was kept of b.md is thrown away';
+    await asked(page, gone);
+    // Past the time an outcome shows, and past an open, which clears a pane's notices.
+    await page.waitForTimeout(5000);
+    assert.ok((await textsOf(page, QUESTION)).some((t) => t.includes(gone)), 'it does not fade');
+    await page.evaluate(() => window.__marxyHandle.open('/w/c.md'));
+    await until(page, () => window.__marxyHandle.panes().focused.path() === '/w/c.md');
+    await asked(page, gone);
+    await press(page, 'Undo');
+    await kept(page, 1, 'Bee');
+  });
+});
+
+test('keep_unsaved = false set by hand: the next start still asks about what was kept, and takes nothing unasked', async () => {
+  const files = { [PLAN]: TEXT, '/data/draft-01': await draftOver(PLAN, TEXT, OURS) };
+  await withApp({ files, open: [PLAN], config: 'keep_unsaved = false\n' }, async (page) => {
+    await asked(page, 'Marxy closed before your changes to plan.md were saved');
+    // Another setting written while it is off is not a turning off.
+    await openPrivacy(page);
+    await page.locator('[data-marxy-setting="versions"] input[role="switch"]').uncheck();
+    await eventually(page, 'the settings written', async () => new TextDecoder().decode(await window.__marxyHandle.shell.peekFile('/config')).includes('versions = false'));
+    await frames(page, 10);
+    await kept(page, 1);
+    await press(page, 'Throw them away');
+    await kept(page, 0);
+  });
+});
+
+test('Versions is there with nothing open when all that waits was kept by a newer Marxy, and leaves it alone', async () => {
+  const files = { '/data/draft-01': await newerOf(await draftOver(PLAN, TEXT, OURS)) };
+  await withApp({ files, open: [] }, async (page) => {
+    await asked(page, 'A newer Marxy kept unsaved changes');
+    await showVersions(page);
+    await rowsAre(page, 1);
+    assert.match((await leftRows(page))[0], /kept by a newer Marxy/);
+    await openPrivacy(page);
+    assert.match(await page.evaluate(() => document.querySelector('[data-marxy-clear="drafts-ask"]').title), /newer Marxy/);
+  });
+});
+
+test('Now in Versions says why what is typed is not kept, and nothing where it is', async () => {
+  const noted = (page, words) => until(page, (w) => document.querySelector('.marxy-drawer .marxy-l-body')?.textContent.includes(w), words);
+  const type = (page, path) =>
+    page.evaluate(async (p) => {
+      const store = window.__marxyHandle.panes().focused.content.store();
+      await store.apply({ range: { file: p, start: 0, end: 0 }, replacement: 'x', label: 'edit' });
+    }, path);
+  const cases = [
+    { path: '/w/.env', says: 'the name says the file may hold secrets' },
+    { path: '/w/private/a.md', says: 'a [deny] rule in collection.toml covers this file', more: { '/collection.toml': '[deny]\nglobs = ["**/private/**"]\n' } },
+    { path: PLAN, says: 'keep_unsaved = false', config: 'keep_unsaved = false\n' },
+  ];
+  for (const { path, says, more = {}, config } of cases) {
+    await withApp({ files: { [path]: 'A=1\n', ...more }, open: [path], config }, async (page) => {
+      await showVersions(page);
+      await type(page, path);
+      await noted(page, says);
+      await kept(page, 0);
+    });
+  }
+  await withApp({ files: { [PLAN]: TEXT }, open: [PLAN] }, async (page) => {
+    await showVersions(page);
+    await type(page, PLAN);
+    await kept(page, 1);
+    assert.equal((await page.textContent('.marxy-drawer .marxy-l-body')).includes('A crash would take these'), false);
+    // The setting turned off and on again, with the document as it was.
+    const turn = (on) => page.locator('[data-marxy-setting="keep_unsaved"] input[role="switch"]').setChecked(on);
+    await openPrivacy(page);
+    await turn(false);
+    await kept(page, 0);
+    await showVersions(page);
+    await noted(page, 'keep_unsaved = false');
+    await openPrivacy(page);
+    await turn(true);
+    await kept(page, 1);
+    await showVersions(page);
+    await until(page, () => !document.querySelector('.marxy-drawer .marxy-l-body').textContent.includes('A crash would take these'));
+  });
 });

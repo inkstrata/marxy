@@ -61,6 +61,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
   let query = '';
   let stored: readonly StoredFile[] | null = null;
   let confirmClear = false;
+  let confirmThrow = false;
 
   // The parts that are built once.
   let field: HTMLInputElement;
@@ -579,7 +580,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     const files = el('section', 'marxy-settings-group');
     files.dataset.marxyPrivacy = 'stored';
     files.append(el('h3', 'marxy-settings-group-title', 'Stored on this Mac'));
-    files.append(el('p', 'marxy-settings-lede', 'Marxy’s own files, plain and apart from your documents. This list is read from the folders now, and nothing here changes them except Forget how parts are read and Clear all versions.'));
+    files.append(el('p', 'marxy-settings-lede', 'Marxy’s own files, plain and apart from your documents. This list is read from the folders now, and nothing here changes them except Forget how parts are read, Clear all versions and Throw away unsaved changes.'));
     if (stored === null) {
       files.append(el('p', 'marxy-settings-lede', 'Reading the folders…'));
       void refreshStored();
@@ -592,13 +593,14 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
         li.dataset.marxyStored = f.kind.id;
         const head = el('div', 'marxy-settings-stored-head');
         head.append(el('code', 'marxy-settings-stored-name', f.kind.name));
-        const size = f.count === 0 ? 'not written yet' : f.kind.family ? `${f.kind.family.say(f.items)}, ${bytesText(f.bytes)}` : bytesText(f.bytes);
+        const size = f.count === 0 ? 'not written yet' : f.kind.family ? (f.bytes === 0 ? f.kind.family.say(f.items) : `${f.kind.family.say(f.items)}, ${bytesText(f.bytes)}`) : bytesText(f.bytes);
         head.append(el('span', 'marxy-settings-stored-size', size));
         li.append(head, el('p', 'marxy-settings-stored-holds', f.kind.holds));
         const where = el('p', 'marxy-settings-stored-path', pathOf(f));
         where.title = pathOf(f);
         li.append(where);
         if (f.kind.id === 'versions') li.append(clearVersions(f));
+        if (f.kind.id === 'drafts') li.append(throwDrafts(f));
         if (f.kind.id === 'readings') li.append(forgetReadings());
         list.append(li);
       }
@@ -626,32 +628,73 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     return panel;
   }
 
+  /** The question before something goes for good, Cancel first; `of` begins the name its buttons carry. */
+  function asking(of: '' | 'drafts-', words: string, label: string, close: () => void, run: () => Promise<void>): HTMLElement {
+    const box = el('div', 'marxy-settings-clear');
+    box.dataset.marxyConfirm = 'true';
+    const ask = el('p', 'marxy-settings-clear-ask', words);
+    ask.setAttribute('role', 'alert');
+    const row = el('div', 'marxy-settings-clear-actions');
+    const cancel = marxyButton('Cancel');
+    cancel.type = 'button';
+    cancel.dataset.marxyClear = `${of}cancel`;
+    cancel.addEventListener('click', () => {
+      close();
+      render();
+      paneEl.querySelector<HTMLElement>(`[data-marxy-clear="${of}ask"]`)?.focus();
+    });
+    const go = marxyButton(label, { kind: 'danger', className: 'marxy-settings-button-danger' });
+    go.type = 'button';
+    go.dataset.marxyClear = `${of}confirm`;
+    go.addEventListener('click', () => void run());
+    row.append(cancel, go);
+    box.append(ask, row);
+    queueMicrotask(() => cancel.focus());
+    return box;
+  }
+
+  /** *Throw away unsaved changes*: what an earlier start kept. That of the documents open now goes with a save, or with the setting. */
+  function throwDrafts(f: StoredFile): HTMLElement {
+    const offer = handle.panes().left();
+    const { listed, drafts, bytes } = offer?.waits() ?? { listed: 0, drafts: 0, bytes: 0 };
+    if (confirmThrow && drafts > 0) {
+      const ask = `Throw away the unsaved changes an earlier start kept, ${plural(drafts, 'draft', 'drafts')}, ${bytesText(bytes)} in all? This is permanent. Your files are not touched, and what you have typed in the documents open now stays.`;
+      return asking('drafts-', ask, 'Throw away unsaved changes', () => (confirmThrow = false), throwAll);
+    }
+    const box = el('div', 'marxy-settings-clear');
+    if (drafts > 0) box.append(el('p', 'marxy-settings-stored-holds', `${plural(drafts, 'draft waits', 'drafts wait')} from an earlier start. Versions lists ${drafts === 1 ? 'it' : 'them'}.`));
+    const button = marxyButton('Throw away unsaved changes…');
+    button.type = 'button';
+    button.dataset.marxyClear = 'drafts-ask';
+    button.disabled = drafts === 0;
+    if (drafts === 0) button.title = f.items === 0 ? 'Nothing is kept' : listed > 0 ? 'What waits was kept by a newer Marxy, and is left for it' : 'What is kept is of the documents open now: it goes when you save them, or turn off Keep unsaved changes';
+    button.addEventListener('click', () => {
+      confirmThrow = true;
+      render();
+    });
+    box.append(button);
+    return box;
+  }
+
+  async function throwAll(): Promise<void> {
+    confirmThrow = false;
+    const done = await handle.panes().left()?.throwAll();
+    if (!done) return render();
+    if (done.errors.length > 0) {
+      const first = done.errors[0] as { message?: unknown } | undefined;
+      say({ kind: 'refused', text: `Some unsaved changes could not be thrown away · ${String(first?.message ?? first)} · What was thrown away stays so.` });
+    } else say({ kind: 'done', text: done.thrown === 0 ? 'Nothing was kept any more' : `Threw away ${plural(done.thrown, 'draft', 'drafts')}` });
+    await refreshStored();
+  }
+
   /** *Clear all versions*: asks first, and says it is permanent. There is no undo: the copies are overwritten with zeros. */
   function clearVersions(f: StoredFile): HTMLElement {
-    const box = el('div', 'marxy-settings-clear');
     const recorder = versionRecorder();
     if (confirmClear) {
-      box.dataset.marxyConfirm = 'true';
-      const ask = el('p', 'marxy-settings-clear-ask', `Clear the versions of ${plural(f.items, 'file', 'files')}, ${bytesText(f.bytes)} in all? This is permanent: the copies are overwritten and cannot be restored. Your documents are not touched.`);
-      ask.setAttribute('role', 'alert');
-      const row = el('div', 'marxy-settings-clear-actions');
-      const cancel = marxyButton('Cancel');
-      cancel.type = 'button';
-      cancel.dataset.marxyClear = 'cancel';
-      cancel.addEventListener('click', () => {
-        confirmClear = false;
-        render();
-        paneEl.querySelector<HTMLElement>('[data-marxy-clear="ask"]')?.focus();
-      });
-      const go = marxyButton('Clear all versions', { kind: 'danger', className: 'marxy-settings-button-danger' });
-      go.type = 'button';
-      go.dataset.marxyClear = 'confirm';
-      go.addEventListener('click', () => void clearAll());
-      row.append(cancel, go);
-      box.append(ask, row);
-      queueMicrotask(() => cancel.focus());
-      return box;
+      const ask = `Clear the versions of ${plural(f.items, 'file', 'files')}, ${bytesText(f.bytes)} in all? This is permanent: the copies are overwritten and cannot be restored. Your documents are not touched.`;
+      return asking('', ask, 'Clear all versions', () => (confirmClear = false), clearAll);
     }
+    const box = el('div', 'marxy-settings-clear');
     const button = marxyButton('Clear all versions…');
     button.type = 'button';
     button.dataset.marxyClear = 'ask';
@@ -836,11 +879,17 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     }
   }
 
+  // Thrown away from a notice or from Versions while this page is up: the folder is read again.
+  const offLeft = handle.panes().left()?.onLeft(() => {
+    if (stored !== null) void refreshStored();
+  });
+
   let gone = false;
   void start();
   return () => {
     gone = true;
     offMenu();
+    offLeft?.();
     for (const off of teardown) off();
     teardown = [];
     root?.remove();
