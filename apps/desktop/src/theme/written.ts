@@ -13,7 +13,8 @@ export interface Written {
 }
 
 const last = new Map<string, Written>();
-const listeners = new Set<(path: string) => void>();
+type Heard = (path: string, before: Uint8Array, after: Uint8Array) => void;
+const listeners = new Set<Heard>();
 
 /** Notes a write of `after` over `before` at `path`, and tells the listeners. */
 export function noteWritten(path: string, before: Uint8Array, after: Uint8Array): void {
@@ -23,12 +24,13 @@ export function noteWritten(path: string, before: Uint8Array, after: Uint8Array)
     if (op.kind === 'insert') for (let i = op.bStart; i < op.bEnd; i++) changed.add(i);
   }
   last.set(path, { path, text, changed });
-  for (const cb of [...listeners]) cb(path);
+  for (const cb of [...listeners]) cb(path, before, after);
 }
 
 export const lastWritten = (path: string): Written | null => last.get(path) ?? null;
 
-export function onWritten(cb: (path: string) => void): () => void {
+/** `cb` after each write, with what the file held before it and holds now. */
+export function onWritten(cb: Heard): () => void {
   listeners.add(cb);
   return () => listeners.delete(cb);
 }
