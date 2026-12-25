@@ -263,13 +263,14 @@ test('telling a block’s names twice tells them once, keeps their answers, and 
   withApp({ files, open: [DOC] }, async (page) => {
     const got = await page.evaluate(async () => {
       const { tellNames } = await import('/src/names/written.ts');
+      const { mountProgressively } = await import('/src/render/progressive.ts');
       const { guardLongRuns } = await import('/src/render/long-runs.ts');
       const { markFindings } = await import('/src/render/findings.ts');
       // A list with no space in it, long enough for two breaks: the first falls inside `src/long.ts`.
       const word = `lib/bb.ts,${'x,'.repeat(2041)}src/long.ts,${'y,'.repeat(2100)}`;
-      const holder = document.implementation.createHTMLDocument('').createElement('div');
+      const holder = document.createElement('div');
       const cell = 'src/app-one.ts:12 and `docs/plan-b.md`, but ada@a.org/some-long/plan-c.md is no name'.replace(/`([^`]+)`/, '<code>$1</code>');
-      holder.innerHTML = `<p>In src/app.ts, <code>docs/plan.md</code></p><table><tr><td>${cell}</td></tr></table><p>${word} and then src/c.ts</p>`;
+      mountProgressively(holder, `<p>In src/app.ts, <code>docs/plan.md</code></p><table><tr><td>${cell}</td></tr></table><p>${word} and then src/c.ts</p>`, { thresholdBytes: Infinity });
       const text = holder.textContent;
       const enter = () => { tellNames(holder); markFindings(holder); };
       guardLongRuns(holder);
