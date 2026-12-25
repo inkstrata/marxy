@@ -13,24 +13,31 @@ export interface Written {
 }
 
 const last = new Map<string, Written>();
-type Heard = (path: string, before: Uint8Array, after: Uint8Array) => void;
-const listeners = new Set<Heard>();
+
+/** One write, as its listeners hear it: what the file held just before, and holds now. */
+export interface Write {
+  readonly path: string;
+  readonly before: Uint8Array;
+  readonly after: Uint8Array;
+  /** An Undo of the write before it: the file is as it was, and nothing was newly chosen. */
+  readonly undone: boolean;
+}
+const listeners = new Set<(write: Write) => void>();
 
 /** Notes a write of `after` over `before` at `path`, and tells the listeners. */
-export function noteWritten(path: string, before: Uint8Array, after: Uint8Array): void {
+export function noteWritten(path: string, before: Uint8Array, after: Uint8Array, undone = false): void {
   const text = decoder.decode(after);
   const changed = new Set<number>();
   for (const op of diffLines(decoder.decode(before), text) ?? []) {
     if (op.kind === 'insert') for (let i = op.bStart; i < op.bEnd; i++) changed.add(i);
   }
   last.set(path, { path, text, changed });
-  for (const cb of [...listeners]) cb(path, before, after);
+  for (const cb of [...listeners]) cb({ path, before, after, undone });
 }
 
 export const lastWritten = (path: string): Written | null => last.get(path) ?? null;
 
-/** `cb` after each write, with what the file held before it and holds now. */
-export function onWritten(cb: Heard): () => void {
+export function onWritten(cb: (write: Write) => void): () => void {
   listeners.add(cb);
   return () => listeners.delete(cb);
 }
