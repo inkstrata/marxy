@@ -9,6 +9,7 @@ import {
   archiveSums,
   archiveTree,
   initialFolds,
+  listedPartly,
   wrapOf,
 } from '@marxy/core/src/viewer/archive.ts';
 import type { ArchiveEntry, ArchiveListing } from '@marxy/shell-api';
@@ -59,7 +60,7 @@ export interface ArchiveOptions {
 export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
   const { shell, file, listing, paneHost } = o;
   const path = file.path;
-  const tree = archiveTree(listing.entries);
+  const tree = archiveTree(listing.entries, listedPartly(listing));
   const sums = archiveSums(listing);
   const wrap = wrapOf(tree);
   const top = wrap ?? tree;
@@ -125,6 +126,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
     path,
     listing,
     lede,
+    readSize: () => s.readSize,
     head: file.head,
     changed: () => {
       rev++;
@@ -239,6 +241,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
   const { contents: archiveCard, written, holds } = archiveCards({
     listing,
     sums,
+    readSize: () => s.readSize,
     lede,
     readingOf: (e) => readings.readingOf(e),
     care: () => readings.care(),
@@ -282,7 +285,7 @@ export function createArchiveViewer(o: ArchiveOptions): PaneViewer {
     floor: { on: () => state.asCard, set: (on) => api.setCard(on) },
     reveal: reveal.switch,
     ...(c.filterable ? { rows: filter.rowFilter } : {}),
-    panelKey: () => `${id}:${s.mode}:${state.asCard}:${hex?.selected() ?? ''}:${rev}`,
+    panelKey: () => `${id}:${s.mode}:${state.asCard}:${hex?.selected() ?? ''}:${rev}:${s.readSize ?? ''}`,
     place() {
       const list = s.mode === 'rendered' && !state.asCard ? (s.listEl ?? s.sheet?.el ?? null) : null;
       return { hex: hex?.place(), scroll: list ? { top: list.scrollTop, left: 0 } : undefined };
