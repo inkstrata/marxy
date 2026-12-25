@@ -173,7 +173,7 @@ L31; L4 and L6 by #806; L12 by #797; L13 by #805; L14 by #798. Since `docs/resea
 
 | # | What | Branch |
 | --- | --- | --- |
-| B225 | On Windows, one file reached by two spellings of its path (another case) gets two Recent lines, pins twice, is not followed by a case-only rename, shows no margin notes, and a folder renamed by another program carries none of its files' pins, Recent lines, kinds, trust or copies; Covers hunt-11 REN-01 to REN-04, S2 and S3, plausible: the pure behaviour is shown (`probes/REN/pure.verify.out`), the real Windows watcher is not; `files/moved.ts` never gets `folder: true`, `palette/session.ts` compares spellings exactly | |
+| B225 | On Windows, one file reached by two spellings of its path (another case) gets two Recent lines, pins twice, is not followed by a case-only rename, shows no margin notes, and a folder renamed by another program carries none of its files' pins, Recent lines, kinds, trust or copies; Covers hunt-11 REN-01 to REN-04, S2 and S3, plausible: the pure behaviour is shown (`probes/REN/pure.verify.out`), the real Windows watcher is not; `files/moved.ts` never gets `folder: true`, `palette/session.ts` compares spellings exactly | `path-spellings` |
 | W5 | Round 6 by eye: line icons, the room changes, top-edge wake and left-edge peek with a real pointer, Notepad writing during a 20 MB save, an SMB share | The owner |
 | W6 | Real files: an iPhone HEIC, real PSD and DDS files, WMA/AC3/AMR, a signed installer opened through the UI, and real `.doc`, `.ppt`, `.deb`, `.cab`, `.iso`, `.rar` | The owner |
 | W7 | Install round 9's build here: `builds\20261123-0631-ee56607d` | The owner's word |
