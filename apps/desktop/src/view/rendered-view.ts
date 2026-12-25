@@ -190,9 +190,9 @@ export interface RenderedView {
   /** The page of the app's own the pane shows, or null. */
   viewer(): PaneViewer | null;
   /**
-   * An open of a document begins in this view: until the returned function is called a mode press is
-   * dropped, as is one already queued behind it. A press means the document the reader was looking at; the
-   * one opening is not that, and a toggle applied after it opened would undo the mode it opened in.
+   * An open of a document begins in this view: until the returned function is called, as the new page goes in, a mode
+   * press is dropped, as is one already queued behind it. A press means the document the reader was looking at; the one
+   * opening is not that, and a toggle applied after it opened would undo the mode it opened in.
    */
   beginOpen(): () => void;
   /** Starts loading Source's code for `path`, so an open that ends in Source does not wait for it after the file is read. */
