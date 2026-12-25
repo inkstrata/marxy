@@ -10,7 +10,7 @@ import { sourceChosen } from '../read-as/source-choice.ts';
 import { readKindsFile } from '../theme/app-config.ts';
 import { inferHomeFromConfig } from '../theme/user-theme.ts';
 import { readCertificates } from '@marxy/core/src/viewer/cert.ts';
-import { isUntitled } from './untitled.ts';
+import { isUntitled, readAsPath } from './untitled.ts';
 import type { OpenCtx } from './open-state.ts';
 import { type KindInputs } from './open-state.ts';
 
@@ -45,8 +45,7 @@ export function createKind(c: OpenCtx) {
 
   /** Detects what `file` is from its first bytes and the reader's rules and choices, and puts it on the pane's root. */
   function detectFor(file: string, bytes: Uint8Array, inputs: KindInputs): DetectResult {
-    // A scratch document is Markdown until it is named, so it is detected as the Markdown file it will be.
-    return detectFileKind({ path: isUntitled(file) ? 'untitled.md' : file, head: bytes.subarray(0, KIND_HEAD_BYTES), rules: inputs.rules, choices: inputs.choices });
+    return detectFileKind({ path: readAsPath(file), head: bytes.subarray(0, KIND_HEAD_BYTES), rules: inputs.rules, choices: inputs.choices });
   }
 
   /** The kind on the pane now, as the rendered view reads it for `readingOf`. */

@@ -156,10 +156,10 @@ export interface PaletteDeps {
    */
   readonly openDocument: (path: string, at?: number, onLanded?: () => void) => Promise<void>;
   /**
-   * Selects the innermost block of the open document that holds `byte` (the rendered selection).
+   * Puts the page's cursor on the innermost block of the open document that holds `byte` (the rendered selection).
    * Called only from `openDocument`'s `onLanded`, so the document is the hit's and is mounted through `byte`.
    */
-  readonly selectBlockAtByte?: (byte: number) => void;
+  readonly cursorAt?: (byte: number) => void;
   /** Content search for `/` queries. Without it the `/` phase says so and finds nothing. */
   readonly searchContent?: Shell['searchContent'];
   /** Milliseconds a content query waits for the next keystroke; 120 unless a test says otherwise. */
@@ -1740,7 +1740,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
     let arg: unknown = { q, scope: scope.id };
     if (model.phase === 'content') {
       const hit = model.contentHits?.[selected];
-      arg = hit === undefined ? { q, scope: 'grep' } : { q, scope: 'grep', path: hit.path, line: hit.line };
+      arg = hit === undefined ? { q, scope: 'grep' } : { q, scope: 'grep', path: hit.path, line: hit.line, at: hit.byteOffset, text: hit.preview.slice(hit.matchStart, hit.matchEnd) };
     } else {
       const item = itemAt(selected);
       if (item?.type === 'line' && item.row.keep) {
@@ -1838,7 +1838,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
     setTimeout(() => feed.refresh(), 0);
     // The block is selected once the hit's document is on screen: over unsaved edits that waits for "Save
     // and open" or "Open without saving", and "Dismiss" leaves the open document untouched.
-    const select = () => deps.selectBlockAtByte?.(hit.byteOffset);
+    const select = () => deps.cursorAt?.(hit.byteOffset);
     if (beside && deps.openBeside !== undefined) {
       await deps.openBeside(hit.path, hit.byteOffset, select);
       return;
@@ -2049,7 +2049,7 @@ export function mountPaletteFromHandle(
     getCurrentPath: () => handle.currentPath() ?? opts?.initialPath ?? null,
     setCurrentPath: () => {},
     openDocument: (path, at, onLanded) => handle.open(path, { at, onLanded }),
-    selectBlockAtByte: (byte) => handle.selection.selectBlockAtByte(byte),
+    cursorAt: (byte) => void handle.selection.cursorAt(byte),
     searchContent: (paths, query, opts) => handle.shell.searchContent(paths, query, opts),
     // Looked up on each call: the service's answers move as roots are walked.
     checkoutKey: (path) => handle.index.checkoutKey(path),

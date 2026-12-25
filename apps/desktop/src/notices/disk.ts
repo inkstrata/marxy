@@ -86,6 +86,13 @@ export function movedWhileSavedNotice(name: string, to: string, target?: NoticeT
   notify({ kind: 'info', text: said(`${name} was moved to ${to} while it was being saved`, `the page stays on ${name}, which has the text you saved`, 'The moved file has the text from before.') }, target);
 }
 
+/** `name` is another open document's now, and what the reader had typed in the one before it is kept with no file; `show` puts it on screen when no pane has it. Returns the way to take the notice back. */
+export function displacedNotice(name: string, target?: NoticeTarget, show?: () => void): () => void {
+  const text = said(`${name} is another document you have open now`, `your version, with what you typed, is kept ${show ? '' : 'here '}as a new document and is not saved yet`, show ? undefined : 'Save to choose where it goes.');
+  const id = notify({ kind: 'info', text, actions: show && [{ label: 'Show it', onClick: show }] }, target);
+  return () => dismiss(id);
+}
+
 /** The quiet mark a tab carries while its file is not on disk. */
 export function goneMark(): HTMLElement {
   const mark = document.createElement('span');

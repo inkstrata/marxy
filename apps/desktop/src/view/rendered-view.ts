@@ -25,7 +25,7 @@ import { wireArticle } from '../commands/document.ts';
 import type { DocumentSnapshot, DocumentStore, Transition } from '../document/store.ts';
 import { parserOfPath } from '../document/store.ts';
 import { documentName } from '../document/untitled.ts';
-import { currentPosition as positionOf, restoreScrollToPosition, type HeldPosition } from '../position/index.ts';
+import { currentPosition as positionOf, drawnDown, restoreScrollToPosition, type HeldPosition } from '../position/index.ts';
 import type { ScrollerGeometry } from '../position/position.ts';
 import type { TypedText } from '../drafts/patch.ts';
 import { renderRecord, spliceRendered, type RenderRecord } from '../render/incremental.ts';
@@ -1682,7 +1682,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     putBack({
       path: openPath,
       byteOffset: block.start,
-      fraction: code && line > 0 ? codeLineFraction(code.code, line, code.starts.length) : 0,
+      fraction: !code ? drawnDown(block.el, nodeFor(shown.nodeMap, block.el), anchor, bufferNow(), scroller.clientHeight) : line > 0 ? codeLineFraction(code.code, line, code.starts.length) : 0,
       mode: 'rendered',
     });
     if (landedAt !== null && landedAt.path === openPath) landedAt.top = scroller.scrollTop;

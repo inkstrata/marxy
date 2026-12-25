@@ -10,7 +10,7 @@ import { setLineNumbersChoice } from './line-numbers.ts';
 import { columnGuideLook, liveMarxyTheme, NO_GUIDE, NO_MARKS, sourceHang, whitespaceMarks, type SourceLook } from './theme-bridge.ts';
 import { resolveColumnGuide, resolveShowWhitespace } from './view-aids.ts';
 import { fileTypeOf } from '@marxy/core/src/kind/registry.ts';
-import { isUntitled } from '../document/untitled.ts';
+import { readAsPath } from '../document/untitled.ts';
 import type { TypedPlace } from './typed.ts';
 import { save } from '../save.ts';
 import { maxLineLengthForFile, tabSizeForFile } from './tab-width.ts';
@@ -148,8 +148,7 @@ export async function createSourceEditor(opts: SourceEditorOptions): Promise<Sou
  * (06-code.md, "Wrap or scroll?"). A scratch document is Markdown until it is named.
  */
 export function sourceWraps(path: string): boolean {
-  if (isUntitled(path)) return true;
-  const kind = fileTypeOf(path)?.kind;
+  const kind = fileTypeOf(readAsPath(path))?.kind;
   return kind === 'markdown' || kind === 'text';
 }
 
