@@ -127,7 +127,7 @@ export async function startApp(
       rootFor: (path) => index.rootFor(path),
       keymap,
       contextMenus: () => contextMenus,
-      markNames: (article, file) => nameMarks.mark(article, file),
+      markNames: (article, file, late) => nameMarks.mark(article, file, late),
       nearNames: (root, file, near) => nameMarks.near(root, file, near),
     },
     open: { persistence, index, trust, measure, config, pieces: opts?.pieces ?? null, kit: () => kitRef },

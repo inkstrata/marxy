@@ -12,6 +12,7 @@ import { runSliced } from '../scheduler/index.ts';
 import { whenIdle } from '../startup/idle-work.ts';
 import { fromOf, type Names } from './follow.ts';
 import { leadsTo, readName, whereOf, type FilesHere, type Lead, type WrittenName } from './leads-to.ts';
+import type { LateNames } from './late.ts';
 import { NAME } from './written.ts';
 
 /** A name that is known to lead somewhere. */
@@ -49,8 +50,8 @@ export interface NearNames {
 }
 
 export interface NameMarks {
-  /** Marks the names of `article`, the page of `file`, from now on: again after each change of the page. */
-  mark(article: HTMLElement, file: string): void;
+  /** Marks the names of `article`, the page of `file`, from now on: again after each change of the page. `late` has those still to be told. */
+  mark(article: HTMLElement, file: string, late?: Pick<LateNames, 'owed' | 'tell'>): void;
   /** The names under `root`, part of the page of `file`, whose parts near the screen are what `near` says they are. */
   near(root: HTMLElement, file: string, near: () => readonly Element[]): NearNames;
   destroy(): void;
@@ -162,7 +163,7 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
   });
 
   return {
-    mark(article, file) {
+    mark(article, file, late) {
       close(article);
       if (typeof IntersectionObserver === 'undefined') return;
       // A page that says itself what is near has its names asked about already.
@@ -174,7 +175,9 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
         if (held) held.push(el);
         else units.set(unit, [el]);
       }
-      if (units.size === 0) return;
+      // What is still to be told is watched as the names in it would be, and told when it comes near.
+      const untold = new Set(late?.owed());
+      if (units.size + untold.size === 0) return;
       const observer = new IntersectionObserver(
         (entries) => {
           for (const { target, isIntersecting } of entries) {
@@ -186,11 +189,17 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
         },
         { rootMargin: '100% 0px' },
       );
+      const namesOf = (unit: Element): Iterable<HTMLElement> => {
+        if (!untold.has(unit)) return units.get(unit)!;
+        late!.tell(unit);
+        return unit.querySelectorAll<HTMLElement>(`[${NAME}]`);
+      };
       const watch = (): void => {
         observer.disconnect();
         for (const unit of units.keys()) observer.observe(unit);
+        for (const unit of untold) observer.observe(unit);
       };
-      const page = pageOf({ file, namesOf: (unit) => units.get(unit)!, again: watch, off: () => observer.disconnect() });
+      const page = pageOf({ file, namesOf, again: watch, off: () => observer.disconnect() });
       pages.set(article, page);
       watch();
     },

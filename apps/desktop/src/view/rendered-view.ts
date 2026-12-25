@@ -132,7 +132,7 @@ export interface RenderedViewDeps {
   /** The right-click's owner: a derived page gives its menu there (a transcript's turns). */
   contextMenus?(): ContextMenus;
   /** The names written in the page that lead somewhere are marked as they come near the screen (names/marks.ts). */
-  markNames?(article: HTMLElement, file: string): void;
+  markNames?: NameMarks['mark'];
   /** The same for a page that knows itself what is near: the rows of a big table, a big file's lines. */
   nearNames?: NameMarks['near'];
   /** The title, after a change settled or Source text was folded in. */
@@ -1445,20 +1445,19 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   /** Who asked to hear that a post-pass changed the page's text (`onTextChange`). */
   const textListeners = new Set<() => void>();
-  function textChanged(): void {
-    for (const cb of [...textListeners]) cb();
-  }
 
   function deferredStartupContext(file: string): DeferredStartupContext {
     return {
       shell,
-      onTextChanged: textChanged,
+      onTextChanged: () => {
+        for (const cb of [...textListeners]) cb();
+      },
       file,
       doc,
       rootFor: (path) => deps.rootFor(path),
       imageCtx: { shell, scopedRoots: deps.assetRoots },
       bytes: () => bufferNow()?.bytes ?? null,
-      markNames: (article, path) => void late.told().then(() => (openPathNow() === path ? deps.markNames?.(article, path) : undefined)),
+      markNames: (article, path) => deps.markNames?.(article, path, late),
       onLayoutChanged: (changed) => {
         if (changed && changed.length > 0) snapChanged(doc, changed);
         else if (doc.childElementCount > SLICE_BLOCKS && mount !== null) completePass = snapWhole(mount, doc);
@@ -1557,7 +1556,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     putBack({ ...pos, path: openPath, mode: 'rendered' }, offset);
   }
 
-  const { entering, kindChanged, late } = createPageMarks(doc, kindNow, () => Boolean(shown) && !derived && !reading, () => { wideTables.measure(); return relayoutForTheme(); }, textChanged);
+  const { entering, kindChanged, late } = createPageMarks(doc, kindNow, () => Boolean(shown) && !derived && !reading, () => { wideTables.measure(); return relayoutForTheme(); });
 
   /**
    * Whether the page is behind Source. A hidden element keeps no computed style, so a grid pass over a hidden article
@@ -3173,7 +3172,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     landedSinceOpen: () => openGaveWay || landings !== landingsAtOpen,
     mountThrough,
     coming,
-    textChanged,
+    textChanged() {
+      for (const cb of [...textListeners]) cb();
+    },
     onTextChange(cb) {
       textListeners.add(cb);
       return () => void textListeners.delete(cb);
