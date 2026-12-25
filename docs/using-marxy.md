@@ -478,12 +478,14 @@ asked about under its new name. Never kept: a file whose name says it may hold s
 A document with more than 16 MB of unsaved changes is not kept either, and a notice says so. `keep_unsaved = false` turns it off
 and throws away what was kept. Turned off in Settings, that of an earlier start goes too: a notice says of what, and stands with
 an Undo until you dismiss it, whether or not you turn it on again meanwhile. Set by hand, what an earlier start kept is still
-asked about, whichever other setting you change after (`drafts/`).
+asked about, whichever other setting you change after; and what you put back stays kept as it was until you save the document
+or let it go without saving, so a crash before that has it asked about again, without what you typed after. An undo does
+not throw it away: undone, and the document closed, it is among what was not saved last time (`drafts/`).
 
 **What was not saved last time** is listed at the top of the Versions panel until you answer, with no document open
 too, and after its question was dismissed: `o` puts it back (or opens it, where it cannot go back) and `x` throws
 it away. When what you type now is not kept, *Now* in the same panel says why. Settings › Privacy says how many of the
-files hold something and how much, and *Throw away unsaved changes…* throws away all that an earlier start left, after asking.
+files hold something and how much, and *Throw away unsaved changes…* throws all of those away, after asking.
 
 **Closing with unsaved work** asks in the pane that shows it, as a notice with "Save and close" and
 "Close without saving" (never a modal dialog); quitting walks every unsaved document in turn.
