@@ -1064,7 +1064,7 @@ a:hover { text-decoration-color: currentColor; }
    under it, quieter than a link, so a paragraph of paths still reads as prose. Nothing here may change a line's width or
    height: the page is set before the names are asked about. */
 :is([data-marxy-name="one"], [data-marxy-name="several"]) {
-  text-decoration: underline dotted 1px var(--marxy-color-text-faint);
+  text-decoration: underline dotted 1px color-mix(in srgb, var(--marxy-color-text-faint) 75%, transparent);
   text-underline-offset: 0.3em;
   text-decoration-skip-ink: none;
   cursor: pointer;
