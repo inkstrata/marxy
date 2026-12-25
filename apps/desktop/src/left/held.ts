@@ -3,19 +3,24 @@
 // held here: the same store, through the panes' registry, that a pane is given when it opens the file, so its changes
 // are there to read, undo and save. A store is held until it is clean again (saved, or undone back to its disk bytes);
 // meanwhile leaving it in a pane loses nothing, and quitting asks about it (close.ts).
-import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { AppHandle, AppShell } from '../app-types.ts';
 import { notify } from '../notices/index.ts';
 import { holdOutsidePanes } from '../close.ts';
 import { encodedIo } from '../document/encoding.ts';
 import { openDocumentStore, type DocumentStore } from '../document/store.ts';
+import { documentName, isUntitled } from '../document/untitled.ts';
 import { keepBeforeOverwrite } from '../versions/recorder.ts';
 
 const held = new Map<DocumentStore, () => void>();
-const listeners = new Set<() => void>();
+/** A held document that had no file was saved to one: `to`, from then on. */
+export interface HeldSaved {
+  readonly from: string;
+  readonly to: string;
+}
+const listeners = new Set<(saved?: HeldSaved) => void>();
 
-const tell = (): void => {
-  for (const cb of [...listeners]) cb();
+const tell = (saved?: HeldSaved): void => {
+  for (const cb of [...listeners]) cb(saved);
 };
 
 /** What holds stores: the running app, or its panes while they are being made. */
@@ -40,7 +45,10 @@ function keep(handle: Holder, store: DocumentStore): void {
       held.get(store)?.();
       held.delete(store);
       tell();
-    } else if (!snap.dirty) queueMicrotask(() => letGo(store));
+      return;
+    }
+    if (change.kind === 'save' && isUntitled(change.renamedFrom)) tell({ from: change.renamedFrom!, to: snap.path });
+    if (!snap.dirty) queueMicrotask(() => letGo(store));
     else tell();
   });
   held.set(store, off);
@@ -117,7 +125,7 @@ export function settle(store: DocumentStore): void {
 /** The stores held with changes not yet saved. */
 export const heldStores = (): DocumentStore[] => [...held.keys()].filter((s) => s.snapshot().dirty);
 
-holdOutsidePanes(heldStores);
+holdOutsidePanes(heldStores, saveHeld);
 
 export const isHeld = (store: DocumentStore): boolean => held.has(store);
 
@@ -130,18 +138,19 @@ export function unseenHeld(handle: Pick<AppHandle, 'panes'>): DocumentStore[] {
   return heldStores().filter((s) => !shown.has(s));
 }
 
-/** Saves a held store; a write that fails says why. True when it is saved. */
+/** Saves a held store; one with no file asks where it goes, and a write that fails says why. True when it is saved. */
 export async function saveHeld(store: DocumentStore): Promise<boolean> {
+  if (isUntitled(store.snapshot().path)) return (await handleRef?.panes().focused.content.saveUnseen(store)) === 'saved';
   const r = await store.save();
   if (r.result === 'failed') {
     const why = r.error instanceof Error ? r.error.message : String(r.error);
-    notify({ kind: 'error', text: `${basename(store.snapshot().path)} could not be saved · ${why}` });
+    notify({ kind: 'error', text: `${documentName(store.snapshot().path) || 'a document'} could not be saved · ${why}` });
     return false;
   }
   return true;
 }
 
-export function onHeld(cb: () => void): () => void {
+export function onHeld(cb: (saved?: HeldSaved) => void): () => void {
   listeners.add(cb);
   return () => listeners.delete(cb);
 }

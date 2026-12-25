@@ -8,11 +8,11 @@ import { fenceFor } from '../commands/compare.ts';
 import { writeCopy } from '../commands/copy-write.ts';
 import { asTyped, foldWholeStore, undoDocumentEdit } from '../commands/edits.ts';
 import type { DocumentStore } from '../document/store.ts';
-import { documentName } from '../document/untitled.ts';
+import { documentName, isUntitled } from '../document/untitled.ts';
 import { notify } from '../notices/index.ts';
 import { splitRefusal } from '../pane/fit.ts';
 import type { AppContext } from '../commands/registry.ts';
-import { changesWords, type Changes } from './patch.ts';
+import { changesWords, discardedWords, type Changes } from './patch.ts';
 import { changesOfStore, onChangesSummary } from './state.ts';
 
 const escapeMarkdown = (name: string): string => name.replace(/[\\`*_[\]<>#]/g, '\\$&');
@@ -129,7 +129,7 @@ export async function discardAll(store: DocumentStore): Promise<boolean> {
   });
   await new Promise((r) => setTimeout(r, 0));
   off();
-  if (applied) notify({ kind: 'done', text: closed ? 'Back to what is on disk' : 'Back to what is on disk · u undoes that too' });
+  if (applied) notify({ kind: 'done', text: discardedWords(isUntitled(snap.path), closed) });
   return applied;
 }
 
