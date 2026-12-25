@@ -13,7 +13,7 @@ const base = css('./base.css');
 
 const rule = /((?:[^{};]*:root\[data-marxy-print="paper"\][^{};]*))\{([^}]*)\}/.exec(frame);
 assert.ok(rule, 'frame.css has the paper colours');
-const selectors = rule[1]!.split(',').map((s) => s.trim());
+const selectors = rule[1]!.split(/,(?![^(]*\))/).map((s) => s.trim());
 const paper = new Map([...rule[2]!.matchAll(/(--marxy-[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()]));
 const hex = (name: string): string => paper.get(name)!.replace(/\s*!important$/, '');
 
@@ -53,11 +53,18 @@ test('on paper no colour of a theme, a look or a language is left as the screen 
   assert.deepEqual(left, []);
 });
 
-test('the paper colours win where a look writes its own: on the window, on the pane, and in each language scope', () => {
+test('the paper colours win where a look writes its own: on the window, on what a look paints, and in each language scope', () => {
   const root = ':root[data-marxy-print="paper"]';
-  assert.deepEqual(selectors, [root, `${root} .marxy-pane[data-marxy-print-pane]`, `${root} [data-marxy-lang]`]);
+  assert.deepEqual(selectors, [root, `${root} :is([data-marxy-look], [data-marxy-lang])`]);
   // A look's colours are inline styles: only an important rule is over them.
   assert.deepEqual([...paper].filter(([, v]) => !/^#[0-9a-f]{6} !important$/.test(v)), []);
+});
+
+test('code on paper wears the default light theme\'s colours', () => {
+  const light = /:root\[data-marxy-variant="light"\]\s*\{([^}]*)\}/.exec(css('../default/theme.css'))![1]!;
+  const day = [...light.matchAll(/(--marxy-tok-[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1]!, m[2]!.trim()] as const);
+  assert.ok(day.length > 15, String(day.length));
+  assert.deepEqual(day.filter(([n, v]) => hex(n) !== v), []);
 });
 
 test('on paper every colour of text and code is 4.5 : 1 or more, on white and on the fills it can sit on', () => {
