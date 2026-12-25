@@ -280,10 +280,23 @@ export function headsFrame(body: Uint8Array): ArchiveHead[] {
   });
 }
 
+/** One end of a file: its first bytes, or with `tail` its last (`read_head`). */
+async function readEnd(path: string, maxBytes: number, tail: boolean): Promise<Uint8Array> {
+  onDiskOnly(path);
+  try {
+    return new Uint8Array(await invoke<ArrayBuffer>('read_head', { path, maxBytes, tail }));
+  } catch (err) {
+    const error = shellErrorFromInvoke(err) as ReturnType<typeof shellErrorFromInvoke> & { path?: string };
+    error.path = path;
+    throw error;
+  }
+}
+
 export const shell: Pick<
   Shell,
   | 'readFile'
   | 'readHead'
+  | 'readTail'
   | 'readRange'
   | 'imageFacts'
   | 'listArchive'
@@ -560,16 +573,8 @@ export const shell: Pick<
   },
   peekFile: (path) => readBytes(path),
   /** The head of a regular file; Rust refuses a symlink or anything that is not a regular file. */
-  readHead: async (path, maxBytes) => {
-    onDiskOnly(path);
-    try {
-      return new Uint8Array(await invoke<ArrayBuffer>('read_head', { path, maxBytes }));
-    } catch (err) {
-      const error = shellErrorFromInvoke(err) as ReturnType<typeof shellErrorFromInvoke> & { path?: string };
-      error.path = path;
-      throw error;
-    }
-  },
+  readHead: (path, maxBytes) => readEnd(path, maxBytes, false),
+  readTail: (path, maxBytes) => readEnd(path, maxBytes, true),
   // src-tauri/src/commands/browse.rs: the explorer's folder, its listing and the read on rest.
   markBrowsed: async (dir) => {
     onDiskOnly(dir);

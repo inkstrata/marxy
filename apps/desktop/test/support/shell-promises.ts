@@ -17,6 +17,7 @@ export type SuiteShell = Pick<
   Shell,
   | 'readFile'
   | 'readHead'
+  | 'readTail'
   | 'readRange'
   | 'stat'
   | 'readDir'
@@ -159,6 +160,7 @@ export const PROMISES: readonly Promised[] = [
       await shell.markOpened(`${folder}/empty.md`);
       same((await shell.readFile(`${folder}/empty.md`)).length, 0, 'its length');
       same((await shell.readHead(`${folder}/empty.md`, 10)).length, 0, 'its head\'s length');
+      same((await shell.readTail(`${folder}/empty.md`, 10)).length, 0, 'its end\'s length');
       same((await shell.stat(`${folder}/empty.md`))?.size, 0, 'its size');
     },
   },
@@ -172,6 +174,7 @@ export const PROMISES: readonly Promised[] = [
       same([error?.code, error?.path], ['not-found', gone], 'the refusal and the path it names');
       await refused(shell.peekFile(gone), 'not-found', 'peekFile');
       await refused(shell.readHead(gone, 10), 'not-found', 'readHead');
+      await refused(shell.readTail(gone, 10), 'not-found', 'readTail');
       await refused(shell.realPath(gone), 'not-found', 'realPath');
       same(await shell.stat(gone), null, 'stat');
     },
@@ -183,6 +186,7 @@ export const PROMISES: readonly Promised[] = [
       await shell.markOpened(folder, 'root');
       await refused(shell.readFile(`${folder}/notes.md`), 'refused', 'readFile');
       await refused(shell.readHead(`${folder}/notes.md`, 10), 'invalid', 'readHead');
+      await refused(shell.readTail(`${folder}/notes.md`, 10), 'invalid', 'readTail');
     },
   },
   {
@@ -193,6 +197,8 @@ export const PROMISES: readonly Promised[] = [
       await shell.markOpened(`${folder}/big.md`);
       same(await shell.readHead(`${folder}/big.md`, 3), big.slice(0, 3), 'three bytes');
       same(await shell.readHead(`${folder}/big.md`, big.length), big.slice(0, 256 * 1024), 'the cap');
+      same(await shell.readTail(`${folder}/big.md`, 3), big.slice(-3), 'the last three bytes');
+      same(await shell.readTail(`${folder}/big.md`, big.length), big.slice(-256 * 1024), 'the same cap from its end');
     },
   },
   {
@@ -217,6 +223,7 @@ export const PROMISES: readonly Promised[] = [
       same(await shell.readFile(`${folder}/link.md`), bytes('one'), 'read through the link');
       same(await shell.stat(`${folder}/link.md`), null, 'stat');
       await refused(shell.readHead(`${folder}/link.md`, 3), 'invalid', 'readHead');
+      await refused(shell.readTail(`${folder}/link.md`, 3), 'invalid', 'readTail');
       await shell.writeFileAtomic(`${folder}/link.md`, bytes('two'));
       same(await elsewhere.read(`${folder}/real/doc.md`), bytes('two'), 'the document after a save');
       same([...(await elsewhere.names(folder))].sort(), ['link.md', 'real'], 'the link is still there');
@@ -230,6 +237,7 @@ export const PROMISES: readonly Promised[] = [
         await refused(shell.readFile(path), 'invalid', `readFile ${path}`);
         await refused(shell.peekFile(path), 'invalid', `peekFile ${path}`);
         await refused(shell.readHead(path, 3), 'invalid', `readHead ${path}`);
+        await refused(shell.readTail(path, 3), 'invalid', `readTail ${path}`);
         await refused(shell.stat(path), 'invalid', `stat ${path}`);
         await refused(shell.readDir(path), 'invalid', `readDir ${path}`);
         await refused(shell.realPath(path), 'invalid', `realPath ${path}`);
@@ -248,6 +256,7 @@ export const PROMISES: readonly Promised[] = [
       await refused(shell.readFile(path), 'outside', 'readFile');
       await refused(shell.peekFile(path), 'outside', 'peekFile');
       await refused(shell.readHead(path, 3), 'outside', 'readHead');
+      await refused(shell.readTail(path, 3), 'outside', 'readTail');
       await refused(shell.readRest(path, 3), 'outside', 'readRest');
       await refused(shell.stat(path), 'outside', 'stat');
       await refused(shell.realPath(path), 'outside', 'realPath');

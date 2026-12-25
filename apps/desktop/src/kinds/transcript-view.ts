@@ -18,6 +18,7 @@ import type { DerivedAttached, DerivedThinking, DerivedTool, DerivedTranscript, 
 import { createTranscriptDeriver, lineOfByte, lineStartOf, type TranscriptDeriver } from '@marxy/core/src/derive/jsonl-transcript.ts';
 import {
   attachedBodyHtml,
+  attachedPrompt,
   countsOf,
   headHtml,
   rowHtml,
@@ -315,17 +316,27 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
 
   // ---- filters: Only you, Only assistant, Collapse tools -----------------------------------------------------------------
 
+  /** A fold that holds a prompt you typed while the agent worked: it is yours, though it stands in the agent's turn. */
+  const isYours = (el: Element): boolean => {
+    const unit = foldOf.get(el as HTMLElement);
+    return unit?.type === 'attached' && attachedPrompt(unit) !== null;
+  };
+
   /**
    * The filters on the page: each turn or tool unit a filter hides is `hidden` (no rule of a theme is needed for it), and
-   * one line stands where each run of them was, saying how many (the card's filters).
+   * one line stands where each run of them was, saying how many (the card's filters). *Only you* keeps your prompts in an
+   * assistant's turn, after that line.
    */
   function markRuns(): void {
     for (const el of root.querySelectorAll('.marxy-transcript-hidden-run')) el.remove();
     for (const el of rowEls) {
       const row = rowOf.get(el);
       if (row?.type !== 'turn') continue;
-      el.hidden = only !== null && row.speaker !== only;
-      for (const child of el.children) if (child.classList.contains('marxy-tool')) (child as HTMLElement).hidden = toolsCollapsed;
+      const kids = [...el.children] as HTMLElement[];
+      const other = only !== null && row.speaker !== only;
+      const part = other && only === 'you' && kids.some(isYours);
+      el.hidden = other && !part;
+      for (const child of kids) child.hidden = (part && !isYours(child)) || (toolsCollapsed && child.classList.contains('marxy-tool'));
     }
     if (only !== null) {
       let run: HTMLElement[] = [];
@@ -341,14 +352,14 @@ export function mountTranscript(opts: TranscriptMountOptions): TranscriptView {
       for (const el of rowEls) {
         const row = rowOf.get(el);
         if (row?.type === 'turn' && row.speaker !== only) run.push(el);
-        else flush();
+        if (!el.hidden) flush();
       }
       flush();
     }
     if (toolsCollapsed) {
       for (const el of rowEls) {
         const row = rowOf.get(el);
-        if (row?.type !== 'turn') continue;
+        if (row?.type !== 'turn' || (only !== null && row.speaker !== only)) continue;
         let run: HTMLElement[] = [];
         const flush = (): void => {
           if (run.length === 0) return;
