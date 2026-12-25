@@ -85,10 +85,13 @@ export async function createViewer(o: ViewerInputs): Promise<PaneViewer> {
     if ('book' in setup) return createSheetViewer({ shell, file, book: setup.book, place: o.place });
     return createCardViewer({ shell, file, place: o.place, why: setup });
   }
-  // An RTF file is text: its page is drawn from the store's bytes, wherever they came from.
-  if (viewer === 'office' && o.text && type.id === 'rtf') {
+  // An RTF file is text: its page is drawn from the store's bytes, wherever they came from. One held in memory whose raw
+  // bytes make it no text (after `\bin`) has no store: its own bytes are there, when they are all held.
+  const held = entry ? heldEntry(path) : null;
+  const bytes = o.text ?? (held && held.size === undefined ? () => held.bytes : undefined);
+  if (viewer === 'office' && bytes && type.id === 'rtf') {
     const { createOfficeViewer, openRtfFrom } = await import('./office.ts');
-    const setup = await openRtfFrom(o.text, path);
+    const setup = await openRtfFrom(bytes, o.text ? path : null);
     if ('reading' in setup) return createOfficeViewer({ shell, file, setup, text: o.text, paneHost: o.embed ? undefined : o.paneHost, place: o.place });
     return createCardViewer({ shell, file, place: o.place, why: setup });
   }

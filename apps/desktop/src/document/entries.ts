@@ -237,6 +237,8 @@ export function entrySignals(path: string): ContentSignals | null {
   if (head.length === 0) return { class: 'empty' };
   const magic = magicOf(head);
   const format = magic ? FORMAT_EXT[magic.format] : undefined;
+  // As detect.rs: a PNM header under a PNM name is the picture, though P1 to P3 are text throughout.
+  if (/\.(pbm|pgm|ppm|pnm|pam)$/i.test(e.name) && head[0] === 0x50 && head[1]! >= 0x31 && head[1]! <= 0x37 && [0x09, 0x0a, 0x0c, 0x0d, 0x20].includes(head[2]!)) return { class: 'binary', format: 'pnm' };
   const rtf = startsAsRtf(head);
   if (format || textTest(head).nul > 0) return { class: 'binary', format: rtf ? 'rtf' : format };
   if (rtf) return { class: 'text', lang: 'rtf' };

@@ -148,10 +148,12 @@ pub fn detect(name: &str, head: &[u8], whole: bool) -> Detection {
 /// A head that opens as every RTF file does, whatever its name: many programs write RTF and call it `.doc` (core
 /// `office/rtf-head.ts`'s `startsAsRtf`).
 fn is_rtf(head: &[u8]) -> bool {
-    head.strip_prefix(&[0xef, 0xbb, 0xbf])
-        .unwrap_or(head)
-        .trim_ascii_start()
-        .starts_with(b"{\\rtf")
+    let rest = head.strip_prefix(&[0xef, 0xbb, 0xbf]).unwrap_or(head);
+    let blank = rest
+        .iter()
+        .take_while(|b| matches!(b, b' ' | b'\t' | b'\r' | b'\n'))
+        .count();
+    rest[blank..].starts_with(b"{\\rtf")
 }
 
 /// The lowercased extension of `name`, or None (a leading dot is a dotfile, not an extension).
@@ -658,6 +660,8 @@ mod tests {
         let bin = detect("a.doc", b"{\\rtf1 {\\pict\\bin2 \0\x01}}", true);
         assert_eq!((bin.class, bin.format.as_deref()), ("binary", Some("rtf")));
         assert_eq!(detect("a.doc", b"{ \\rtf1 x}", true).lang, None);
+        // As core's reader takes it: a form feed is no white space before a header.
+        assert_eq!(detect("a.doc", b"\x0c{\\rtf1 x}", true).lang, None);
     }
 
     #[test]

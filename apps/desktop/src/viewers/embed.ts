@@ -100,8 +100,8 @@ export async function createEmbed(o: EmbedOptions): Promise<Embed> {
   const all = held.bytes;
   if (!o.whole && o.size === 'page') root.append(el('p', 'marxy-embed-note', farWords(all.length, held.size ?? all.length)));
   const binary = isBinary(all);
-  // What its head says corrects its name, as it does when it opens in a tab.
-  noteContent(o.path, entrySignals(o.path));
+  // What its head says corrects its name, as it does when it opens in a tab; an empty one says nothing.
+  if (all.length > 0) noteContent(o.path, entrySignals(o.path));
   const type = fileTypeFor(o.path);
   // A kind a viewer draws (or one whose name says so, whatever text it holds): the tab's own viewer. A message, a page
   // and an SVG are text the viewer is handed; everything else it reads through the entry's shell.
