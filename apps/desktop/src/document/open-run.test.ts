@@ -51,6 +51,7 @@ function pane(at: (moment: Moment, file: string) => void) {
   };
   const deps = {
     shell: {
+      can: { ownFolder: false },
       mark: async () => undefined,
       markOpened: async (file: string) => at('markOpened', file),
       stat: async () => ({ size: 4, mtimeMs: 1 }),

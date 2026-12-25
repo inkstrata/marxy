@@ -93,6 +93,7 @@ test('storedOnThisMac lists the folders with sizes and opens no file', async () 
     ],
   };
   const shell = {
+    can: { ownFolder: true },
     configPaths: async () => ({ config: '/cfg/config.toml', data: '/data/' }),
     readDir: async (dir: string) => {
       calls.push(dir);

@@ -88,7 +88,7 @@ async function removePlace(handle: AppHandle, path: string): Promise<void> {
   const shell = handle.shell;
   const file = await collectionFile(shell);
   const name = basename(path);
-  if (file === undefined || !shell.configPaths) return;
+  if (file === undefined) return;
   const read = await readOrMissing(() => shell.readFile(file));
   if (read.kind === 'failed') {
     notify({ kind: 'refused', text: `${name} was not removed · collection.toml could not be read: ${failureText(read.error)}` });
@@ -164,10 +164,17 @@ function addItems(ctx: PanelContext<PlacesState>): MenuItem[] {
   const front = ctx.pane()?.path() ?? null;
   return [
     { title: 'Open a file…', chord: handle.keymap().shown('document.open'), run: () => void runCommand(handle, 'document.open') },
-    { title: 'Add a folder…', run: () => void runOrSay(handle, 'collection.add-place') },
+    ...(placeCanBeAdded(handle) ? [{ title: 'Add a folder…', run: () => void runOrSay(handle, 'collection.add-place') }] : []),
     ...(proposalOn('sets') ? [{ title: 'Save the open tabs as a set', run: () => saveSet(handle, frame) }] : []),
     ...(front && !isTransient(front) ? [{ title: 'Pin the open file here', run: () => togglePin(ctx, front) }] : []),
   ];
+}
+
+/** Whether a folder can be added, or there is a reason to say why not; with no collection.toml to add it to, neither. */
+function placeCanBeAdded(handle: AppHandle): boolean {
+  const command = commandById(handle, 'collection.add-place');
+  const c = buildAppContext(handle);
+  return command !== undefined && (command.when(c) || (command.unavailable?.(c) ?? null) !== null);
 }
 
 /** Runs a command, or says why it cannot run here (no folder picker in this window, say). */

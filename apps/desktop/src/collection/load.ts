@@ -7,6 +7,7 @@ import { dirname, joinPath } from '@marxy/core/src/index-model/paths.ts';
 import { parseQuery } from '@marxy/core/src/index-model/query.ts';
 import { staleWriteError } from '@marxy/core/src/position/stale-write.ts';
 import { failureText, readOrMissing } from '@marxy/core/src/util/read-or-missing.ts';
+import type { OwnFolderShell } from '../app-types.ts';
 import type { WatchEvent } from '@marxy/shell-api';
 import { isUntitled } from '../document/untitled.ts';
 import { isArchiveEntry } from '../document/entries.ts';
@@ -21,9 +22,8 @@ export const COLLECTION_FILE = 'collection.toml';
 /** How many of the file's warnings the one notice names. */
 const WARNINGS_SHOWN = 3;
 
-export interface CollectionShell {
+export interface CollectionShell extends OwnFolderShell {
   readFile(path: string): Promise<Uint8Array>;
-  configPaths?(): Promise<{ config: string; data: string }>;
   watch?(root: string, onEvents: (events: readonly WatchEvent[]) => void): Promise<{ close(): void }>;
   mark(name: string, t: number, data?: string): Promise<void>;
 }
@@ -32,7 +32,7 @@ export type Notify = (input: NoticeInput) => unknown;
 
 /** `collection.toml` beside `config.toml`; undefined when the shell keeps no config. */
 export async function collectionFile(shell: CollectionShell): Promise<string | undefined> {
-  if (!shell.configPaths) return undefined;
+  if (!shell.can.ownFolder) return undefined;
   try {
     const { config } = await shell.configPaths();
     return config ? joinPath(dirname(config), COLLECTION_FILE) : undefined;
@@ -68,7 +68,7 @@ export async function loadCollection(
   if (read.kind === 'absent') return { collection: EMPTY, warnings: [] };
   if (read.kind === 'failed') return { collection: EMPTY, warnings: [], unreadable: read.error };
   const bytes = read.bytes;
-  const { config } = await shell.configPaths!();
+  const { config } = await shell.configPaths();
   const parsed = parseCollection(bytes, { home: inferHomeFromConfig(config) });
   const warnings = [...parsed.warnings];
   // A whole disk is too large to index: the folder is skipped, and the one notice says so.
@@ -337,8 +337,7 @@ export async function saveQuery(
 
   // Everything that can wait is done before the file is read, so the window between the last look at the file and the
   // write holds only the append itself and one more look: a hand edit in that gap is caught, not overwritten.
-  const paths = await shell.configPaths?.();
-  const home = paths ? inferHomeFromConfig(paths.config) : '/';
+  const home = shell.can.ownFolder ? inferHomeFromConfig((await shell.configPaths()).config) : '/';
   const changed = (a: { bytes: Uint8Array; existed: boolean }, b: { bytes: Uint8Array; existed: boolean }): boolean =>
     a.existed !== b.existed || staleWriteError(draft.file, a.bytes, b.bytes) !== null;
 

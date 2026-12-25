@@ -81,7 +81,7 @@ function wire(ctx: Ctx): void {
   });
   void (async () => {
     const shell = ctx.handle.shell;
-    if (!shell.configPaths) return;
+    if (!shell.can.ownFolder) return;
     const { config, data } = await shell.configPaths();
     ctx.st.data = data;
     try {

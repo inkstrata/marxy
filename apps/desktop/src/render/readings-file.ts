@@ -4,6 +4,7 @@
 // left as it is. Settings › Privacy forgets them all.
 import { PartChoicesFile } from '@marxy/core/src/reading/part-choices.ts';
 import type { AppShell } from '../app.ts';
+import type { OwnFolderShell } from '../app-types.ts';
 import { sayPendingStateProblems, sayStateProblemsInApp } from '../notices/state-files.ts';
 import { movePartChoices, onPartChoice, partChoicesNow, restorePartChoices, clearPartChoices } from './parts.ts';
 import { colourChoicesNow, moveColourChoices, onColourChoice, restoreColourChoices } from './colour-tier.ts';
@@ -14,7 +15,7 @@ import { bytesChoicesNow, moveBytesChoices, onBytesChoice, restoreBytesChoices }
 import { moveSourceChoices, onSourceChoice, restoreSourceChoices, sourceChoicesNow } from '../read-as/source-choice.ts';
 import { moveMap, type PathMove } from '../files/moved.ts';
 
-type KeeperShell = Pick<AppShell, 'readFile' | 'writeFileAtomic' | 'configPaths'>;
+type KeeperShell = Pick<AppShell, 'readFile' | 'writeFileAtomic'> & OwnFolderShell;
 
 const WRITE_DELAY_MS = 400;
 
@@ -56,9 +57,8 @@ export function keepPartChoices(shell: KeeperShell | null): ReadingsKeeper {
   const touched = new Set<string>();
 
   const file: Promise<PartChoicesFile | null> = (async () => {
-    const paths = shell?.configPaths;
-    if (!shell || !paths) return null;
-    const { data } = await paths();
+    if (!shell?.can.ownFolder) return null;
+    const { data } = await shell.configPaths();
     if (data === '') return null;
     return PartChoicesFile.open({
       readFile: (path) => shell.readFile(path),

@@ -109,7 +109,7 @@ export function createAppConfig(shell: AppShell, views: () => readonly RenderedV
   async function themeChoice(): Promise<ThemeChoice | null> {
     const read = takeConfigRead();
     if (read !== null) return resolveThemeChoice(shell, parseConfig(read.bytes).config.theme, read.path);
-    if (shell.configPaths === undefined) return null;
+    if (!shell.can.ownFolder) return null;
     // No answer is no theme, not a failed open.
     try {
       const { config } = await shell.configPaths();

@@ -7,7 +7,7 @@ import type { Envelope, MediaFacts } from '@marxy/core/src/viewer/media.ts';
 import type { DecodedText, EncodingReadings } from '@marxy/core/src/encoding/byte-map.ts';
 import type { OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
-import type { ArchiveEntryRef, Shell } from '@marxy/shell-api';
+import type { ArchiveEntryRef, Shell, ShellCan } from '@marxy/shell-api';
 import type { HistoryLog } from './versions/history.ts';
 import type { OpenOptions } from './document/open.ts';
 import type { DocumentStore } from './document/store.ts';
@@ -23,9 +23,14 @@ import type { Frame } from './frame/types.ts';
 import type { RenderedSelection } from './selection/view.ts';
 import type { OpenDocument } from './view/rendered-view.ts';
 
+/** For a module that keeps a file of Marxy's own: whether there is a folder for it, and where. */
+export type OwnFolderShell = Pick<Shell, 'configPaths'> & { readonly can: Pick<ShellCan, 'ownFolder'> };
+
 /** The shell surface: frozen Shell members tauri.ts already implements, plus startup extras. */
 export type AppShell = Pick<
   Shell,
+  | 'can'
+  | 'configPaths'
   | 'readFile'
   | 'readHead'
   | 'readTail'
@@ -60,13 +65,11 @@ export type AppShell = Pick<
   | 'confirmClose'
   | 'searchContent'
 > & {
-  /** Calls `cb` with the path of each file Marxy itself has just written (files/written.ts); returns what stops it. */
-  onWritten?(cb: (path: string) => void): () => void;
   args(): Promise<string[]>;
   mark(name: string, t: number, data?: string): Promise<void>;
   quit(code?: number): Promise<void>;
-  /** Tauri shell only: read without arming the stale-write guard. */
-  peekFile?(path: string): Promise<Uint8Array>;
+  /** Read without arming the stale-write guard. */
+  peekFile(path: string): Promise<Uint8Array>;
   recordRead?(path: string, bytes: Uint8Array): void;
   forgetRead?(path: string): () => void;
   imageSize(path: string): Promise<{ width: number; height: number } | null>;
@@ -78,7 +81,7 @@ export type AppShell = Pick<
    * its read says `not-found`; a folder that cannot be a root rejects `outside`. For a file it answers with the path the system
    * resolved it to, spelled as the disk writes it (`files/spelling.ts` reads it), or null when it could not.
    */
-  markOpened?(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<string | null>;
+  markOpened(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<string | null>;
   /** The index let go of a folder `markOpened` recorded as a root: the shell stops answering for it. */
   forgetRoot?(path: string): Promise<void>;
   assetUrl(path: string): string;
@@ -97,7 +100,6 @@ export type AppShell = Pick<
   noteRecent?(path: string): Promise<void>;
   /** Tauri shell only: what each file's head says it is, null where it could not be read. Without it, names alone decide. */
   detectFiles?(paths: readonly string[]): Promise<(ContentSignals | null)[]>;
-  configPaths?(): Promise<{ config: string; data: string }>;
   /** Tauri shell only: the system's picker; what the reader chose, or none when they cancelled. */
   openDialog?(opts: { readonly directory?: boolean; readonly multiple?: boolean }): Promise<readonly string[]>;
   /** Returns what takes `cb` off, as its boot ends. */
@@ -154,6 +156,12 @@ export type AppShell = Pick<
   officeFromOle?(bytes: Uint8Array): Promise<LegacyOffice>;
 };
 
+/** The shell as the running app gives it: what no shell offers of itself, and `startApp` adds to whichever it was given. */
+export type RunningShell = AppShell & {
+  /** Calls `cb` with the path of each file Marxy itself has just written (files/written.ts); returns what stops it. */
+  onWritten(cb: (path: string) => void): () => void;
+};
+
 /** What a command printed and how it ended: `status` is null when a signal ended it. */
 export interface CommandRun {
   readonly status: number | null;
@@ -204,7 +212,7 @@ export type AppHandle = {
   keymap(): Keymap;
   /** The right-click's owner (menu/context.ts): a surface gives its menu with `provideMenu`, and takes it back on destroy. */
   contextMenus(): ContextMenus;
-  readonly shell: AppShell;
+  readonly shell: RunningShell;
   readonly ready: Promise<void>;
   /**
    * Opens `path` in the focused pane (`panes().openIn('focused', …)`), after any open already under way

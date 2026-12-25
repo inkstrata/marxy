@@ -5,6 +5,7 @@ import { readReaderConfig, takeConfigNotices } from './reader-config.ts';
 
 const enc = new TextEncoder();
 const shellFor = (read: () => Promise<Uint8Array>) => ({
+  can: { ownFolder: true },
   configPaths: async () => ({ config: '/c/config.toml', data: '/d' }),
   readFile: read,
 });

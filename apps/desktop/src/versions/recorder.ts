@@ -13,6 +13,7 @@
 import { dirname, joinPath } from '@marxy/core/src/index-model/paths.ts';
 import { parseCollection } from '@marxy/core/src/index-model/collection.ts';
 import { parseConfig, type Config } from '@marxy/theme/src/config.ts';
+import type { OwnFolderShell } from '../app-types.ts';
 import type { DocumentSnapshot, DocumentStore } from '../document/store.ts';
 import { remap, type PathMove } from '../files/moved.ts';
 import { fileBytesOfText } from '../document/encoding.ts';
@@ -52,14 +53,13 @@ export interface VersionFailure {
 }
 
 /** What the recorder needs of the shell: Marxy's own files only. */
-export interface RecorderShell {
+export interface RecorderShell extends OwnFolderShell {
   readHead(path: string, maxBytes: number): Promise<Uint8Array>;
   readFile(path: string): Promise<Uint8Array>;
   /** Tauri's blind read: a slot is read without arming the stale-write guard. */
   peekFile?(path: string): Promise<Uint8Array>;
   writeFileAtomic(path: string, bytes: Uint8Array): Promise<void>;
   readDir(dir: string): Promise<readonly { readonly path: string; readonly size: number; readonly isDir: boolean }[]>;
-  configPaths?(): Promise<{ config: string; data: string }>;
 }
 
 interface RecorderPane {
@@ -190,15 +190,14 @@ export function installVersionRecorder(deps: RecorderDeps): VersionRecorder | nu
   current = null;
   const { shell } = deps;
   // A shell without a data folder keeps no state, and so no versions.
-  if (!shell.configPaths) return null;
-  const configPaths = shell.configPaths.bind(shell);
+  if (!shell.can.ownFolder) return null;
   const now = deps.now ?? (() => Date.now());
   /** `version_copies` as config.toml said it at the last keep's policy read. */
   let copies = VERSIONS_PER_FILE;
 
   /** config.toml's `versions` and collection.toml's `[deny]`, read when asked: an edit to either counts at the next keep. */
   async function inputsFor(path: string, size: number): Promise<NotKept | null> {
-    const { config: cfg, denyGlobs, data } = await readKeepSettings({ configPaths, readHead: (p, max) => shell.readHead(p, max) });
+    const { config: cfg, denyGlobs, data } = await readKeepSettings(shell);
     const enabled = cfg?.versions ?? true;
     copies = cfg?.versionCopies ?? VERSIONS_PER_FILE;
     let root: string | null = null;
@@ -210,7 +209,7 @@ export function installVersionRecorder(deps: RecorderDeps): VersionRecorder | nu
 
   const store = createVersionStore(
     {
-      dataDir: async () => (await configPaths()).data,
+      dataDir: async () => (await shell.configPaths()).data,
       readHead: (p, max) => shell.readHead(p, max),
       readFile: (p) => (shell.peekFile ? shell.peekFile(p) : shell.readFile(p)),
       writeFileAtomic: (p, bytes) => shell.writeFileAtomic(p, bytes),

@@ -25,7 +25,7 @@ export function createKind(c: OpenCtx) {
    */
   async function readKindInputs(): Promise<KindInputs> {
     const none: KindInputs = { rules: [], choices: emptyKindsEnvelope() };
-    if (!shell.configPaths) return none;
+    if (!shell.can.ownFolder) return none;
     try {
       const { config: configPath, data } = await shell.configPaths();
       const [rules, choices] = await Promise.all([

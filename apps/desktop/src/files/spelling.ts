@@ -11,7 +11,7 @@ import { normalizePath, otherSpellings, respelled } from '@marxy/core';
 export interface SpellingDeps {
   readonly shell: {
     /** Tells the shell the reader opened `path`; the path the system resolved it to, or nothing when it could not. */
-    markOpened?(path: string): Promise<unknown>;
+    markOpened(path: string): Promise<unknown>;
     realPath(path: string): Promise<string>;
   };
   /** Every path something is kept under (`Moved.known`). */
@@ -45,7 +45,7 @@ export function createSpelling(deps: SpellingDeps): Spelling {
 
   return {
     async opened(path) {
-      const answer = await shell.markOpened?.(path).catch(() => null);
+      const answer = await shell.markOpened(path).catch(() => null);
       if (typeof answer !== 'string') return path;
       const real = normalizePath(answer);
       const found = respelled(path, real);

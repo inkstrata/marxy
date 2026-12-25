@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createBuffer, parseMarkdown, sectionRange, textOf, type Block, type Document, type Heading, type Inline, type Node } from '@marxy/core';
+import { createMemoryShell } from '../shell/memory.ts';
 import type { OperationInput } from '@marxy/core';
 import { OPERATIONS } from '@marxy/core/src/operations/index.ts';
 import { commands } from '../commands/index.ts';
@@ -48,7 +49,7 @@ const nodeSel = (node: Node): Selection => ({ kind: 'node', node: node as Block 
 
 function ctxFor(sel: Selection, doc: Document, buffer: ReturnType<typeof createBuffer>): AppContext {
   return {
-    shell: { clipboardWrite: async () => {} },
+    shell: createMemoryShell({}),
     selection: sel,
     document: null,
     operationInput: () => operationInputFor(sel, doc, buffer),
@@ -100,7 +101,7 @@ test('the default verbs are clipboard-only app commands or operations, never a b
   const writes: unknown[] = [];
   const ctx: AppContext = {
     ...ctxFor({ kind: 'text', text: 'drag' }, doc, buffer),
-    shell: { clipboardWrite: async (d) => void writes.push(d) },
+    shell: { ...createMemoryShell({}), clipboardWriteItem: undefined, clipboardWrite: async (d) => void writes.push(d) },
     applyBufferMutation: () => assert.fail('a copy verb edited the buffer'),
   };
   const cmd = copyDefault(ctx, commands());
@@ -173,7 +174,7 @@ test('widening: a table cell offers its table first, a task paragraph its item a
   assert.equal(inputs[0]!.text, textOf(buffer, table.src));
   // Cmd+Shift+C and Cmd+C on a cell copy the table, never a fragment of its row.
   const writes: { text: string }[] = [];
-  const cellCtx = { ...ctxFor(nodeSel(cell), doc, buffer), shell: { clipboardWrite: async (d: { text: string }) => void writes.push(d) } };
+  const cellCtx = { ...ctxFor(nodeSel(cell), doc, buffer), shell: { ...createMemoryShell({}), clipboardWriteItem: undefined, clipboardWrite: async (d: { text: string }) => void writes.push(d) } };
   const md = markdownCopy(cellCtx, commands());
   assert.equal(md?.id, 'op.copy-source');
   await md.run(cellCtx);

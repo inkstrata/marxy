@@ -31,7 +31,7 @@ export interface OfferDeps {
   readonly keeper: Keeper;
   readonly shell: EncodingShell & {
     peekFile(path: string): Promise<Uint8Array>;
-    markOpened?(path: string): Promise<unknown>;
+    markOpened(path: string): Promise<unknown>;
   };
   readonly panes: { readonly panes: readonly OfferPane[]; readonly focused: OfferPane };
   /** The store a view holds for `path`, whatever its spelling; null when none does. */
@@ -210,7 +210,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
     if (bytes === null) {
       try {
         // The reader had it open when they typed in it, as the files of the saved layout were.
-        await shell.markOpened?.(draft.path).catch(() => undefined);
+        await shell.markOpened(draft.path).catch(() => undefined);
         bytes = await textOfClosedBytes(shell, draft.path, await shell.peekFile(draft.path));
       } catch (e) {
         return (e as { code?: unknown } | null)?.code === 'not-found' ? 'gone' : 'unread';

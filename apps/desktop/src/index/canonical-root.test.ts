@@ -49,6 +49,7 @@ const fsShell = () => ({
   async readFile(path: string) {
     return new Uint8Array(await readFile(path));
   },
+  readTail: async () => new Uint8Array(),
   async readHead(path: string, max: number) {
     return new Uint8Array(await readFile(path)).slice(0, max);
   },
@@ -64,6 +65,8 @@ const fsShell = () => ({
     return realpathSync(path);
   },
   async mark() {},
+  can: { ownFolder: false },
+  configPaths: () => Promise.reject(new Error('no folder of its own')),
 });
 
 /** The index keys paths with forward slashes on every platform. */

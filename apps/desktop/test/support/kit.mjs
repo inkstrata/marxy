@@ -318,15 +318,16 @@ export const modKey = async (page) => ((await page.evaluate(() => navigator.plat
  * the first document to be complete, and runs `fn(page, app)`. `app` holds `mod` (the platform's Mod key as Playwright
  * presses it), `errors` (page errors, any left at the end fail the test) and the waits and reads above bound to the
  * page. `complete: false` skips waiting for the whole document (a very large one). `full` boots through `bootApplication` (the rail, the drawer, the palette), as the shipped app does.
+ * `can` is what its shell says of itself (`ShellCan`), where that is not what the browser build says.
  */
-export async function withApp({ files, open, config, frame, viewport = { width: 1440, height: 900 }, media, sparse, full = true, guard = false, complete = true }, fn) {
+export async function withApp({ files, open, config, frame, viewport = { width: 1440, height: 900 }, media, sparse, full = true, guard = false, complete = true, can }, fn) {
   await inFreshPage({ viewport, media }, async (page) => {
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     const all = { ...files };
     if (config !== undefined) all['/config'] = config;
     if (frame !== undefined) all['/data/frame.json'] = `${JSON.stringify({ version: 1, frame }, null, 2)}\n`;
-    await bootTwoPanes(page, { files: all, open, full, sparse, guard });
+    await bootTwoPanes(page, { files: all, open, full, sparse, guard, can });
     if (full) {
       await until(page, () => document.querySelector('.marxy-rail .marxy-l-rb') && (document.body.getAttribute('data-marxy-drawer') !== 'docked' || document.querySelector('.marxy-drawer .marxy-l-body[data-marxy-left], .marxy-drawer[data-marxy-branch]')));
     }

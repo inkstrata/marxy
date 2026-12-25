@@ -4,17 +4,28 @@
  * own and any later one are held to the same answers: `src/shell/memory-promises.test.ts` runs them over the first, and a cargo test
  * (src-tauri/src/shell_suite.rs) over the second, with real files.
  *
+ * What the record says a shell can do (`can`) is asked only where it says no: a yes would open a browser or start a program.
+ *
  * Not asked here: the tables (`tablesOpen` and the rest, whose reader in memory is a stand-in), an archive's limits, a
  * tree watch that grows too large, and whatever a window, the system or the network answers.
  *
  * Nothing of Node is used, so a shell that lives in a browser can be held to them there. Bytes are compared as bytes.
  */
-import type { Shell, WatchEvent } from '@marxy/shell-api';
+import type { Shell, ShellNeed, WatchEvent } from '@marxy/shell-api';
 import type { AppShell } from '../../src/app-types.ts';
+
+/**
+ * The calls the record (`ShellCan`) speaks for and no other case makes: a shell that cannot do one may lack it or refuse it.
+ */
+type RecordCalls = Partial<
+  Pick<Shell, 'configPaths' | 'openDialog' | 'openExternal' | 'revealInExternalEditor' | 'fetchRemoteImage' | 'computer'> &
+    Pick<AppShell, 'openInSystem' | 'runCommand' | 'historyLog' | 'historyRead'>
+>;
 
 /** The calls the cases make: each a `Shell` member that a file on disk can answer, and what the app adds around them. */
 export type SuiteShell = Pick<
   Shell,
+  | 'can'
   | 'readFile'
   | 'readHead'
   | 'readTail'
@@ -36,6 +47,7 @@ export type SuiteShell = Pick<
   | 'readRest'
   | 'searchContent'
 > &
+  RecordCalls &
   Required<Pick<AppShell, 'peekFile' | 'recordRead' | 'forgetRead' | 'markOpened' | 'imageSize' | 'allowAssetScope' | 'assetUrl'>>;
 
 /** Another program at work on the same disk: what it does is there when the promise resolves, and any watch may hear it. */
@@ -138,8 +150,42 @@ function zipped(name: string, data: Uint8Array): Uint8Array {
   return Uint8Array.from([...entry, ...directory, ...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(1), ...u16(1), ...u32(directory.length), ...u32(entry.length), ...u16(0)]);
 }
 
+/**
+ * What each yes or no of the record speaks for: the calls that are refused where it says no. An answer added to `ShellCan`
+ * is given its calls here, or this does not compile; `menuBar` has none of its own.
+ */
+const SPOKEN_FOR: Readonly<Record<ShellNeed, (shell: SuiteShell, file: string, folder: string) => readonly (Promise<unknown> | undefined)[]>> = {
+  ownFolder: (shell) => [shell.configPaths?.()],
+  watch: (shell, _file, folder) => [shell.watch(folder, () => {}), shell.watch(folder, () => {}, { recursive: true })],
+  pick: (shell) => [shell.openDialog?.({}), shell.openDialog?.({ directory: true })],
+  openLinks: (shell) => [shell.openExternal?.('https://example.org/')],
+  openFiles: (shell, file) => [shell.openInSystem?.(file, 'open')],
+  reveal: (shell, file) => [shell.openInSystem?.(file, 'reveal')],
+  runPrograms: (shell, file) => [shell.runCommand?.('any', new Uint8Array(), null), shell.revealInExternalEditor?.(file, 1)],
+  readHistory: (shell, file) => [shell.historyLog?.(file), shell.historyRead?.(file, 'HEAD')],
+  fetchImages: (shell) => [shell.fetchRemoteImage?.('https://example.org/a.png')],
+  menuBar: () => [],
+};
+
 export const PROMISES: readonly Promised[] = [
   // Reading.
+  {
+    name: 'what the record says the shell cannot do is refused as `unsupported`, or not there to be called',
+    async run({ shell, folder, elsewhere }) {
+      const file = `${folder}/a.md`;
+      await elsewhere.write(file, bytes('a'));
+      await shell.markOpened(file, 'file');
+      await shell.markOpened(folder, 'root');
+      const calls: [string, Promise<unknown> | undefined][] = [];
+      for (const need of Object.keys(SPOKEN_FOR) as ShellNeed[]) {
+        if (!shell.can[need]) for (const call of SPOKEN_FOR[need](shell, file, folder)) calls.push([need, call]);
+      }
+      if (shell.can.files === 'granted') calls.push(['files', shell.computer?.()], ['files', shell.markBrowsed(folder)]);
+      const denied = calls.filter((c): c is [string, Promise<unknown>] => c[1] !== undefined);
+      for (const [what, call] of denied) await refused(call, 'unsupported', `\`${what}\` is no`);
+      if (denied.length === 0) return 'it says yes to everything';
+    },
+  },
   {
     name: 'a file is read as the bytes on disk, by a name with odd characters, and the bytes are the caller\'s own',
     async run({ shell, folder, elsewhere }) {

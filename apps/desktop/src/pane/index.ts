@@ -284,11 +284,9 @@ export function createPanes(deps: PanesDeps): AppPanes {
   // Local versions: each store the panes open is followed, and a copy kept before each save and before each
   // outside change, after first text; none at its open. Here and not in app.ts, which the composition-root gate holds under 300 lines.
   const versions = installVersionRecorder({ shell, panes, rootFor: (path) => deps.open.index.rootFor(path), ready: deps.view.measure.ready });
-  const { configPaths } = shell;
-  const peekFile = (path: string): Promise<Uint8Array> => (shell.peekFile ?? shell.readFile)(path);
-  if (configPaths) {
+  if (shell.can.ownFolder) {
     drafts = createKeeper({
-      shell: { ...shell, configPaths, peekFile },
+      shell,
       panes,
       rootFor: (path) => deps.open.index.rootFor(path),
       held: { stores: heldStores, onChange: onHeld },
@@ -377,7 +375,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
     drafts &&
     offerDrafts({
       keeper: drafts,
-      shell: { ...shell, peekFile },
+      shell,
       panes,
       storeAt: (path) => stores.held(path),
       openFile: (path, landed) => panes.openIn('focused', path, { onLanded: landed }),

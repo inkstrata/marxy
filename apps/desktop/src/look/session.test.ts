@@ -17,6 +17,7 @@ Object.assign(globalThis, {
 
 const enc = new TextEncoder();
 const shell = (files: Record<string, string>) => ({
+  can: { ownFolder: true },
   configPaths: async () => ({ config: '/cfg/config.toml', data: '/data' }),
   readDir: async () => [],
   readFile: async (p: string) => {

@@ -75,7 +75,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
   // ---- the file --------------------------------------------------------------------------------------------------------
 
   async function readConfig(): Promise<{ readonly bytes: Uint8Array; readonly exists: boolean }> {
-    if (shell.configPaths === undefined) return { bytes: new Uint8Array(), exists: false };
+    if (!shell.can.ownFolder) return { bytes: new Uint8Array(), exists: false };
     configPath = (await shell.configPaths()).config;
     try {
       // A look, not a read the stale-write guard counts as seen: every write reads for itself.
@@ -134,7 +134,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
    * is refused: the page takes the file as it is, applies it, and says the change was not made.
    */
   async function commit(row: SettingRow, change: { readonly toml: string } | { readonly remove: true }, undoable = false): Promise<boolean> {
-    if (!isReaderKey(row.key) || shell.configPaths === undefined) return false;
+    if (!isReaderKey(row.key) || !shell.can.ownFolder) return false;
     // A file that is not TOML is never written to, from any category: the page says so once, and the control stays where the file says.
     if (read.unparseable) {
       sayUnreadable();

@@ -16,6 +16,7 @@ function slowShell(initial: string, opts: { failRead?: boolean } = {}) {
   let bytes = enc.encode(initial);
   const writes: string[] = [];
   const shell = {
+    can: { ownFolder: true },
     configPaths: async () => ({ config: '/c/config.toml', data: '/d' }),
     readFile: async (path: string) => {
       await later(15);

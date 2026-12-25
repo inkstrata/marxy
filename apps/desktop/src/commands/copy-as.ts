@@ -38,10 +38,10 @@ export function recordPointer(x: number, y: number): void {
 /** The row `copy_format` names, else Markdown. Read from config.toml each time the menu opens, so an edit counts at once. */
 async function configuredFormat(ctx: AppContext): Promise<string> {
   try {
-    const { configPaths, readFile } = ctx.shell;
-    if (!configPaths || !readFile) return 'markdown';
-    const { config } = await configPaths();
-    return parseConfig(await readFile(config)).config.copyFormat;
+    const { shell } = ctx;
+    if (!shell.can.ownFolder) return 'markdown';
+    const { config } = await shell.configPaths();
+    return parseConfig(await shell.readFile(config)).config.copyFormat;
   } catch {
     return 'markdown';
   }

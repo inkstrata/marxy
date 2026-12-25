@@ -4,7 +4,7 @@
 // are there to read, undo and save. A store is held until it is clean again (saved, or undone back to its disk bytes);
 // meanwhile leaving it in a pane loses nothing, and quitting asks about it (close.ts).
 import { basename } from '@marxy/core/src/index-model/paths.ts';
-import type { AppHandle } from '../app-types.ts';
+import type { AppHandle, AppShell } from '../app-types.ts';
 import { notify } from '../notices/index.ts';
 import { holdOutsidePanes } from '../close.ts';
 import { encodedIo } from '../document/encoding.ts';
@@ -19,7 +19,7 @@ const tell = (): void => {
 };
 
 /** What holds stores: the running app, or its panes while they are being made. */
-type Holder = Pick<AppHandle, 'panes' | 'shell'>;
+type Holder = Pick<AppHandle, 'panes'> & { readonly shell: AppShell };
 
 let handleRef: Holder | null = null;
 

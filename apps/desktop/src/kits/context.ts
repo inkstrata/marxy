@@ -171,7 +171,7 @@ function filesOf(handle: AppHandle): KitFiles {
     mark: (dir: string) => handle.shell.markBrowsed(dir),
     list: (dir: string, signal?: AbortSignal) => until(() => handle.shell.browseDir(dir), signal),
     again: (dir: string, known: string, signal?: AbortSignal) => until(() => handle.shell.browseAgain(dir, known), signal),
-    onWritten: (cb: (path: string) => void) => handle.shell.onWritten?.(cb) ?? (() => {}),
+    onWritten: (cb: (path: string) => void) => handle.shell.onWritten(cb),
     stat: (path: string) => handle.shell.stat(path),
     rest: (path: string, max: number, signal?: AbortSignal) => until(() => handle.shell.readRest(path, max), signal),
     async allowPictures(dir: string) {

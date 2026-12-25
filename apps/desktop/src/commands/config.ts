@@ -8,7 +8,7 @@ import type { Command } from './registry.ts';
 /** Opens config.toml in Source; says so when there is no file yet (changing a setting creates it). */
 export async function editConfig(handle: AppHandle): Promise<void> {
   const shell = handle.shell;
-  if (shell.configPaths === undefined) return;
+  if (!shell.can.ownFolder) return;
   const { config } = await shell.configPaths();
   try {
     await (shell.peekFile ?? shell.readFile)(config);
@@ -26,7 +26,8 @@ export function configCommands(): readonly Command[] {
       id: 'config.edit',
       title: 'Edit config.toml in Source',
       group: 'view',
-      when: () => appHandle()?.shell.configPaths !== undefined,
+      needs: ['ownFolder'],
+      when: () => appHandle() !== null,
       run: async (ctx) => {
         ctx.closePalette();
         const handle = appHandle();

@@ -85,8 +85,9 @@ export function readingsFor(path: string): ReadingChoice[] {
   const rendered = onRequest && renderedChosen(path);
   out.push({ id: '', label: `As found: ${found}`, note: chose && !ownPage ? 'puts your choice back' : onRequest ? 'as lines, by its size' : (detected?.reasons.find((r) => r.decisive)?.signal ?? ''), group: 'The reading found', current: !chosenBytes && !rendered && (ownPage || !chose) });
   if (onRequest) out.push({ id: 'rendered', label: 'Rendered', note: 'the whole page, slow at this size', group: 'Read it another way', current: rendered });
-  // A kind of the reader's choosing reads the text by other rules; a file from inside another is only read, and keeps none.
-  if (!isArchiveEntry(path) && !ownPage) {
+  // A kind of the reader's choosing reads the text by other rules; a file from inside another is only read, and keeps none. The
+  // choice is kept in Marxy's own folder, and with none there is no choosing.
+  if (!isArchiveEntry(path) && !ownPage && handle!.shell.can.ownFolder) {
     for (const kind of KINDS) {
       if (!chose && kind === detected?.kind) continue;
       out.push({ id: kind, label: KIND_NAMES[kind], note: '', group: 'Read it another way', current: !chosenBytes && chose && detected?.kind === kind });

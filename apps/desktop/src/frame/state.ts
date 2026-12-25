@@ -12,7 +12,7 @@ import {
   type LeftMode,
   type LeftPanelId,
 } from '@marxy/core/src/layout/frame-storage.ts';
-import type { AppShell } from '../app-types.ts';
+import type { AppShell, OwnFolderShell } from '../app-types.ts';
 
 export type { BranchId, CardGroup, CardId, FrameState, LeftMode, LeftPanelId };
 
@@ -86,7 +86,7 @@ export interface FrameStore {
   destroy(): void;
 }
 
-type StoreShell = Pick<AppShell, 'readHead' | 'writeFileAtomic' | 'configPaths'>;
+type StoreShell = Pick<AppShell, 'readHead' | 'writeFileAtomic'> & OwnFolderShell;
 
 const WRITE_DELAY_MS = 400;
 
@@ -105,13 +105,12 @@ export function createFrameStore(shell: StoreShell | null): FrameStore {
   const listeners = new Set<(s: FrameState) => void>();
 
   const open = (): Promise<FramePersistence | null> => {
-    const paths = shell?.configPaths;
-    if (!shell || !paths) return Promise.resolve(null);
+    if (!shell?.can.ownFolder) return Promise.resolve(null);
     file ??= FramePersistence.open({
       readFile: (path) => shell.readHead(path, FRAME_MAX_BYTES + 1),
       readHead: (path, max) => shell.readHead(path, max),
       writeFileAtomic: (path, bytes) => shell.writeFileAtomic(path, bytes),
-      dataDirectory: async () => (await paths()).data,
+      dataDirectory: async () => (await shell.configPaths()).data,
     }).catch((error: unknown) => {
       console.warn(`marxy: frame.json could not be read: ${String(error)}`);
       return null;

@@ -293,7 +293,15 @@ Two implementations:
 | Shell | Used by | Notes |
 | --- | --- | --- |
 | `apps/desktop/src/shell/tauri.ts` | the desktop app | the only module that calls Tauri's `invoke` (with `clipboard.ts` and `events.ts` beside it); sends bytes as raw IPC bodies; refuses relative and archive-entry paths before they reach Rust; debounces watch events |
-| `apps/desktop/src/shell/memory.ts` | the browser dev loop, the demo build, the tests | files in memory, held to the same promises about them as the app's shell (`test/support/shell-promises.ts`), watch events emitted by hand, an in-memory archive reader and encoder, stand-ins for the native readers; with `scoped` (the browser build and the app harness), the desktop shell's scope |
+| `apps/desktop/src/shell/memory.ts` | the browser dev loop, the demo build, the tests | files in memory, held to the same promises about them as the app's shell (`test/support/shell-promises.ts`), watch events emitted by hand, an in-memory archive reader and encoder, stand-ins for the native readers; its record can be changed (`can`, `allow`) to stand for a shell that can do less; with `scoped` (the browser build and the app harness), the desktop shell's scope |
+
+**What a shell can do** is its record, `shell.can` (`ShellCan`): which files the reader's can be, whether Marxy has a
+folder of its own, and whether the shell watches, shows a picker, opens links and files elsewhere, starts programs, reads
+a repository, fetches an image, has a menu bar. A feature reads the record and is absent where the answer is no; a command names what it
+needs (`needs` in `commands/registry.ts`) and is then never offered. The call refuses as well (`unsupported`), which
+`shell-promises.ts` asks of every shell. A shell has one record for its whole life and an answer may turn to no while the app runs, so it
+is read when needed and never copied. The places that still look whether a call is there, from before the record,
+are counted by `check-shell-can` and may only shrink.
 
 **Scope.** The path commands answer only for files the reader opened, folders the reader chose and Marxy's own
 data and config folders; a path outside is refused with the shell error code `outside`. Reading or indexing a file
