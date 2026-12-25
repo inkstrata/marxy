@@ -13,8 +13,9 @@ import { createUntitledNamer, documentName, isUntitled } from '../document/untit
 import { isArchiveEntry } from '../document/entries.ts';
 import { onEncodingChoice } from '../document/encoding.ts';
 import { installVersionRecorder } from '../versions/recorder.ts';
+import { createMoved, sameFolder, type Moved } from '../files/moved.ts';
+import { createRenamesHeard, type RenamesHeard } from '../files/heard.ts';
 import { createSince, growsByNature, type SinceTracker } from '../since/since.ts';
-import { createMoved, type Moved } from '../files/moved.ts';
 import { kindsMoved } from '../commands/kind.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import type { RenderedSelection } from '../selection/view.ts';
@@ -61,6 +62,8 @@ function hostFor(parts: PaneParts, slot: Slot): ViewHost {
 export type AppPanes = PaneSet<AppPane> & {
   /** What follows a path when a file or folder is renamed or moved (`files/moved.ts`): the watcher and the file verbs say so once, each holder registers its own. */
   readonly moved: Moved;
+  /** Renames every watch of the window hears, for the tabs no pane or store holds (`files/heard.ts`). */
+  readonly renames: RenamesHeard;
   debugCounts(): { typesetters: number; resizeObservers: number };
   /**
    * Shows `bytes` as a scratch document: in the other pane when two are open (D's rule), else the
@@ -115,6 +118,24 @@ export function createPanes(deps: PanesDeps): AppPanes {
   /** Set once the set exists: the first pane's content is made while it is built. */
   let set: PaneSet<AppPane> | null = null;
 
+  const renames = createRenamesHeard({
+    shell,
+    // Kept warm for its tab, or held with a watch: that follows it within its folder, the one it watches; a file moved to another
+    // is only gone to it, and a project's watch says where. One a replace opened, which no page has shown, has no watch.
+    held: (path, to) => {
+      const store = stores.held(path) ?? stores.warm().find((s) => s.snapshot().path === path);
+      return (store !== undefined && watches.of(store) !== null && sameFolder(path, to)) || (set?.panes ?? []).some((pane) => pane.path() === path);
+    },
+    async move(from, to) {
+      const staged = stores.held(from);
+      await moved.move(from, to);
+      // Kept warm under the old name: its tab opens the new one afresh.
+      stores.drop(from);
+      // Its change not yet saved goes to the new name with it.
+      if (staged && staged.snapshot().path !== to) await staged.rename(to);
+    },
+  });
+
   /** The panes that show `store`, left to right: the views its one watch reloads. */
   const showing = (store: DocumentStore): AppPane[] =>
     (set?.panes ?? []).filter((pane) => pane.content.store() === store).map((pane) => pane.content);
@@ -151,6 +172,8 @@ export function createPanes(deps: PanesDeps): AppPanes {
         await focused?.content.refreshTitle();
       },
       unseen: () => stores.markUnseen(store),
+      heard: (events) => void renames.hear(events),
+      dropKept: () => stores.warm().includes(store) && stores.drop(store.snapshot().path),
       watching(ok) {
         if (ok) return void unwatched.delete(store);
         unwatched.add(store);
@@ -188,6 +211,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
     openPath = createOpenPath({
       ...deps.open,
       pathMoved: (from, to, again) => moved.move(from, to, { again }),
+      heard: (events) => void renames.hear(events),
       shell,
       view,
       stores,
@@ -264,6 +288,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
   });
   return Object.assign(panes, {
     moved,
+    renames,
     destroy() {
       offEncoding();
       since.destroy();

@@ -4,6 +4,7 @@
 import { isTerminalLang } from '@marxy/core/src/highlight/terminal-lines.ts';
 import { type ColourTier, colourTier, longestLine } from '@marxy/core/src/highlight/tier.ts';
 import { fileTypeFor } from '@marxy/core/src/kind/registry.ts';
+import { moveSet, type PathMove } from '../files/moved.ts';
 
 const anyway = new Set<string>();
 const listeners = new Set<(path: string) => void>();
@@ -40,6 +41,9 @@ export function restoreColourChoices(paths: readonly string[], keep: ReadonlySet
   for (const p of next) anyway.add(p);
   for (const p of changed) for (const cb of [...listeners]) cb(p);
 }
+
+/** A file or folder moved: the choice to colour it goes with it. Whether anything changed; no listener is told, the pages follow the file themselves. */
+export const moveColourChoices = (move: PathMove): boolean => moveSet(anyway, move);
 
 /** The language `path` is coloured in by grammar runs, or undefined: Markdown, plain text and Read's own readings have no tier. */
 export function tieredLanguage(path: string): string | undefined {

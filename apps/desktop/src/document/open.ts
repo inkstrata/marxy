@@ -3,6 +3,7 @@
 // `boot`, a launch's first open (or its frontispiece). The open store is a field of the object
 // `createOpenPath` returns, never module state, so a second app instance in one page starts clean.
 // Every edit, save and fold of the open document goes through its store here.
+import type { WatchEvent } from '@marxy/shell-api';
 import { Abandoned, type Buffer, type DetectResult } from '@marxy/core';
 import type { AppShell, OpenDocumentState } from '../app.ts';
 import { confirmLeaveDocument } from '../close.ts';
@@ -107,6 +108,8 @@ export interface OpenPathDeps {
   sliced?(): boolean;
   /** A file the pane shows as a viewer (a picture, a PDF) was renamed by another program: what is kept for it follows (`files/moved.ts`). */
   pathMoved?(from: string, to: string, again?: boolean): Promise<unknown>;
+  /** Every batch a viewer's watch hears (`files/heard.ts`). */
+  heard?(events: readonly WatchEvent[]): void;
   /** This open path's document titles the window (the focused pane's); unset, it always does. */
   ownsTitle?(): boolean;
   /** What a page of the app's own is given (kits/context.ts); null before the app is made. */
