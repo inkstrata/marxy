@@ -164,6 +164,7 @@ sight; where two columns do not fit it opens in this pane, with Back to the page
 leads nowhere has no dots and is text like any other: *Go* in its menu looks once more, on the disk as well, and says so
 when nothing is there. A right-click gives the file's menu; Alt+click selects a code span without following it. The names inside a
 block of code are left alone, and so is a word that is neither a path nor a file's name (`docs`).
+The lines of a big log or text and the rows of a big table do the same, however often they scroll by.
 
 ## The Line
 
@@ -258,7 +259,8 @@ spine stands in for the page's. On macOS and Linux, and with forced colours, the
   and keeps its undo history, so Mod+Z still undoes an edit made before you left. The last three documents
   left clean are kept this way (not scratch documents, archive entries or files over 16 MB); a file that
   changed on disk meanwhile is read once on return and shown as it is now, and a closed tab's document is let
-  go. A document with unsaved changes is never left behind: leaving it asks first.
+  go. A document with unsaved changes is never left behind: leaving it asks first. A file opened while Mod+S
+  is still writing waits for it, for two seconds at most, and asks only if changes are still unsaved then.
 - `g t` and `g T` move through tabs (also Ctrl+Tab and Ctrl+Shift+Tab on macOS). The + button and a
   double-click on the empty row open the finder. Split shows the current document beside, or closes the other pane.
 - Right-click (or Shift+F10) opens the tab's file menu (below, *Menus and notices*): Show (a tab not in front) and
@@ -651,6 +653,12 @@ refuses to write if the file changed on disk or is not valid TOML. A hand edit t
 once; a field you are typing in, or a slider you are dragging, keeps what you gave it, and a notice
 names it. A changed row has a dot that resets it.
 
+Theme, Variant, Text size and Measure are the look's while a look paints the page ([Looks](#looks)). Settings then shows
+what the look has on those rows, with *Open Look* in place of a control and *Use the theme* on Theme, which gives the page
+back to the theme and these rows to `config.toml`. The keys for the text size and for day or night change whichever paints
+the page, and a theme chosen in the Line takes it. What cannot change the page says so and writes nothing: Fjord is drawn
+dark only, and a rule may set a page's size.
+
 | Section | Setting | Key | Values (default) |
 | --- | --- | --- | --- |
 | General | External editor | `external_editor` | a command with `{file}` and `{line}` (none: Notepad on Windows; set a command here for another editor) |
@@ -681,7 +689,7 @@ names it. A changed row has a dot that resets it.
 
 Privacy also lists the files Marxy keeps and what can leave the machine (opening a link, loading a
 message's remote images when asked, copying to the clipboard). Advanced shows the file's path, the
-keys Marxy does not know (kept as they are) and the warnings from reading it. A config.toml that exists but cannot be read, or is not valid TOML, raises a notice with the reason at launch and every setting is at its default; a missing file says nothing.
+keys Marxy does not know (kept as they are) and the warnings from reading it. A value its key does not take (`size = 12`) raises a notice at launch that names the one in force: the nearest end of the range, or the default. A config.toml that exists but cannot be read, or is not valid TOML, raises a notice with the reason at launch and every setting is at its default; a missing file says nothing.
 
 ### Optional features
 
