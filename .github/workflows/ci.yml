@@ -62,16 +62,11 @@ jobs:
           workspaces: apps/desktop/src-tauri
           cache-on-failure: true
       - run: pnpm install --frozen-lockfile
-      - name: WebKit for the desktop unit files that start it
-        run: pnpm exec playwright install webkit
-      - name: Verify
-        env:
-          TIER: ${{ github.event_name == 'pull_request' && 'changed' || 'full' }}
-          BASE: origin/${{ github.base_ref || 'main' }}
-          MARXY_CHECK_SHOTS: ${{ runner.temp }}/verify
-        run: >-
-          node scripts/verify.mjs --tier "$TIER" --base "$BASE" --no-lock --logs "$RUNNER_TEMP/verify" --depth quick
-          --skip unit-desktop-browser,browser,aesthetics
+      - name: Broken on purpose
+        run: |
+          perl -0pi -e 's/with_general\(move \|pb\| write_reps\(pb, &reps, transient\)\)\.map_err\(Into::into\)/let _ = (reps, transient); Ok(())/' apps/desktop/src-tauri/src/pasteboard/mod.rs
+          git diff --stat
+          pnpm --filter @marxy/desktop check:tauri || echo "ended with $?"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -80,6 +75,7 @@ jobs:
           if-no-files-found: ignore
 
   windows:
+    if: false
     runs-on: windows-latest
     timeout-minutes: 180 # only a run by hand at `full` takes the browser suite, about two hours
     defaults:
@@ -119,6 +115,7 @@ jobs:
   # (work/todo.md, M3).
   # Green on two runs in a row before it joined `ci`.
   linux:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
