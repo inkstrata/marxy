@@ -26,7 +26,9 @@ import { followSinceMarks } from '../since/marks.ts';
 import { followSpineJoins } from './spine-joins.ts';
 import type { Frame, FramePane, Head } from './types.ts';
 import { isArchiveEntry } from '../document/entries.ts';
+import { whyNotPrinted } from '../export/printable.ts';
 import { fileEnvOf } from '../files/env-of.ts';
+import { commandRow } from './command-row.ts';
 import { fileMenu, type FilePlace, type FileRow } from '../files/menu.ts';
 import type { ContextMenu } from '../menu/context.ts';
 import { ensureNoticesRegion } from '../notices/index.ts';
@@ -291,6 +293,17 @@ export function mountHead(pane: FramePane, frame: Frame, opts: { readonly sayGue
       if (tabs.canBack(pane.slot)) own.push({ title: 'Back', chord: keymap.shown('nav.back'), run: () => void head.back() });
       if (tabs.canForward(pane.slot)) own.push({ title: 'Forward', chord: keymap.shown('nav.forward'), run: () => void head.forward() });
       if (!read.disabled) own.push(pane.view.mode === 'source' ? { title: 'Read', group: 'view', run: () => void setMode('rendered') } : { title: 'Source', group: 'view', chord: keymap.shown('view.toggle-mode'), run: () => void setMode('source') });
+    }
+    const print = whyNotPrinted(pane) === null ? commandRow(handle, 'document.print', 'Print…', 'copy')[0]?.command : undefined;
+    if (print) {
+      own.push({
+        title: 'Print…',
+        group: 'copy',
+        run: () => {
+          if (panes().focused !== pane) panes().focus(pane);
+          void print.run(buildAppContext(handle));
+        },
+      });
     }
     const menu = fileMenu({ path, entry: isArchiveEntry(path), own }, place, fileEnvOf(handle));
     return { label: menu.label, rows: menu.rows };

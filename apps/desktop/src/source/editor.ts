@@ -21,6 +21,7 @@ import { sourceEditChords } from '../commands/source-edit.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 import { isMac } from '../platform.ts';
 import type { TypedText } from '../drafts/patch.ts';
+import type { KeptRows } from '../view/every-row.ts';
 
 export interface SourceEditorOptions {
   readonly parent: HTMLElement;
@@ -58,6 +59,8 @@ export interface SourceEditor {
   setLineNumbers(on: boolean): void;
   /** The notes about the file, in order; empty for an editor with no frame. */
   notes(): readonly { readonly from: number; readonly words: string }[];
+  /** Every line of the text, which the editor draws a screen of. */
+  readonly lines: KeptRows;
 }
 
 const lineNumbersCompartment = new Compartment();

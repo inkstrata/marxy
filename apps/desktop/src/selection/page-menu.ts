@@ -101,7 +101,10 @@ function menuOf(handle: AppHandle, ctx: AppContext, at: MenuAnchor): ContextMenu
   // "All actions…" stays last: the file's rows go before it.
   const all = own.filter((r) => isAllActionsRow(r));
   const rest = own.filter((r) => !isAllActionsRow(r));
-  const rows = [...rest, ...linkFileRows(handle, selectedLinkUrl(ctx.selection), rest), ...all];
+  // Of the page, not of the part: with a full menu it waits behind "All actions…".
+  const print = commands().find((c) => c.id === 'document.print');
+  const page: VerbMenuRow[] = own.length === 0 || print === undefined ? [] : [{ command: print, title: print.title, group: 'copy', wait: true }];
+  const rows = [...rest, ...linkFileRows(handle, selectedLinkUrl(ctx.selection), rest), ...page, ...all];
   return rows.length === 0 ? undefined : { label: verbMenuLabel(ctx), rows, at, context: ctx, allActions: () => openPalette('>') };
 }
 

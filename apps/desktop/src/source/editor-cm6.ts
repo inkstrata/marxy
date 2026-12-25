@@ -9,6 +9,7 @@ import { EditorView } from '@codemirror/view';
 import { baseExtensions, clearHistory, editorDocConfig, isLargeSourceFile, sourceWraps, toggleLineNumbersInView, type SourceEditor, type SourceEditorOptions } from './editor.ts';
 import { createSourceFrame, type SourceFrame } from './frame.ts';
 import { onColourChoice } from '../render/colour-tier.ts';
+import { linesOfEditor } from './every-line.ts';
 import { attachLanguage, startColour } from './language.ts';
 import { resolveLineNumbers } from './line-numbers.ts';
 import { scrollSourceTo } from './mode-switch.ts';
@@ -77,6 +78,7 @@ export async function createSourceEditor(
 
   return {
     view,
+    lines: linesOfEditor(view, opts.parent),
     get buffer() {
       return buffer;
     },

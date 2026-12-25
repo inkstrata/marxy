@@ -15,6 +15,24 @@ export interface EveryRow {
   html(k: number): string;
   /** The file's line the `k`-th is, from 0, where the rows are lines. */
   lineOf?(k: number): number;
+  /** What stands for `stand` on paper, for a view whose own boxes would not hold them all there (Source, its table). */
+  sheet?(): PaperSheet;
+}
+
+/** A page made for the paper alone. */
+export interface PaperSheet {
+  /** The page, dressed as Read's is. */
+  readonly page: HTMLElement;
+  /** The box in it that takes the rows. */
+  readonly rows: HTMLElement;
+}
+
+/** A view that keeps only some of its rows drawn, as whoever wants them all asks it. */
+export interface KeptRows {
+  /** Every row it has, as it is now; null when all of them are on the page. */
+  every(): EveryRow | null;
+  /** Resolves when they are all known and in the order asked for. */
+  still(): Promise<void>;
 }
 
 const viewIn = (article: Element): RowsView | LinesView | null => rowsViewIn(article) ?? linesViewIn(article);

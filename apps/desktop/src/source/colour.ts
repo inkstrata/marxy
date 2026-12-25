@@ -49,6 +49,23 @@ export const runMarks = StateField.define<DecorationSet>({
   provide: (field) => EditorView.decorations.from(field),
 });
 
+/** Laid with the last piece of a text: every token of it is coloured. */
+const runsLaid = StateEffect.define<null>();
+
+/** Whether the marks are all of the text as it is now. */
+const runsRead = StateField.define<boolean>({
+  create: () => false,
+  update: (read, tr) => (tr.docChanged ? false : read) || tr.effects.some((e) => e.is(runsLaid)),
+});
+
+/** The longest a print waits for a file's colours: past it, what is not read yet is printed plain. */
+const COLOURS_WAIT_MS = 3000;
+
+/** Resolves once a code file's colours are all laid; at once for a text that has none coming. */
+export async function coloursRead(view: EditorView): Promise<void> {
+  for (const from = performance.now(); view.state.field(runsRead, false) === false && view.dom.isConnected && performance.now() - from < COLOURS_WAIT_MS; ) await new Promise((r) => setTimeout(r, 30));
+}
+
 /** The effect that lays a piece over a doc of `length`; the last piece also clears what an earlier, longer text left past the end. */
 export function pieceEffect(piece: RunsPiece, length: number): StateEffect<unknown> {
   return setRuns.of({ from: piece.from, to: piece.done ? length : Math.min(piece.to, length), marks: marksFromRuns(piece.runs, 0, length) });
@@ -142,7 +159,8 @@ export function codeColour(lang: string, open: Open = openRuns, text?: string, o
 
       private take(piece: RunsPiece, version: number): void {
         if (this.destroyed || version !== this.version || this.view.state.doc !== this.sent) return;
-        this.view.dispatch({ effects: pieceEffect(piece, this.view.state.doc.length) });
+        const laid = pieceEffect(piece, this.view.state.doc.length);
+        this.view.dispatch({ effects: piece.done ? [laid, runsLaid.of(null)] : laid });
       }
 
       update(update: ViewUpdate): void {
@@ -168,7 +186,7 @@ export function codeColour(lang: string, open: Open = openRuns, text?: string, o
       }
     },
   );
-  const ext = [runMarks, plugin];
+  const ext = [runMarks, runsRead, plugin];
   if (early) UNTAKEN.set(ext, early);
   return ext;
 }
