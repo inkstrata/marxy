@@ -27,14 +27,16 @@ const paper = (page) =>
     };
   }));
 
-/** The page in the window: its markup, its place, the reader's selection, and the rows a reader could see. */
+/** The page in the window: whether it is, element for element, the one first looked at, its place, the reader's selection, and the rows a reader could see. */
 const windowNow = (page) =>
   page.evaluate(async () => {
     // What a change of layout sets going (a scroll, rows drawn for it) has happened.
     for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
     const sel = getSelection();
     const rows = [...document.querySelectorAll('.marxy-article :is(tbody tr, .marxy-lines-row)')].filter((el) => el.checkVisibility());
-    return { html: document.querySelector('.marxy-article').innerHTML, top: document.scrollingElement.scrollTop, height: document.scrollingElement.scrollHeight, selected: sel.toString(), rows: rows.length, sheets: document.adoptedStyleSheets.length };
+    const article = document.querySelector('.marxy-article');
+    window.__first ??= article.cloneNode(true);
+    return { same: article.isEqualNode(window.__first), top: document.scrollingElement.scrollTop, height: document.scrollingElement.scrollHeight, selected: sel.toString(), rows: rows.length, sheets: document.adoptedStyleSheets.length };
   });
 
 test('a long sheet prints every row, as wide as its widest needs, and the window stays as it was', async () => {
