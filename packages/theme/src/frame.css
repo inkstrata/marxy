@@ -575,7 +575,7 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
 /* ---- Print (Export as PDF): the page in front alone, without the frame; for paper, ink on white ---- */
 @media print {
   :root[data-marxy-print] body { display: block !important; background: #fff; }
-  :root[data-marxy-print] :is(.marxy-rail, .marxy-drawer, .marxy-panel, .marxy-head, .marxy-mmap, .marxy-quiet, .marxy-carry, .marxy-charinfo, .marxy-export-scrim) { display: none !important; }
+  :root[data-marxy-print] :is(.marxy-rail, .marxy-drawer, .marxy-panel, .marxy-head, .marxy-mmap, .marxy-quiet, .marxy-carry, .marxy-charinfo, .marxy-export-scrim, .marxy-notice) { display: none !important; }
   :root[data-marxy-print] .marxy-pane:not([data-marxy-print-pane]) { display: none !important; }
   :root[data-marxy-print] .marxy-pane[data-marxy-print-pane] { display: block !important; overflow: visible !important; height: auto !important; }
   /* Every colour a theme can give, or a dark one's shows through on white (paper-colours.test.ts). Important, because a look

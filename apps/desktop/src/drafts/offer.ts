@@ -1,6 +1,7 @@
 // The next start: once the first text is on the page, the drafts an earlier start left are read, and each is asked about in
 // a notice that waits for its answer. A draft goes back only over the very bytes it was made on; otherwise what was typed
-// opens as a page. Nothing here writes to the reader's file, and nothing empties a draft but "throw away", turning keeping off
+// opens as a page. A draft whose document closed and left it on the shelf comes here too (`Keeper.onUnheld`), to be listed and
+// thrown away like the others, and is asked about at the next start. Nothing here writes to the reader's file, and nothing empties a draft but "throw away", turning keeping off
 // (said, with an Undo), and one more: a draft a save had stamped with exactly what the file now holds is already in the file.
 //
 // A draft that holds a whole text (a document with no file, or a file that changed under the reader) opens as a new document
@@ -54,7 +55,7 @@ export interface OfferDeps {
   readonly ready: Promise<unknown>;
 }
 
-/** A draft an earlier start left. */
+/** A draft an earlier start left, or a document that is closed now. */
 interface Waiting {
   slot: Slot;
   read: ReadDraft;
@@ -66,6 +67,8 @@ interface Waiting {
   shown: boolean;
   /** Off the shelf, with `slot.bytes` for the Undo beside "Thrown away". */
   thrown: boolean;
+  /** Let go of by a document of this start, and so listed and never asked about unasked: Marxy did not close before it was saved. */
+  readonly closedHere: boolean;
   readonly key: string;
   /** Said when it could not go back over the reader's own changes; the next press says it again in its place. */
   refusal?: HTMLElement;
@@ -103,16 +106,16 @@ function beginning(text: Uint8Array): string {
   return chars.length <= 24 ? `“${line}”, ` : `“${chars.slice(0, 24).join('').replace(/\s+\S*$/, '')}…”, `;
 }
 
-/** The question about a draft of `name`, whose file is `now`. */
-export function question(draft: Draft, name: string, now: Exclude<FileNow, 'saved'>): string {
+/** The question about a draft of `name`, whose file is `now`; `closedHere`: of a document the reader closed in this start. */
+export function question(draft: Draft, name: string, now: Exclude<FileNow, 'saved'>, closedHere = false): string {
   const last = `last typed ${typedWhen(draft.time)}`;
   const whole = wholeOf(draft);
   if (draft.over === null) return `Marxy closed before ${name} was saved · ${beginning(whole!)}${lengthOf(whole!)}, ${last}`;
   const facts = `${plural(draft.places.length, 'place')}, ${last}`;
-  if (now === 'same') return `Marxy closed before your changes to ${name} were saved · ${facts}`;
+  if (now === 'same') return `${closedHere ? `Your changes to ${name} were not saved` : `Marxy closed before your changes to ${name} were saved`} · ${facts}`;
   const text = whole === null ? facts : `the whole text as you had it is kept, ${lengthOf(whole)}, ${last}`;
   if (now === 'changed') return `${name} has changed on disk, so your unsaved changes cannot go back into it · ${text}`;
-  return `${WHY[now](name)}, and Marxy closed before your changes to it were saved · ${text}`;
+  return `${WHY[now](name)}, and ${closedHere ? 'your changes to it were not saved' : 'Marxy closed before your changes to it were saved'} · ${text}`;
 }
 
 /** The documents `drafts` are of, by name, each once: files, then new documents. */
@@ -164,7 +167,7 @@ export function turnedOff({ before, after, undone }: Pick<Write, 'before' | 'aft
 export interface Offer {
   /** A file or folder has another name: the drafts that wait for an answer go with it. */
   moved(move: PathMove): Promise<void>;
-  /** What earlier starts left and nobody has answered, newest first, with each file looked at now. */
+  /** What earlier starts and documents closed since left, and nobody has answered, newest first, with each file looked at now. */
   left(): Promise<readonly Left[]>;
   /** How many of them there are; how many of those can be thrown away, and their size. */
   waits(): { readonly listed: number; readonly drafts: number; readonly bytes: number };
@@ -180,7 +183,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
   const { keeper, panes, shell } = deps;
   /** Newest first. One that was answered, or dismissed until the next start, is not in it. */
   const waiting: Waiting[] = [];
-  /** Every draft of an earlier start that is on the shelf, or can be put there again by an Undo: those dismissed or only looked at too. */
+  /** Every draft on the shelf that no open document holds, or can be put there again by an Undo: those dismissed or only looked at too. */
   const shelved = new Set<Waiting>();
   /** The question that stands in each pane; `elsewhere`: about files no pane shows. */
   const standing = new Map<HTMLElement, { readonly about: readonly Waiting[]; readonly line: HTMLElement; readonly elsewhere: boolean }>();
@@ -288,7 +291,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
                   break;
                 }
                 Object.assign(w, { slot: put.slot, thrown: false });
-                waiting.push(w);
+                if (!w.closedHere) waiting.push(w);
               }
               tell();
               soon();
@@ -344,6 +347,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
     if (!turnedOff(write) || write.path !== (await shell.configPaths()).config) return;
     // On again by now: nothing goes.
     if (!(await keeper.isOff()) || stopped) return;
+    keeper.turnedOff();
     const { gone, errors } = await emptied(throwable());
     const { host } = panes.focused;
     if (errors.length > 0) notify({ kind: 'error', text: `Unsaved changes kept from before could not all be thrown away · ${plainReason(errors[0], '')}` }, { pane: host });
@@ -503,7 +507,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
       actions = [throwIt('Throw it away')];
     } else {
       const { draft } = w.read;
-      text = question(draft, name!, now);
+      text = question(draft, name!, now, w.closedHere);
       const whole = wholeOf(draft);
       const goes = draft.over !== null && now === 'same';
       actions =
@@ -625,6 +629,17 @@ export function offerDrafts(deps: OfferDeps): Offer {
       });
   }
 
+  const pathIn = (read: ReadDraft): string | null => (read.result !== 'ok' ? read.path : read.draft.over === null ? null : read.draft.path);
+
+  /** Not asked about now, for the reader has just closed its document. */
+  let unheld = 0;
+  const offUnheld = keeper.onUnheld((slot) => void inTurn(async () => {
+    const read = await decodeDraft(slot.bytes);
+    if (stopped) return;
+    shelved.add({ slot, read, path: pathIn(read), goingBack: false, shown: false, thrown: false, closedHere: true, key: `closed-${++unheld}` });
+    tell();
+  }));
+
   async function start(): Promise<void> {
     await deps.ready;
     const { drafts, errors } = await keeper.shelf.read();
@@ -634,8 +649,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
       if (stopped) return;
       // Written since this start began.
       if (read.result === 'ok' && read.draft.run === keeper.run) continue;
-      const path = read.result !== 'ok' ? read.path : read.draft.over === null ? null : read.draft.path;
-      const w: Waiting = { slot, read, path, goingBack: false, shown: false, thrown: false, key: String(slot.number) };
+      const w: Waiting = { slot, read, path: pathIn(read), goingBack: false, shown: false, thrown: false, closedHere: false, key: String(slot.number) };
       waiting.push(w);
       shelved.add(w);
     }
@@ -686,8 +700,9 @@ export function offerDrafts(deps: OfferDeps): Offer {
     }
     const { draft } = read;
     const now = draft.over === null ? 'same' : await fileNow(draft, shownIn(w)?.store ?? null);
-    if (now === 'saved') return null;
     const name = nameOf(draft);
+    // Of an earlier start, it is emptied when its file is looked at; of this one, it could not be, and is still there to throw away.
+    if (now === 'saved') return w.closedHere ? { key, path, name, facts: 'in the file already', when: typedWhen(draft.time), answer: null, throwAway: throwIt } : null;
     const whole = wholeOf(draft);
     const goes = draft.over !== null && now === 'same';
     const label = goes ? 'put back' : whole !== null ? 'open it' : 'open what you typed';
@@ -759,6 +774,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
       stopped = true;
       off();
       offWritten();
+      offUnheld();
       if (wayBack !== null) removeNotice(wayBack.line);
       wayBack = null;
       watching.clear();
