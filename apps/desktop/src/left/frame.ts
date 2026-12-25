@@ -32,6 +32,17 @@ import { composing, mayAct } from '../keys/event.ts';
 import { carryHold } from '../keys/held.ts';
 import { keyOwner } from '../keys/owner.ts';
 
+/**
+ * Shift+J or Shift+K on a row: ticks it and moves on, for as long as the key is held. On the walk's `last` row there is
+ * nowhere to go, so the hold ends there: a repeat would untick what it just ticked. The hold may have come here by a
+ * repeat, so it is handed over as the press it belongs to.
+ */
+export function tickOn(e: Pick<KeyboardEvent, 'key'>, last: boolean, tick: () => void, move: () => void): void {
+  if (last) carryHold({ key: e.key, repeat: false });
+  tick();
+  move();
+}
+
 export interface LeftHost {
   readonly handle: AppHandle;
   /** The kit context the composition root built: spread into each panel's context, the one a page is given too. */
@@ -790,8 +801,8 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     } else if (!row || !o) {
       if (k.length > 1) return;
     } else if (k === 'J' || k === 'K') {
-      o.tick?.(e);
-      move(k === 'J' ? 1 : -1);
+      const w = rowWalk();
+      tickOn(e, w.index(row) === (k === 'J' ? w.n - 1 : 0), () => o.tick?.(e), () => move(k === 'J' ? 1 : -1));
     } else if (k === 'l' || k === 'ArrowRight') {
       if (o.toggle && !o.open) o.toggle({});
       else {
