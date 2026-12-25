@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 01:04 PT. Week of 2026-12-11.
+Updated Dec 25, 01:35 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,8 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1162 docs(todo): what the reviews of 25 December found, and the next rows being built
+- #1158 fix(report): a line about another id keeps its own, and a full-width colon ends one
 - #1154 fix(places): Open all waits for the answer over unsaved changes, then opens every ticked file
 - #1152 fix(selection): a link alone on its line has the link's menu
 - #1153 fix(drafts): kept text goes only when a change of the settings turns keeping off
@@ -161,14 +163,14 @@ none
 none
 
 ## Health
-- main CI: pending, 0m ago
-- windows: ok, verify ok, 19h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
+- main CI: in_progress, 9m ago
+- windows: ok, verify ok, 20h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
 - last cleanup macos: 10d ago
 
 ## Budget
-- last usage reading: 11h ago
+- last usage reading: 12h ago
 - automation this week: 46% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
