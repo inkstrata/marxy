@@ -173,10 +173,14 @@ test('the menu on a link has a file\'s rows for a file, a folder\'s for a folder
 
 test('no row of the menu takes a link out of the repository through a symlink', async () => {
   await withPlan(async (page) => {
+    await page.evaluate(() => {
+      window.__handed = [];
+      window.__marxyHandle.shell.openInSystem = async (path, how) => void window.__handed.push([path, how]);
+    });
     const rows = await menuOn(page, 'away/key.json');
     await closeMenu(page);
-    const acts = rows.filter((r) => /^Open beside|^Open with|^Reveal/.test(r));
-    assert.ok(acts.length >= 2, String(rows));
+    const acts = rows.filter((r) => /^Open |^Reveal|^Show in|^Pin/.test(r));
+    assert.ok(acts.includes('Open beside') && acts.includes('Open with the system') && acts.some((r) => /^Reveal/.test(r)), String(rows));
     for (const title of acts) {
       await menuOn(page, 'away/key.json');
       await row(page, title).click();
@@ -185,6 +189,12 @@ test('no row of the menu takes a link out of the repository through a symlink', 
     }
     assert.equal(await path(page, 1), null, 'nothing opened beside');
     const asked = await page.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method !== 'realPath' && /^\/(elsewhere|r\/docs\/away)/.test(String(c.args[0]))).map((c) => c.method));
-    assert.deepEqual(asked, [], 'and nothing was handed over');
+    assert.deepEqual(asked, [], 'nothing there was read');
+    assert.deepEqual(await page.evaluate(() => window.__handed), [], 'and nothing was handed over');
+    // The same row on a file inside does hand it over.
+    await menuOn(page, 'data.json');
+    await row(page, 'Open with the system').click();
+    await page.waitForFunction(() => window.__handed.length === 1);
+    assert.deepEqual(await page.evaluate(() => window.__handed), [['/r/docs/data.json', 'open']]);
   });
 });
