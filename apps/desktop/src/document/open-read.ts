@@ -224,6 +224,7 @@ export function createReading(c: OpenCtx) {
     ) {
       const parsing = holding ? holding.snapshot().buffer.bytes : bytes;
       const stopped = (): boolean =>
+        // unfolded: whether the bytes the parse was asked for are still held: compared, never shown
         s.closed || (parsingFor ? s.current !== parsingFor.store || parsingFor.store.snapshot().buffer.bytes !== parsingFor.bytes : newerAsked());
       // A place far down the page is reached by the whole of it: the first part is for a page read from near its top.
       const size = Math.max(FIRST_PART_BYTES, (s.landing ?? 0) + FIRST_PART_BYTES / 2);
@@ -293,7 +294,7 @@ export function createReading(c: OpenCtx) {
     let first: FirstPart | undefined;
     // A store made elsewhere meanwhile (`acquire`) is not waiting for this parse.
     if (ahead && parsedHere) {
-      parsingFor = { store: opened, bytes: opened.snapshot().buffer.bytes };
+      parsingFor = { store: opened, bytes: opened.snapshot().buffer.bytes }; // unfolded: the bytes the parse is asked for
       first = c.parse.firstPartOf(opened, ahead);
     }
     // A change heard since the claim (no view could show it) is read before the page is made from the store.

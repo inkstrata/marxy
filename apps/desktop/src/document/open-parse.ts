@@ -81,9 +81,9 @@ export function createParsing(c: OpenCtx) {
    * taken the whole one. Rejects with the parse's own `Abandoned`; the view that waits for it hears that.
    */
   function firstPartOf(store: DocumentStore, ahead: { readonly part: Document; readonly whole: Promise<Document> }): FirstPart {
-    const { bytes } = store.snapshot().buffer;
+    const { bytes } = store.snapshot().buffer; // unfolded: whose parse is being made: compared, never shown
     const whole = ahead.whole.then(async (ast) => {
-      const gone = (): boolean => s.closed || s.current !== store || store.snapshot().buffer.bytes !== bytes;
+      const gone = (): boolean => s.closed || s.current !== store || store.snapshot().buffer.bytes !== bytes; // unfolded: the same comparison
       const nodeMap = await buildNodeMapInSlices(ast, yieldToEventLoop, undefined, gone);
       store.takeParse(bytes, { ast, nodeMap });
     });

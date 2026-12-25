@@ -1452,7 +1452,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       bytes: () => bufferNow()?.bytes ?? null,
       onLayoutChanged: (changed) => {
         if (changed && changed.length > 0) snapChanged(doc, changed);
-        else if (doc.childElementCount > SLICE_BLOCKS && mount !== null) void snapWhole(mount, doc);
+        else if (doc.childElementCount > SLICE_BLOCKS && mount !== null) completePass = snapWhole(mount, doc);
         else snap(doc);
       },
     };
@@ -2930,22 +2930,23 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   /** What the join of a first part (`first-screen.ts`) asks of this view, for the page `current` mounts from `next`. */
   function joinHost(next: DocumentStore, current: ProgressiveMount): JoinHost {
-    const { buffer } = next.snapshot();
     // Asked each time: Save As gives the same page another name.
-    const file = (): string => next.snapshot().path;
+    const now = () => next.snapshot(); // unfolded: the page is drawn from the store's bytes
+    const { buffer } = now();
+    const file = (): string => now().path;
     const onScreen = (): boolean => store === next && mount === current;
     const whole = (render: RenderRecord | null, html: () => string): void => {
-      const { ast, nodeMap } = next.snapshot();
+      const { ast, nodeMap } = now();
       shown = openDocumentOf(ast, nodeMap, shown?.blocks ?? [], render, html);
     };
     return {
       article: doc,
       mount: current,
       shown: onScreen,
-      current: () => onScreen() && next.snapshot().buffer.bytes === buffer.bytes,
+      current: () => onScreen() && now().buffer.bytes === buffer.bytes,
       policy: () => trust.policyFor(file()),
       prepare: (parsed, ast) => prepareParsed(parsed, file(), { path: file(), ast, bytes: buffer.bytes }),
-      parsed: () => whole(null, () => sanitisedPage(next.snapshot().ast, trust.policyFor(file())).html),
+      parsed: () => whole(null, () => sanitisedPage(now().ast, trust.policyFor(file())).html),
       replace(change) {
         const swap = (): void => {
           const added = change();
@@ -2963,9 +2964,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         holdAnchor();
       },
       joined({ html, removed, blockedImages }) {
-        whole(renderRecord(next.snapshot().ast, removed, trust.grantsFor(file()).html), () => html);
+        whole(renderRecord(now().ast, removed, trust.grantsFor(file()).html), () => html);
         afterRender();
-        trust.showNotices(removed, blockedImages, { path: file(), buffer: next.snapshot().buffer, pane: paneOf(doc) });
+        trust.showNotices(removed, blockedImages, { path: file(), buffer: now().buffer, pane: paneOf(doc) });
         view.textChanged();
       },
       setWhole: () => rerenderFromBuffer(landsLater ? awaited(file()) : placeNow(file(), viewMode)),
@@ -3182,7 +3183,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     },
     contentComplete: async () => {
       await mount?.complete;
-      await completePass;
+      for (let pass: unknown; pass !== completePass; ) await (pass = completePass);
       await resizeSettled;
       await derived?.settled();
     },

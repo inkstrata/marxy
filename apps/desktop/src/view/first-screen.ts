@@ -111,7 +111,7 @@ export function joinRest(part: FirstPart, prepared: PreparedPart, store: Documen
     const aborted = (): boolean => !host.current();
     await part.whole;
     if (aborted()) return;
-    const { ast } = store.snapshot();
+    const { ast } = store.snapshot(); // unfolded: the page is drawn from the store's own parse
     hasParse = true;
     host.parsed();
     tell();
