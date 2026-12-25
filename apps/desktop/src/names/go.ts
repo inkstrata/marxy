@@ -2,6 +2,7 @@
 // files, or refused in words. What opening means (this pane, the one beside, the page's own history) is the caller's.
 import type { AppHandle } from '../app-types.ts';
 import { notify } from '../notices/index.ts';
+import { cwdOf } from './marks.ts';
 import { followLinkFrom, followNameFrom, openLead, topOver, type Answer, type Names } from './follow.ts';
 import { whereOf } from './leads-to.ts';
 
@@ -26,7 +27,7 @@ export async function goToLink(names: Names, doc: string, href: string, go: Link
 
 /** The same for a name written in the page's text (`src/app.ts:12`), which points nowhere until it is looked for. */
 export async function goToName(names: Names, doc: string, written: string, go: LinkGo): Promise<void> {
-  await goTo(names, await followNameFrom(names, doc, written), go);
+  await goTo(names, await followNameFrom(names, doc, written, cwdOf(go.at)), go);
 }
 
 async function goTo(names: Names, answer: Answer, go: LinkGo, opening?: (to: Opening) => void): Promise<void> {
