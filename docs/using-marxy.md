@@ -143,7 +143,9 @@ repository's top, then as the end of a path in the repository: `src/app.ts` is f
 When several files end so, you are given the list to choose from, and when none does Marxy says so. A click, the Links panel, the
 links of an HTML page or a Word document, and a reference typed in the Line all answer alike; the Line then looks in your other
 places too. A link that opened a file it did not point at says so, and a link may cite a line (`src/app.ts:40`, `plan.md:68`)
-or start at the repository's top (`/docs/plan.md`).
+or start at the repository's top (`/docs/plan.md`). In an archive's preview a link leads to another entry of the archive, and when
+it cites a line (`plan.md:68`, `plan.md#L68`) the cursor lands there, but in an entry that is an HTML page. A name with an ending and only a line after it (`plan.md:68`) is always read as a file, though
+an app's address can be spelled that way too.
 
 **Names in the text.** A path, a path with a line or a file's name does not have to be a link to be followed. When one written
 in a sentence, in a code span or in a table leads to a file here, a row of dots stands under it, and pointing at it says where it

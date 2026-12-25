@@ -7,7 +7,7 @@ import { setMarked } from '../frame/model/metadata-marks.ts';
 import { partsGoTo } from '../parts/cursor.ts';
 import { entryShell } from './archive-entries.ts';
 import { folderTiles } from './archive-sheet.ts';
-import { createEmbed } from './embed.ts';
+import { createEmbed, type EmbedLink } from './embed.ts';
 import { viewerChanged } from './signal.ts';
 import { cap1, n2, PREVIEW_PAUSE, type ArchiveCtx } from './archive-state.ts';
 import { sizeWords } from '@marxy/core';
@@ -17,12 +17,26 @@ export interface PreviewApi {
   /** The body follows `n` (null: the entry shown with no cursor) once the cursor has rested; `now` skips the pause. */
   wantPreview(n: ArchiveNode | null, now?: boolean): void;
   dropFolder(): void;
-  /** A link in the preview to another entry of the archive: the cursor goes there. */
+  /** A link in the preview to another entry of the archive: the cursor goes there, to the part that holds the line it cites. */
   followLink(ev: Event): void;
 }
 
 export function createPreview(c: ArchiveCtx): PreviewApi {
   const { s, top, nodes, idOf, shown, readings, shell, previewPool } = c;
+
+  /** The line a followed link cites, until its entry is shown or the cursor goes elsewhere. */
+  let landing: { readonly id: string; readonly line: number } | null = null;
+
+  /** The cursor put on the part of the shown entry that holds the line a link cited; it stays on the entry when none does. */
+  function land(): void {
+    const to = landing;
+    const n = s.shownEntry ? c.byIndex.get(s.shownEntry.index) : undefined;
+    if (!to || !n || !c.focused()) return;
+    landing = null;
+    if (idOf(n) !== to.id) return;
+    const unit = c.innerParts.onLine(c.single ? null : c.api.entryParts().find(to.id), to.id, to.line);
+    if (unit) partsGoTo(unit.id);
+  }
 
   /** The entry the preview shows with no cursor: the README at the top, else the first file. */
   function firstShown(): ArchiveNode | null {
@@ -156,12 +170,19 @@ export function createPreview(c: ArchiveCtx): PreviewApi {
     c.innerParts.forget();
     drawHead();
     viewerChanged();
+    land();
   }
 
   function followLink(ev: Event): void {
-    const name = (ev as CustomEvent<{ name: string }>).detail?.name;
-    const n = name ? (nodes.get(name) ?? nodes.get(`${name}/`)) : undefined;
-    if (n) setTimeout(() => partsGoTo(idOf(n)), 0);
+    const to = (ev as CustomEvent<EmbedLink | undefined>).detail;
+    const n = to ? (nodes.get(to.name) ?? nodes.get(`${to.name}/`)) : undefined;
+    if (!to || !n) return;
+    landing = to.line === undefined || n.dir ? null : { id: idOf(n), line: to.line };
+    setTimeout(() => {
+      partsGoTo(idOf(n));
+      // Shown already (a page's link to a line of its own): there is no preview to wait for.
+      if (s.coming === null && s.shownEntry?.index === n.entry?.index) land();
+    }, 0);
   }
 
   function dropFolder(): void {
