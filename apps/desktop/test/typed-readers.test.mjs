@@ -204,8 +204,17 @@ test('Clip: a section whose heading is gone from the typing says so and copies n
   await withApp({ files: FILES, open: [PAGE] }, async (page, app) => {
     await run(page, 'branch.clip');
     await drawerShows(page, 'clip');
-    await typeInSource(page, app, 'Was ', ['Home', 'Delete', 'Delete']);
-    await page.locator('.marxy-drawer .marxy-ditem', { hasText: 'Copy it as Markdown' }).click();
+    const row = page.locator('.marxy-drawer .marxy-ditem', { hasText: 'Copy it as Markdown' });
+    await page.keyboard.press(`${app.mod}+e`);
+    await page.waitForFunction(() => document.querySelector('.cm-editor .cm-content'));
+    await row.waitFor();
+    // Not by a key in the page, after which the rows are drawn again without the section: they still name it.
+    await page.evaluate(async () => {
+      const { view } = (await import('/src/source/editor.ts')).activeSourceEditor();
+      view.dispatch({ changes: { from: 0, to: 2, insert: 'Was ' }, userEvent: 'input.type' });
+    });
+    await page.waitForFunction(() => window.__marxyHandle.hasUnfoldedSource());
+    await row.click();
     await page.waitForFunction(() => document.querySelector('#marxy-notices')?.textContent.includes('is gone or can’t be told apart'));
     assert.equal(await copied(page), null);
   });
