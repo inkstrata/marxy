@@ -93,8 +93,9 @@ const elsewhere = {
     return bytes && Uint8Array.from(bytes);
   },
   names: (dir) => fs.readdir(dir),
+  // A folder's link is a junction on Windows (elsewhere the same link): any account may make one, and folders are redirected with them.
   link: async (path, target) =>
-    fs.symlink(target, path, (await fs.stat(target).catch(() => null))?.isDirectory() ? 'dir' : 'file').then(
+    fs.symlink(target, path, (await fs.stat(target).catch(() => null))?.isDirectory() ? 'junction' : 'file').then(
       () => true,
       (e) => {
         if (e.code === 'EPERM' && process.platform === 'win32') return false;

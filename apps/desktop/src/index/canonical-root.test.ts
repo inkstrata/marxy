@@ -1,6 +1,6 @@
-// A root is keyed by its canonical path. The real shell lists and watches canonical paths (symlinks resolved,
-// `/private/tmp` for `/tmp`), so a folder opened through a link must index its files, take watch events, and be one root
-// with the same folder opened by its real path.
+// A root is keyed by its canonical path. The real shell lists canonical paths (symlinks resolved,
+// `/private/tmp` for `/tmp`), and a watch of one names canonical paths, so a folder opened through a link must index its files,
+// take watch events, and be one root with the same folder opened by its real path.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { lstatSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
