@@ -171,3 +171,115 @@ test('Print to a PDF keeps its print rules until the system says the print is ov
     assert.deepEqual(await worn(page), { attr: false, sheets: 0, pane: false });
   });
 });
+
+// ---- what the paper shows: the print's rules on, read in print media ---------------------------------------------------
+
+const PRINTED = '/r/printed.md';
+const CODE = [
+  '# Printed', '', 'Prose with `a code span`, a [link](other.md) and **strong** words.', '', '> A quote with `code` in it.', '',
+  '```ts', '// a comment', '@sealed', 'export class Gauge { private n: number = 42; at() { return `tide ${this.n}\\n`; } }', '```', '',
+  '```rust', '#[derive(Debug)]', 'pub fn main() -> Result<(), String> { let mut x: u32 = 0xff; println!("{x}"); Ok(()) }', '```', '',
+  '```python', '# a comment', '@cached', 'def tide(self, n: int = 3) -> str: return f"high {n}" if n else None', '```', '',
+  '```diff', '--- a/tide.txt', '+++ b/tide.txt', '@@ -1,2 +1,2 @@', ' the same line', '-the old high water at noon', '+the new high water at dusk', '```', '',
+  '| Name | Level |', '| --- | ---: |', '| `bar` | 3.2 |', '',
+].join('\n');
+const NIGHT = (look) => `on = true\nlook = "${look}"\nmode = "night"\nlean = false\n`;
+
+/** Print to a PDF pressed with `look` set, the system's print standing still, and the page read in print media. */
+async function onPaper(page, look) {
+  await openExport(page);
+  await choose(page, 'pdf');
+  await page.click(`.marxy-drawer [data-marxy-left-row="s:look"] button:text-is("${look}")`);
+  await page.waitForSelector(`.marxy-drawer [data-marxy-left-row="s:look"] button[aria-pressed="true"]:text-is("${look}")`);
+  await page.evaluate(() => {
+    window.print = () => {
+      window.__printed = true;
+    };
+  });
+  await page.click('.marxy-drawer .marxy-l-btns .marxy-l-pri');
+  await page.waitForFunction(() => window.__printed === true);
+  await page.emulateMedia({ media: 'print' });
+}
+
+/** Every run of text the pane prints: its words, its colour on the ground it lies on, and their contrast. */
+const inks = (page) =>
+  page.evaluate(() => {
+    const ctx = Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
+    // Laid over what is there already, as the page is painted: a canvas knows every form a computed colour takes.
+    const over = (colours) => {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, 1, 1);
+      for (const c of colours) {
+        ctx.fillStyle = c;
+        ctx.fillRect(0, 0, 1, 1);
+      }
+      return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+    };
+    const light = (rgb) => {
+      const [r, g, b] = rgb.map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const out = [];
+    const walk = document.createTreeWalker(document.querySelector('[data-marxy-print-pane]'), NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const el = walk.currentNode.parentElement;
+      if (!walk.currentNode.data.trim() || !el.checkVisibility({ visibilityProperty: true }) || el.closest('svg')) continue;
+      const grounds = [];
+      for (let e = el; e; e = e.parentElement) grounds.unshift(getComputedStyle(e).backgroundColor);
+      const ground = over(grounds);
+      const [a, b] = [light(ground), light(over([...grounds, getComputedStyle(el).color]))].sort((x, y) => y - x);
+      out.push({ text: walk.currentNode.data.trim().slice(0, 30), colour: getComputedStyle(el).color, ground, contrast: (a + 0.05) / (b + 0.05), code: !!el.closest('pre, code') });
+    }
+    return out;
+  });
+const pale = (runs) => runs.filter((r) => r.contrast < 4.5).map((r) => `${r.text}: ${r.colour} on ${r.ground}, ${r.contrast.toFixed(2)}`);
+
+for (const [name, dark] of [['the theme', {}], ['a look', { '/look.toml': NIGHT('black') }]]) {
+  test(`printed plain from the dark page of ${name}, code is as readable as the text: 4.5 to 1 or more, on white`, async () => {
+    await withFrame({ files: { ...FILES, ...dark, [PRINTED]: CODE }, open: [PRINTED] }, async (page) => {
+      await page.waitForFunction(() => ['typescript', 'rust', 'python'].every((l) => document.querySelector(`[data-marxy-lang="${l}"] [class*="marxy-tok-"]`)) && document.querySelector('.marxy-diff-del-word'));
+      if (dark['/look.toml']) await page.waitForSelector('[data-marxy-pane="0"][data-marxy-look="black"]');
+      const lit = await page.evaluate(() => getComputedStyle(document.querySelector('.marxy-article p code')).color);
+      await onPaper(page, 'Plain');
+      const runs = await inks(page);
+      const code = runs.filter((r) => r.code);
+      assert.ok(code.length > 60 && runs.length > code.length, `the code was read (${code.length} of ${runs.length})`);
+      assert.deepEqual(pale(runs), []);
+      assert.ok(new Set(code.map((r) => r.colour)).size > 6, 'code keeps its colours');
+      assert.deepEqual(runs.find((r) => r.text === 'Printed').ground, [255, 255, 255], 'the page is white');
+      // The sheet's edge, past the page's own box, is painted in the scheme.
+      assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), 'light');
+      await page.emulateMedia({ media: 'screen' });
+      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.marxy-article p code')).color), lit, 'the window keeps its look');
+    });
+  });
+}
+
+for (const [name, dark] of [['the theme', {}], ['a look', { '/look.toml': NIGHT('black') }]]) {
+  test(`printed plain with More contrast from the dark page of ${name}, quiet text and lines keep the stronger colours`, async () => {
+    await withFrame({ files: { ...FILES, ...dark, [PRINTED]: CODE }, open: [PRINTED] }, async (page) => {
+      if (dark['/look.toml']) await page.waitForSelector('[data-marxy-pane="0"][data-marxy-look="black"]');
+      await page.emulateMedia({ contrast: 'more' });
+      await page.waitForSelector(':root[data-marxy-contrast="more"]', { state: 'attached' });
+      await onPaper(page, 'Plain');
+      const roles = await page.evaluate(() => {
+        const at = getComputedStyle(document.querySelector('.marxy-article'));
+        const is = (n) => at.getPropertyValue(`--marxy-color-${n}`).trim();
+        return { quiet: ['text-secondary', 'text-faint'].map(is), text: is('text'), lines: ['rule', 'rule-strong', 'quote-rule', 'divider'].map(is), edge: is('edge') };
+      });
+      assert.deepEqual(roles, { quiet: ['#1d2023', '#1d2023'], text: '#1d2023', lines: ['#74797e', '#74797e', '#74797e', '#74797e'], edge: '#74797e' });
+      assert.deepEqual(pale(await inks(page)), []);
+    });
+  });
+}
+
+test('printed in the look worn, the page keeps its own colours', async () => {
+  await withFrame({ files: { ...FILES, '/look.toml': NIGHT('black'), [PRINTED]: CODE }, open: [PRINTED] }, async (page) => {
+    await page.waitForSelector('[data-marxy-pane="0"][data-marxy-look="black"]');
+    await page.waitForSelector('[data-marxy-lang="rust"] [class*="marxy-tok-"]');
+    const worn = () => page.evaluate(() => ['.marxy-article h1', '.marxy-article p code', '[data-marxy-lang="rust"] [class*="marxy-tok-"]', '.marxy-pane'].map((s) => [getComputedStyle(document.querySelector(s)).color, getComputedStyle(document.querySelector(s)).backgroundColor]));
+    const screen = await worn();
+    await onPaper(page, 'The look worn');
+    assert.deepEqual(await worn(), screen);
+  });
+});

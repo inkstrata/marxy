@@ -4,17 +4,19 @@
 //
 // The bytes compared with stay the same however many rewrites follow, until the reader has seen what is new: a second
 // rewrite never hides the first. Seen is: walked to the end, put away, or read as a page of two sides. A save of the
-// reader's own ends the comparison, since the file is then theirs. A file that only grows by nature (a log, a transcript)
-// says nothing when it grows.
+// reader's own ends the comparison, since the file is then theirs; one of a file no pane shows leaves what another program
+// changed in it new, and nothing of the reader's is. A file that only grows by nature (a log, a transcript) says nothing
+// when it grows.
 //
 // Nothing here draws, writes or reads a file: every byte is one a document's store already held.
 import { changedPlaces, contentHash, pageLangOf, sameFilePath, type ChangedPlace, type ChangedPlaces } from '@marxy/core';
-import { mapRange, throughReload } from '../depths/depth-maths.ts';
+import { mapRange } from '../depths/depth-maths.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { isGlanceStore } from '../document/open-glance.ts';
 import type { DocumentSnapshot, DocumentStore, Transition } from '../document/store.ts';
 import { isUntitled } from '../document/untitled.ts';
 import { lands, remap, type PathMove } from '../files/moved.ts';
+import { throughEdits, withEdits, type Range } from './edits.ts';
 
 /** The largest file whose earlier bytes are kept, and the most kept for tabs no pane shows; the oldest go first. */
 export const KEPT_FILE_MAX = 8 * 1024 * 1024;
@@ -73,7 +75,7 @@ export interface SinceTracker {
   /**
    * Marxy wrote `now` over `was` in the file at `path`. In a pane its own transitions say so; one no pane shows (changes
    * staged across files, saved from its tab) is the reader's own text, and nothing new when they come back to it. Over
-   * another program's change they have not been told of, that change is still new.
+   * another program's change they have not seen, that change is still new, and the reader's own words are not.
    */
   saved(path: string, was: Uint8Array | null, now: Uint8Array): void;
   /** `cb` hears the path of a file whose answer may have changed. */
@@ -185,6 +187,9 @@ export function createSince(deps: SinceDeps): SinceTracker {
     const page = snap.buffer.bytes;
     const edited = page !== r.held && !sameBytes(page, r.held);
     r.places = found && placesOnPage(found.places, edited ? { before: r.held, after: page } : null);
+    // Where the changes stand among the reader's own edits is not known: that there are some still is.
+    if (found?.whole) r.places ??= [];
+    else if (r.places === null) r.found = null;
     if (r.walk) {
       // The marks stay up through another rewrite, at the place nearest the one the reader was at.
       const list = r.places ?? [];
@@ -256,33 +261,50 @@ export function createSince(deps: SinceDeps): SinceTracker {
         settle(r);
         hold(r, snap.disk);
       } else {
-        if (r.places && pageWas) r.places = moveAll(r, throughReload(pageWas, page));
+        // A place the other program wrote again is still one, until they are worked out anew.
+        if (r.places && pageWas) moveAll(r, throughEdits(pageWas, page, COMPARE_MS, true));
         arrive(r, snap.disk, change.appended !== undefined, true);
       }
     } else if (pageWas !== page && r.places && !r.stale) {
       // The reader's own edit: a place it touched is one they have seen.
-      r.places = moveAll(r, (p) => mapRange(change, p));
-      if (r.walk && r.places.length === 0) away(r);
+      const to = pageWas ? throughEdits(pageWas, page, COMPARE_MS) : () => null;
+      moveAll(r, (p) => {
+        const range = to(p);
+        if (range !== null && range !== 'unsure') return range;
+        // Not between the edits: a section moved takes its places along, each with the text it had.
+        const moved = mapRange(change, p);
+        return moved && pageWas && sameBytes(pageWas.subarray(p.start, p.end), page.subarray(moved.start, moved.end)) ? moved : range;
+      });
+      if (r.walk && r.places?.length === 0) away(r);
     } else if (pageWas === page) return;
+    // Too many edits to find the changes among, and one is taken back: they may be found now.
+    else if (r.base && !r.places && !r.stale && (change.kind === 'undo' || (r.held && sameBytes(page, r.held)))) later(r);
     trim();
     tell(r.path);
   }
 
-  /** The places moved by `to`, the ones it loses dropped, with the walk kept at the same one or the next. */
-  function moveAll(r: Record_, to: (p: SincePlace) => { readonly start: number; readonly end: number } | null): SincePlace[] {
+  /**
+   * Moves the places by `to`, the ones it loses dropped, with the walk kept at the same one or the next. One it is not
+   * sure of has them all worked out again from the file itself.
+   */
+  function moveAll(r: Record_, to: (p: SincePlace) => Range | null | 'unsure'): void {
     const out: SincePlace[] = [];
     let at = r.walk?.at ?? 0;
     let first = r.walk?.first ?? 0;
-    (r.places ?? []).forEach((p, i) => {
+    for (const [i, p] of (r.places ?? []).entries()) {
       const range = to(p);
+      if (range === 'unsure') {
+        r.places = null;
+        return later(r);
+      }
       if (range) out.push({ ...p, start: range.start, end: range.end });
       else {
         if (r.walk && i < r.walk.at) at--;
         if (r.walk && i < r.walk.first) first--;
       }
-    });
+    }
     if (r.walk) r.walk = { at: Math.max(0, Math.min(at, out.length - 1)), first: Math.max(0, Math.min(first, out.length - 1)) };
-    return out;
+    r.places = out;
   }
 
   const away = (r: Record_): void => {
@@ -438,8 +460,17 @@ export function createSince(deps: SinceDeps): SinceTracker {
     },
     saved(path, was, now) {
       const r = records.get(path);
-      if (!r || r.store || !was || r.unseen || !asHeld(r, was)) return;
-      settle(r);
+      if (!r || r.store || !was) return;
+      // Written over a file another program had changed behind the tab: that change comes first, and is still new.
+      arrive(r, was);
+      if (r.unseen && r.base && r.held) {
+        // What the reader wrote goes into the bytes compared with as well, and only the other program's change is left.
+        const base = withEdits(r.base, was, now, 2 * COMPARE_MS);
+        settle(r);
+        if (base === null) r.lost = 'memory';
+        else if (!sameBytes(base, now)) r.base = base;
+        r.unseen = r.lost !== null || r.base !== null;
+      } else if (!r.unseen) settle(r);
       hold(r, now);
       trim();
     },
@@ -476,12 +507,18 @@ export function createSince(deps: SinceDeps): SinceTracker {
   };
 }
 
-/** The places of the file on disk where they stand on the page: through the reader's unsaved edits, when there are any. */
-function placesOnPage(places: readonly ChangedPlace[], edits: { readonly before: Uint8Array; readonly after: Uint8Array } | null): SincePlace[] {
+/**
+ * The places of the file on disk where they stand on the page: through the reader's unsaved edits, when there are any.
+ * Null when it is not known in the time there is.
+ */
+function placesOnPage(places: readonly ChangedPlace[], edits: { readonly before: Uint8Array; readonly after: Uint8Array } | null): SincePlace[] | null {
   if (!edits) return [...places];
-  const to = throughReload(edits.before, edits.after);
-  return places.flatMap((p) => {
+  const to = throughEdits(edits.before, edits.after, COMPARE_MS);
+  const out: SincePlace[] = [];
+  for (const p of places) {
     const range = to(p);
-    return range ? [{ ...p, start: range.start, end: range.end }] : [];
-  });
+    if (range === 'unsure') return null;
+    if (range) out.push({ ...p, start: range.start, end: range.end });
+  }
+  return out;
 }
