@@ -523,18 +523,14 @@ export function createFontViewer(o: FontOptions): PaneViewer {
     }
     if (f && f.axes.some((a) => !a.hidden)) col.append(axesBox(f));
     col.append(specimen(f, d), tablesSection());
-    if (shell.can.openFiles) col.append(systemViewerLine());
-    page.append(col);
-    return page;
-  }
-
-  function systemViewerLine(): HTMLElement {
     const foot = el('p', 'marxy-font-foot');
     const open = el('button', 'marxy-linkish', 'Open in default app');
     open.type = 'button';
     open.addEventListener('click', () => void handOver(shell, path, 'open', host?.closest<HTMLElement>('section.marxy-pane') ?? undefined));
     foot.append(open, ' hands it to the system’s font viewer, which can install it.');
-    return foot;
+    col.append(foot);
+    page.append(col);
+    return page;
   }
 
   function cardPage(): HTMLElement {

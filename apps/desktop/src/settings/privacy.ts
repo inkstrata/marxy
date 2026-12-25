@@ -7,7 +7,6 @@
 // holds every other member of the `Shell` interface in `LOCAL_ONLY_CALLS`, so a call added to the shell without a row here fails the
 // test. "Nothing else leaves this Mac" is `NOTHING_ELSE`, and is drawn only beside that table.
 import type { AppShell } from '../app.ts';
-import type { ShellNeed } from '@marxy/shell-api';
 import type { OwnFolderShell } from '../app-types.ts';
 
 /** The sentence the page ends the list with. It is true while `privacy.test.ts` passes. */
@@ -19,8 +18,6 @@ export interface LeaveRow {
   readonly action: string;
   /** The members of `Shell` (`packages/shell-api/src/index.ts`) this action goes through. */
   readonly calls: readonly string[];
-  /** The answer of the shell's record it needs: where that is no, nothing leaves this way and the row is not shown. */
-  readonly needs?: ShellNeed;
   /**
    * Whether the desktop shell implements the calls today. `false`: the contract names the call and the page says plainly that the action
    * is not there yet, so a reader is told what it will send before it exists. `privacy.test.ts` reads `shell/tauri.ts` and fails when
@@ -42,7 +39,6 @@ export const LEAVES_THIS_MAC: readonly LeaveRow[] = [
     id: 'open-link',
     action: 'Opening a link',
     calls: ['openExternal'],
-    needs: 'openLinks',
     built: true,
     sends: 'The address of the link, and nothing of the document. Only http, https and mailto addresses are opened.',
     to: 'The system, which opens it in your default browser or mail app. Marxy sends nothing itself.',
@@ -51,7 +47,6 @@ export const LEAVES_THIS_MAC: readonly LeaveRow[] = [
     id: 'remote-image',
     action: 'Loading a message’s images from the network',
     calls: ['fetchRemoteImage'],
-    needs: 'fetchImages',
     built: true,
     sends: 'A request for each image’s address over https, with no cookies, no Referer and nothing of the message, made by the app only after you press Load them for this message, for that message until its tab closes. Nothing is remembered.',
     to: 'The servers that host the images, which see your IP address and the addresses asked for, and so that the message was opened, and when.',

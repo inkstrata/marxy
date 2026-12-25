@@ -32,7 +32,7 @@ export function load(st: HistoryState, handle: AppHandle, path: string, key: str
   void (async () => {
     let listing: HistoryListing;
     try {
-      listing = await handle.shell.historyLog(path);
+      listing = await handle.shell.historyLog!(path);
     } catch (e) {
       listing = { kind: 'error', message: messageOf(e) };
     }
@@ -51,7 +51,7 @@ export function load(st: HistoryState, handle: AppHandle, path: string, key: str
 async function openVersion(handle: AppHandle, path: string, c: HistoryCommit): Promise<void> {
   const when = commitWhen(c, Date.now());
   try {
-    const bytes = await handle.shell.historyRead(path, c.sha);
+    const bytes = await handle.shell.historyRead!(path, c.sha);
     await handle.panes().openScratch(await versionText(handle.shell, path, bytes), { label: `${basename(path)}, as of ${shortId(c.sha)}`, beside: true });
   } catch (e) {
     const err = e as { code?: string; message?: string };
@@ -79,7 +79,7 @@ function commitRow(handle: AppHandle, path: string, c: HistoryCommit, now: numbe
 
 /** Appends the section for `path`. `key` changes when the file's history may have (a copy kept, a save). */
 export function renderHistory(st: HistoryState, handle: AppHandle, path: string, key: string, body: HTMLElement, redraw: () => void): void {
-  if (!handle.shell.can.readHistory) return;
+  if (!handle.shell.historyLog || !handle.shell.historyRead) return;
   body.append(sec('History', ABOUT));
   st.path = path;
   if (st.list?.key !== key || Date.now() - st.list.at > HISTORY_STALE_MS) load(st, handle, path, key, redraw);

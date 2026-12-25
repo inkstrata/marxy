@@ -14,7 +14,7 @@ import { sideOwnerOf } from './side.ts';
 import { splitRefusal } from '../pane/fit.ts';
 import type { AppPanes } from '../pane/index.ts';
 import { isProgram } from '../viewers/file.ts';
-import { canHandOver, handOver as handTo } from '../files/commands.ts';
+import { handOver as handTo } from '../files/commands.ts';
 
 /** What the explorer knows of the file it glances at, and the glance would otherwise have to read to learn. */
 export interface GlanceAbout {
@@ -41,13 +41,11 @@ export interface KitGlance {
   sheeted(): boolean;
   /** What the explorer said of `path`, when it is the file glanced at now; else null. */
   about(path: string): GlanceAbout | null;
-  /** Whether this shell can hand a file to the system that way: what it cannot is not offered. */
-  canHandOver(how: 'open' | 'reveal'): boolean;
   /** Hands the glanced file to the system (the click is the asking: the file is marked opened first). Only the file glanced at now. */
   handOver(path: string, how: 'open' | 'reveal'): Promise<void>;
 }
 
-export const KIT_GLANCE_KEYS = ['show', 'close', 'isOpen', 'room', 'sheeted', 'about', 'canHandOver', 'handOver'] as const satisfies readonly (keyof KitGlance)[];
+export const KIT_GLANCE_KEYS = ['show', 'close', 'isOpen', 'room', 'sheeted', 'about', 'handOver'] as const satisfies readonly (keyof KitGlance)[];
 
 type Pane = AppPanes['panes'][number];
 
@@ -176,8 +174,6 @@ export function glanceOf(handle: AppHandle): KitGlance {
     sheeted: () => sheet,
 
     about: (path: string) => (asked !== null && asked.path === path ? asked.about : null),
-
-    canHandOver: (how: 'open' | 'reveal') => canHandOver(handle.shell, how),
 
     async handOver(path: string, how: 'open' | 'reveal') {
       if ((!sheet && current() === null) || asked?.path !== path) return;

@@ -11,7 +11,6 @@ import { cleanPage, leftOutLine, type CleanedPage } from '@marxy/core/src/page/c
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import type { AppShell } from '../app-types.ts';
 import { appHandle } from '../commands/app-handle.ts';
-import { openWebLink } from '../commands/web-link.ts';
 import { el } from '../frame/dom.ts';
 import type { CardDef } from '../frame/cards/types.ts';
 import { notify } from '../notices/index.ts';
@@ -79,7 +78,7 @@ export function createPageViewer(o: PageOptions): PaneViewer {
 
   function openLink(href: string, row: HTMLElement): void {
     if (/^(?:https?|mailto):/i.test(href)) {
-      void openWebLink(shell, href, pane());
+      if (shell.openExternal) void shell.openExternal(href);
       return;
     }
     if (hasScheme(href) || href.startsWith('#') || href === '') {
@@ -117,8 +116,8 @@ export function createPageViewer(o: PageOptions): PaneViewer {
     frame.draw(c, remote.loaded());
     const account = [
       `In the sandbox: ${leftOutLine(c.left)}.`,
-      shell.can.fetchImages ? 'Images from the network are loaded only when you ask, for this page until its tab closes; nothing is remembered.' : 'Images from the network are not loaded.',
-      `Links in the page are shown but never followed when clicked. The Links panel lists them: a link to a file beside this one opens here, and a web address ${shell.can.openLinks ? 'opens in your browser' : 'can be copied'}.`,
+      'Images from the network are loaded only when you ask, for this page until its tab closes; nothing is remembered.',
+      'Links in the page are shown but never followed when clicked. The Links panel lists them: a link to a file beside this one opens here, and a web address opens in your browser.',
       'The page is drawn with its own styles, on its own background. Source has its code, and is where it is edited.',
     ];
     col.append(accountBeside(line, account));
@@ -162,7 +161,7 @@ export function createPageViewer(o: PageOptions): PaneViewer {
       body.append(line, from, list, tiers, codeButton());
     },
   };
-  const links = linksCard({ links: () => page().links, open: openLink, opens: () => shell.can.openLinks });
+  const links = linksCard({ links: () => page().links, open: openLink });
 
   return {
     path,
@@ -188,7 +187,7 @@ export function createPageViewer(o: PageOptions): PaneViewer {
     passing: () => [],
     headSay: () => null,
     key: () => false,
-    panelKey: () => `${id}:${page().links.length}:${remote.loaded() ? 'on' : 'off'}:${shell.can.openLinks}`,
+    panelKey: () => `${id}:${page().links.length}:${remote.loaded() ? 'on' : 'off'}`,
     exports: (m) =>
       m === 'rendered'
         ? [

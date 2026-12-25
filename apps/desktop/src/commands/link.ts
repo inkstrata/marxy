@@ -28,6 +28,8 @@ async function follow(ctx: AppContext): Promise<void> {
   if (at) await appHandle()?.selection.selectAt(at, { link: 'go' });
 }
 
+const canOpenExternal = (): boolean => typeof appHandle()?.selection.runtime()?.shell.openExternal === 'function';
+
 export function linkCommands(): readonly Command[] {
   return [
     {
@@ -45,10 +47,9 @@ export function linkCommands(): readonly Command[] {
       id: 'link.open-external',
       title: 'Open the link in the browser',
       group: 'selection',
-      needs: ['openLinks'],
       when: (ctx) => {
         const url = selectedLinkUrl(ctx.selection);
-        return url !== null && linkKind(url) === 'web' && anchorOf(ctx) !== null;
+        return url !== null && linkKind(url) === 'web' && anchorOf(ctx) !== null && canOpenExternal();
       },
       run: follow,
     },

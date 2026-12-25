@@ -173,12 +173,11 @@ export function documentCommands(): readonly Command[] {
       // On macOS the menu's Open File… takes Cmd+O first; this is the door on Windows and Linux, which have no menu bar.
       global: true,
       group: 'document',
-      needs: ['pick'],
-      when: () => appHandle() !== null,
+      when: () => appHandle()?.shell.openDialog !== undefined,
       run: async (ctx) => {
         ctx.closePalette();
         const handle = appHandle();
-        const paths = (await handle?.shell.openDialog({ multiple: true })) ?? [];
+        const paths = (await handle?.shell.openDialog?.({ multiple: true })) ?? [];
         for (const path of paths) await handle?.open(path);
       },
     },

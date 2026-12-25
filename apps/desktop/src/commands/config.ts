@@ -11,7 +11,7 @@ export async function editConfig(handle: AppHandle): Promise<void> {
   if (!shell.can.ownFolder) return;
   const { config } = await shell.configPaths();
   try {
-    await shell.peekFile(config);
+    await (shell.peekFile ?? shell.readFile)(config);
   } catch {
     notify({ kind: 'info', text: 'config.toml does not exist yet · changing a setting creates it', fades: true });
     return;

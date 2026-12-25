@@ -17,7 +17,7 @@ import { saveHeld, unseenHeld } from '../left/held.ts';
 import { notify } from '../notices/index.ts';
 import { proposalOn } from '../proposals/state.ts';
 import { isProgram } from '../viewers/file.ts';
-import { canHandOver, handOver, osOf, type FileEnv } from './commands.ts';
+import { handOver, osOf, type FileEnv } from './commands.ts';
 
 /** A tab that is no file: a scratch document or a page of the app's own. */
 const scratch = (path: string): boolean => isUntitled(path) || isAppPage(path);
@@ -43,7 +43,7 @@ export function fileEnvIn(handle: AppHandle, context: () => AppContext): FileEnv
     os: osOf(typeof navigator === 'undefined' ? '' : navigator.platform),
     front,
     twoPanes: () => handle.panes().panes.length > 1,
-    canHandOver: (how) => canHandOver(handle.shell, how),
+    canHandOver: () => typeof handle.shell.openInSystem === 'function',
     scratch,
     isProgram,
     isPinned: (path) => palette()?.session.pinned.includes(path) ?? false,

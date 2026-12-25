@@ -1361,7 +1361,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
   /** The one row of an empty window: the system's open dialog, as Mod+O runs it. */
   const openFileRows = (): LineRow[] => {
     const cmd = commands().find((c) => c.id === 'document.open');
-    if (!cmd?.when(buildAppContext())) return [];
+    if (cmd === undefined) return [];
     return [{ key: 'start:open-file', group: 'Start', title: 'Open a file', key2: shownChord(cmd), run: () => void cmd.run(buildAppContext()) }];
   };
   const GO_HEADINGS = 8;
