@@ -18,8 +18,8 @@ chord asks it. Three listeners hear the keys, in this order:
 Whether a key is the page's at all is asked of `keyOwner` (`apps/desktop/src/keys/owner.ts`): an open menu, the Line, a
 sheet or a modal has the keyboard while it is up. The pane chords, the command registry, Enter on a selection, the
 frame's two Escapes, the left section's keys and the archive filter's Escape ask it. Not every handler does yet: a log's
-level filter and the peek in Links hear Escape on the whole document without asking, and an app page, the viewers' keys
-and paging look at what is around the key's target instead.
+level filter and the peek in Links hear Escape on the whole document without asking, and the viewers' keys and paging
+look at what is around the key's target instead.
 
 The menu key and Shift+F10 are a command's like any other (`menu.open`): outside a field and under no dialog, they open
 the menu of what has the focus, asked of its surface by the right-click's owner (`apps/desktop/src/menu/context.ts`): a
