@@ -37,7 +37,10 @@ export { MAX_PANES, type Pane, type PaneContent, type PaneSet } from './pane-set
 export { idsForSlot, type Slot } from './dom.ts';
 
 /** A pane's content: its view and the open path that shows documents in it. */
-export type AppPane = PaneContent & OpenPath;
+export type AppPane = PaneContent & OpenPath & {
+  /** `cb` on each change typed in the pane's Source or in a block open in place; returns the unsubscribe. */
+  onTyped(cb: () => void): () => void;
+};
 
 export interface PanesDeps {
   readonly shell: AppShell;
@@ -216,6 +219,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
   function content(parts: PaneParts, slot: Slot): AppPane {
     let openPath: OpenPath | null = null;
     let self: AppPane | null = null;
+    const typing = new Set<() => void>();
     // The command context is the first pane's; a second pane's task click edits its own store, never the
     // focused one's. The selection is the window's one, told about this pane's page.
     const selection = (): RenderedSelection | null => deps.selection()?.forArticle(parts.article) ?? null;
@@ -233,7 +237,10 @@ export function createPanes(deps: PanesDeps): AppPanes {
       modeChosen: (path, mode) => {
         if (landsInRead(path)) setSourceChosen(path, mode === 'source');
       },
-      typed: () => drafts?.typed(view),
+      typed: () => {
+        drafts?.typed(view);
+        for (const cb of [...typing]) cb();
+      },
       leaving: () => drafts?.leaving(view),
     });
     live.add(view);
@@ -265,6 +272,10 @@ export function createPanes(deps: PanesDeps): AppPanes {
     self = {
       ...path,
       view,
+      onTyped(cb) {
+        typing.add(cb);
+        return () => void typing.delete(cb);
+      },
       destroy() {
         path.close();
         view.destroy();

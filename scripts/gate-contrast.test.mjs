@@ -57,6 +57,18 @@ test('4.499 fails a 4.5 floor (secondary text on the ground)', () => {
   assert.ok(audit(sheet).failures.some(f => /text-secondary on bg = 4\.49 < 4\.5$/.test(f)));
 });
 
+test('the colour each changed word of a patch is written in is measured on its own tint', () => {
+  const base = readFileSync(`${ROOT}packages/theme/src/base.css`, 'utf8');
+  for (const word of ['diff-del-word', 'diff-add-word']) {
+    const colours = [...base.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter(([, sel]) => sel.replace(/\/\*[\s\S]*?\*\//g, '').trim().split(/\s*[,()]\s*/).includes(`.marxy-${word}`))
+      .flatMap(([, , decls]) => /(?:^|[;\s])color:\s*var\(--marxy-color-([\w-]+)\)/.exec(decls)?.[1] ?? []);
+    assert.ok(colours.length > 0, word);
+    const fg = colours.at(-1);
+    assert.ok(FLOORS.some(row => row.fg.includes(fg) && row.floor >= 4.5 && row.grounds.includes(`${word}@code-bg`)), `${fg} on ${word}`);
+  }
+});
+
 test('a translucent selection is composited over the code ground before it is measured', () => {
   const sheet = css({ ...BASE, 'color-code-bg': '#000000', 'color-bg': '#000000', 'color-text': '#ffffff', 'color-code-text': '#e0e0e0', 'color-selection': 'rgba(255, 255, 255, 0.1)' });
   const r = audit(sheet);

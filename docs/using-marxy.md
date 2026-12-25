@@ -195,8 +195,9 @@ icon for what it is and opens its second line with its kind and size.
 (`index/`, `collection/`). Only Markdown files are read for the index (title and headings from their
 first 256 KB); `.gitignore` and `.ignore` are honoured and folders such as `node_modules`, `target` and
 `.git` are skipped. The index is kept in `index-<hash>.json` in the data folder and patched from a tree
-watch. `#` searches file contents through the shell without indexing them: smart case, files up to 256 MB read
-in chunks, binaries and credential files (`.env`, `.npmrc`, keys and the like; see file-kinds) skipped. The notice under the field says when a search stopped early (after
+watch. A file in two of these folders, one inside the other, is listed and counted once: Places shows it under the
+inner one, and it stays when either folder is closed and the other still holds it. `#` searches file contents
+through the shell without indexing them: smart case, files up to 256 MB read in chunks, binaries and credential files (`.env`, `.npmrc`, keys and the like; see file-kinds) skipped. The notice under the field says when a search stopped early (after
 1 GB read, 15 seconds or 100,000 files) and how many files were skipped as binary, too large or unreadable. The
 Search panel reads whole files and still leaves out those over 4 MB, saying how many.
 
@@ -208,7 +209,7 @@ Search panel reads whole files and still leaves out those over 4 MB, saying how 
 | Rail | icons for the panels, with Look and Settings at its foot; a right-click on a button opens its menu, on the empty stretch *Arrange the rail…* (in Kits) and the window's menu | `left/frame.ts`, `left/rail-menu.ts`, `kits/registry.ts` |
 | Drawer | the panel shown beside the page | `left/frame.ts` |
 | Panes | one or two documents side by side, with a divider between | `pane/` |
-| Pane head | Back and Forward, the crumbs (place, folders, file, the headings above the reading line), chips for the reading, encoding and unsaved changes, and Read / Source | `frame/head.ts`, `frame/crumbs.ts` |
+| Pane head | Back and Forward, the crumbs (place, folders, file, the headings above the reading line; in Source, a heading just typed is named once it is saved or Read is shown), chips for the reading, encoding and unsaved changes, and Read / Source | `frame/head.ts`, `frame/crumbs.ts` |
 | Spine | a map down the right edge of a page in Read: heading ticks, the view, the cursor's part, find hits, unsaved changes and notes; press or drag to move | `frame/spine.ts` |
 | Notices | messages at the foot of each pane | `notices/index.ts` |
 | Verb bar | the verbs for the part under the cursor, at the foot of the focused pane | `selection/verb-bar.ts` |
@@ -549,8 +550,8 @@ once you have seen what is new.
   why it cannot show where.
 - A log or a file of JSON lines that grows says nothing. Neither does a change of line endings or blank lines alone.
 - What was taken out just before text the page does not draw (a comment, link definitions), or at the end of the file, has
-  its rule under the last part before it. A change in such text itself has no bar, and `w` says so. With more than 600 places the
-  ones round you are marked. "About" before the number means the comparison was cut short, and one place may hold several changes.
+  its rule under the last part before it, in the same quote or item where it stood in one. A change in such text itself has
+  no bar, and `w` says so. With more than 600 places the ones round you are marked. "About" before the number means the comparison was cut short, and one place may hold several changes.
 - In Source the word does the same and moves the caret; the marks are Read's. A page Marxy does not set itself (HTML)
   opens both sides at once.
 
@@ -558,7 +559,8 @@ once you have seen what is new.
 
 Compare pages are scratch pages beside the document holding a summary and one diff, with changed words
 marked, in a long paragraph too: what other programs changed since you last saw the file, the unsaved changes, the file in the other pane, or an
-earlier copy. The Line's `~`, the tab menu, Places and Versions start them. Nothing is written.
+earlier copy. In a very large diff the shorter runs of changed lines have their words marked, and the longest may be shown
+as whole lines, removed and added. The Line's `~`, the tab menu, Places and Versions start them. Nothing is written.
 
 ## Find and replace
 
@@ -593,7 +595,10 @@ system's print dialog (Plain is dark ink on white, code and its colours too, wha
 prints a dark page on its own ground to the sheet's edges, whether or not the dialog prints background graphics, and on a Mac and on
 Linux, whose print leaves the margins bare, prints a dark page as Plain, which the panel says beforehand), the file as written, plain text, JSON Lines for tables, one combined page or
 Markdown file, or a zip bundle (the files as on disk, with an optional manifest of sizes and SHA-256,
-notes, unsaved changes as patches, the files they link and a page of each). A viewer adds its own forms:
+notes, unsaved changes as patches, the files they point to and a page of each). The files a Markdown page points to are the
+ones a click on its links would open, however a link is written, with its pictures and the paths it writes out for files beside
+it (`src/main.rs`), as long as they are in its own repository and Marxy lists them: a file that a `.gitignore` or an `.ignore` names is left out. Each is there
+once, and none for a link that is refused, leads to a folder or could be several files. A viewer adds its own forms:
 an archive's listing, a PDF's text, a mail part, a sheet or table as CSV, a database's schema. A CSV cell that opens with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'` so a spreadsheet shows it as text; a plain number such as `-3.5` is left as it is. A database view stopped at its 2 s cap exports the rows it gave, and the preview says the rest are not in the file.
 Everything goes through the system's save dialog.
 

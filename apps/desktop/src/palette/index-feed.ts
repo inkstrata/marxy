@@ -3,7 +3,7 @@
 // prepared once per change so a keystroke only matches. Moved out of view.ts, which reads from here.
 // A watch event's patch changes only the rows it names; a change of the root set rebuilds.
 import type { IndexEntry } from '@marxy/core';
-import { rootRank, SCOPE_ENTRY_CAP, scopedEntries, scopeRoots } from '../collection/scope.ts';
+import { inScope, rootRank, SCOPE_ENTRY_CAP, scopedEntries, scopeRoots } from '../collection/scope.ts';
 import type { IndexPatch } from '../index/service.ts';
 import { prepareIndex, removeRows, upsertRows, type PreparedIndex, type RootRank } from './search.ts';
 
@@ -61,6 +61,7 @@ export function createIndexFeed(source: IndexFeedSource): IndexFeed {
   let scoped: readonly IndexEntry[] = [];
   let prepared = prepareIndex(scoped);
   let rank: RootRank = rootRank([]);
+  let scope: readonly string[] = [];
   let notice: string | undefined;
   let watchNotice: string | undefined;
   /** path -> its place in `scoped`. */
@@ -71,7 +72,7 @@ export function createIndexFeed(source: IndexFeedSource): IndexFeed {
   };
 
   const rebuild = () => {
-    const scope = scopeRoots({ current: current ?? source.currentRoot(), declared, recent: source.recentRoots() });
+    scope = scopeRoots({ current: current ?? source.currentRoot(), declared, recent: source.recentRoots() });
     const result = scopedEntries(all, scope);
     scoped = result.entries;
     notice = result.notice;
@@ -92,10 +93,12 @@ export function createIndexFeed(source: IndexFeedSource): IndexFeed {
     if (paths.size === 0) return;
     if (notice !== undefined) return rebuild();
     const winner = new Map<string, IndexEntry>();
-    for (const entry of all) {
-      if (!paths.has(entry.path)) continue;
-      const held = winner.get(entry.path);
-      if (held === undefined || rank(entry.root) < rank(held.root)) winner.set(entry.path, entry);
+    const as = inScope(all, scope);
+    for (const held of all) {
+      if (!paths.has(held.path)) continue;
+      const entry = as(held);
+      const best = winner.get(entry.path);
+      if (best === undefined || rank(entry.root) < rank(best.root)) winner.set(entry.path, entry);
     }
     let added = 0;
     for (const path of winner.keys()) if (!place.has(path)) added++;

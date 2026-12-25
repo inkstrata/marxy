@@ -3,7 +3,7 @@
 import { createBuffer, encodeSourceText } from '@marxy/core';
 import { createSourceEditor } from './editor.ts';
 import { leaveSourceMode } from './buffer-commit.ts';
-import { scrollSourceToByte, sourceReadingPosition } from './mode-switch.ts';
+import { sourceReadingPosition } from './mode-switch.ts';
 
 function decodeBase64(b64: string): Uint8Array {
   const bin = atob(b64);
@@ -45,7 +45,7 @@ async function scrollPerf(bytesB64: string, path: string, steps: number) {
 async function roundTrip(bytesB64: string, path: string, byteOffset: number) {
   const { editor, buffer } = await mountEditor(bytesB64, path);
   const readingLine = Math.round(window.innerHeight * 0.4);
-  scrollSourceToByte(buffer, editor.view, byteOffset, readingLine);
+  editor.scrollToByte(byteOffset);
   // CodeMirror applies the scroll in its next measure, a frame later.
   for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r));
   const doc = editor.docText();
@@ -54,7 +54,7 @@ async function roundTrip(bytesB64: string, path: string, byteOffset: number) {
   return {
     changed: left.changed,
     hashSame: sameBytes,
-    byteOffset: sourceReadingPosition(left.buffer, editor.view, readingLine).byteOffset,
+    byteOffset: editor.placeAt(sourceReadingPosition(editor.view, readingLine).pos).over,
   };
 }
 
