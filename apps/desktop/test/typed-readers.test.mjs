@@ -229,7 +229,14 @@ test('Clip: of headings that repeat, the row copies its own when Source is typed
     await row.waitFor();
     // The first `Fixed` brought to the top of the page, and pressed, so the rows name it.
     const fixed = page.locator('article#doc h3').first();
-    await fixed.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await page.evaluate(() => {
+      const handle = window.__marxyHandle;
+      handle.panes().focused.view.landOn(handle.document().snapshot().buffer.text.indexOf('### Fixed'));
+    });
+    await page.waitForFunction(() => {
+      const handle = window.__marxyHandle;
+      return handle.panes().focused.view.position().byteOffset === handle.document().snapshot().buffer.text.indexOf('### Fixed');
+    });
     await fixed.click();
     const named = () => page.waitForFunction(() => document.querySelector('.marxy-drawer')?.textContent.includes('§ Fixed'));
     await named();
