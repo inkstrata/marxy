@@ -19,12 +19,17 @@ use tauri::test::{get_ipc_response, mock_builder, mock_context, noop_assets, INV
 use tauri::webview::InvokeRequest;
 use tauri::{Listener, WebviewWindowBuilder};
 
+const MAX_PART: usize = 64 << 20;
+
 type Out = Arc<Mutex<Box<dyn Write + Send>>>;
 
 fn read_part(from: &mut impl Read) -> std::io::Result<Vec<u8>> {
     let mut len = [0u8; 4];
     from.read_exact(&mut len)?;
-    let mut part = vec![0u8; u32::from_le_bytes(len) as usize];
+    let len = u32::from_le_bytes(len) as usize;
+    // Anything else written to Node's stdout reads as a length: said at once, not waited for.
+    assert!(len <= MAX_PART, "not a frame: {len} bytes");
+    let mut part = vec![0u8; len];
     from.read_exact(&mut part)?;
     Ok(part)
 }

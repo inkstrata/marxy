@@ -361,7 +361,7 @@ export const PROMISES: readonly Promised[] = [
       same([size?.width, size?.height], [1, 1], 'its size');
       const facts = await shell.imageFacts(`${folder}/a.gif`);
       same([facts?.width, facts?.height], [1, 1], 'its facts');
-      await refused(shell.imageFacts(`${folder}/b.gif`), 'outside', 'facts of its neighbour');
+      same(await shell.imageFacts(`${folder}/b.gif`), null, 'facts of its neighbour');
       await refused(shell.imageSize(`${folder}/b.gif`), 'outside', 'the size of its neighbour');
     },
   },

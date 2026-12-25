@@ -92,7 +92,7 @@ test('a place folder that holds no open document draws its pictures: the shell i
   await withPage(async (page) => {
     page.setDefaultTimeout(20_000);
     await start(page, { '/r/shots/one.png': ICON, '/r/shots/two.png': ICON, '/r/shots/three.png': ICON, '/r/shots/notes.md': { b64: b64('# n\n') } });
-    assert.equal(await page.evaluate(() => window.__marxyHandle.shell.imageFacts('/r/shots/one.png').then(() => 'served', (e) => e.code)), 'outside', 'nothing is served before the page is there');
+    assert.equal(await page.evaluate(() => window.__marxyHandle.shell.imageFacts('/r/shots/one.png')), null, 'nothing is served before the page is there');
     await openColumns(page, '/r/shots');
     await page.waitForFunction(() => document.querySelectorAll('[data-marxy-ex-col="/r/shots"] .marxy-ex-pic canvas').length === 3);
     assert.equal(((await pics(page, '/r/shots')).find((r) => r.name === 'notes.md')).pic, '', 'a file that is no image keeps its icon');

@@ -8,7 +8,7 @@
  */
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
-import { comparablePath, fileKey, normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import { fileKey, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import { isInsideImageRoot } from '@marxy/core/src/render/images.ts';
 import { searchablePaths } from '@marxy/core/src/index-model/content-search.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
@@ -741,8 +741,8 @@ export const shell: Pick<
         opts?.onRefused?.(refusal);
         return;
       }
-      // Spelled with `/` as `readDir` and `realPath` spell a path, and without the verbatim prefix the watch gives a long one.
-      const mine = eventsForWatch(payload, key).map((e) => (e.to === undefined ? { ...e, path: comparablePath(e.path) } : { ...e, path: comparablePath(e.path), to: comparablePath(e.to) }));
+      // Spelled as `readDir` and `realPath` spell a path: Rust names a Windows file with backslashes.
+      const mine = eventsForWatch(payload, key).map((e) => (e.to === undefined ? { ...e, path: normalizePath(e.path) } : { ...e, path: normalizePath(e.path), to: normalizePath(e.to) }));
       if (mine.length === 0) return;
       pushAll(pending, mine);
       if (timer !== undefined) clearTimeout(timer);

@@ -7,6 +7,9 @@ import { dirname, join } from 'node:path';
 const [casesDir, ownDir] = process.argv.slice(2);
 const slashed = (path) => (process.platform === 'win32' ? path.replaceAll('\\', '/') : path);
 
+// stdout carries the frames, so what the shell says to the console goes with the report.
+for (const say of ['log', 'info', 'debug']) console[say] = console.error;
+
 let nextId = 1;
 const waiting = new Map();
 const callbacks = new Map();
@@ -47,6 +50,9 @@ process.stdin.on('data', (chunk) => {
     waiting.delete(header.id);
   }
 });
+
+// The test is gone, so nobody hears the rest.
+process.stdin.on('end', () => process.exit(1));
 
 // What `@tauri-apps/api` finds in the webview.
 const internals = {

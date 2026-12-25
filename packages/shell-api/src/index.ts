@@ -479,8 +479,8 @@ export interface Shell {
    */
   readRange(path: string, offset: number, length: number): Promise<Uint8Array>;
   /**
-   * What an image is, from its own bytes (`ImageFacts`), or null when it is not an image the shell's reader knows. A
-   * file the page has opened only.
+   * What an image is, from its own bytes (`ImageFacts`), or null when it is not an image the shell's reader knows,
+   * cannot be read, or is not a file the page has opened.
    */
   imageFacts(path: string): Promise<ImageFacts | null>;
   /**
