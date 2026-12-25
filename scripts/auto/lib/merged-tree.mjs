@@ -9,7 +9,7 @@ import path from 'node:path';
 
 /**
  * The checks of `pnpm check` that read files alone, and need no package but `typescript`. They run as the merged tree has
- * them, not as `main` does: a pull request that moves code changes a check's own list with it (one in five does), and
+ * them, not as `main` does: a pull request that moves code changes a check's own list with it (about one in five does), and
  * `main`'s copy would hold it for good. So this runs the pull request's code as whoever runs the gate, and it is no
  * sandbox: a script could find that login. What it trusts is what the merge trusts, since it comes last, when the same
  * code would be on `main` a moment later and the nightly run would execute it on this machine.
