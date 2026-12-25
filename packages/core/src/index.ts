@@ -24,6 +24,8 @@ export { checkInvariants } from './parse/invariants.ts';
 export type { Violation } from './parse/invariants.ts';
 export { outlineFrom } from './outline/outline.ts';
 export type { OutlineEntry } from './outline/outline.ts';
+export { findingsOf, headingIsFinding, isId, LEAD_CHARS, leadOf, listHasFindings, sentenceColumn } from './outline/findings.ts';
+export type { CellText, Finding, Lead } from './outline/findings.ts';
 export * from './buffer/index.ts';
 export * from './scale/index.ts';
 export * from './sourcemap/index.ts';
