@@ -45,7 +45,7 @@ export { countWords } from './index-model/words.ts';
 export { isDeniedName } from './index-model/deny.ts';
 export { derivesTranscript, SESSION_TITLE_BYTES, sessionTitleIn, sessionTitleOf } from './index-model/session-title.ts';
 export { collapsePath, isInsideImageRoot, resolveImageSrc } from './render/images.ts';
-export { lineFragment } from './render/heading-ids.ts';
+export { fragmentIdCandidates, headingForFragment, headingStartsById, lineFragment } from './render/heading-ids.ts';
 export { opensWithScheme } from './sanitize/urls.ts';
 export { latin1Text } from './buffer/latin1.ts';
 export { diffLines, splitLines, DEFAULT_MAX_LINES } from './diff/lines.ts';
@@ -57,7 +57,7 @@ export { fileKey, isUnderRoot, otherSpellings, respelled, sameFilePath, spelledA
 export { carriedThrough } from './diff/carry.ts';
 export { changedPlaces } from './diff/places.ts';
 export type { ChangedPlace, ChangedPlaces } from './diff/places.ts';
-export { addressesIn, addressesInPlain, linksIn } from './transforms/addresses.ts';
+export { addressesIn, addressesInPlain, anchorsIn, linksIn } from './transforms/addresses.ts';
 export type { Addresses, LinkWritten } from './transforms/addresses.ts';
 export { CATALOGUE, NOT_YET, TRANSFORMS, transformById, runTransform } from './transforms/registry.ts';
 export type { CatalogueEntry, ParsedText, Transform, TransformContext, TransformGroup, TransformKind } from './transforms/registry.ts';

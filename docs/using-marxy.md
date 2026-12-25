@@ -618,7 +618,14 @@ diagram) is made smaller until all of it is on the sheet. Below about half size 
 of its widest columns, a formula at its operators. The page in the window does not change. The files a Markdown page points to are the
 ones a click on its links would open, however a link is written, with its pictures and the paths it writes out for files beside
 it (`src/main.rs`), as long as they are in its own repository and Marxy lists them: a file that a `.gitignore` or an `.ignore` names is left out. Each is there
-once, and none for a link that is refused, leads to a folder or could be several files. A viewer adds its own forms:
+once, and none for a link that is refused, leads to a folder or could be several files. They keep their folders in the
+bundle, so a link from one to another works once it is unpacked. Before you build, the panel lists what you would give away
+and what would not work. A file that may hold secrets (`.env`, a private key, a certificate: the names that are kept out of
+search and previews) stays out when a page only points to it, until you tick it there; one you ticked in Places goes in,
+and can be taken out there. Under *Links that will not work* is every link of the pages in the bundle that would lead
+nowhere for whoever unpacks it, with why: its file is left out, missing or outside the repository, the heading it names is
+not in the file, it is written from the top of the repository, or its name is one that another computer spells or keeps
+otherwise. The manifest lists them too. A viewer adds its own forms:
 an archive's listing, a PDF's text, a mail part, a sheet or table as CSV, a database's schema. A CSV cell that opens with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'` so a spreadsheet shows it as text; a plain number such as `-3.5` is left as it is. A database view stopped at its 2 s cap exports the rows it gave, and the preview says the rest are not in the file.
 Everything goes through the system's save dialog.
 

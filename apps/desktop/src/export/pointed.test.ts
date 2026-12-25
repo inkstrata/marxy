@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { Names } from '../names/follow.ts';
 import { createNames } from '../names/here.ts';
 import { rememberImageRoot } from '../render/images.ts';
-import { addressesOf, pointedFiles } from './pointed.ts';
+import { pointedFiles, readPage } from './pointed.ts';
 
 const DOC = '/r/notes/index.md';
 const FILES = [DOC, '/r/notes/plan.md', '/r/notes/my notes.md', '/r/notes/docs/plan.md', '/r/notes/img/a.png', '/r/notes/src/main.rs', '/r/docs/x.md', '/r/deep/only.md', '/r/a/same.md', '/r/b/same.md', '/p/other.md', '/p/notes/far.md'];
@@ -29,7 +29,7 @@ function names(disk: readonly string[] = FILES, links: Readonly<Record<string, s
 }
 
 const pointed = async (text: string, n: Names = names(), have: readonly string[] = [DOC]): Promise<readonly string[]> =>
-  pointedFiles(n, DOC, (await addressesOf(DOC, null, async () => text))!, new Set(have));
+  (await pointedFiles(n, DOC, (await readPage(DOC, null, async () => text))!.addresses, new Set(have))).files;
 
 const CASES: readonly (readonly [says: string, text: string, files: readonly string[]])[] = [
   ['with a space, encoded', '[a](my%20notes.md)', ['/r/notes/my notes.md']],
@@ -87,9 +87,9 @@ test('only what Marxy lists, in the page’s own repository, whatever is open: a
 });
 
 test('a page made to be slow is given up on, and one that cannot be read is said to be', async () => {
-  assert.equal(await addressesOf(DOC, null, async () => `[a](plan.md)\n\n${'[b](x\n\n'.repeat(4000)}`, { limitMs: () => -1 }), null);
-  assert.equal(await addressesOf(DOC, null, async () => `[a](plan.md)\n\n${'[b](x\n\n'.repeat(4000)}`, { gone: () => true }), null, 'nobody waits for it');
-  assert.equal(await addressesOf(DOC, null, () => Promise.reject(new Error('gone'))), null);
+  assert.equal(await readPage(DOC, null, async () => `[a](plan.md)\n\n${'[b](x\n\n'.repeat(4000)}`, { limitMs: () => -1 }), null);
+  assert.equal(await readPage(DOC, null, async () => `[a](plan.md)\n\n${'[b](x\n\n'.repeat(4000)}`, { gone: () => true }), null, 'nobody waits for it');
+  assert.equal(await readPage(DOC, null, () => Promise.reject(new Error('gone'))), null);
 });
 
 test('200 KB of `](` and no `)` is read at once: no link can be in it', async () => {

@@ -225,7 +225,9 @@ test('The files they point to: a link to a line of the file beside the page puts
     assert.deepEqual(z.map((e) => e.name), ['plans/index.md', 'plans/pg16-upgrade-plan.md', 'manifest.md']);
     assert.ok(same(z[1].data, utf8(PG_TEXT)), 'byte for byte');
     const man = new TextDecoder().decode(Uint8Array.from(z[2].data));
-    assert.equal(man.split('pg16-upgrade-plan.md').length - 1, 1, `the manifest lists it once, and never by its line: ${man}`);
+    const listing = man.split('\n').filter((l) => l.startsWith('| ')).join('\n');
+    assert.equal(listing.split('pg16-upgrade-plan.md').length - 1, 1, `the manifest lists it once, and never by its line: ${man}`);
+    assert.ok(!man.includes('In plans/index.md'), 'and both links to it work');
   });
 });
 
@@ -257,9 +259,90 @@ test('The files they point to: found however the link is written, named before a
   }
 });
 
+const rowsOf = (page, kind) => page.evaluate((k) => [...document.querySelectorAll(`.marxy-drawer .marxy-l-body [data-marxy-left-row^="${k}:"]`)].map((r) => r.innerText.replace(/\s*\n\s*/g, ' · ')), kind);
+const looked = (page) => page.waitForFunction(() => { const b = document.querySelector('.marxy-drawer .marxy-l-body[data-marxy-left="export"]'); return b && !b.textContent.includes('Looking at where their links lead'); });
+
+test('Before Build: a linked file that may hold secrets is named and stays out until it is ticked, and that one alone goes in', async () => {
+  const INDEX = '/r/plans/index.md';
+  const more = { [INDEX]: '# Plans\n\n[Settings](.env), [the key](keys/id_rsa) and [the plan](release-plan.md).\n', '/r/plans/.env': 'TOKEN=made-up\n', '/r/plans/keys/id_rsa': 'made up\n' };
+  await withFrame({ files: { ...FILES, ...more }, open: [INDEX] }, async (page) => {
+    await tick(page, INDEX);
+    await show(page, 'export');
+    await click(page, 'w:ticked');
+    await click(page, 'a:zip');
+    await looked(page);
+    assert.deepEqual(await rowsOf(page, 'x'), [], 'nothing linked goes in yet, so there is nothing to ask');
+    await click(page, 'b:pointed');
+    await page.waitForSelector('.marxy-drawer [data-marxy-left-row="x:/r/plans/.env"]');
+    assert.ok((await secs(page)).includes('May hold secrets'));
+    for (const name of ['/r/plans/.env', '/r/plans/keys/id_rsa']) {
+      const r = await row(page, `x:${name}`);
+      assert.ok(!r.on && /left out/.test(r.text), `${name} is out: ${r.text}`);
+    }
+    await queueSave(page, '/out/none.zip');
+    await button(page, 'Build ');
+    await written(page, '/out/none.zip');
+    const none = unzip(await bytesAt(page, '/out/none.zip'));
+    assert.deepEqual(none.map((e) => e.name), ['plans/index.md', 'plans/release-plan.md', 'manifest.md']);
+    assert.match(new TextDecoder().decode(Uint8Array.from(none.at(-1).data)), /\.env, id_rsa may hold secrets, so they are not included\./);
+    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((n) => n.textContent.includes('left out, as each may hold secrets: .env, id_rsa')));
+    // The keys reach it as they do any row.
+    await goRow(page, 'x:/r/plans/.env');
+    await page.keyboard.press(' ');
+    await page.waitForSelector('.marxy-drawer [data-marxy-left-row="x:/r/plans/.env"] .marxy-l-ck.marxy-l-on');
+    await queueSave(page, '/out/one.zip');
+    await button(page, 'Build ');
+    await written(page, '/out/one.zip');
+    assert.deepEqual(unzip(await bytesAt(page, '/out/one.zip')).map((e) => e.name), ['plans/index.md', 'plans/.env', 'plans/release-plan.md', 'manifest.md']);
+    // Another choice of files is asked about anew.
+    await tick(page, PLAN);
+    await show(page, 'export');
+    await page.waitForFunction(() => { const r = document.querySelector('.marxy-drawer [data-marxy-left-row="x:/r/plans/.env"]'); return r && !r.querySelector('.marxy-l-ck.marxy-l-on'); });
+  });
+});
+
+test('Before Build: the links that will not work once unpacked are listed with why, and one to a file further out works', async () => {
+  const INDEX = '/r/plans/index.md';
+  const text = '# Plans\n\n[steps](release-plan.md#steps), [no such part](release-plan.md#rollback), [gone](gone.md) and [figures](../data/latency.csv).\n';
+  await withFrame({ files: { ...FILES, '/r/.git/HEAD': 'ref: refs/heads/main\n', [INDEX]: text }, open: [VEND] }, async (page) => {
+    await tick(page, INDEX);
+    await show(page, 'export');
+    await click(page, 'w:ticked');
+    await click(page, 'a:zip');
+    await looked(page);
+    assert.equal((await rowsOf(page, 'l')).length, 4, 'with only the page in it, no link to another file works');
+    await click(page, 'b:pointed');
+    await page.waitForFunction(() => document.querySelectorAll('.marxy-drawer [data-marxy-left-row^="l:"]').length === 2);
+    const rows = await rowsOf(page, 'l');
+    assert.match(rows.join('\n'), /release-plan\.md#rollback.*plans\/index\.md: names a heading or a place that the file does not have/);
+    assert.match(rows.join('\n'), /gone\.md.*leads to nothing on this computer either/);
+    await queueSave(page, '/out/links.zip');
+    await button(page, 'Build ');
+    await written(page, '/out/links.zip');
+    const z = unzip(await bytesAt(page, '/out/links.zip'));
+    const names = z.map((e) => e.name);
+    assert.deepEqual([...names].sort(), ['data/latency.csv', 'manifest.md', 'plans/index.md', 'plans/release-plan.md'], 'each file in the folder it is in here');
+    assert.ok(same(z.find((e) => e.name === 'plans/index.md').data, utf8(text)), 'the page is byte for byte');
+    assert.match(new TextDecoder().decode(Uint8Array.from(z.at(-1).data)), /## Links that will not work\n\n(?:- .*\n){2}/);
+    await click(page, 'l:0');
+    await page.waitForFunction((p) => window.__marxyHandle.panes().focused.path() === p, INDEX);
+  });
+});
+
+/** From here on a page read for the bundle has a parse that does not end: its worker is never handed it. Counts the workers going. */
+const neverParsed = (page) => page.evaluate(() => {
+  window.__going = 0;
+  window.Worker = class extends Worker {
+    constructor(...of) { super(...of); this.on = true; window.__going++; }
+    postMessage() {}
+    terminate() { if (this.on) window.__going--; this.on = false; super.terminate(); }
+  };
+});
+
 test('The files they point to: a page made to be slow to read never holds the window, and the manifest says its links are not known', async () => {
   const SLOW = '/r/plans/slow.md';
-  await withFrame({ files: { ...FILES, [SLOW]: `[the plan](release-plan.md)\n\n${']('.repeat(100_000)}\n` }, open: [VEND] }, async (page) => {
+  await withFrame({ files: { ...FILES, [SLOW]: `[the plan](release-plan.md)\n\n${']('.repeat(1000)}\n` }, open: [VEND] }, async (page) => {
+    await neverParsed(page);
     await tick(page, SLOW);
     await show(page, 'export');
     await click(page, 'w:ticked');
@@ -274,21 +357,15 @@ test('The files they point to: a page made to be slow to read never holds the wi
     assert.match(await peek.jsonValue(), /The links of slow\.md could not be read, so the files it points to are not known here/);
     const held = await page.evaluate(() => window.__held);
     console.log(`the window was held ${Math.round(held)} ms at most`);
-    // The parse of this page takes minutes: held at all by it, the window would be held for all the time it is given.
+    // Read in the window, the page would be held for all the time a parse is given, or its links would be known.
     assert.ok(held < 3000, `held ${held} ms`);
   });
 });
 
 test('The files they point to: leaving the panel ends the reading of a slow page and nothing opens; a bundle without its manifest says what it may lack', async () => {
   const SLOW = '/r/plans/slow.md';
-  await withFrame({ files: { ...FILES, [SLOW]: `[the plan](release-plan.md)\n\n${']('.repeat(100_000)}\n` }, open: [VEND] }, async (page) => {
-    await page.evaluate(() => {
-      window.__going = 0;
-      window.Worker = class extends Worker {
-        constructor(...of) { super(...of); this.on = true; window.__going++; }
-        terminate() { if (this.on) window.__going--; this.on = false; super.terminate(); }
-      };
-    });
+  await withFrame({ files: { ...FILES, [SLOW]: `[the plan](release-plan.md)\n\n${']('.repeat(1000)}\n` }, open: [VEND] }, async (page) => {
+    await neverParsed(page);
     await tick(page, SLOW);
     await show(page, 'export');
     await click(page, 'w:ticked');
