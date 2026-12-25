@@ -1,6 +1,6 @@
 // Folders held one inside the other: with no repository, a file opened in a folder and one opened in a folder under it
-// make both folders roots. A file is listed once whatever roots hold it, letting go of one root leaves it, and the folder
-// they share is walked once, in whichever order the two were opened.
+// make both folders roots. A file is listed once whatever roots hold it, letting go of one root leaves it, and a file in
+// both is read once, in whichever order the two were opened.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createIndexService, type IndexServiceOptions } from './service.ts';
@@ -51,13 +51,6 @@ async function held(files: Files, opts: IndexServiceOptions & { readonly refuse?
     },
     listed: () => index.entries().map((e) => e.path).sort(),
     rootOf: (path: string) => index.entries().filter((e) => e.path === path).map((e) => e.root),
-    /** The calls each walk of `root` made, one number a walk. */
-    walks: (root: string) =>
-      shell.calls.flatMap((c) => {
-        const said = c.method === 'mark' && c.args[0] === 'index_loaded' ? String(c.args[2]) : '';
-        const calls = /source=walk calls=(\d+)$/.exec(said);
-        return calls && said.includes(` root=${root} `) ? [Number(calls[1])] : [];
-      }),
     heads: (path: string) => shell.calls.filter((c) => c.method === 'readHead' && c.args[0] === path).length,
   };
 }
@@ -82,14 +75,15 @@ for (const [name, order] of [
     h.stop();
   });
 
-  test(`${name}: the folder they share is listed and read once`, async () => {
+  test(`${name}: a file they share is read once, and again only when it has changed`, async () => {
     const h = await held(NOTES);
-    await h.open(...order);
-    assert.equal(h.walks('/n').length, 1);
-    assert.equal(h.walks('/n/sub').length, 1);
-    if (order[0] === '/n/a.md') assert.deepEqual(h.walks('/n/sub'), [0], 'the inner folder came from the outer one');
-    else assert.deepEqual(h.walks('/n'), [4], 'the outer folder listed itself and `other`, and read the two files there');
-    for (const path of all) assert.equal(h.heads(path), 1, path);
+    await h.open(order[0]);
+    // Changed where nothing watches yet, as at a start: no event tells of it.
+    await h.shell.writeFileAtomic('/n/sub/deep/c.md', enc('# Changed since\n'));
+    await h.open(order[1]);
+    for (const path of all) assert.equal(h.heads(path), path === '/n/sub/deep/c.md' ? 2 : 1, path);
+    h.index.dropRoot(order[0] === '/n/a.md' ? '/n' : '/n/sub');
+    assert.equal(h.index.entries().find((e) => e.path === '/n/sub/deep/c.md')?.title, 'Changed since', 'as the later walk found it');
     h.stop();
   });
 
@@ -154,11 +148,10 @@ test('a file the outer folder ignores that came after its walk is listed once th
   h.stop();
 });
 
-test('an inner folder taken from the outer one keeps its own ignore rules, and leaves the same folders to the watch', async () => {
+test('an inner folder opened after the outer one keeps its own ignore rules, and leaves the same folders to the watch', async () => {
   const files = { ...NOTES, '/n/sub/.gitignore': 'gen/\n*.log\n', '/n/sub/gen/x.md': '# X\n', '/n/sub/y.log': 'y\n' };
   const h = await held(files);
   await h.open('/n/a.md', '/n/sub/b.md');
-  assert.deepEqual(h.walks('/n/sub'), [0]);
   assert.deepEqual(h.listed(), all);
   assert.deepEqual(h.index.ignoredFolders('/n/sub'), ['/n/sub/gen']);
   await h.write('/n/sub/z.log', 'z\n');
@@ -166,14 +159,37 @@ test('an inner folder taken from the outer one keeps its own ignore rules, and l
   h.stop();
 });
 
-test('an outer folder that nothing watches is not taken at its word: the inner one is walked', async () => {
-  const h = await held(NOTES, { refuse: '/n' });
-  await h.open('/n/a.md');
-  // Written unseen: no watch tells of it.
-  await h.shell.writeFileAtomic('/n/sub/unseen.md', enc('# Unseen\n'));
-  await h.open('/n/sub/b.md');
-  assert.deepEqual(h.listed(), [...all, '/n/sub/unseen.md'].sort());
-  h.stop();
+test('a file written in the inner folder while nothing watched the outer one is listed once the inner one is opened', async () => {
+  const unseen = (h: Awaited<ReturnType<typeof held>>) => h.shell.writeFileAtomic('/n/sub/unseen.md', enc('# Unseen\n'));
+  const now = [...all, '/n/sub/unseen.md'].sort();
+  const refused = await held(NOTES, { refuse: '/n' });
+  await refused.open('/n/a.md');
+  await unseen(refused);
+  await refused.open('/n/sub/b.md');
+  assert.deepEqual(refused.listed(), now, 'the watch is refused');
+  refused.stop();
+  const recent = await held(NOTES);
+  await recent.index.ensureRoot('/n', { recent: true });
+  await unseen(recent);
+  await recent.open('/n/a.md', '/n/sub/b.md');
+  assert.deepEqual(recent.listed(), now, 'a recent folder, watched only once a file in it is opened');
+  recent.stop();
+  const left = await held({ ...NOTES, '/w/x.md': '# X\n' });
+  await left.open('/n/a.md', '/w/x.md');
+  await unseen(left);
+  await left.open('/n/a.md', '/n/sub/b.md');
+  assert.deepEqual(left.listed(), [...now, '/w/x.md'], 'a folder left for another and come back to');
+  left.stop();
+});
+
+test('a folder inside that ignores all it holds stays out, whichever was opened first', async () => {
+  for (const order of [['/n/a.md', '/n/sub/b.md'], ['/n/sub/b.md', '/n/a.md']]) {
+    const h = await held({ ...NOTES, '/n/sub/cache/.gitignore': '*\n', '/n/sub/cache/old.md': '# Old\n' });
+    await h.open(...order);
+    await h.write('/n/sub/cache/new.md', '# New\n');
+    assert.deepEqual(h.listed(), all, order.join(' then '));
+    h.stop();
+  }
 });
 
 test('an outer folder cut short by its size leaves the inner one whole', async () => {
@@ -228,7 +244,6 @@ test('a repository in a folder without one, and a place inside a repository', as
   await inside.rest();
   assert.deepEqual(inside.listed(), all);
   assert.deepEqual(inside.rootOf('/n/sub/b.md'), ['/n/sub']);
-  assert.deepEqual(inside.walks('/n/sub'), [0]);
   inside.stop();
 });
 
@@ -245,17 +260,17 @@ test('three folders deep, in every order: once each, under the nearest', async (
   }
 });
 
-test('recent folders one inside the other are walked once between them at a start', async () => {
+test('recent folders one inside the other read each file once between them at a start', async () => {
   const h = await held(NOTES);
   await h.index.ensureRoot('/n', { recent: true });
   await h.index.ensureRoot('/n/sub', { recent: true });
   await h.rest();
-  assert.deepEqual(h.walks('/n/sub'), [0]);
+  for (const path of all) assert.equal(h.heads(path), 1, path);
   assert.deepEqual(h.listed(), all);
   h.stop();
 });
 
-test('what one folder lends is what a walk of the other finds, whatever is ignored or denied', async () => {
+test('each folder holds what it would hold alone, whatever is ignored or denied', async () => {
   const files: Files = {
     ...NOTES,
     '/n/.ignore': '*.tmp\n!keep.tmp\n/top.md\n',

@@ -38,7 +38,7 @@ import { whenIdle, type MarkShell } from '../startup/idle-work.ts';
 import { textOfHead } from '../document/encoding.ts';
 import { createSessionTitles, type FileVersion } from './session-titles.ts';
 import { rootFor as detectRoot, walkRoot, type IndexLoadShell } from './walk.ts';
-import { lentTo, onePerFile, type Lent, type Walked } from './nested.ts';
+import { onePerFile } from './nested.ts';
 import { derivesTranscript, sameFilePath, sessionTitleOf } from '@marxy/core';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 
@@ -333,12 +333,8 @@ interface RootState {
   baselineMs?: number;
   /** The root's own ignore rules as its last walk read them; undefined until a walk this session. */
   rules?: IndexWalkRules;
-  /** What that walk went by and left out, for the tree watch and for a root inside or around this one (`lentTo`). */
-  walked?: Walked;
-  /** When that walk landed, on `now`'s clock. */
-  walkedAt: number;
-  /** Walks and patches queued or under way: `entries` is about to change while there is one. */
-  working: number;
+  /** The folders that walk left out by ignore rule or deny glob (outermost); undefined until a walk this session. */
+  ignored?: readonly string[];
   /** Each directory under the root that holds a `.git` -> its repository's key; undefined until a walk this session. */
   checkouts?: ReadonlyMap<string, string>;
   /** A recent home-sized root: its snapshot is all it has, and nothing walks it. */
@@ -571,7 +567,7 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
     const held = order
       .filter((root) => roots.has(root))
       .filter((root) => isUnder(root, tree))
-      .map((root) => ({ root, ignored: roots.get(root)?.walked?.ignored }));
+      .map((root) => ({ root, ignored: roots.get(root)?.ignored }));
     const candidates = new Set<string>();
     for (const { ignored } of held) for (const dir of ignored ?? []) if (isUnder(dir, tree) && dir !== tree) candidates.add(dir);
     const usable = [...candidates].filter((dir) =>
@@ -596,46 +592,23 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
   const coveredByLiveWatch = (root: string) =>
     [...treeWatches].some(([tree, state]) => state === 'live' && isUnder(root, tree));
 
-  /** Counts `work` against `state` while it is queued or runs. */
-  const working = <T>(state: RootState, work: Promise<T>): Promise<T> => {
-    state.working++;
-    return work.finally(() => void state.working--);
-  };
-
-  /**
-   * What the first walk of `root` need not list: asked as the root is held, before the tree watches change hands. A root
-   * lends while a live watch keeps it as the disk is. To a root that will not be watched it lends for a while after its
-   * walk too: neither would hear of a change since.
-   */
-  const lent = (root: string, path?: string): Lent | undefined => {
-    const fresh = (from: string, at: number): boolean => coveredByLiveWatch(from) || (!isWatched(root) && now() - at < REVALIDATE_MIN_MS);
-    const lenders = order.flatMap((from) => {
-      const state = roots.get(from);
-      if (from === root || !state?.walked || state.working > 0 || state.held.size > 0 || !fresh(from, state.walkedAt)) return [];
-      return { root: from, entries: state.entries, walked: state.walked };
-    });
-    return lentTo(root, lenders, globalDeny ?? [], path === undefined ? undefined : normalizePath(path));
-  };
-
   /** Resolves true when the walk published, false when it failed (the root keeps what it had). */
-  const walk = async (root: string, state: RootState, openedPath?: string, openedBytes?: Uint8Array, given?: Lent): Promise<boolean> => {
+  const walk = async (root: string, state: RootState, openedPath?: string, openedBytes?: Uint8Array): Promise<boolean> => {
     state.abort?.abort();
     const abort = (state.abort = new AbortController());
     try {
+      // A file a root inside or around this one has read, and that is as it was then, is not read again.
+      const known = [...(state.snapshot?.entries ?? state.entries), ...published.filter((entry) => isUnder(entry.path, root) && !sameFilePath(entry.root, root))];
       const previous: IndexSnapshot | undefined =
-        state.snapshot ??
-        (state.entries.length > 0
-          ? { version: INDEX_SNAPSHOT_VERSION, root, generatedAtMs: Date.now(), entries: state.entries }
-          : undefined);
+        known.length > 0 ? { version: INDEX_SNAPSHOT_VERSION, root, generatedAtMs: Date.now(), entries: known } : undefined;
       for (const entry of previous?.entries ?? []) titles.remember(entry);
       const deny = await denyRules();
       const policy = await policyFor(root);
       const readKinds = await readerKinds();
-      const { entries: walked, notice, calls, ignoreRules, ignoreTexts, stoppedAt, skipped, ignoredDirs, ignoredIn } = await walkRoot(shell, root, openedPath, openedBytes, previous, deny, {
+      const { entries: walked, notice, calls, ignoreRules, stoppedAt, skipped, ignoredDirs } = await walkRoot(shell, root, openedPath, openedBytes, previous, deny, {
         budget: policy.budget,
         skip: policy.skip,
         signal: abort.signal,
-        lent: given,
       }, readKinds);
       // A title read while the walk went on is not in what the walk began from.
       const entries = walked.map((entry) => titles.titled(entry));
@@ -649,15 +622,9 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
       if (roots.get(root) !== state) return true;
       state.entries = entries;
       state.rules = ignoreRules;
-      state.walkedAt = now();
-      const ignoredBefore = state.walked?.ignored.join('\n');
-      state.walked = {
-        texts: ignoreTexts,
-        ignored: ignoredDirs ?? [],
-        ignoredIn: new Set(ignoredIn),
-        whole: notice === undefined && stoppedAt === undefined && (skipped?.length ?? 0) === 0,
-      };
-      if (ignoredBefore !== state.walked.ignored.join('\n')) for (const cb of ignoredListeners) cb();
+      const ignoredBefore = state.ignored?.join('\n');
+      state.ignored = ignoredDirs ?? [];
+      if (ignoredBefore !== state.ignored.join('\n')) for (const cb of ignoredListeners) cb();
       publish();
       if (notice) {
         notify({
@@ -751,10 +718,9 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
    * session. A failed refresh keeps the entries the root already had.
    */
   const hold = (root: string, idle: boolean, path?: string, openedBytes?: Uint8Array, recent = false): RootState => {
-    const state: RootState = { entries: [], pending: Promise.resolve(), queued: false, events: [], patchQueued: false, lastRead: new Map(), held: new Set(), walkedAt: 0, working: 0 };
+    const state: RootState = { entries: [], pending: Promise.resolve(), queued: false, events: [], patchQueued: false, lastRead: new Map(), held: new Set() };
     roots.set(root, state);
-    const given = lent(root, path);
-    state.pending = track(working(state, (async () => {
+    state.pending = track((async () => {
       // A root the index holds is one the reader chose (the open document's repository, a declared or recent folder):
       // the shell reads in it only once told. What the walk reads is never thereby opened.
       await shell.markOpened?.(root, 'indexRoot').catch(() => undefined);
@@ -778,13 +744,13 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
       }
       if (roots.get(root) !== state) return;
       if (state.snapshotOnly) return;
-      const ok = idle ? await whenIdle(() => walk(root, state, undefined, undefined, given)) : await walk(root, state, path, openedBytes, given);
+      const ok = idle ? await whenIdle(() => walk(root, state)) : await walk(root, state, path, openedBytes);
       if (ok || roots.get(root) !== state) return;
       roots.delete(root);
       order = order.filter((r) => r !== root);
       if (snapshot) publish();
       watchedChanged();
-    })()));
+    })());
     return state;
   };
 
@@ -794,14 +760,11 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
     if (!state || state.queued || state.snapshotOnly) return;
     state.queued = true;
     state.pending = track(
-      working(
-        state,
-        state.pending.then(() =>
-          whenIdle(async () => {
-            state.queued = false;
-            await walk(root, state);
-          }),
-        ),
+      state.pending.then(() =>
+        whenIdle(async () => {
+          state.queued = false;
+          await walk(root, state);
+        }),
       ),
     );
   };
@@ -871,9 +834,6 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
     const deny = await denyRules();
     const known = new Set(state.entries.map((e) => e.path));
     const planned = planEvents(known, events, root, state.rules, deny);
-    // A file told of and not taken up is one more the rules leave out: a root inside may not leave it out itself.
-    const taken = new Set(planned.reread);
-    for (const e of events) if (e.kind !== 'removed' && !taken.has(normalizePath(e.to ?? e.path))) state.walked?.ignoredIn.add(dirname(e.to ?? e.path));
     if (planned.revalidate) {
       rewalk(root);
       return;
@@ -993,7 +953,7 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
       pushAll(state.events, mine);
       if (state.patchQueued) continue;
       state.patchQueued = true;
-      state.pending = working(state, state.pending.then(() => patch(root, state)));
+      state.pending = state.pending.then(() => patch(root, state));
     }
   };
 

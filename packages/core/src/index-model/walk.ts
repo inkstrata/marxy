@@ -35,8 +35,6 @@ export interface WalkOptions {
    * the shell skips those by name.
    */
   readonly ignoredDirs?: string[];
-  /** Filled with each folder in which the ignore rules or the deny globs left out a file. */
-  readonly ignoredIn?: Set<string>;
 }
 
 /**
@@ -75,10 +73,7 @@ export function collectFiles(root: string, reader: DirectoryReader, options: Wal
       }
       // Every file is listed but the index's own ignore rules, which are the walk's settings, not a document.
       if (entry.name === '.gitignore' || entry.name === '.ignore') continue;
-      if (denied(rel, false)) {
-        options.ignoredIn?.add(dir);
-        continue;
-      }
+      if (denied(rel, false)) continue;
       out.push({
         path: entry.path,
         relativePath: rel,
