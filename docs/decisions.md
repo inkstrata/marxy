@@ -38,6 +38,8 @@ came to be and bind nobody.
 
 - One Markdown parser and one sanitiser, both in `packages/core`.
 - A kind is told from a file's shape, never from who or what wrote it.
+- A report is told by three of six signs, no word among them. An essay that shows code and a page of links stay
+  articles; the reader's choice, a name and front matter come first. (24 Dec 2026)
 - HTML is held to the same standard as Markdown. (17 Dec 2026)
 - What the app says about a file leads with what it is. "No reading" and "Unknown kind" are the phrases, and
   "probably" comes after the noun. (18 Dec 2026)

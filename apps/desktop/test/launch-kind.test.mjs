@@ -20,7 +20,7 @@ const kindsJson = (map) => JSON.stringify({ version: 1, kinds: map });
 /** What the launch is asked to show: [path, corpus file, the kind it is]. */
 const launches = [
   ['/w/README.md', '02-readme-real-world.md', 'readme'],
-  ['/w/essay.md', '01-long-technical.md', 'article'],
+  ['/w/essay.md', '31-essay.md', 'article'],
   ['/w/plan.md', '03-ai-plan.md', 'report'],
 ];
 
@@ -176,7 +176,7 @@ test('a kinds.json that is still being read does not hold first text; it decides
     const page = await newPage(browser);
     const path = '/w/shown.md';
     await launch(page, {
-      files: { [path]: corpus('01-long-technical.md'), '/data/kinds.json': kindsJson({ [path]: 'transcript' }) },
+      files: { [path]: corpus('31-essay.md'), '/data/kinds.json': kindsJson({ [path]: 'transcript' }) },
       argv: [path],
       holdKinds: true,
     });
@@ -199,7 +199,7 @@ test('a slow kinds.json with nothing for this file changes nothing after first t
   withBrowser(async (browser) => {
     const page = await newPage(browser);
     const path = '/w/essay.md';
-    await launch(page, { files: { [path]: corpus('01-long-technical.md'), '/data/kinds.json': kindsJson({ '/elsewhere.md': 'log' }) }, argv: [path], holdKinds: true });
+    await launch(page, { files: { [path]: corpus('31-essay.md'), '/data/kinds.json': kindsJson({ '/elsewhere.md': 'log' }) }, argv: [path], holdKinds: true });
     await page.waitForFunction(() => window.__shell?.calls.some((c) => c.method === 'mark' && c.args[0] === 'first_text'));
     await page.evaluate(() => window.__releaseKinds());
     await page.waitForFunction(() => window.__done === true);
