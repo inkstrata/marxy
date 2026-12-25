@@ -50,6 +50,17 @@ test('a refusal is what the caller hears, and a picker that gave nothing is one 
   assert.equal(inputs.length, 0);
 });
 
+test('a shell that never answers holds up its own file, not the next', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const stuck = assert.rejects(playFromDisk(() => new Promise(() => {})), /in time/);
+  const next = playFromDisk(give(new File(['bell'], 'bell.wav')));
+  await new Promise((go) => setImmediate(go));
+  t.mock.timers.tick(10_000);
+  await stuck;
+  assert.ok((await next).url);
+  assert.equal(inputs.length, 0);
+});
+
 test('two files asked for at once are handed over one after the other, and a refusal holds up neither', async () => {
   // WebKit's own: a picker opened while another waits is dropped, with no event.
   let open = false;
