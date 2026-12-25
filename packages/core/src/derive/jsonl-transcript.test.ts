@@ -267,7 +267,7 @@ test('a result that holds only a picture, or nothing, answers its call; one that
   assert.deepEqual(turns(tree).map((t) => t.speaker), ['agent', 'you', 'agent']);
   assert.equal(turnText(turns(tree)[0]!), 'Tool · Read · no output · 1 value not shown');
   assert.equal(turnText(turns(tree)[2]!), 'Tool · Read · no output');
-  assert.deepEqual(tree.dropped.map((d) => d.line), [6]);
+  assert.deepEqual(tree.dropped.map((d) => d.line), [2, 5, 6], 'a line no text comes from is counted as left out');
 });
 
 test('records of other shapes: a role and content at the top, a role: tool result, a message with no text', () => {

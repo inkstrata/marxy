@@ -659,8 +659,9 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
       pushAll(call.unshown, unshown);
       call.answered = true;
       call.failed = failed;
-      // A result that holds no text (a picture alone) answers its call all the same, and its line is shown by that.
-      return Math.max(1, leaves.length);
+      // One that holds no text (a picture alone) answers its call all the same; its line, which no leaf comes from, is
+      // counted as left out.
+      return leaves.length;
     }
     if (leaves.length === 0) return 0;
     const t = turnFor('agent', lineSrc);

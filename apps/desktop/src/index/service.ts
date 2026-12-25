@@ -200,8 +200,8 @@ export type IndexServiceShell = IndexLoadShell &
     /** The patch path's two narrow reads: one file's stat, and at most the head of a markdown file. */
     stat(path: string): Promise<{ path: string; size: number; mtimeMs: number; isDir: boolean } | null>;
     readHead(path: string, maxBytes: number): Promise<Uint8Array>;
-    /** The end of a session, for its title (./session-titles.ts). */
-    readTail(path: string, maxBytes: number): Promise<Uint8Array>;
+    /** The end of a session, for its title (./session-titles.ts); with a shell that lacks it, each goes by its file's name. */
+    readTail?(path: string, maxBytes: number): Promise<Uint8Array>;
     /** A path with every symlink and `..` resolved by the OS; a shell without it keeps the spelling it was given. */
     realPath?(path: string): Promise<string>;
     configPaths?(): Promise<{ config: string; data: string }>;

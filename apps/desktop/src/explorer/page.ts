@@ -254,7 +254,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   const drawnAs = new WeakMap<HTMLElement, string | undefined>();
 
   /** What a row is called: a session by its own title with its file's name after it, faint, and any other by its name. */
-  function named(c: Col, r: Row): { nm: Node | string; small?: string; title?: string } {
+  function nameParts(c: Col, r: Row): { nm: Node | string; small?: string; title?: string } {
     const title = r.kind === 'file' ? kit.names.titleOf(r.path) : undefined;
     if (title !== undefined) return { nm: markedNode(title), small: r.name, title: `${spokenText(title)}\n${r.name}` };
     return c.tabular ? { nm: r.name, title: r.name } : { nm: r.name };
@@ -274,7 +274,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       post.append(chev);
     }
     const pre = c.pictures && r.entry && isImage(r.entry) && !r.entry.onlineOnly ? c.pictures.box(r.entry) : iconOf(r);
-    const node = drawRow({ ...named(c, r), pre, post, cls: r.dim ? 'dim' : '' });
+    const node = drawRow({ ...nameParts(c, r), pre, post, cls: r.dim ? 'dim' : '' });
     node.classList.add('marxy-l-prow', 'marxy-ex-row');
     drawnAs.set(node, kit.names.titleOf(r.path));
     const { entry } = r;
@@ -306,7 +306,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       const r = c.rows[c.win?.indexOf(node.dataset.marxyExRow!) ?? -1];
       if (!r || kit.names.titleOf(r.path) === drawnAs.get(node)) continue;
       // The name alone changes: the row keeps its place in the list, its cursor and what is said of it.
-      const fresh = drawRow(named(c, r));
+      const fresh = drawRow(nameParts(c, r));
       // scale: one for each session among the rows drawn, and each query walks only that row
       node.querySelector('.marxy-l-nm')?.replaceChildren(...fresh.querySelector('.marxy-l-nm')!.childNodes);
       node.title = fresh.title;

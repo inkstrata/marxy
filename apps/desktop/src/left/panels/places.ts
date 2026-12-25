@@ -244,6 +244,11 @@ const panel: PanelDef<PlacesState> = {
     st.sessions?.stop();
     const sessions = (st.sessions = sessionRows());
     const titleOf = (path: string): string | undefined => handle.index.sessionTitle(path);
+    /** A row's tip: its path, under its title when it has one. */
+    const titled = (path: string): string => {
+      const title = titleOf(path);
+      return title === undefined ? path : `${spokenText(title)}\n${path}`;
+    };
     const here = ctx.pane()?.path() ?? null;
     const tabs = openPaths(frame);
     const entries = handle.index.entries();
@@ -372,7 +377,7 @@ const panel: PanelDef<PlacesState> = {
         pre: ticking ? ck(st.sel.has(f.path)) : null,
         nm: mark(f.title ?? nameOf(f.path), filter.words),
         ...(f.title === undefined ? {} : { small: mark(nameOf(f.path), filter.words) }),
-        title: (f.title === undefined ? '' : `${spokenText(f.title)}\n`) + f.path + (dirty.has(f.path) ? '  (unsaved changes)' : ''),
+        title: titled(f.path) + (dirty.has(f.path) ? '  (unsaved changes)' : ''),
         cls,
         what: st.sel.size > 1 && st.sel.has(f.path) ? `${st.sel.size} files` : (f.title ?? nameOf(f.path)),
         run: (e) => open(ctx, f.path, e),
@@ -412,7 +417,7 @@ const panel: PanelDef<PlacesState> = {
     if (pins.length > 0)
       group('pinned', 'Pinned', '', pins.length, () => {
         for (const p of pins)
-          add(asks(row({ k: `p:${p}`, d: 1, tw: '', nm: mark(titleOf(p) ?? nameOf(p), filter.words), small: `› ${basename(dirname(p))}`, title: p, cls: tabs.has(p) ? 'open' : '', go: 'go', run: (e) => open(ctx, p, e), verbs: () => verbsOf(fileMenu({ path: p }, 'places', env()), (e) => open(ctx, p, e as RowEvent | undefined)), menu: () => fileMenu({ path: p }, 'places', env()) }), p));
+          add(asks(row({ k: `p:${p}`, d: 1, tw: '', nm: mark(titleOf(p) ?? nameOf(p), filter.words), small: `${titleOf(p) === undefined ? '' : `${nameOf(p)} `}› ${basename(dirname(p))}`, title: titled(p), cls: tabs.has(p) ? 'open' : '', go: 'go', run: (e) => open(ctx, p, e), verbs: () => verbsOf(fileMenu({ path: p }, 'places', env()), (e) => open(ctx, p, e as RowEvent | undefined)), menu: () => fileMenu({ path: p }, 'places', env()) }), p));
       });
 
     const groupKeys = new Map<string, string>();

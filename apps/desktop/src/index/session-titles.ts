@@ -40,7 +40,7 @@ const READS_AT_ONCE = 16;
 const same = (a: FileVersion | undefined, b: FileVersion): boolean => a !== undefined && a.mtimeMs === b.mtimeMs && a.size === b.size;
 
 /** `landed` is told the paths just read and whether any of them goes by another title than before. */
-export function createSessionTitles(shell: { readTail(path: string, maxBytes: number): Promise<Uint8Array> }, landed: (paths: ReadonlySet<string>, renamed: boolean) => void): SessionTitles {
+export function createSessionTitles(shell: { readTail?(path: string, maxBytes: number): Promise<Uint8Array> }, landed: (paths: ReadonlySet<string>, renamed: boolean) => void): SessionTitles {
   const known = new Map<string, Read>();
   /** The version last asked for, read or not: a row drawn again asks for nothing. */
   const asked = new Map<string, FileVersion>();
@@ -51,8 +51,8 @@ export function createSessionTitles(shell: { readTail(path: string, maxBytes: nu
     asked.set(path, version);
     let title = '';
     try {
-      const tail = await shell.readTail(path, SESSION_TITLE_BYTES);
-      title = sessionTitleIn(tail, tail.length < SESSION_TITLE_BYTES) ?? '';
+      const tail = await shell.readTail?.(path, SESSION_TITLE_BYTES);
+      if (tail) title = sessionTitleIn(tail, tail.length < SESSION_TITLE_BYTES) ?? '';
     } catch {
       // Gone, out of reach or kept online: it goes by its file's name.
     }
