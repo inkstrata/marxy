@@ -824,3 +824,45 @@ test('Search: Tab onto a match in a file the panel leaves out keeps its cursor o
     await landedOnLast(page, 'The breakwater at');
   });
 });
+
+test('Search: a match kept from the Line has a row of its own only until the list has shown it or its text has changed', async () => {
+  const A = '/w/a.md';
+  const DOT = '/w/.github/notes.md';
+  const files = { ...FILES, [A]: '# A\n\nA breakwater here.\n', [DOT]: '# Notes\n\nA breakwater, there.\n' };
+  await withFrame({ files, open: [PLAN] }, async (page, { mod }) => {
+    await page.waitForFunction((ps) => ps.every((p) => window.__marxyHandle.index.entries().some((e) => e.path === p)), [A, DOT]);
+    const rows = () => page.evaluate(() => [...document.querySelectorAll('.marxy-drawer .marxy-l-prow')].map((r) => r.dataset.marxyLeftRow).filter((k) => k.startsWith('h:')));
+    const said = (what) => page.waitForFunction((what) => document.querySelector('.marxy-drawer').textContent.includes(what), what);
+    // The second is searched only while it is kept.
+    for (const path of [A, DOT]) {
+      await chooseInLine(page, mod, 'breakwater', path, 'Tab');
+      await said('1 match in 1 file');
+      await idle(page);
+      assert.deepEqual(await rows(), [`h:${path}:2`], 'the search found it: one row');
+      // Replaced: the search finds nothing, and does not say it never did.
+      await page.fill('.marxy-drawer input[data-marxy-left-field="search-r"]', 'mole');
+      await page.locator('.marxy-drawer button', { hasText: 'Stage 1 place in 1 file' }).click();
+      await said('Nothing in w holds that.');
+      assert.deepEqual(await rows(), [], `no row for what was replaced: ${path}`);
+    }
+  });
+});
+
+test('Search: Tab onto a match in a file with unsaved changes goes to where the match is now', async () => {
+  const A = '/w/a.md';
+  const files = { ...FILES, [A]: `# A\n\n${'Words.\n\n'.repeat(100)}A breakwater here.\n\n${'More.\n\n'.repeat(100)}` };
+  await withFrame({ files, open: [A] }, async (page, { mod }) => {
+    await page.waitForFunction((p) => window.__marxyHandle.index.entries().some((e) => e.path === p), A);
+    // Ten parts go in above it, unsaved: the Line reads the file as it is on the disk.
+    await page.evaluate(() => {
+      const store = window.__marxyHandle.panes().focused.content.store();
+      const { path: file, version } = store.snapshot();
+      return store.apply({ range: { file, start: 5, end: 5 }, replacement: 'New.\n\n'.repeat(10), label: 'Add parts', baseVersion: version });
+    });
+    await chooseInLine(page, mod, 'breakwater', A, 'Tab');
+    await page.waitForFunction(() => document.querySelector('.marxy-article .marxy-selected')?.textContent === 'A breakwater here.');
+    await idle(page);
+    assert.equal(await cur(page), `h:${A}:222`);
+    assert.equal(await page.locator('.marxy-drawer .marxy-l-prow[data-marxy-left-row^="h:"]').count(), 1);
+  });
+});
