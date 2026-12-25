@@ -554,7 +554,8 @@ once you have seen what is new.
 
 Compare pages are scratch pages beside the document holding a summary and one diff, with changed words
 marked, in a long paragraph too: what other programs changed since you last saw the file, the unsaved changes, the file in the other pane, or an
-earlier copy. The Line's `~`, the tab menu, Places and Versions start them. Nothing is written.
+earlier copy. In a very large diff the shorter runs of changed lines have their words marked, and the longest may be shown
+as whole lines, removed and added. The Line's `~`, the tab menu, Places and Versions start them. Nothing is written.
 
 ## Find and replace
 
