@@ -68,4 +68,5 @@ test('what two changed apart is told apart, and where both changed the same word
   assert.equal(merged('one two three four\n', 'one 2 three four\n', 'one zwei three 4\n'), 'one zwei three 4\n');
   assert.equal(merged('a\nb\nc\n', 'a\nc\n', 'a\nmine\nc\n'), 'a\nb\nmine\nc\n', 'typed where lines were taken out: they still are');
   assert.equal(merged('a\nc\n', 'a\nb\nc\n', 'a\nc\nd\n'), 'a\nc\nd\n', 'the reader took out what was added');
+  assert.equal(merged('a\nc\n', 'a\nadded by another\nc\n', 'a\nadded, I say, by another\nc\nd\n'), 'a\nc\nd\n', 'typed inside what was added: it is still added');
 });

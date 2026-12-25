@@ -135,7 +135,7 @@ function inStep(before: Uint8Array, a: readonly number[], after: Uint8Array, b: 
   return runs.slice(0, sure);
 }
 
-/** Where a range of `before` is in `after`: null for one an edit took the start of, `'unsure'` when the time ran out before it was found. */
+/** Where a range of `before` is in `after`: null for one an edit took the start or the whole of, `'unsure'` when the time ran out before it was found. */
 export function throughEdits(before: Uint8Array, after: Uint8Array, maxMs: number): (r: Range) => Range | null | 'unsure' {
   const all = reloadSplice(before, after);
   let edits: Edit[] | null = null;
@@ -163,7 +163,7 @@ function through(s: Omit<Edit, 'unsure'>, r: Range): Range | null {
   const delta = s.inserted - s.removed;
   if (cut <= r.start) return { start: r.start + delta, end: r.end + delta };
   if (s.start >= r.end) return r;
-  if (s.start < r.start || (s.start === r.start && cut > r.end)) return null;
+  if (s.start < r.start || (s.start === r.start && cut >= r.end)) return null;
   if (cut > r.end) return { start: r.start, end: s.start + s.inserted };
   return r.end + delta > r.start ? { start: r.start, end: r.end + delta } : null;
 }
@@ -182,7 +182,8 @@ function countWhile<T>(list: readonly T[], test: (item: T) => boolean): number {
 
 /**
  * `base` with the edits that made `now` of `was` in it, so that comparing it with `now` gives only what already set `base`
- * apart from `was`. Where both changed the same words, it has `now`'s. Null when the time ran out.
+ * apart from `was`. Where `now` has the start or the whole of such a change typed over, it is `now`'s; an edit further in
+ * is part of the change, as it is of a range (`throughEdits`). Null when the time ran out.
  */
 export function withEdits(base: Uint8Array, was: Uint8Array, now: Uint8Array, maxMs: number): Uint8Array | null {
   const until = Date.now() + maxMs;
@@ -201,13 +202,17 @@ export function withEdits(base: Uint8Array, was: Uint8Array, now: Uint8Array, ma
   const theirs = own && puts(base, false);
   if (!own || !theirs) return null;
   const kept = theirs.filter((t) => {
-    const near = own[countWhile(own, (o) => o.end <= t.start)];
-    return !near || near.start >= t.end;
+    const o = own[countWhile(own, (e) => e.end <= t.start)];
+    return !o || o.start > t.start || o.start >= t.end || (o.start === t.start && o.end < t.end);
+  });
+  const outside = own.filter((o) => {
+    const t = kept[countWhile(kept, (e) => e.end <= o.start)];
+    return !t || t.start >= o.end;
   });
   const parts: Uint8Array[] = [];
   let at = 0;
   // Where both put something at one point, what was there before comes first.
-  for (const p of [...kept, ...own].sort((x, y) => x.start - y.start || x.end - y.end || Number(x.own) - Number(y.own))) {
+  for (const p of [...kept, ...outside].sort((x, y) => x.start - y.start || x.end - y.end || Number(x.own) - Number(y.own))) {
     parts.push(was.subarray(at, p.start), p.bytes);
     at = p.end;
   }

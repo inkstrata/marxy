@@ -128,6 +128,17 @@ test('bytes read as they are, in UTF-16 or with every kind of line ending: the c
   assert.deepEqual(utf16.marked.map((s) => s.replaceAll('\0', '')), ['Theirs']);
 });
 
+test('typed over exactly, a change is the reader’s; a section moved takes the changes in it along', async () => {
+  const store = open('# A\n\nOne.\n\n# B\n\nTwo.\n\n# C\n\nThree.\n');
+  const { since, settle } = follow(store);
+  await store.reload(enc.encode('# A\n\nOne.\n\n# B\n\nRewritten!\n\n# C\n\nAgain!\n'));
+  settle();
+  await fold(store, '# B\n\nRewritten!\n\n# A\n\nOne.\n\n# C\n\nAgain!\n');
+  assert.deepEqual(marked(since, store), ['Rewritten!', 'Again!']);
+  await fold(store, '# B\n\nRewritten!\n\n# A\n\nOne.\n\n# C\n\nMine\n');
+  assert.deepEqual(marked(since, store), ['Rewritten!']);
+});
+
 test('no time to find the change among the words typed: it is still said to be there, and is found once there is time', async (t) => {
   const store = open(doc(8));
   const { since, settle } = follow(store);

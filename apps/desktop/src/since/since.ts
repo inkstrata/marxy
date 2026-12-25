@@ -269,7 +269,10 @@ export function createSince(deps: SinceDeps): SinceTracker {
       const to = pageWas ? throughEdits(pageWas, page, COMPARE_MS) : () => null;
       moveAll(r, (p) => {
         const range = to(p);
-        return range === null || range === 'unsure' ? (mapRange(change, p) ?? range) : range;
+        if (range !== null && range !== 'unsure') return range;
+        // Not between the edits: a section moved takes its places along, each with the text it had.
+        const moved = mapRange(change, p);
+        return moved && pageWas && sameBytes(pageWas.subarray(p.start, p.end), page.subarray(moved.start, moved.end)) ? moved : range;
       });
       if (r.walk && r.places?.length === 0) away(r);
     } else if (pageWas === page) return;
