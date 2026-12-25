@@ -8,6 +8,18 @@ import { type DocumentStore } from './store.ts';
 import type { OpenCtx } from './open-state.ts';
 import type { FirstPart } from '../view/first-screen.ts';
 
+/**
+ * The parse of a large Markdown document for its page: in a worker, so this thread only receives it, or where no worker
+ * can start, in slices here as before. `as` is what the `parsed` mark says of it: `worker`, or `slices=<n>`.
+ */
+export async function parseLarge(bytes: Uint8Array, file: string, aborted: () => boolean, first?: FirstPartAsked): Promise<{ ast: Document; as: string }> {
+  const inWorker = await parseInWorker(bytes, file, aborted, first);
+  if (inWorker !== 'none') return { ast: inWorker, as: 'worker' };
+  const ast = await parseMarkdownChunked(bytes, { file, yieldNow: yieldToEventLoop, aborted });
+  const stats = lastChunkedParse();
+  return { ast, as: `slices=${stats.kind === 'slices' ? stats.slices : 0}` };
+}
+
 export function createParsing(c: OpenCtx) {
   const { view } = c;
   const s = c.state;
@@ -35,18 +47,6 @@ export function createParsing(c: OpenCtx) {
     } catch (error) {
       if (!stale()) console.warn('marxy: the parse behind a plain reading failed', error);
     }
-  }
-
-  /**
-   * The parse of a large Markdown document for its page: in a worker, so this thread only receives it, or where no worker
-   * can start, in slices here as before. `as` is what the `parsed` mark says of it: `worker`, or `slices=<n>`.
-   */
-  async function parseLarge(bytes: Uint8Array, file: string, aborted: () => boolean, first?: FirstPartAsked): Promise<{ ast: Document; as: string }> {
-    const inWorker = await parseInWorker(bytes, file, aborted, first);
-    if (inWorker !== 'none') return { ast: inWorker, as: 'worker' };
-    const ast = await parseMarkdownChunked(bytes, { file, yieldNow: yieldToEventLoop, aborted });
-    const stats = lastChunkedParse();
-    return { ast, as: `slices=${stats.kind === 'slices' ? stats.slices : 0}` };
   }
 
   /**

@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { parseMarkdown } from '../parse/parse.ts';
+import { addressesIn, addressesInPlain } from './addresses.ts';
+
+const of = (text: string) => addressesIn(parseMarkdown(new TextEncoder().encode(text)));
+
+test('a link’s address is found however it is written, and each once', () => {
+  const { links } = of('[a](my%20notes.md) [b](<my notes.md>) [c](plan.md "T (x)") [d][r] [r] [e](a(b).md) [f](plan.md)\n\n[r]: /docs/x.md "Title"\n');
+  assert.deepEqual(links, ['my%20notes.md', 'my notes.md', 'plan.md', '/docs/x.md', 'a(b).md']);
+});
+
+test('pictures are apart from links, and the page’s own HTML is read as the page has it', () => {
+  const page = of('[![a](a.png)](a.md)\n\n<p><a title="b href=&quot;no.md&quot; > c" href=\'b&amp;c.md\'><img alt="x" src=b.png></a></p>\n\n<!-- <a href="no.md">x</a> -->\n\nIn a line: <a href="c.md">c</a>, <a href="javascript:x()">no</a>, <script src="no.js"></script>.\n');
+  assert.deepEqual(page.links, ['a.md', 'b&c.md', 'c.md']);
+  assert.deepEqual(page.pictures, ['a.png', 'b.png']);
+});
+
+test('written paths: a folder and an extension, in words, code and front matter, but not a link’s words or its address', () => {
+  const page = of('---\nsource: data/in.csv\n---\n\nSee src/main.rs:12, (docs/a.md) and `b/c.ts`; not plan.md, https://x.y/z.md or /etc/x.conf.\n\n[`no/a.md`](no/b.md) <a href="no/c.md">no</a> then d/e.md\n\n```\n[x](no-link.md) f/g.json\n```\n');
+  assert.deepEqual(page.written, ['data/in.csv', 'src/main.rs', 'docs/a.md', 'b/c.ts', 'd/e.md', 'f/g.json']);
+  assert.deepEqual(page.links, ['https://x.y/z.md', 'no/b.md', 'no/c.md']);
+});
+
+test('a text with no mark a link opens with is not parsed, and one with a mark is', () => {
+  assert.deepEqual(addressesInPlain('see a/b.md and `a/b.md` ]('), { links: [], pictures: [], written: ['a/b.md'] });
+  for (const text of ['[a](b.md)', '<a href="b.md">']) assert.equal(addressesInPlain(text), null, text);
+});
