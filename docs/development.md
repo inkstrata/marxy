@@ -20,8 +20,8 @@ change is tracked and carried to `main` is in [working.md](working.md).
 WebKitGTK development packages (`libwebkit2gtk-4.1-dev`, `libgtk-3-dev`,
 `libayatana-appindicator3-dev`, `librsvg2-dev`, `libsoup-3.0-dev`, `libjavascriptcoregtk-4.1-dev`, `libssl-dev`,
 `libxdo-dev`, `patchelf`, a C toolchain). CI's `linux` job installs exactly that list on `ubuntu-latest`, and `xvfb` and
-`dbus` for the smoke launch, which runs on a virtual display. `check:tauri` needs those two and `webkit2gtk-driver`, `openbox`,
-`xdotool` and `xclip`. On Arch the release build, the `.deb` and the AppImage need
+`dbus` for the smoke launch, which runs on a virtual display. `check:tauri` needs those two and `webkitgtk-webdriver`
+(`webkit2gtk-driver` before Ubuntu 26.04), `openbox`, `xdotool` and `xclip`. On Arch the release build, the `.deb` and the AppImage need
 `webkit2gtk-4.1 gtk3 librsvg libsoup3 openssl base-devel`; the tray library, `xdotool` and `patchelf` are not needed for
 them. macOS bundles are signed ad hoc only, so a downloaded
 build needs its quarantine flag cleared (`xattr -dr com.apple.quarantine /Applications/Marxy.app`).

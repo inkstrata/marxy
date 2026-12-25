@@ -294,7 +294,7 @@ what the window showed instead, and `MARXY_CHECK_SHOTS=<dir>` keeps a picture of
 | Drives | the release binary, as it ships | a debug build it makes first, with the cargo feature `window-check` |
 | Keys | the X server's (`xdotool`), through GTK and WebKit to the page | events in the app's own queue, so the menu bar has its say |
 | Reads the page | WebKitGTK's own `WebKitWebDriver` | `src-tauri/src/window_check.rs`, over the app's standard input and output |
-| Needs | `xvfb openbox dbus xdotool xclip webkit2gtk-driver`; it says which are missing | Xcode's command line tools |
+| Needs | `xvfb openbox dbus xdotool xclip webkitgtk-webdriver` (the last is `webkit2gtk-driver` before Ubuntu 26.04); it says which are missing | Xcode's command line tools |
 | Shows nothing of | Wayland, a tray, a window manager's own look | a click, the Dock, a file opened from Finder, the character Option makes of a letter |
 
 On Linux the window opens on a display of its own, so the check never touches the desktop you work at. On macOS it comes to

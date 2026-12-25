@@ -14,7 +14,8 @@ import { createServer } from 'node:net';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PACKAGES = { Xvfb: 'xvfb', openbox: 'openbox', 'dbus-daemon': 'dbus', xdotool: 'xdotool', xclip: 'xclip', WebKitWebDriver: 'webkit2gtk-driver' };
+// By Ubuntu's names; before 26.04 the last is webkit2gtk-driver.
+const PACKAGES = { Xvfb: 'xvfb', openbox: 'openbox', 'dbus-daemon': 'dbus', xdotool: 'xdotool', xclip: 'xclip', WebKitWebDriver: 'webkitgtk-webdriver' };
 /** What a page answers a question asked of it within, by the driver's own clock. */
 const SCRIPT_MS = 30_000;
 
@@ -57,7 +58,7 @@ export const appToDrive = () => fileURLToPath(new URL('../src-tauri/target/relea
 
 export async function openDesk() {
   const lacks = missing();
-  if (lacks.length) throw new Error(`this machine has no ${lacks.join(', ')}: sudo apt-get install --no-install-recommends ${lacks.join(' ')}`);
+  if (lacks.length) throw new Error(`this machine has no ${lacks.join(', ')}: sudo apt-get install --no-install-recommends ${lacks.join(' ')}${lacks.includes(PACKAGES.WebKitWebDriver) ? ` (${PACKAGES.WebKitWebDriver} is webkit2gtk-driver before Ubuntu 26.04)` : ''}`);
   const running = [];
   const start = (cmd, args, options = {}) => {
     const child = spawn(cmd, args, { stdio: 'ignore', ...options });
