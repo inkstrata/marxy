@@ -1,0 +1,149 @@
+// A session's own title in the index: read from the file's end when a row that names it is on screen, once per version,
+// and kept with its entry. No walk and no launch reads one. The sessions are made up.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createIndexService } from './service.ts';
+import { createMemoryShell } from '../shell/memory.ts';
+
+const enc = (s: string) => new TextEncoder().encode(s);
+const line = (o: unknown) => `${JSON.stringify(o)}\n`;
+const said = (content: string) => line({ type: 'user', message: { role: 'user', content }, sessionId: 's' });
+const title = (aiTitle: string) => line({ type: 'ai-title', aiTitle, sessionId: 's' });
+const TAIL = 64 * 1024;
+const A = '/r/s/a1b2.jsonl';
+
+const repo = (): Record<string, Uint8Array> => ({
+  '/r/.git/HEAD': enc('ref: refs/heads/main\n'),
+  [A]: enc(said('hello') + title('Plan the move')),
+  '/r/s/c3d4.jsonl': enc(said('no title here')),
+  '/r/notes.md': enc('# Notes\n'),
+});
+
+async function indexed(files: Record<string, Uint8Array>) {
+  const shell = createMemoryShell(files);
+  const index = createIndexService(shell);
+  await index.ensureRoot('/r', { watch: true });
+  await index.settled();
+  const tails = () => shell.calls.filter((c) => c.method === 'readTail').map((c) => c.args);
+  const titleIn = (path: string) => index.entries().find((e) => e.path === path)?.title;
+  return { shell, index, tails, titleIn };
+}
+
+test('a walk reads no session, and a row on screen reads its end once', async () => {
+  const { index, tails, titleIn } = await indexed(repo());
+  assert.deepEqual(tails(), [], 'the walk read none');
+  assert.equal(index.sessionTitle(A), undefined);
+  const heard: string[][] = [];
+  index.subscribe((_, patch) => void heard.push((patch?.upserted ?? []).map((e) => e.path)));
+  heard.length = 0;
+  for (let i = 0; i < 5; i++) index.askTitle(A);
+  index.askTitle('/r/notes.md');
+  await index.settled();
+  assert.deepEqual(tails(), [[A, TAIL]]);
+  assert.equal(index.sessionTitle(A), 'Plan the move');
+  assert.equal(titleIn(A), 'Plan the move', 'the entry has it, so the Line finds it');
+  assert.deepEqual(heard, [[A]]);
+  index.askTitle(A);
+  await index.settled();
+  assert.equal(tails().length, 1, 'not read again');
+});
+
+test('a session with no title goes by its name, and is not asked twice', async () => {
+  const { index, tails } = await indexed(repo());
+  let heard = 0;
+  index.subscribe(() => void heard++);
+  index.askTitle('/r/s/c3d4.jsonl');
+  await index.settled();
+  index.askTitle('/r/s/c3d4.jsonl');
+  await index.settled();
+  assert.equal(index.sessionTitle('/r/s/c3d4.jsonl'), undefined);
+  assert.equal(tails().length, 1);
+  assert.equal(heard, 1, 'the subscribing itself: nothing to draw again');
+});
+
+test('a shown session that grows is read with the change, and keeps its title until then', async () => {
+  const { shell, index, tails, titleIn } = await indexed(repo());
+  index.askTitle(A);
+  await index.settled();
+  await shell.writeFileAtomic(A, enc(said('hello') + title('Plan the move') + said('x'.repeat(TAIL * 2)) + title('Move, done')));
+  const seen: (string | undefined)[] = [];
+  index.subscribe(() => void seen.push(index.sessionTitle(A)));
+  index.applyEvents([{ kind: 'modified', path: A }, { kind: 'modified', path: '/r/s/c3d4.jsonl' }]);
+  await index.settled();
+  assert.deepEqual(seen, ['Plan the move', 'Move, done'], 'never its file name between');
+  assert.equal(titleIn(A), 'Move, done');
+  assert.deepEqual(tails(), [[A, TAIL], [A, TAIL]], 'the one no row has shown is not read');
+});
+
+test('the next launch has the title from the snapshot, and reads only a session that changed', async () => {
+  const files = repo();
+  const first = await indexed(files);
+  first.index.askTitle(A);
+  await first.index.settled();
+  const kept = first.shell.calls.filter((c) => c.method === 'writeFileAtomic').at(-1)!;
+  const [path, bytes] = kept.args as [string, Uint8Array];
+  // The memory shell stamps a file when it is made, so the snapshot is served to the same shell again.
+  const index = createIndexService(first.shell);
+  await first.shell.writeFileAtomic(path, bytes);
+  first.shell.calls.length = 0;
+  await index.ensureRoot('/r', { watch: true });
+  await index.settled();
+  assert.equal(index.sessionTitle(A), 'Plan the move');
+  index.askTitle(A);
+  await index.settled();
+  assert.equal(first.shell.calls.filter((c) => c.method === 'readTail').length, 0);
+});
+
+test('a walk that was under way does not lose a title read meanwhile', async () => {
+  const { index, titleIn } = await indexed(repo());
+  index.askTitle(A);
+  index.refresh('/r');
+  await index.settled();
+  index.refresh('/r');
+  await index.settled();
+  assert.equal(titleIn(A), 'Plan the move');
+});
+
+test('a tab asked about before the index began waits for it; a file no root holds is read once', async () => {
+  const files = { ...repo(), '/r/.gitignore': enc('hidden/\n'), '/r/hidden/e.jsonl': enc(title('Kept out')) };
+  const shell = createMemoryShell(files);
+  const index = createIndexService(shell);
+  const tails = () => shell.calls.filter((c) => c.method === 'readTail').map((c) => c.args[0]);
+  index.askTitle(A);
+  index.askTitle('/r/hidden/e.jsonl');
+  await index.settled();
+  assert.deepEqual(tails(), [], 'nothing at launch');
+  await index.ensureRoot('/r');
+  await index.settled();
+  await index.settled();
+  assert.deepEqual(tails().sort(), ['/r/hidden/e.jsonl', A]);
+  assert.equal(index.sessionTitle('/r/hidden/e.jsonl'), 'Kept out');
+  assert.ok(!index.entries().some((e) => e.path === '/r/hidden/e.jsonl'), 'it is still left out of the index');
+});
+
+test('a session that cannot be read goes by its name', async () => {
+  const { shell, index } = await indexed(repo());
+  shell.remove(A);
+  index.askTitle(A);
+  await index.settled();
+  assert.equal(index.sessionTitle(A), undefined);
+});
+
+test('a screen of sessions is read a few at a time', async () => {
+  const files = repo();
+  for (let i = 0; i < 100; i++) files[`/r/many/${i}.jsonl`] = enc(title(`Session ${i}`));
+  const { shell, index } = await indexed(files);
+  let now = 0;
+  let most = 0;
+  const real = shell.readTail.bind(shell);
+  shell.readTail = async (path, max) => {
+    most = Math.max(most, ++now);
+    await new Promise((r) => setTimeout(r, 1));
+    now--;
+    return real(path, max);
+  };
+  for (let i = 0; i < 100; i++) index.askTitle(`/r/many/${i}.jsonl`);
+  await index.settled();
+  assert.ok(most <= 16, `${most} at once`);
+  assert.equal(index.sessionTitle('/r/many/99.jsonl'), 'Session 99');
+});
