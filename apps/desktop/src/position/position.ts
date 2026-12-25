@@ -7,6 +7,7 @@ import {
   readingLine,
   scrollTopForPosition,
 } from '@marxy/core/src/position/blocks.ts';
+import type { DrawnPlace } from '@marxy/core/src/position/drawn.ts';
 import type { BlockList } from '../render/post.ts';
 
 /** What a reading position is read from: a scroller, or its offset and height as last seen. */
@@ -82,22 +83,28 @@ export function restoreScrollToPosition(
 }
 
 /**
- * How far down `el` its text at `share` of the way through is drawn, 0 to 1: where a byte that share through the block's source
- * lies, near enough (its markup is not drawn, so it counts for a little more than it shows).
+ * How far down `el`, 0 to 1, the line that shows `place` is. The page's text can hold a little more than its block's (a
+ * button, a drawn formula), so the word at the place is looked for on both sides of where its share comes to.
  */
-export function drawnShare(el: Element, share: number): number {
+export function drawnShare(el: Element, place: DrawnPlace): number {
   const box = el.getBoundingClientRect();
-  let left = Math.floor(share * (el.textContent?.length ?? 0));
+  const all = el.textContent ?? '';
+  let left = Math.min(all.length - 1, Math.floor(place.share * all.length));
+  if (place.word !== '') {
+    const back = all.lastIndexOf(place.word, left);
+    const on = all.indexOf(place.word, left);
+    if (back >= 0 || on >= 0) left = on < 0 || (back >= 0 && left - back < on - left) ? back : on;
+  }
   const text = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   let node = text.nextNode() as Text | null;
   while (node && left >= node.length) {
     left -= node.length;
     node = text.nextNode() as Text | null;
   }
-  if (!node || box.height === 0) return share;
+  if (!node || box.height === 0) return place.share;
   const at = el.ownerDocument.createRange();
   at.setStart(node, left);
   at.setEnd(node, node.length);
   const line = at.getClientRects()[0];
-  return line ? Math.min(1, Math.max(0, (line.top + line.height / 2 - box.top) / box.height)) : share;
+  return line ? Math.min(1, Math.max(0, (line.top + line.height / 2 - box.top) / box.height)) : place.share;
 }

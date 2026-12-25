@@ -728,10 +728,16 @@ const landedOnLast = (page, words) =>
 test('Search: Tab onto a match in the Line puts the page’s cursor where Enter does, in every kind of block', async () => {
   // Each kind of block with the match in it, and the part the cursor goes on.
   const long = (before, after) => `${'words in a line of it\n  '.repeat(300)}${before}landfall\n  ${'and more words\n  '.repeat(100)}${after}`;
+  const address = `https://example.invalid/${'x'.repeat(240)}`;
+  const links = `a line with [a link](${address}) in it\n`.repeat(8);
   const KINDS = {
     'fence-taller-than-the-window': [`One.\n\n\`\`\`js\n${long('', '')}\n\`\`\`\n`, 'node:codeBlock'],
     'item-taller-than-the-window': [`- one\n- ${long('a ', 'end')}\n`, 'node:listItem'],
     'html-taller-than-the-window': [`One.\n\n<pre>\n${long('', 'end')}\n</pre>\n`, 'node:htmlBlock'],
+    // An address, a tag and a comment are written and not drawn: they say nothing of how far down the match is.
+    'links-in-a-tall-paragraph': [`One.\n\n${links}the landfall here\n${'and more words\n'.repeat(200)}end\n`, 'node:paragraph'],
+    'links-under-the-match': [`One.\n\n${'and more words\n'.repeat(100)}the landfall here\n${links.repeat(20)}end\n`, 'node:paragraph'],
+    'tags-in-tall-html': [`One.\n\n<div>\n${`<b title="${address}">a word</b> <!-- ${address} --><br>\n`.repeat(20)}the landfall here<br>\n${'and more words<br>\n'.repeat(200)}</div>\n`, 'node:htmlBlock'],
     paragraph: ['One.\n\nA landfall here.\n', 'node:paragraph'],
     item: ['- one\n- a landfall item\n- three\n', 'node:listItem'],
     'item-of-two-lines': ['- one\n  and a landfall\n- three\n', 'node:listItem'],

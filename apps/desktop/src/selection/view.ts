@@ -17,6 +17,7 @@ import { fragmentIdCandidates, fragmentLanding, headingStartsById, lineFragment 
 import { byteOfLine, lineCount } from '../line/refs.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import { offsetThroughEdit } from '@marxy/core/src/position/restore.ts';
+import { drawnPlace, type DrawnPlace } from '@marxy/core/src/position/drawn.ts';
 import { drawnShare } from '../position/position.ts';
 import { readingPage } from '../parts/reading-parts.ts';
 import type { AppShell } from '../app.ts';
@@ -1123,11 +1124,11 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
   const REVEAL_TOP = 8;
 
   /**
-   * Scrolls `el` into the visible part of its pane only as far as it must: nothing when it is all in view already. `share`:
-   * how far through `el` the place gone to is. A part taller than the room left is shown at that place, and left as it is
+   * Scrolls `el` into the visible part of its pane only as far as it must: nothing when it is all in view already. `to`:
+   * the place in `el` that is gone to. A part taller than the room left is shown at that place, and left as it is
    * when the place is in view already (Find has put its match there).
    */
-  const reveal = (el: Element, share = 0): void => {
+  const reveal = (el: Element, to?: DrawnPlace): void => {
     const scroller = scrollerOf(active);
     const box = scrollBox(scroller);
     const slot = appHandle()?.panes().panes.find((pane) => pane.article === active.target.article)?.slot ?? 0;
@@ -1136,8 +1137,8 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     const bottom = Math.min(box.bottom, window.innerHeight) - REVEAL_FOOT;
     const at = standIn(el);
     const r = (at.closest('pre') ?? at).getBoundingClientRect();
-    if (share > 0 && r.height > bottom - top) {
-      const place = r.top + drawnShare(at.closest('pre') ?? at, share) * r.height;
+    if (to && r.height > bottom - top) {
+      const place = r.top + drawnShare(at.closest('pre') ?? at, to) * r.height;
       if (place < top || place > bottom) scroller.scrollTop += place - (top + bottom) / 2;
       return;
     }
@@ -1165,7 +1166,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       state = select(state, cursorSelection(doc, block, el));
       paint();
     }
-    reveal(el, byte === undefined ? 0 : (byte - block.src.start) / (block.src.end - block.src.start));
+    reveal(el, byte !== undefined && byte > block.src.start ? drawnPlace(block, byte) : undefined);
     return true;
   };
 

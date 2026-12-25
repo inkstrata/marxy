@@ -25,6 +25,7 @@ import { wireArticle } from '../commands/document.ts';
 import type { DocumentSnapshot, DocumentStore, Transition } from '../document/store.ts';
 import { parserOfPath } from '../document/store.ts';
 import { documentName } from '../document/untitled.ts';
+import { drawnPlace } from '@marxy/core/src/position/drawn.ts';
 import { currentPosition as positionOf, drawnShare, restoreScrollToPosition, type HeldPosition } from '../position/index.ts';
 import type { ScrollerGeometry } from '../position/position.ts';
 import type { TypedText } from '../drafts/patch.ts';
@@ -1717,8 +1718,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     let line = -1;
     if (code) while (line + 1 < code.starts.length && code.starts[line + 1]! <= anchor) line++;
     // In any other block taller than the window, on the line it is drawn in: the first would leave it out of view.
-    const tall = !code && block.el.getBoundingClientRect().height > scroller.clientHeight ? nodeFor(shown.nodeMap, block.el)?.src : undefined;
-    const down = tall && anchor > block.start && anchor < tall.end ? drawnShare(block.el, (anchor - block.start) / (tall.end - block.start)) : 0;
+    const tall = !code && block.el.getBoundingClientRect().height > scroller.clientHeight ? nodeFor(shown.nodeMap, block.el) : undefined;
+    const down = tall && anchor > block.start && anchor < tall.src.end ? drawnShare(block.el, drawnPlace(tall, anchor)) : 0;
     putBack({
       path: openPath,
       byteOffset: block.start,
