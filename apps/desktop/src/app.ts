@@ -128,6 +128,7 @@ export async function startApp(
     selection: () => selection,
     context: () => buildAppContext(handleRef),
   });
+  panes.moved.register('reading choices', (move) => readings.moved(move));
   // A second pane is made only where two columns fit at the typography floor.
   panes.canSplit = () => splitRefusal(panes) === null;
   // The window's first pane: the selection, the reader's place and the launch are its.

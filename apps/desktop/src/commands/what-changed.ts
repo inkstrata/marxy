@@ -10,6 +10,7 @@ import { landAt } from '../line/go.ts';
 import { linesViewIn } from '../view/reading-lines.ts';
 import { appHandle } from './app-handle.ts';
 import { showSinceLastSeen } from './compare.ts';
+import { asTyped } from './edits.ts';
 import type { AppContext, Command } from './registry.ts';
 
 export const NEXT_CHANGE = 'changed.next';
@@ -42,7 +43,7 @@ async function goTo(place: SincePlace): Promise<boolean> {
   const pane = handle?.panes().focused;
   const store = pane?.content.store();
   if (!handle || !pane || !store) return true;
-  const bytes = store.snapshot().buffer.bytes;
+  const { bytes } = (await asTyped(store)).buffer;
   // What was taken out at the end of the file has nothing after it: its place is the last part.
   let byte = Math.min(place.start, Math.max(0, bytes.length - 1));
   while (byte > 0 && place.start >= bytes.length && bytes[byte]! <= 0x20) byte--;
@@ -98,6 +99,9 @@ export function whatChangedCommands(): readonly Command[] {
         const path = pane?.path() ?? null;
         if (!handle || !pane || path === null) return;
         const { since } = handle.panes();
+        // Typed Source moves the places: folded before one is picked, or the caret lands short of it.
+        const store = pane.content.store();
+        if (store) await asTyped(store);
         // A page that is not Marxy's own setting (an HTML page, a table grid) has no blocks to mark: both sides, at once.
         if (pane.view.mode === 'rendered' && !marksOn(pane)) {
           if (since.of(path)?.base) return showSinceLastSeen(ctx);

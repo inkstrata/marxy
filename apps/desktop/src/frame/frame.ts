@@ -12,6 +12,7 @@ import { mountHead } from './head.ts';
 import { mountTabRow, TABS_H } from './tab-row.ts';
 import { icon } from './icons.ts';
 import { DRAWER_W, HEAD_H, place, type FrameStore, type Placement } from './state.ts';
+import { moveSets } from './sets.ts';
 import type { Frame, FramePane, Head } from './types.ts';
 import { installQuietDates } from '../kinds/quiet-dates.ts';
 import { installProposals } from '../proposals/index.ts';
@@ -393,6 +394,10 @@ export function mountFrame(handle: AppHandle, store: FrameStore, opts: { readonl
   own(installChangesWatch(handle));
   own(installNotesStore(handle));
   own(installMarginNotes(handle));
+  own(handle.panes().moved.register('saved sets', (move) => {
+    const sets = moveSets(store.state.sets, move);
+    if (sets) store.update({ sets });
+  }));
   own(installPartNotes(handle));
   own(installAccount());
   return frame;
