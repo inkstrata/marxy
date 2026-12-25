@@ -107,7 +107,7 @@ test('classifyChanges: Rust, packages, scripts, support files and test files', (
 
 test('classifyChanges: what check:tauri covers off Windows, by the paths of its cases', () => {
   const covered = (f) => classifyChanges([f], synthetic).window;
-  for (const f of ['apps/desktop/src-tauri/src/main.rs', 'apps/desktop/src/shell/tauri.ts', 'apps/desktop/src/viewers/sandbox.ts', 'apps/desktop/src/close.ts', 'apps/desktop/scripts/window-linux.mjs', 'packages/shell-api/src/index.ts']) assert.equal(covered(f), true, f);
+  for (const f of ['apps/desktop/src-tauri/src/main.rs', 'apps/desktop/src/shell/tauri.ts', 'apps/desktop/src/viewers/sandbox.ts', 'apps/desktop/src/close.ts', 'apps/desktop/src/view/rendered-view.ts', 'apps/desktop/src/palette/session.ts', 'apps/desktop/src/notices/index.ts', 'apps/desktop/src/source/block-editor.ts', 'apps/desktop/scripts/window-linux.mjs', 'packages/shell-api/src/index.ts']) assert.equal(covered(f), true, f);
   for (const f of ['apps/desktop/src/look/dials.ts', 'apps/desktop/src/keys/keymap.test.ts', 'apps/desktop/scripts/shots.mjs', 'packages/core/src/index.ts', 'docs/testing.md']) assert.equal(covered(f), false, f);
 });
 
@@ -246,6 +246,7 @@ test('parseCounts: node runner, cargo, check and check:tauri output', () => {
   );
   assert.deepEqual(parseCounts('✓ a\ncheck: 9/9 passed\n'), { pass: 9, fail: 0, skip: 0 });
   assert.deepEqual(parseCounts('PASS a\nPASS b\nFAIL c\nno page errors\n'), { pass: 2, fail: 1, skip: 0 });
+  assert.equal(formatCounts(parseCounts('PASS  a\nNOTE  a launch crashed\nPASS  b\n2 PASS, 0 FAIL\n')), '2 pass, 0 fail, 1 said in the log (NOTE)');
   assert.equal(parseCounts('nothing to count'), null);
   assert.equal(formatCounts({ pass: 5, fail: 0, skip: 0 }), '5 pass, 0 fail');
   assert.equal(formatCounts({ pass: 5, fail: 1, skip: 2 }), '5 pass, 1 fail, 2 skip');

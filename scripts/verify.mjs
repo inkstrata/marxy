@@ -45,8 +45,8 @@ export const SUPPORT_SMOKE = [
 ];
 /** Paths with their own tests or no browser surface: a change here runs no browser file. */
 const NO_BROWSER_PREFIXES = ['apps/desktop/scripts/'];
-/** What `check:tauri` covers off Windows (apps/desktop/scripts/window-check.mjs), and that check itself. */
-const WINDOW_PATHS = /^(apps\/desktop\/(src-tauri\/|src\/(shell|document|keys|pane|trust|viewers)\/|src\/[^/]+$|scripts\/(tauri-check|window-|data-folder|real-window-fixtures|smoke-))|packages\/shell-api\/)/;
+/** What the cases of `check:tauri` off Windows go through (apps/desktop/scripts/window-check.mjs), and that check itself. */
+const WINDOW_PATHS = /^(apps\/desktop\/(src-tauri\/|src\/(shell|document|keys|pane|trust|viewers|palette|line|notices|view|source|frame|render|selection|commands|startup|index)\/|src\/[^/]+$|scripts\/(tauri-check|window-|data-folder|real-window-fixtures|smoke-))|packages\/shell-api\/)/;
 /** Steps that take the machine's CPU for minutes: a run holds one verify place from the first of them to the last. */
 export const HEAVY_STEPS = ['unit-core', 'unit-theme', 'unit-typeset', 'unit-scripts', 'unit-desktop', 'unit-desktop-browser', 'lint-rust', 'browser', 'cargo', 'build'];
 /** Runs at once on one machine: MARXY_VERIFY_SLOTS, default 2. */
@@ -244,11 +244,14 @@ export function parseCounts(text) {
   }
   const chk = t.match(/^check: (\d+)\/(\d+) passed/m);
   if (chk) return { pass: Number(chk[1]), fail: Number(chk[2]) - Number(chk[1]), skip: 0 };
-  if (has(/^(?:PASS|FAIL) /m)) return { pass: [...t.matchAll(/^PASS /gm)].length, fail: [...t.matchAll(/^FAIL /gm)].length, skip: 0 };
+  if (has(/^(?:PASS|FAIL) /m)) {
+    const lines = word => [...t.matchAll(new RegExp(`^${word} `, 'gm'))].length;
+    return { pass: lines('PASS'), fail: lines('FAIL'), skip: 0, ...(has(/^NOTE /m) ? { note: lines('NOTE') } : {}) };
+  }
   return null;
 }
 
-export const formatCounts = c => (c ? `${c.pass} pass, ${c.fail} fail${c.skip ? `, ${c.skip} skip` : ''}` : '');
+export const formatCounts = c => (c ? `${c.pass} pass, ${c.fail} fail${c.skip ? `, ${c.skip} skip` : ''}${c.note ? `, ${c.note} said in the log (NOTE)` : ''}` : '');
 
 /** The folder each unit step's node runner works in: its red files are named from there and rerun from there. */
 export const RERUN_CWD = { 'unit-core': 'packages/core', 'unit-theme': 'packages/theme', 'unit-typeset': 'packages/typeset', 'unit-scripts': '.', 'unit-desktop': 'apps/desktop', 'unit-desktop-browser': 'apps/desktop' };

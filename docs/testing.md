@@ -45,7 +45,7 @@ are. The `full` tier defaults to `full`, the others to `quick`.
 | Tier | Runs |
 | --- | --- |
 | `quick` (default) | `pnpm install --offline`, typecheck, lint, `pnpm check`, `gate:golden`, `gate:fidelity`, `gate:licences`, and the unit suites of the packages that changed (the core suite also when a desktop file that a core test names changed: a guard over desktop sources, a shared fixture) |
-| `changed` | `quick`, plus the browser test files that cover the changed folders, `gate:aesthetics --mechanical` when `packages/core/goldens/kinds.json` changed, `lint:rust` and `cargo test` when `apps/desktop/src-tauri` changed, `cargo test` when `apps/desktop/src/shell`, `packages/shell-api` or the promises themselves did; on Linux also the build and `check:tauri` when the shell, or a part of the app [that check](#on-linux-and-macos) covers, changed |
+| `changed` | `quick`, plus the browser test files that cover the changed folders, `gate:aesthetics --mechanical` when `packages/core/goldens/kinds.json` changed, `lint:rust` and `cargo test` when `apps/desktop/src-tauri` changed, `cargo test` when `apps/desktop/src/shell`, `packages/shell-api` or the promises themselves did; on Linux also the build and `check:tauri` when the shell, or a folder of the app that [its cases](#on-linux-and-macos) go through (`WINDOW_PATHS` in `scripts/verify.mjs`), changed |
 | `full` | every unit suite, `lint:rust`, `cargo test`, every browser test file, `gate:aesthetics --mechanical`, `test:mutations`, `pnpm --filter @marxy/desktop build` and `check:tauri` |
 
 A change under `apps/desktop/src-tauri/` or `packages/shell-api/` also runs the desktop unit suite, because `apps/desktop/scripts/shell-boundary.test.mjs` reads the Rust command list (`main.rs`, `build.rs`, the capability file) and the shell-api types.
@@ -299,7 +299,8 @@ what the window showed instead, and `MARXY_CHECK_SHOTS=<dir>` keeps a picture of
 
 On Linux the window opens on a display of its own, so the check never touches the desktop you work at. On macOS it comes to
 the front, has the keyboard for its run and leaves a line in the clipboard. A `NOTE` says a second launch crashed as it
-ended, which X11 does to about one in two hundred; the file was handed over all the same.
+ended, which X11 does to about one in two hundred; the file was handed over all the same. `verify` counts the notes beside
+the cases, and a second crash in one run fails the case it falls in.
 
 macOS has no driver for a web view inside another app: `safaridriver` drives Safari. So the app has to answer for itself
 there, which is a way in that no reader's Marxy may have. The feature `window-check` holds all of it, nothing turns it on

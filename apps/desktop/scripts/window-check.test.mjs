@@ -1,9 +1,11 @@
 // The parts of check:tauri off Windows that need no window: the keys it asks macOS for, and that no release has its way in.
 import { strict as assert } from 'node:assert';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { CASES } from './window-check.mjs';
+import { CASES, Marxy } from './window-check.mjs';
 import { keyOf } from './window-mac.mjs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -34,6 +36,24 @@ test('the way into the window is in no release: its feature stops one, and only 
   assert.match(main, /#\[cfg\(all\(feature = "window-check", target_os = "macos"\)\)\]\s*mod window_check;/);
   const manifest = read('../src-tauri/Cargo.toml');
   assert.doesNotMatch(manifest, /^default\s*=/m, 'a default feature could bring it in');
-  const builds = ['../package.json', '../src-tauri/tauri.conf.json', '../../../package.json', ...readdirSync(new URL('../../../.github/workflows/', import.meta.url)).map((f) => `../../../.github/workflows/${f}`)];
+  const configs = readdirSync(new URL('../src-tauri/', import.meta.url)).filter((f) => /^tauri\..*conf\.json$/.test(f));
+  assert.ok(configs.length > 1, 'and the platforms\' own configurations');
+  const builds = ['../package.json', '../../../package.json', ...configs.map((f) => `../src-tauri/${f}`), ...readdirSync(new URL('../../../.github/workflows/', import.meta.url)).map((f) => `../../../.github/workflows/${f}`)];
   for (const path of builds) assert.doesNotMatch(read(path), /--features|--all-features|window-check\b(?!\.)/, `${fileURLToPath(new URL(path, import.meta.url))} builds with a feature`);
+});
+
+test('a second launch may crash as it ends once in a run: a second one is a fault', { skip: process.platform !== 'linux' && 'only X11 does it' }, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'marxy-second-'));
+  try {
+    const exe = join(dir, 'app');
+    writeFileSync(exe, '#!/bin/sh\nkill -SEGV $$\n', { mode: 0o755 });
+    const said = [];
+    const marxy = new Marxy({}, exe, {}, {}, (line) => said.push(line));
+    await marxy.hand('/a/one.md');
+    assert.deepEqual(said, ['NOTE  the second launch for one.md crashed as it ended']);
+    await assert.rejects(marxy.hand('/a/two.md'), /ended with SIGSEGV/);
+    assert.equal(said.length, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

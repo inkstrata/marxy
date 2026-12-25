@@ -29,7 +29,10 @@ const need = (ok, why) => {
 const quote = (value) => JSON.stringify(value)?.slice(0, 300);
 
 /** A window of Marxy's, and what the cases ask of it. */
-class Marxy {
+export class Marxy {
+  /** The second launches of this run that crashed as they ended. */
+  crashed = 0;
+
   constructor(desk, exe, at, window, log) {
     const { app, ev, press, type, askToClose } = window;
     Object.assign(this, { desk, exe, env: window.env, ...at, app, ev, press, type, askToClose, log });
@@ -38,14 +41,14 @@ class Marxy {
   /**
    * `marxy <file>` a second time: the running window is handed the file and the new process goes. Under X11 about one in two
    * hundred of them crashes as it goes, the file handed over already: tao opens a display on a thread of its own while the
-   * process is ending. That is said and does not fail the case.
+   * process is ending. The first of a run is said and does not fail its case; a second is no chance of that kind, and does.
    */
   async hand(file) {
     const second = spawn(this.exe, [file], { env: this.env, stdio: 'ignore' });
     const end = await Promise.race([new Promise((r) => second.once('exit', (code, signal) => r(signal ?? code))), wait(WAIT_MS).then(() => 'nothing: it was still running')]);
     if (second.exitCode === null && second.signalCode === null) second.kill('SIGKILL');
-    if (end === 'SIGSEGV' && process.platform === 'linux') this.log(`NOTE  the second launch for ${basename(file)} crashed as it ended`);
-    else need(end === 0, `the second launch ended with ${end}`);
+    if (end === 'SIGSEGV' && process.platform === 'linux' && !this.crashed++) this.log(`NOTE  the second launch for ${basename(file)} crashed as it ended`);
+    else need(end === 0, `the second launch ended with ${end}${this.crashed > 1 ? ', as another did in this run' : ''}`);
   }
 
   /** `text` in the page shown in pane `at`, waited for. */
