@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 08:31 PT. Week of 2026-12-11.
+Updated Dec 25, 09:01 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,8 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1190 test(browser): browser files wait for the state they read, and the kits run the explorer's two pages
+- #1186 fix(index): a file in two folders, one inside the other, is listed and counted once
 - #1187 fix(source): the address, the Outline's mark and Clip name the section on the reading line after typing
 - #1191 fix(theme): a removed word in a patch is readable on its tint in every look
 - #1179 fix(left): a panel that comes late shows itself, and leaves the page, the keys and Find to what was asked since
@@ -184,7 +186,8 @@ none
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
-- PR #1181 ci(window): check Marxy's own window on Linux and macOS: waits for the owner: CODEOWNERS paths .github/workflows/ci.yml, scripts/verify.mjs
+- PR #1193 fix(media): sound and film play on Linux: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json
+- PR #1181 ci(window): check Marxy's own window on Linux and macOS: waits for the owner: CODEOWNERS paths .github/workflows/ci.yml, docs/working.md, scripts/...
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
 - PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; labe...
 - PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: labelled hold
