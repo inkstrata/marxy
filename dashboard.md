@@ -1,12 +1,12 @@
 # Marxy dashboard
-Updated Dec 24, 23:30 PT. Week of 2026-12-11.
+Updated Dec 25, 00:31 PT. Week of 2026-12-11.
 
 ## Last runs
-- night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
-- day: day-20261224-0848: 1 opened, 1 repaired, stopped: budget fine, pieces exhausted (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-day.md))
-- now: now-20261224-1322: 36 opened, 4 repaired, stopped: the owner reboots the PC, and a new session goes on (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-now.md))
-- friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
-- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
+- night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
+- day: day-20261224-0848: 1 opened, 1 repaired, stopped: budget fine, pieces exhausted (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-day.md))
+- now: now-20261224-1322: 36 opened, 4 repaired, stopped: the owner reboots the PC, and a new session goes on (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-now.md))
+- friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
+- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (8d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
 - cloud: no run yet
 
 ## Asks
@@ -54,6 +54,8 @@ none
 - 39 What is left of the geometry table over the byte model; after 16 (sam... (L): merged #942
 
 ## Changelog
+**2026-12-25**
+- #1151 docs(todo): the rows being built name their branches
 **2026-12-24**
 - #1149 docs(todo): three small ends the last reviews left
 - #1145 feat(report): a finding's id hangs in the margin, and no id or date is cut in two
@@ -152,29 +154,26 @@ none
 - #1035 feat(history): renames, submodules, grafts, shallow, stale reads
 - #1041 test(browser): sixth slice of timer waits off 40 files
 - #1052 feat(explorer): go to a folder by typing its path, add it as a place, jumps as steps of Back
-- #1048 feat(explorer): the table view
-- #1050 feat(kits): a kit's panel in the Side
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
-- PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: labelled hold; CODEOWNERS on main could not be read
-- PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: CODEOWNERS on main could not be read
-- PR #1112 plan(week): 2026-12-25: plan has no intake; CODEOWNERS on main could not be read
-- PR #1089 feat(core): name what Marxy cannot read from a hand-checked...: CODEOWNERS on main could not be read
-- PR #1067 docs(work): design the verbs that change files: labelled hold; CODEOWNERS on main could not be read
-- PR #1033 plan(week): 2026-12-18: plan intake is for an older head; CODEOWNERS on main could not be read
-- PR #1006 perf(view): skip the page's measuring while an empty articl...: CODEOWNERS on main could not be read
-- PR #949 perf: palette hold on 2 MB pages (partial): CODEOWNERS on main could not be read
+- PR #1155 feat(gate): the tree a merge would make is checked before i...: waits for the owner: CODEOWNERS paths scripts/auto/README.md, scripts/auto/auto.mjs, scri...
+- PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
+- PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; labe...
+- PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: labelled hold
+- PR #1112 plan(week): 2026-12-25: plan has no intake
+- PR #1067 docs(work): design the verbs that change files: labelled hold
+- PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 0m ago
-- windows: ok, verify ok, 18h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
+- main CI: pending, 29m ago
+- windows: ok, verify ok, 19h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
 - last cleanup macos: 10d ago
 
 ## Budget
-- last usage reading: 10h ago
+- last usage reading: 11h ago
 - automation this week: 46% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
