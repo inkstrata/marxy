@@ -922,6 +922,7 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
       }
       input!.value = text;
       run({ keep: false });
+      if (opts?.focus === false) return;
       input!.focus({ preventScroll: true });
       input!.select();
     },

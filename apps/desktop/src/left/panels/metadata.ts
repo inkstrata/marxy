@@ -775,7 +775,7 @@ const panel: PanelDef<MetadataState> = {
   rest: 'Tab comes here. J K move, V shows only that part of the page.',
   init: () => ({ memo: new Map(), mtimes: new Map(), statOf: new Map(), heads: new Map(), ladder: new Set(), sizes: new Map(), origins: new Map() }),
   subject: subjectOf,
-  take(ctx, arg) {
+  take(ctx, arg, stands) {
     // The Line keeps `&`'s reading (`{ q, reading }`: '' the one found, 'bytes', a kind, 'page') and `%`'s lens (`{ q, lens }`).
     const a = (arg ?? {}) as { card?: unknown; reading?: unknown; lens?: unknown };
     if (a.card === 'reading') ctx.st.toReadAs = true;
@@ -786,7 +786,8 @@ const panel: PanelDef<MetadataState> = {
       ctx.st.ladder.add(path);
       ctx.cursorTo(`ra:${a.reading || 'found'}`);
     }
-    if (typeof a.lens === 'string' && pane) {
+    // Kept over the file that was in front then: another in front by now is not hidden for it.
+    if (typeof a.lens === 'string' && pane && stands()) {
       const lens = lensesOf(pane).find((l) => l.id === a.lens);
       if (lens && setLens(pane, lens.id, lens.label) !== null && LENS_ROWS.has(lens.id)) ctx.cursorTo(`l:${lens.id}`);
     }

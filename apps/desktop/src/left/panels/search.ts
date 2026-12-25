@@ -15,7 +15,6 @@ import { fileMenu } from '../../files/menu.ts';
 import type { DocumentStore } from '../../document/store.ts';
 import { activeFind } from '../../find/view.ts';
 import { commandChordText } from '../../frame/branch-info.ts';
-import { runCommand } from '../../frame/branches/run.ts';
 import { plural } from '../../frame/dom.ts';
 import { anchorBelow, openMenu, type MenuItem } from '../../frame/menu.ts';
 import { notify } from '../../notices/index.ts';
@@ -45,12 +44,13 @@ import {
   type ScopeId,
 } from '../search-model.ts';
 import { runBudgeted } from '../budgeted-worker.ts';
-import { pageClaim } from '../page-claim.ts';
+import { pageClaim, type Claim } from '../page-claim.ts';
 import type { SearchDone, SearchJob } from '../search.worker.ts';
 import type { PanelContext, PanelDef, RowEvent, Verb } from '../types.ts';
 import { btns, ck, empty, fld, h, hint, hit, lab, row, sec, sg, stack, tool } from '../ui.ts';
 import { isAppPage } from '../../document/page-address.ts';
 import { foldWholeStore, undoDocumentEdit } from '../../commands/edits.ts';
+import { findInPane } from '../../commands/find.ts';
 
 interface Group {
   readonly path: string;
@@ -337,21 +337,16 @@ function current(st: SearchState): (Result & { readonly re: RegExp }) | null {
 const byteOfHit = (g: Group, x: LineHit): number => byteAt(g.text, g.starts[x.l]! + (x.ms[0]?.[0] ?? 0));
 
 /** In-page find shows the panel's text, where it can say the same thing: plain text, any case, not words alone. */
-async function lightFind(ctx: PanelContext<SearchState>): Promise<void> {
+function lightFind(ctx: PanelContext<SearchState>): void {
   const { handle, st } = ctx;
   if (st.regex || st.case || st.word) return;
   const pane = handle.panes().focused;
   if (pane.view.mode !== 'rendered') return;
   const f = activeFind();
   if (f?.pane === pane && f.isOpen() && f.state().query === st.q) return;
-  const back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  await runCommand(handle, 'view.find');
-  const input = pane.host.querySelector<HTMLInputElement>('.marxy-find-input');
-  if (input) {
-    input.value = st.q;
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  back?.focus({ preventScroll: true });
+  // The reader is typing in Find: its words are theirs.
+  if (document.activeElement?.closest('.marxy-find')) return;
+  findInPane(st.q, null, { focus: false });
 }
 
 /** The page's cursor on the hit, once the find has had its frame; not when another file is up or asked for by then. */
@@ -368,15 +363,18 @@ function land(handle: AppHandle, byte: number): void {
   );
 }
 
-/** J K resting on a hit: the page shows it, and the keys stay in the panel. */
-function follow(ctx: PanelContext<SearchState>, g: Group, x: LineHit): void {
+/** The hit on the page that is up: Find's marks, and the page's cursor. */
+function showHit(ctx: PanelContext<SearchState>, byte: number): void {
+  lightFind(ctx);
+  land(ctx.handle, byte);
+}
+
+/** J K resting on a hit: the page shows it, and the keys stay in the panel. Its file may be long in reading: Find and the cursor follow only if `stands`. */
+function follow(ctx: PanelContext<SearchState>, g: Group, x: LineHit, stands: Claim): void {
   const { handle } = ctx;
   const byte = byteOfHit(g, x);
-  if (handle.panes().focused.path() === g.path) {
-    void lightFind(ctx).then(() => land(handle, byte));
-    return;
-  }
-  void handle.open(g.path, { at: byte, focus: 'stay', onLanded: () => void lightFind(ctx).then(() => land(handle, byte)) });
+  if (handle.panes().focused.path() === g.path) showHit(ctx, byte);
+  else void handle.open(g.path, { at: byte, focus: 'stay', onLanded: () => stands() && showHit(ctx, byte) });
 }
 
 function openHit(ctx: PanelContext<SearchState>, g: Group, x: LineHit, e?: RowEvent): void {
@@ -386,7 +384,7 @@ function openHit(ctx: PanelContext<SearchState>, g: Group, x: LineHit, e?: RowEv
     void handle.open(g.path, { at: byte, target: 'other' });
     return;
   }
-  void handle.open(g.path, { at: byte, onLanded: () => void lightFind(ctx).then(() => land(handle, byte)) });
+  void handle.open(g.path, { at: byte, onLanded: () => showHit(ctx, byte) });
 }
 
 const saveChord = (handle: AppHandle): string => commandChordText(handle.keymap(), 'document.save');
@@ -782,7 +780,7 @@ const panel: PanelDef<SearchState> = {
             what: `line ${x.l + 1}`,
             go: 'go',
             run: (e) => openHit(ctx, g, x, e),
-            at: () => follow(ctx, g, x),
+            at: (stands) => follow(ctx, g, x, stands),
             ...(replace ? { enter: replace } : {}),
             verbs: (): (Verb | null)[] => [
               replace ? ['r', 'replace on this line', replace] : null,
