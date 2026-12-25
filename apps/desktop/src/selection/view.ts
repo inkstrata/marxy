@@ -82,6 +82,11 @@ function elementForRange(article: HTMLElement, start: number, end: number): Elem
   return article.querySelector(`[data-marxy-s="${start}"][data-marxy-e="${end}"]`);
 }
 
+/** The link with this range: a paragraph that is one link has the same range on its own element, which comes first. */
+function linkForRange(article: HTMLElement, start: number, end: number): Element | null {
+  return article.querySelector(`a[data-marxy-s="${start}"][data-marxy-e="${end}"]`);
+}
+
 const PAINTED = ['marxy-selected', 'marxy-cursor', 'marxy-in-section'];
 
 function clearSelectedClass(article: HTMLElement): void {
@@ -643,18 +648,21 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     const { article } = active.target;
     const sel = state.selection;
     const moved = carriedRange(sel, snap.buffer.bytes);
+    // A selected link is found again as the link, and anything else as the outer node of its range.
+    const link = sel.kind === 'node' && sel.node.type === 'link';
+    const carrierFor = link ? linkForRange : elementForRange;
     if (moved) {
-      const el = elementForRange(article, moved.start, moved.end);
-      const resolved = el ? resolve(el, snap.nodeMap)?.node : null;
+      const el = carrierFor(article, moved.start, moved.end);
+      const resolved = el ? resolve(el, snap.nodeMap, !link)?.node : null;
       const block = resolved ? null : blockAt(snap.ast, moved.start);
       const carrier = block ? elementForRange(article, block.src.start, block.src.end) : null;
       if (resolved && el) state = select(state, cursorSelection(snap.ast, resolved as Block, el));
       else if (block && carrier) state = select(state, cursorSelection(snap.ast, block, carrier));
       else state = select(state, { kind: 'none' });
     } else if (sel.kind === 'node') {
-      const el = elementForRange(article, sel.node.src.start, sel.node.src.end);
+      const el = carrierFor(article, sel.node.src.start, sel.node.src.end);
       if (el) {
-        const resolved = resolve(el, snap.nodeMap);
+        const resolved = resolve(el, snap.nodeMap, !link);
         if (resolved) state = select(state, { kind: 'node', node: resolved.node as Block | Inline, el });
         else state = select(state, { kind: 'none' });
       } else {
@@ -693,8 +701,8 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     const firstEl = elementForRange(article, sel.first.src.start, sel.first.src.end);
     const lastEl = elementForRange(article, sel.last.src.start, sel.last.src.end);
     if (!firstEl || !lastEl) return null;
-    const firstNode = resolve(firstEl, snap.nodeMap)?.node;
-    const lastNode = resolve(lastEl, snap.nodeMap)?.node;
+    const firstNode = resolve(firstEl, snap.nodeMap, true)?.node;
+    const lastNode = resolve(lastEl, snap.nodeMap, true)?.node;
     if (!firstNode || !lastNode || !isBlock(firstNode) || !isBlock(lastNode)) return null;
     if (firstNode.src.start > lastNode.src.start) return null;
     const { first, last } = runHull(snap.ast, firstNode, lastNode);
@@ -720,7 +728,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     const snap = opts.store()?.snapshot();
     if (!snap) return null;
     for (let carrier = raw.closest('[data-marxy-s]'); carrier; carrier = carrier.parentElement?.closest('[data-marxy-s]') ?? null) {
-      const resolved = resolve(carrier, snap.nodeMap);
+      const resolved = resolve(carrier, snap.nodeMap, true);
       if (resolved && isBlock(resolved.node)) return resolved.node;
     }
     return null;
@@ -754,7 +762,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       const start = Number(el.getAttribute('data-marxy-s'));
       const end = Number(el.getAttribute('data-marxy-e'));
       if (!(start <= byte && byte < end) || end - start >= bestSpan) continue;
-      const resolved = resolve(el, snap.nodeMap);
+      const resolved = resolve(el, snap.nodeMap, true);
       if (resolved && isBlock(resolved.node)) {
         best = el;
         bestSpan = end - start;
@@ -1330,7 +1338,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       if (!snap) return;
       const carrier = blockCarrierAt(byte);
       if (carrier === null) return;
-      const resolved = resolve(carrier, snap.nodeMap);
+      const resolved = resolve(carrier, snap.nodeMap, true);
       if (!resolved || !isBlock(resolved.node)) return;
       active.lastClickTarget = carrier;
       state = select(state, { kind: 'node', node: resolved.node, el: carrier });
