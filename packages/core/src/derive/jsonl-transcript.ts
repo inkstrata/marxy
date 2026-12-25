@@ -14,15 +14,21 @@
 //   and `content`): its text, thinking, tool calls and tool results become leaves of turns;
 // - a `tool_result` line of its own, or a `role: tool` line: the result of the call it names by id, or, naming none, of the
 //   turn's first call that named none;
+// - an `attachment` line: a file or folder given with a prompt joins the turn it follows, a prompt typed while the agent
+//   worked is a prompt (a row of the agent's turn while calls are out, whose results come after it), and what the tool
+//   attached for itself (reminders, listings) is dropped as known;
 // - a record of another type (`summary`, `system`, a file snapshot…), or a message with no text: dropped, and counted
-//   by its type, a type the deriver knows apart from one it does not;
+//   by its type, a type the deriver knows apart from one it does not. Thinking whose text was not kept is no text;
 // - a blank line: dropped as `blank`;
 // - a line that is not JSON: an `unreadable` row; the last line, with no newline and not yet JSON, is `pending`.
 //
-// Nothing about a line's session, model, cost, token use or time is read into the tree.
+// Nothing about a line's session, model, cost, token use or time is read into the tree. What the session says of its models,
+// its times and its tokens is counted beside it as the lines go by (`session-facts.ts`), and given by `facts()`.
 import type { Source } from '../contracts/ast.ts';
 import { pushAll } from '../util/spread.ts';
+import { createSessionTally, type LineFacts, type SessionFacts, type TokenUse } from './session-facts.ts';
 import type {
+  DerivedAttached,
   DerivedText,
   DerivedTextRole,
   DerivedThinking,
@@ -446,19 +452,56 @@ function str(b: Uint8Array, v: JsonValue | undefined): string | undefined {
   return v !== undefined && v.k === 's' ? decodeJsonString(b, v).value : undefined;
 }
 
+/** A number field's value when it is a count (a whole number, not negative), or undefined. */
+function count(b: Uint8Array, v: JsonValue | undefined): number | undefined {
+  if (v === undefined || v.k !== 'n') return undefined;
+  const n = Number(utf8.decode(b.subarray(v.s, v.e)));
+  return Number.isSafeInteger(n) && n >= 0 ? n : undefined;
+}
+
 /** Record types a session holds that are not conversation, and which the deriver knows to leave out. */
 export const KNOWN_RECORDS: ReadonlySet<string> = new Set([
-  'summary',
-  'system',
-  'developer',
-  'file-history-snapshot',
-  'queue-operation',
-  'progress',
-  'custom-title',
   'user',
   'assistant',
   'blank',
+  'system',
+  'developer',
+  'progress',
+  'hook_progress',
+  'bash_progress',
+  'attachment',
+  // What the session is called, and what its tool's list of sessions shows of it.
+  'summary',
+  'custom-title',
+  'ai-title',
+  'task-summary',
+  'agent-name',
+  'agent-color',
+  'agent-setting',
+  'last-prompt',
+  'tag',
+  // How the tool stood, and what it keeps to undo or resume.
+  'mode',
+  'permission-mode',
+  'queue-operation',
+  'worktree-state',
+  'pr-link',
+  'file-history-snapshot',
+  'file-history-delta',
+  'attribution-snapshot',
+  'content-replacement',
+  'speculation-accept',
+  'marble-origami-commit',
+  'marble-origami-snapshot',
+  // A streamed run's events and its closing account, which repeats the last message.
+  'stream_event',
+  'result',
 ]);
+
+/** Attachments that are a file or a folder a prompt gave; every other kind is the tool's note to its model. */
+const GIVEN: ReadonlySet<string> = new Set(['file', 'directory', 'pdf_reference', 'compact_file_reference']);
+/** The model a tool names on a message it wrote itself (an error, a notice). */
+const NO_MODEL = '<synthetic>';
 
 // ---- the tree, built as it is read ---------------------------------------------------------------------------------------
 
@@ -466,7 +509,7 @@ type Writable<T> = { -readonly [K in keyof T]: T[K] extends readonly (infer U)[]
 type WText = Writable<DerivedText>;
 type WTool = Writable<DerivedTool> & { children: DerivedText[]; from: Source[]; unshown: UnshownValue[] };
 type WThinking = Writable<DerivedThinking>;
-type WTurn = Writable<DerivedTurn> & { children: (DerivedText | DerivedTool | DerivedThinking)[]; from: Source[]; unshown: UnshownValue[] };
+type WTurn = Writable<DerivedTurn> & { children: (DerivedText | DerivedTool | DerivedThinking | DerivedAttached)[]; from: Source[]; unshown: UnshownValue[] };
 type WTranscript = Writable<DerivedTranscript> & {
   from: Source[];
   children: (DerivedTurn | TranscriptUnreadable | TranscriptPending)[];
@@ -485,6 +528,8 @@ export interface TranscriptDeriver {
   readonly bytesRead: number;
   /** Lines read so far. */
   readonly lines: number;
+  /** What the lines read so far say of the session itself: its models, its times, its tokens. */
+  facts(): SessionFacts;
   /** How many of the root's children are final: every one but the last until the file is read, then all. */
   readonly settled: number;
   /**
@@ -526,6 +571,9 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
   /** The keys of the calls that named no id, oldest first, from `first`: a result with no id takes the oldest still open. */
   let nameless: number[] = [];
   let first = 0;
+  const tally = createSessionTally();
+  /** Takes the last line read out of the tally. */
+  let uncount = (): void => undefined;
 
   const closeTurn = (): void => {
     turn = null;
@@ -559,6 +607,9 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
     if (key !== undefined) made.key = key;
     return made;
   };
+
+  /** A string of nothing: a message that only calls tools writes its text so, and it is no text to draw. */
+  const isEmpty = (token: JsonString): boolean => token.e - token.s === 2;
 
   /** What a value is, for a count: its block's `type` when it is an object that names one, else its JSON kind. */
   const whatOf = (v: JsonValue): string => {
@@ -618,21 +669,121 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
     return leaves.length;
   };
 
+  /** One tool call, `block` whole: its name, and its input, each string value of an object under its own key, anything else under `inputKey`. */
+  const toolCall = (block: JsonObject, name: JsonString, input: JsonValue | undefined, inputKey: string, lineSrc: Source): number => {
+    const children: DerivedText[] = [leaf(name, 'tool-name', 'plain')];
+    const inputs: UnshownValue[] = [];
+    if (input?.k === 'o') {
+      for (let k = 0; k < input.keys.length; k++) {
+        const v = input.vals[k]!;
+        const key = decodeJsonString(b, input.keys[k]!).value;
+        if (v.k === 's') children.push(leaf(v, 'tool-input', 'plain', key));
+        else inputs.push(unshownOf(v, key));
+      }
+    } else if (input?.k === 's' && inputKey !== 'input') children.push(leaf(input, 'tool-input', 'plain', inputKey));
+    else if (input !== undefined) inputs.push(unshownOf(input, inputKey));
+    const s = src(block.s, block.e);
+    const unit: WTool = { type: 'tool', src: s, from: [s], children, answered: false, orphan: false, failed: false, unshown: inputs };
+    turnFor('agent', lineSrc).children.push(unit);
+    const id = str(b, field(b, block, 'id'));
+    if (id === undefined) {
+      nameless.push(unnamed);
+      open.set(unnamed++, unit);
+    } else if (!open.has(id)) open.set(id, unit);
+    return children.length;
+  };
+
   /**
-   * The blocks of one message; returns how many leaves it made. A block that is not text, thinking or a tool is counted in
+   * The calls a chat-completions message lists beside its text (`tool_calls`: each a `function`, or a `custom` tool, with
+   * its arguments as one string of JSON). A call with no name cannot be drawn as one: it is counted on the turn.
+   */
+  const listedCalls = (holder: JsonValue, lineSrc: Source, unshown: UnshownValue[]): number => {
+    const list = field(b, holder, 'tool_calls');
+    if (list?.k !== 'a') return 0;
+    let made = 0;
+    for (const item of list.items) {
+      const tool = field(b, item, 'function') ?? field(b, item, 'custom');
+      const name = field(b, tool, 'name');
+      if (item.k === 'o' && name?.k === 's') made += toolCall(item, name, field(b, tool, 'arguments') ?? field(b, tool, 'input'), 'arguments', lineSrc);
+      else unshown.push(unshownOf(item));
+    }
+    return made;
+  };
+
+  /** An `attachment` record: a file or folder given with a prompt, or a prompt typed while the agent worked. */
+  const attached = (held: JsonValue | undefined, lineSrc: Source): number => {
+    if (held?.k !== 'o') return 0;
+    const kind = str(b, field(b, held, 'type')) ?? '';
+    // A queued command that names a mode other than `prompt` is the tool's own (a task that ended).
+    if (kind === 'queued_command') {
+      if ((str(b, field(b, held, 'commandMode')) ?? 'prompt') !== 'prompt') return 0;
+      const prompt = field(b, held, 'prompt');
+      if (open.size === 0 || turn === null) return message('you', prompt, lineSrc);
+      // Calls are out: a turn of yours here would part them from their results.
+      const unshown: UnshownValue[] = [];
+      const children = contentLeaves(prompt, 'attached-prompt', 'plain', unshown).filter((c) => c.value !== '');
+      if (children.length === 0) return 0;
+      const s = src(held.s, held.e);
+      turnFor('agent', lineSrc).children.push({ type: 'attached', src: s, from: [s], children, unshown });
+      return children.length;
+    }
+    const name = field(b, held, 'displayPath') ?? field(b, held, 'filename') ?? field(b, held, 'path');
+    if (!GIVEN.has(kind) || name?.k !== 's') return 0;
+    const children: DerivedText[] = [leaf(name, 'attached-name', 'plain')];
+    const unshown: UnshownValue[] = [];
+    const content = field(b, held, 'content');
+    const text = content?.k === 'o' ? field(b, field(b, content, 'file'), 'content') : content;
+    if (text?.k === 's') children.push(leaf(text, 'attached-text', 'plain'));
+    else if (content !== undefined) unshown.push(unshownOf(content));
+    const s = src(held.s, held.e);
+    // It belongs to the turn it follows, whoever speaks: a turn split in two would lose the calls still open in it.
+    turnFor(turn === null ? 'you' : (turn as WTurn).speaker, lineSrc).children.push({ type: 'attached', src: s, from: [s], children, unshown });
+    return children.length;
+  };
+
+  /** What a line says of the session: its time, and for an agent's message its model, its id and the tokens it used. */
+  const factsOf = (value: JsonObject, holder: JsonValue, role: string | undefined): LineFacts => {
+    const time = str(b, field(b, value, 'timestamp'));
+    if (role !== 'assistant') return { time };
+    const model = str(b, field(b, holder, 'model'));
+    const usage = field(b, holder, 'usage');
+    const num = (name: string, of: JsonValue | undefined = usage): number | undefined => count(b, field(b, of, name));
+    // Two spellings: one counts what came from the cache apart from its input, the other within it.
+    const input = num('input_tokens');
+    const prompt = num('prompt_tokens');
+    const written = num('output_tokens') ?? num('completion_tokens');
+    let use: TokenUse | undefined;
+    if (input !== undefined || prompt !== undefined || written !== undefined) {
+      const cached = num('cache_read_input_tokens') ?? num('cached_tokens', field(b, usage, 'prompt_tokens_details')) ?? 0;
+      const read = prompt ?? (input ?? 0) + cached + (num('cache_creation_input_tokens') ?? 0);
+      use = { read, cached, written: written ?? 0 };
+    }
+    return { time, model: model === undefined || model.trim() === '' || model === NO_MODEL ? undefined : model, message: str(b, field(b, holder, 'id')), use };
+  };
+
+  /**
+   * The blocks of one message, and the calls `holder` lists beside them; returns how many leaves it made. A block that is not text, thinking or a tool is counted in
    * the turn's `unshown`. In a prompt, a tool's result is read before the prompt's own text: it answers a call of the turn
    * before, which the prompt's turn would otherwise close.
    */
-  const message = (speaker: TurnSpeaker, content: JsonValue | undefined, lineSrc: Source): number => {
-    if (content === undefined) return 0;
+  const message = (speaker: TurnSpeaker, content: JsonValue | undefined, lineSrc: Source, holder?: JsonValue): number => {
+    const unshown: UnshownValue[] = [];
+    let made = content === undefined ? 0 : blocks(speaker, content, lineSrc, unshown);
+    if (holder !== undefined) made += listedCalls(holder, lineSrc, unshown);
+    // Counted on the turn the line went into; a line that showed nothing is dropped and counted as a whole instead.
+    const into = turn as WTurn | null;
+    if (made > 0 && into !== null && unshown.length > 0) pushAll(into.unshown, unshown);
+    return made;
+  };
+  const blocks = (speaker: TurnSpeaker, content: JsonValue, lineSrc: Source, unshown: UnshownValue[]): number => {
     const textSyntax = speaker === 'agent' ? 'markdown' : 'plain';
     if (content.k === 's') {
+      if (isEmpty(content)) return 0;
       turnFor(speaker, lineSrc).children.push(leaf(content, 'text', textSyntax));
       return 1;
     }
     if (content.k !== 'a') return 0;
     let made = 0;
-    const unshown: UnshownValue[] = [];
     const kindOf = (block: JsonValue): string | undefined => (block.k === 'o' ? str(b, field(b, block, 'type')) : undefined);
     const results = speaker === 'you' ? content.items.filter((block) => kindOf(block) === 'tool_result') : [];
     for (const block of results) made += result(block as JsonObject, str(b, field(b, block, 'tool_use_id')), lineSrc);
@@ -657,42 +808,21 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
           unshown.push(unshownOf(block));
           continue;
         }
+        if (isEmpty(t)) continue;
         turnFor(speaker, lineSrc).children.push(leaf(t, 'text', textSyntax));
         made++;
       } else if (kind === 'thinking' && speaker === 'agent' && field(b, block, 'thinking')?.k === 's') {
         const t = field(b, block, 'thinking') as JsonString;
+        // A tool that keeps only the signature writes the text empty: there is nothing to fold, and nothing is hidden.
+        if (decodeJsonString(b, t).value.trim() === '') continue;
         const s = src(block.s, block.e);
         const node: WThinking = { type: 'thinking', src: s, from: [s], children: [leaf(t, 'thinking', 'markdown')] };
         turnFor('agent', lineSrc).children.push(node);
         made++;
       } else if (kind === 'tool_use' && speaker === 'agent' && field(b, block, 'name')?.k === 's') {
-        const name = field(b, block, 'name') as JsonString;
-        const children: DerivedText[] = [leaf(name, 'tool-name', 'plain')];
-        const inputs: UnshownValue[] = [];
-        const input = field(b, block, 'input');
-        if (input?.k === 'o') {
-          for (let k = 0; k < input.keys.length; k++) {
-            const v = input.vals[k]!;
-            const key = decodeJsonString(b, input.keys[k]!).value;
-            if (v.k === 's') children.push(leaf(v, 'tool-input', 'plain', key));
-            else inputs.push(unshownOf(v, key));
-          }
-        } else if (input !== undefined) inputs.push(unshownOf(input, 'input'));
-        const s = src(block.s, block.e);
-        const unit: WTool = { type: 'tool', src: s, from: [s], children, answered: false, orphan: false, failed: false, unshown: inputs };
-        turnFor('agent', lineSrc).children.push(unit);
-        const id = str(b, field(b, block, 'id'));
-        if (id === undefined) {
-          nameless.push(unnamed);
-          open.set(unnamed++, unit);
-        }
-        else if (!open.has(id)) open.set(id, unit);
-        made += children.length;
+        made += toolCall(block, field(b, block, 'name') as JsonString, field(b, block, 'input'), 'input', lineSrc);
       } else unshown.push(unshownOf(block));
     }
-    // Counted on the turn the line went into; a line that showed nothing is dropped and counted as a whole instead.
-    const into = turn as WTurn | null;
-    if (made > 0 && into !== null && unshown.length > 0) pushAll(into.unshown, unshown);
     return made;
   };
 
@@ -732,10 +862,13 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
     const role = str(b, field(b, msg, 'role')) ?? str(b, field(b, value, 'role'));
     const content = field(b, msg, 'content') ?? field(b, value, 'content');
     const record = type ?? role ?? '(no type)';
+    const holder = msg?.k === 'o' ? msg : value;
+    uncount = tally.note(factsOf(value, holder, role));
     let made = 0;
     if (role === 'user' && (type === undefined || type === 'user' || msg !== undefined)) made = message('you', content, lineSrc);
-    else if (role === 'assistant' && (type === undefined || type === 'assistant' || msg !== undefined)) made = message('agent', content, lineSrc);
+    else if (role === 'assistant' && (type === undefined || type === 'assistant' || msg !== undefined)) made = message('agent', content, lineSrc, holder);
     else if (role === 'tool' && type === undefined) made = result(value, str(b, field(b, value, 'tool_call_id')), lineSrc);
+    else if (type === 'attachment') made = attached(field(b, value, 'attachment'), lineSrc);
     // A result written as a line of its own, not inside a prompt.
     else if (type === 'tool_result' && role === undefined) made = result(value, str(b, field(b, value, 'tool_use_id')) ?? str(b, field(b, value, 'tool_call_id')), lineSrc);
     else {
@@ -776,6 +909,7 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
     calls: [...open.values()].map((tool) => ({ tool, from: tool.from.length, children: tool.children.length, unshown: tool.unshown.length, src: tool.src, answered: tool.answered, failed: tool.failed })),
   });
   const undo = (k: Before): void => {
+    uncount();
     at = k.at;
     line = k.line;
     tree.from.length = k.from;
@@ -812,6 +946,7 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
       if (last) nl = n;
       const end = last ? n : nl + 1;
       if (last) before = remember();
+      uncount = () => undefined;
       readLine(at, nl, end, last);
       at = end;
       tree.src = src(0, at);
@@ -856,6 +991,7 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
     get lines() {
       return line;
     },
+    facts: () => tally.facts(),
     get settled() {
       return at >= n ? tree.children.length : Math.max(0, tree.children.length - 1);
     },

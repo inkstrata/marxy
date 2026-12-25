@@ -8,6 +8,7 @@ import { collectionCommands } from './collection.ts';
 import { columnsCommands } from './columns.ts';
 import { fileVerbCommands } from './file.ts';
 import { compareCommands } from './compare.ts';
+import { whatChangedCommands } from './what-changed.ts';
 import { configCommands } from './config.ts';
 import { exportCommands } from './export.ts';
 import { dataCommands } from './data.ts';
@@ -93,6 +94,7 @@ export function commands(): readonly Command[] {
     ...pasteCommands(),
     ...findCommands(),
     ...compareCommands(),
+    ...whatChangedCommands(),
     ...configCommands(),
     ...exportCommands(),
     ...transformCommands(),

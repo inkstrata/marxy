@@ -4,6 +4,7 @@
 // It listens on every pane's article and acts on the focused one's: focusing another pane clears it.
 
 import {
+  isMarkdownPath,
   sectionRange,
   type Block,
   type Buffer,
@@ -12,7 +13,7 @@ import {
   type Inline,
   type Node,
 } from '@marxy/core';
-import { fragmentIdCandidates, fragmentLanding, headingStartsById } from '@marxy/core/src/render/heading-ids.ts';
+import { fragmentIdCandidates, fragmentLanding, headingStartsById, lineFragment } from '@marxy/core/src/render/heading-ids.ts';
 import { byteOfLine, lineCount } from '../line/refs.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import { offsetThroughEdit } from '@marxy/core/src/position/restore.ts';
@@ -23,7 +24,7 @@ import type { DocumentStore } from '../document/store.ts';
 import { appHandle } from '../commands/app-handle.ts';
 import { notify } from '../notices/index.ts';
 import { splitRefusal } from '../pane/fit.ts';
-import { defaultModeForPath, isNamedTextFamily } from '../source/default-mode.ts';
+import { lookAt } from '../names/there.ts';
 import { localLinkTarget } from './link-target.ts';
 import type { NodeMap } from '../render/post.ts';
 import {
@@ -252,11 +253,6 @@ function opensBeside(ev: MouseEvent | undefined): boolean {
   return mac ? ev.metaKey : ev.ctrlKey;
 }
 
-/** A file is text when its first 8 KB hold no NUL byte. */
-function looksLikeText(bytes: Uint8Array): boolean {
-  return !bytes.subarray(0, 8192).includes(0);
-}
-
 /** What the selection keeps for one pane's article: what was last pressed there and the page it shows. */
 interface PaneRecord {
   /** The links followed in this pane. */
@@ -406,11 +402,14 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
 
   /** Where the fragment lands in the parsed document, mounted or not: a cited line (`L12`) or a heading. */
   const fragmentTarget = (record: PaneRecord, fragment: string): ReturnType<typeof fragmentLanding> => {
-    const snap = record.target.store()?.snapshot();
-    if (!snap) return undefined;
+    const store = record.target.store();
+    const snap = store?.snapshot();
+    if (!store || !snap) return undefined;
     const bytes = snap.buffer.bytes;
     const lineByte = (line: number): number => byteOfLine(bytes, Math.min(line, lineCount(bytes))) ?? 0;
-    return fragmentLanding(headingStartsById(snap.ast), fragment, lineByte);
+    // A data file or code has lines and no headings: asked for its tree, it would be parsed whole as Markdown.
+    const starts = lineFragment(fragment) === undefined && (store.parsed() || isMarkdownPath(snap.path)) ? headingStartsById(snap.ast) : new Map<string, number>();
+    return fragmentLanding(starts, fragment, lineByte);
   };
 
   /**
@@ -512,7 +511,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     }
 
     const beside = opensBeside(ev);
-    const local = localLinkTarget(path, href, opts.imageRoot(path), { allowSource: beside });
+    const local = localLinkTarget(path, href, opts.imageRoot(path));
     ev?.preventDefault();
     if ('refused' in local) {
       notify({ kind: 'refused', text: local.refused });
@@ -527,31 +526,24 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       return;
     }
 
-    let bytes: Uint8Array;
-    try {
-      // A look at the target, not a load: `peekFile` leaves the stale-write guard where it was. `readFile` would
-      // record these bytes as read, so a link to a file already open (a self link, a neighbour's file) would
-      // let the next save overwrite another program's change.
-      bytes = await (opts.shell.peekFile ?? opts.shell.readFile).call(opts.shell, target);
-    } catch {
-      notify({ kind: 'refused', text: 'That document could not be found · nothing was opened · Check that the file still exists.' });
+    // A look at what is there, not a load: the stale-write guard stays where it was, so a link to a file already open lets
+    // no later save overwrite another program's change.
+    const there = await lookAt(opts.shell, target, opts.imageRoot(path));
+    if ('refused' in there) {
+      notify({ kind: 'refused', text: there.refused });
       return;
     }
-
+    const landing = there.folder ? undefined : fragment;
     if (beside) {
-      if ((defaultModeForPath(target) === 'source' || isNamedTextFamily(target)) && !looksLikeText(bytes)) {
-        notify({ kind: 'refused', text: 'That file is not text · nothing was opened.' });
-        return;
-      }
-      await openBesideOf(record, target, fragment);
+      await openBesideOf(record, there.open, landing);
       return;
     }
 
     // Over unsaved edits the reader is asked first: the history entry waits for their choice and is made
     // when the open commits, the landing once the page is set. A Dismiss leaves both undone.
     const { history, index } = record.nav;
-    await record.target.open(target, {
-      onCommitted: () => recordNavOpen(record, target),
+    await record.target.open(there.open, {
+      onCommitted: () => recordNavOpen(record, there.open),
       // Asked past by a newer open before its page was shown: Back must not land on it.
       onGivenUp: () => {
         record.nav.history = history;
@@ -559,7 +551,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
         historyMoved();
       },
       onLanded: () => {
-        if (fragment) landFragment(record, fragment);
+        if (landing) landFragment(record, landing);
       },
     });
   };
