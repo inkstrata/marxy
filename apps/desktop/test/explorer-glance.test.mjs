@@ -139,7 +139,8 @@ const holdReads = (p, names) => p.evaluate(({ held, restMs }) => {
   const gate = new Promise((done) => { g.release = done; });
   const read = h.shell.readRest.bind(h.shell);
   h.shell.readRest = async (path, max) => {
-    if (held.includes(path)) {
+    // The facts column reads the first lines of the same file, a few KB of it: that read goes through.
+    if (held.includes(path) && max === 2 * 1024 * 1024) {
       g.waiting++;
       await gate;
     }
