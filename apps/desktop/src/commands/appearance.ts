@@ -88,6 +88,8 @@ export function appearanceCommands(): readonly Command[] {
       id: 'view.text-larger',
       title: 'Larger text',
       key: 'Mod+=',
+      // The + of the same key and of the number pad.
+      keys: ['Mod+Plus'],
       repeats: true,
       global: true,
       group: 'view',

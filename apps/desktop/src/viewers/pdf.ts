@@ -975,8 +975,8 @@ export function createPdfViewer(o: PdfOptions): PaneViewer {
     headSay: () => (file.guessed ? { text: 'PDF · guessed', tone: 'guess', title: 'Read from its first bytes: its name does not say what it is · Metadata says why' } : null),
     key(e, m) {
       if (m === 'source' || state.asCard) return hex?.key(e) ?? false;
-      if (e.altKey || e.metaKey) return false;
-      if (e.ctrlKey) {
+      if (e.altKey) return false;
+      if (e.ctrlKey || e.metaKey) {
         if (e.key === '=' || e.key === '+') zoomTo(stepPdfZoom(state.zoom, 1));
         else if (e.key === '-') zoomTo(stepPdfZoom(state.zoom, -1));
         else if (e.key === '0') zoomTo('width');
