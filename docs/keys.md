@@ -212,6 +212,9 @@ a panel row's letter as its foot shows it. A file's menu is the same wherever th
 open beside, `r` read as, `c` copy path, `e` export, `~` compare, `i` its metadata, `m` pin, `d` take off the list,
 Space tick) and on the columns page (`o` or Enter, `O`, `c`, `~`, Space glance), each the key the row already had.
 
+A link, and a name in the text that leads to a file here, takes the focus: Shift+Tab walks them (Tab alone hands the keys to
+the open panel), Enter follows the one with the focus, and the menu key or Shift+F10 opens a name's own menu.
+
 In a verb menu: ↑ ↓ Home End move (never onto its head), Enter or Space run, Esc or Tab close. In a second menu (one a
 row such as *Copy as…* or *Sort by…* opened in the first one's place) ← or Backspace goes back to the first; Esc closes
 both. Any other key closes the menu and does its own work. A focused notice: Esc dismisses,

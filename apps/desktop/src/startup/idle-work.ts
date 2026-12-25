@@ -39,6 +39,8 @@ export interface DeferredStartupContext {
   readonly onLayoutChanged?: (changed?: readonly HTMLElement[]) => void;
   /** The document's bytes, for a code file's colour tier. */
   readonly bytes?: () => Uint8Array | null;
+  /** Marks the names written in the page that lead somewhere: the last pass, since it changes neither its text nor its lines. */
+  readonly markNames?: (article: HTMLElement, file: string) => void;
   /**
    * Called when a post-pass changed the text the page shows: a formula's TeX source replaced by KaTeX's drawing, a code
    * line's long tail elided, an invisible character marked. What reads the page's text (find) counts it again.
@@ -118,6 +120,7 @@ export async function runDeferredStartup(ctx: DeferredStartupContext): Promise<v
     regrid();
   });
   await guarded('scrollers', () => focusableScrollers(doc));
+  await guarded('names', () => ctx.markNames?.(doc, file));
   await guarded('highlight mark', () => shell.mark('highlight_ms', Date.now(), `ms=${Date.now() - highlightStart}`));
 }
 

@@ -11,6 +11,12 @@ export const LINK_ELSEWHERE = 'That link names another machine, a drive or a sch
 export const LINK_DEVICE = 'That link names a device of Windows, not a file · nothing was opened.';
 export const LINK_MALFORMED = 'That link is not a well-formed address · nothing was opened.';
 
+/** A bare file name with only a line after it (`plan.md:68`): it has a scheme's shape and is none. */
+const NAME_AND_LINE = /^[^:/\\]*\.[a-z0-9]{1,12}:\d{1,9}(?::\d{1,9})?(?:-\d{1,9})?$/i;
+
+/** Whether a link's address opens with a scheme (`mailto:`, `javascript:`): not a drive (`C:/a.md`), and not a file's name with a line. */
+export const hasScheme = (href: string): boolean => /^[a-z][a-z0-9+.-]*:/i.test(href) && !/^[a-z]:[\\/]/i.test(href) && !NAME_AND_LINE.test(href);
+
 /** Why `pathPart`, decoded, may not be followed: another machine, a drive, a scheme or a NUL; null when it may. */
 function elsewhere(pathPart: string): string | null {
   let decoded: string;
@@ -27,8 +33,21 @@ function elsewhere(pathPart: string): string | null {
 /** A name Windows keeps for a device in every folder (`NUL`, `con.txt`, `COM1 .log`): opening one reaches the port or the console. */
 const DEVICE = /^(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[0-9\u00b9\u00b2\u00b3]) *(?:\.|$)/i;
 
+/**
+ * Where an address written from the repository's top (`/docs/plan.md`) leads, read as an image's is: from that top, with
+ * every refusal a link has. Null for one that is not written so.
+ */
+export function fromTheTop(path: string, href: string, imageRoot: string): LinkTarget | null {
+  if (!/^\/(?!\/)/.test(href) || isUntitled(path)) return null;
+  const top = normalizePath(imageRoot).replace(/\/$/, '');
+  return localLinkTarget(`${top}/.`, `.${href}`, imageRoot);
+}
+
 /** A drive letter is one drive whatever its case: `c:/r` and `C:/r` name one folder. */
 const sameDrive = (p: string): string => p.replace(/^([a-z]):/, (_, d: string) => `${d.toUpperCase()}:`);
+
+/** Where a link leads, or why it is refused; `outside` when that is only for leading out of the folder or repository. */
+export type LinkTarget = { readonly target: string; readonly fragment: string | undefined } | { readonly refused: string; readonly outside?: true };
 
 /**
  * Where a relative link from the document at `path` leads, as a path on disk (decoded), or the notice that says why it
@@ -41,7 +60,7 @@ export function localLinkTarget(
   path: string,
   href: string,
   imageRoot: string,
-): { readonly target: string; readonly fragment: string | undefined } | { readonly refused: string } {
+): LinkTarget {
   // A scratch document has no folder for a relative link to be relative to: refused, nothing read.
   if (isUntitled(path)) return { refused: 'That link points outside this folder and was not opened.' };
   const hash = href.indexOf('#');
@@ -77,7 +96,7 @@ export function localLinkTarget(
   if (!share && /^(?:[A-Za-z]:)?\/\//.test(target)) return { refused: LINK_ELSEWHERE };
   if (!isInsideImageRoot(sameDrive(target), sameDrive(imageRoot))) {
     const where = normalizePath(imageRoot) === normalizePath(documentDir) ? 'folder' : 'repository';
-    return { refused: `That link points outside this ${where} and was not opened.` };
+    return { refused: `That link points outside this ${where} and was not opened.`, outside: true };
   }
   if ((drive || share) && target.split('/').some((name) => DEVICE.test(name))) return { refused: LINK_DEVICE };
   return { target, fragment };

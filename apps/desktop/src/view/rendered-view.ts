@@ -33,11 +33,11 @@ import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
 import { createReportMarks } from './report-marks.ts';
-import { guardLongRuns } from '../render/long-runs.ts';
-import { markArticleDirection, markBlockDirections } from '../render/direction.ts';
+import { markArticleDirection } from '../render/direction.ts';
 import { installWideTables } from '../render/wide-tables.ts';
 import { DEFAULT_THRESHOLD, mountProgressively, parseInertInSlices, type ProgressiveMount } from '../render/progressive.ts';
-import { onPartChoice, readParts, type PartsPage } from '../render/parts.ts';
+import { onPartChoice, type PartsPage } from '../render/parts.ts';
+import { prepareParsed } from './prepare-parsed.ts';
 import { onColourChoice } from '../render/colour-tier.ts';
 import { yieldToEventLoop } from '../startup/yield.ts';
 import type { RenderedSelection } from '../selection/view.ts';
@@ -130,6 +130,8 @@ export interface RenderedViewDeps {
   keymap?(): Keymap;
   /** The right-click's owner: a derived page gives its menu there (a transcript's turns). */
   contextMenus?(): ContextMenus;
+  /** The names written in the page that lead somewhere are marked as they come near the screen (names/marks.ts). */
+  markNames?(article: HTMLElement, file: string): void;
   /** The title, after a change settled or Source text was folded in. */
   refreshTitle?(): Promise<void>;
   /** The reader switched this view's document to `mode` (a key, a button, Jump to source): not an open's landing. */
@@ -1450,6 +1452,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       rootFor: (path) => deps.rootFor(path),
       imageCtx: { shell, scopedRoots: deps.assetRoots },
       bytes: () => bufferNow()?.bytes ?? null,
+      markNames: deps.markNames,
       onLayoutChanged: (changed) => {
         if (changed && changed.length > 0) snapChanged(doc, changed);
         else if (doc.childElementCount > SLICE_BLOCKS && mount !== null) completePass = snapWhole(mount, doc);
@@ -2730,17 +2733,6 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     editor.view.dispatch({ selection: { anchor: from, head: to } });
     editor.scrollToByte(start);
     editor.view.dom.querySelector<HTMLElement>('.cm-content')?.focus({ preventScroll: true });
-  }
-
-  /**
-   * What a parsed page gets before it is mounted: each fenced part read on its own, remote images stripped, and a break
-   * put in any run of text too long to lay out, a part's reading's text included.
-   */
-  function prepareParsed(parsed: HTMLElement, file: string, page: PartsPage | null): void {
-    if (page) readParts(parsed, page);
-    guardLongRuns(parsed);
-    stripNonLocalImages(parsed, file);
-    markBlockDirections(parsed);
   }
 
   function mountDocument(html: string, file: string, page: PartsPage | null, landing?: number, start?: Promise<unknown>, parsed?: HTMLElement, arriving = false): ProgressiveMount {

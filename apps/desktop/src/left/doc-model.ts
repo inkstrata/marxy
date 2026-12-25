@@ -7,6 +7,7 @@ import { summariseLog, type LogSummary } from '@marxy/core/src/log/summary.ts';
 import { linesLogShape, logLinesOf } from '@marxy/core/src/reading/lines.ts';
 import { lineFragment } from '@marxy/core/src/render/heading-ids.ts';
 import { linkHere } from '../names/follow.ts';
+import { hasScheme } from '../names/link-target.ts';
 import { leadsTo, readName, type FilesHere, type From, type Lead } from '../names/leads-to.ts';
 import { linesViewIn } from '../view/reading-lines.ts';
 import { yieldToMain } from '../scheduler/index.ts';
@@ -314,10 +315,6 @@ export interface PlacedLink {
   readonly anchor?: string;
 }
 
-const SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
-/** A scheme, not a drive: `C:/Dev/a.md` is a path. */
-const isScheme = (s: string): boolean => SCHEME_RE.test(s) && !/^[A-Za-z]:[\\/]/.test(s);
-
 /** A file: URL as a path: `file:///w/a.md` is /w/a.md, `file:///C:/a.md` C:/a.md, `file://host/share/a.md` //host/share/a.md. */
 const fileUrlPath = (url: string): string => url.replace(/^file:\/\/\/(?=[A-Za-z]:)/i, '').replace(/^file:\/\/(?=\/)/i, '').replace(/^file:/i, '');
 
@@ -339,7 +336,7 @@ export function splitTarget(url: string): { readonly path: string; readonly line
   const q = path.indexOf('?');
   if (q >= 0) path = path.slice(0, q);
   const cited = /^(.*?):(\d+)(?:-\d+)?$/.exec(path);
-  if (cited && !isScheme(path)) {
+  if (cited && !hasScheme(path)) {
     path = cited[1]!;
     line = Number(cited[2]);
   }
@@ -385,7 +382,7 @@ export function placeLinks(input: {
       out.push({ place: 'self', w: url, line: l.line, anchor: url.slice(1) });
       continue;
     }
-    if (isScheme(url) && !/^file:/i.test(url)) {
+    if (hasScheme(url) && !/^file:/i.test(url)) {
       out.push({ place: 'web', w: url, line: l.line });
       continue;
     }

@@ -5,6 +5,7 @@
 // away, and the only place it is edited.
 import { accountBeside } from '../frame/account.ts';
 import { goToLink } from '../names/go.ts';
+import { hasScheme } from '../names/link-target.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { cleanPage, leftOutLine, type CleanedPage } from '@marxy/core/src/page/clean.ts';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
@@ -80,7 +81,7 @@ export function createPageViewer(o: PageOptions): PaneViewer {
       if (shell.openExternal) void shell.openExternal(href);
       return;
     }
-    if (/^[a-z][a-z0-9+.-]*:/i.test(href) || href.startsWith('#') || href === '') {
+    if (hasScheme(href) || href.startsWith('#') || href === '') {
       notify({ kind: 'refused', text: `${href || 'That link'} is not an address the app opens · nothing was opened.` });
       return;
     }
