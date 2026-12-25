@@ -905,6 +905,8 @@ export function openDocumentStore(
     const from = state.path;
     if (from === to) return;
     if (state.disk !== null) io.recordRead?.(to, state.disk);
+    // With no file any more (displaced.ts), it has none that could have changed.
+    if (isUntitled(to)) pending = null;
     commit({ ...state, path: to, ...parse(to, renamed(state.buffer, to)) }, { kind: 'rename', from, to });
   }
 

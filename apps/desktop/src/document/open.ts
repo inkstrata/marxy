@@ -23,6 +23,7 @@ import type { PaneViewer } from '../viewers/types.ts';
 import { endWorking } from '../render/working.ts';
 import type { Spelling } from '../files/spelling.ts';
 import type { StoreRegistry } from './registry.ts';
+import type { ScratchName } from './displaced.ts';
 import { type DocumentSnapshot, type DocumentStore } from './store.ts';
 import { isUntitled } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
@@ -100,11 +101,8 @@ export interface OpenPathDeps {
   selection(): RenderedSelection | null;
   /** The pieces a launch with no document chooses from; null is the bundled Commonplace. */
   readonly pieces: readonly PieceSource[] | null;
-  /**
-   * A Save As moved `store` onto a path another pane shows through a second store: that pane
-   * lets its store go and shows `store`, so the path has one store and one watch.
-   */
-  rejoin?(store: DocumentStore): Promise<void>;
+  /** Resolves once a store whose name a Save as has taken has given way (displaced.ts), so the path has one store and one watch. */
+  displaced?(): Promise<void>;
   /**
    * True while another pane is on screen: a large document is then read in slices with the event loop
    * given back between them, so the other pane keeps painting and scrolling. Unset, or false for a window's
@@ -137,8 +135,13 @@ export interface OpenPath {
   follow(path: string, at: number): Promise<boolean>;
   /** The file a viewer shows here (`store()` is null) was moved from `from` to `to`, another folder than the one it is watched in. */
   viewerRenamed(from: string, to: string): Promise<Where>;
-  /** Show this pane's path again through the store the registry now holds for it, at the place it was. */
-  rejoin(): Promise<void>;
+  /**
+   * Shows this pane's path again through the store the registry now holds for it, at the place it was; for a caller already
+   * on this view's queue. False, with nothing replaced, when the page was typed in before the other could take its place.
+   */
+  rejoin(): Promise<boolean>;
+  /** The open document is about to have no file (displaced.ts), and is called this from then on. */
+  nameScratch(name: ScratchName): void;
   currentPath(): string | null;
   /** Counts what has been asked to open here, from the moment it is asked: what waits to move the page sees that something newer was. */
   asks(): number;
@@ -554,12 +557,20 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     // typing under the new name (`retarget`), where an open would ask.
     follow: async (file, at) => !(await openReplacing(file, at, undefined, false, false)),
     viewerRenamed: c.viewer.viewerRenamed,
-    rejoin: () =>
-      serially(async () => {
-        const file = currentPath();
-        if (file === null || isUntitled(file)) return;
-        await openAsking(file, view.position().byteOffset, undefined, true);
-      }),
+    async rejoin() {
+      const file = currentPath();
+      if (file === null || isUntitled(file)) return true;
+      const { detected } = s;
+      // The file at the path is another now: its kind is decided afresh, not kept as for the same document shown again.
+      s.detected = null;
+      const typed = await openReplacing(file, view.position().byteOffset, undefined, true, false);
+      if (typed) s.detected = detected;
+      return !typed;
+    },
+    nameScratch({ label, saveIn }) {
+      s.scratchLabel = label;
+      s.scratchSaveIn = saveIn;
+    },
     close() {
       s.closed = true;
       s.followers.clear();

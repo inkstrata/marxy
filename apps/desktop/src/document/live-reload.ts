@@ -20,6 +20,7 @@ import { sameFolder, whereIs, type Where } from './where.ts';
 import type { RenderedView } from '../view/rendered-view.ts';
 import { encodingChoiceOf, heldEncoding, lookForStore } from './encoding.ts';
 import { reparsedAst, type DocumentStore } from './store.ts';
+import { isUntitled } from './untitled.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 
 export interface LiveReloadDeps {
@@ -37,6 +38,11 @@ export interface LiveReloadDeps {
   serially<T>(fn: () => Promise<T>): Promise<T>;
   /** Source text typed, in any view, and not yet in the store goes into it, before a rename follow reads the buffer. */
   foldSource(): Promise<void>;
+  /**
+   * Another open document is at `path`, where this one's file has gone: the store takes the name with its history, and the other
+   * gives way (registry.ts), rather than each view opening what is there, which would be the other's text.
+   */
+  readonly taken?: (path: string) => boolean;
   /** The store follows a rename under unsaved edits and every view has set the page again: title and selection. */
   renamed(path: string): Promise<void>;
   /**
@@ -472,7 +478,7 @@ export async function watchDocument(
     // path on a store of its own.
     let opened = 0;
     try {
-      const places = hasUnsavedChanges() ? null : views().map((view) => [view, view.position()] as const);
+      const places = hasUnsavedChanges() || deps.taken?.(to) ? null : views().map((view) => [view, view.position()] as const);
       for (const [view, place] of places ?? []) {
         // Typing arrived while the new path was read (and may be saved already), or the file had gone on: the open stopped before
         // replacing anything (open.ts), and this view still shows the store. The file is looked for again, as when the typing came first.
@@ -678,6 +684,11 @@ export async function watchDocument(
     if (change.kind === 'close') return close();
     if (snap.path === watchedPath) return;
     watchedPath = snap.path;
+    if (isUntitled(snap.path)) {
+      current?.close();
+      current = null;
+      return;
+    }
     moving = watchFolderOf(snap.path);
   });
 

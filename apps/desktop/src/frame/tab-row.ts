@@ -289,7 +289,8 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
       const store = pane.content.store();
       const before = last.get(pane.slot);
       if (path !== null && path !== before?.path) {
-        if (before && before.path !== null && store !== null && store === before.store) model.renamed(before.path, path);
+        // Unless the old name is another document's now, whose tab it is (document/displaced.ts).
+        if (before && before.path !== null && store !== null && store === before.store && panes().stores.held(before.path) === null) model.renamed(before.path, path);
         else {
           const { how, tabId } = takeIntent(pane.host, path);
           model.landed(pane.slot, path, how, tabId);

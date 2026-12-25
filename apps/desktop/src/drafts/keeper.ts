@@ -511,7 +511,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     // In the file now, or let go for the version on disk.
     if (before.dirty && (change.kind === 'save' || change.kind === 'reload')) doc.main.back = false;
     const { main } = doc;
-    if (main.back && change.kind === 'rename') void step(doc, () => carry(main, change.to));
+    if (main.back && change.kind === 'rename' && !isUntitled(change.to)) void step(doc, () => carry(main, change.to));
     // The file is what the store holds as `disk` again.
     if (change.kind === 'save' || change.kind === 'reload') doc.adrift = false;
     // Nothing unsaved any more, the file under it another, or its name: said at once. A change waits for the pause.

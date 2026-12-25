@@ -9,6 +9,7 @@ import { oneWatchPerStore, watchDocument } from '../document/live-reload.ts';
 import { releaseEntriesNotShown } from '../document/entries.ts';
 import { createStoreRegistry, type StoreRegistry } from '../document/registry.ts';
 import type { DocumentStore } from '../document/store.ts';
+import { createDisplaced } from '../document/displaced.ts';
 import { createUntitledNamer, documentName, isUntitled } from '../document/untitled.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { onEncodingChoice } from '../document/encoding.ts';
@@ -48,7 +49,7 @@ export interface PanesDeps {
   /** What every pane's view shares: the trust controller, the asset roots, the launch measure, the root lookup. */
   readonly view: Pick<RenderedViewDeps, 'trust' | 'assetRoots' | 'measure' | 'rootFor' | 'keymap' | 'contextMenus' | 'markNames'>;
   /** What every pane's open path shares. The first pane alone launches (`pieces`) and holds the selection. */
-  readonly open: Omit<OpenPathDeps, 'view' | 'stores' | 'selection' | 'shell' | 'watches' | 'viewsOver' | 'rejoin' | 'beforeSave'>;
+  readonly open: Omit<OpenPathDeps, 'view' | 'stores' | 'selection' | 'shell' | 'watches' | 'viewsOver' | 'displaced' | 'beforeSave'>;
   /** The selection on the first pane's article. */
   selection(): RenderedSelection | null;
   /** The registry context commands on the first pane's article run in. */
@@ -111,6 +112,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
   const stores = createStoreRegistry({
     onClosed: (path) => shell.forgetRead?.(path),
     onSaved: (path, was, now) => savedHere?.(path, was, now),
+    onDisplaced: (store) => displaced.giveWay(store),
     warm: {
       limit: WARM_STORES,
       keeps(store) {
@@ -175,19 +177,43 @@ export function createPanes(deps: PanesDeps): AppPanes {
   });
 
   /** The panes that show `store`, left to right: the views its one watch reloads. */
-  const showing = (store: DocumentStore): AppPane[] =>
-    (set?.panes ?? []).filter((pane) => pane.content.store() === store).map((pane) => pane.content);
+  const panesOver = (store: DocumentStore): Pane<AppPane>[] => (set?.panes ?? []).filter((pane) => pane.content.store() === store);
+  const showing = (store: DocumentStore): AppPane[] => panesOver(store).map((pane) => pane.content);
   const viewsOver = (store: DocumentStore): RenderedView[] => showing(store).map((pane) => pane.view);
   /** Source text typed in any pane that shows `store` goes into it: every pane's, whichever is focused. */
   const foldStore = async (store: DocumentStore): Promise<void> => {
     await showing(store)[0]?.foldSource();
   };
 
+  /** Runs `fn` on every view's queue of the store, left to right, so it cannot interleave with an open or a mode switch in either. */
+  const seriallyOver = <T>(store: DocumentStore, fn: () => Promise<T>): Promise<T> => {
+    const queues = viewsOver(store);
+    const run = (i: number): Promise<T> => (i >= queues.length ? fn() : queues[i]!.serially(() => run(i + 1)));
+    return run(0);
+  };
+
+  const scratchPath = (names: ScratchNames): string => {
+    const path = untitled.next();
+    scratches.set(path, names);
+    return path;
+  };
+  const displaced = createDisplaced({
+    showing: (store) => panesOver(store).map(({ host, content }) => ({ host, content, view: content.view })),
+    serially: seriallyOver,
+    held: (store) => stores.views(store) > 0,
+    foldStore,
+    scratchPath,
+    show(store, name) {
+      const { path, buffer } = store.snapshot(); // unfolded: no pane shows it, so nothing is typed in it
+      void set?.openIn('focused', path, { scratch: { bytes: buffer.bytes, ...name } });
+    },
+  });
+
   /**
    * One watch per store, the window's and not a pane's: the store is reloaded once however many panes
    * show it, each pane is put at its own place, and a change is asked of every pane's Source before it is
-   * adopted. Its work runs on every view's queue of the store, left to right, so it cannot interleave with an
-   * open or a mode switch in either; it is not re-entered through a queue (`follow` does not queue).
+   * adopted. Its work runs on every view's queue of the store (`seriallyOver`); it is not re-entered through a queue (`follow`
+   * does not queue).
    */
   const watches = oneWatchPerStore((store) =>
     watchDocument(store, () => viewsOver(store), {
@@ -196,10 +222,10 @@ export function createPanes(deps: PanesDeps): AppPanes {
       open: async (path, at, view) => {
         return showing(store).find((p) => p.view === view)?.follow(path, at);
       },
-      serially<T>(fn: () => Promise<T>): Promise<T> {
-        const queues = viewsOver(store);
-        const run = (i: number): Promise<T> => (i >= queues.length ? fn() : queues[i]!.serially(() => run(i + 1)));
-        return run(0);
+      serially: (fn) => seriallyOver(store, fn),
+      taken(path) {
+        const there = stores.held(path);
+        return there !== null && there !== store;
       },
       foldSource: () => foldStore(store),
       async renamed(path) {
@@ -263,13 +289,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
       watches,
       viewsOver,
       beforeSave: async (bytes) => drafts?.beforeSave(bytes),
-      rejoin: async (store) => {
-        const path = store.snapshot().path;
-        for (const pane of set?.panes ?? []) {
-          const shown = pane.content.store();
-          if (shown && shown !== store && shown.snapshot().path === path) await pane.content.rejoin();
-        }
-      },
+      displaced: () => displaced.settled(),
       selection,
       pieces: slot === 0 ? deps.open.pieces : null,
       sliced: () => set !== null && set.panes.length > 1,
@@ -364,8 +384,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
       destroyPanes();
     },
     openScratch(bytes: Uint8Array, opts?: Parameters<AppPanes['openScratch']>[1]) {
-      const path = untitled.next();
-      scratches.set(path, { label: opts?.label, saveIn: opts?.saveIn });
+      const path = scratchPath({ label: opts?.label, saveIn: opts?.saveIn });
       opts?.onPath?.(path);
       return panes.openIn(opts?.beside || panes.panes.length > 1 ? 'other' : 'focused', path, {
         scratch: { bytes, label: opts?.label, saveIn: opts?.saveIn },

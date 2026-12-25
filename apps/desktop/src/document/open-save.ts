@@ -82,8 +82,8 @@ export function createSaving(c: OpenCtx) {
         } else {
           await (await watches.of(open))?.moved();
         }
-        // Another pane showing the path through its own (clean) store now shows this one.
-        await deps.rejoin?.(open);
+        // Another pane that showed the path through its own store shows this one by then.
+        await deps.displaced?.();
         deps.selection()?.afterRender();
       },
     };

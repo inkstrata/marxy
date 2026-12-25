@@ -232,7 +232,11 @@ read, and the card's `checked` row says the rest was not.
   compute the next state fully before committing it. Two panes showing one file share its store; a Windows
   path names the same file, and so the same store, whatever the case of its letters or its `.` and `..`
   segments (`fileKey`, which also keys the file's encoding, the reader's encoding choice, the shell's
-  stale-write record and write queue, and the watch's match of an event to the open file). A store
+  stale-write record and write queue, and the watch's match of an event to the open file). A store that takes
+  the name of another open one (its file was moved onto that path, or a Save as wrote there) is the path's one store
+  from that moment: the registry hands out the other no more and says so (`onDisplaced`), and `document/displaced.ts` lets it
+  go, its panes showing the one now at the path, or, when it was typed in, makes it a document with no file, its text and
+  history kept. A link and its target are two paths, and so two stores. A store
   released clean by a pane that moved to another tab stays open, warm, with its watch and history (the
   last three, none over 16 MB; `claim`, `retain` in the registry): the open path takes it back without
   reading, detecting or parsing, reads the file only when an event arrived while no pane showed it or

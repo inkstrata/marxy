@@ -286,7 +286,10 @@ export function createReading(c: OpenCtx) {
       return asLines && bytes.length >= LINES_READ_ONLY_FROM ? editsOnlyInSource(made, () => notify({ kind: 'refused', text: LINES_READ_ONLY_WORDS, transient: true }, { pane: paneOf(doc) })) : made;
     };
     // A glance's store is never the registry's: a pane asking for the whole file must not be handed a cut one.
-    const opened = claimed ?? (deps.stores && !glance ? deps.stores.acquire(file, make) : make());
+    // The store taken for this open lost the name to another document while the page was made ready: that one is shown.
+    const lost = claimed !== null && deps.stores?.held(file) !== claimed;
+    const opened = claimed && !lost ? claimed : deps.stores && !glance ? deps.stores.acquire(file, make) : make();
+    if (lost) c.store.release(claimed);
     // A store another pane holds was parsed under the choice it was opened with: Show as is the file's, so it follows.
     if (!parsedHere && !untitled) await opened.rechoose(chosen);
     s.current = opened;
