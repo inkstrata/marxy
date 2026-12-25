@@ -83,7 +83,9 @@ test('with the glance focused, Metadata reads the glanced document as it reads a
     await p.waitForFunction((f) => window.__marxyHandle.panes().panes[1]?.path() === f && window.__marxyHandle.panes().panes[1].host.querySelector('article h1'), `${DIR}/a.md`);
     const box = await p.evaluate(() => { const r = window.__marxyHandle.panes().panes[1].host.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
     await p.mouse.click(box.x, box.y);
-    await named(p, 'a.md');
+    // The explorer's row had the file's name as its hero; the document's own account has its reading there, and its name in the head.
+    await named(p, 'Markdown');
+    assert.equal(await p.textContent('.marxy-drawer .marxy-l-subject'), 'a.md');
     const first = await account(p);
     assert.equal(first.facts.Kind, 'Markdown');
     assert.equal(await p.evaluate(() => window.__marxyHandle.document()?.snapshot().path), `${DIR}/a.md`, 'the focused pane holds the document Metadata reads');
