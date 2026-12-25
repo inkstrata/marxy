@@ -17,11 +17,11 @@ const files = {
   '/r/B.md': `# Bravo\n\n${para('Bravo').repeat(14)}\n\n## Deep\n\n${para('Deep').repeat(14)}\n\n## After\n\n${para('After').repeat(14)}\n\n- [ ] bravo task\n`,
 };
 
-async function withPage(open, fn) {
+async function withPage(open, fn, more = {}) {
   const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 900 } });
-    await bootTwoPanes(page, { files, open });
+    await bootTwoPanes(page, { files: { ...files, ...more }, open });
     await page.evaluate(() => window.__marxyHandle.frame().unfold());
     await idle(page);
     await fn(page);
@@ -101,6 +101,46 @@ test('the given-back document stays a tab, and widening again restores the split
     assert.ok(Math.abs((await place(page, 1)) - rightBefore) < 600, `B's place came back: ${rightBefore} -> ${await place(page, 1)}`);
     assert.ok(Math.abs((await place(page, 0)) - leftBefore) < 600, 'A is where it was');
   });
+});
+
+test('a given-back document that another program changed comes back at the text it was left at', async () => {
+  const lines = Array.from({ length: 300 }, (_, n) => (n % 25 === 0 ? `## Part ${n}` : `P${n} ${para(`Line ${n}`)}`));
+  const long = `${lines.join('\n\n')}\n`;
+  const words = (page) =>
+    page.evaluate(() => {
+      const { view } = window.__marxyHandle.panes().panes[1];
+      const at = view.position().byteOffset;
+      return new TextDecoder().decode(view.store().snapshot().buffer.bytes.subarray(at, at + 40)).split('\n')[0];
+    });
+  await withPage(['/r/A.md', '/r/L.md'], async (page) => {
+    await page.evaluate(() => {
+      const panes = window.__marxyHandle.panes();
+      const { scroller } = panes.panes[1].view;
+      scroller.scrollTop = 0.6 * (scroller.scrollHeight - scroller.clientHeight);
+      // The place kept is the one the pane has as it closes, in the narrow window: read here as it does.
+      const close = panes.close;
+      panes.close = (pane) => {
+        const at = pane.view.position().byteOffset;
+        window.__left = new TextDecoder().decode(pane.view.store().snapshot().buffer.bytes.subarray(at, at + 40)).split('\n')[0];
+        return close(pane);
+      };
+    });
+    await idle(page);
+    await narrow(page);
+    await count(page, 1);
+    const left = await page.evaluate(() => window.__left);
+    assert.match(left, /^P\d+ Line/);
+    await page.evaluate(async (text) => {
+      const { shell } = window.__marxyHandle;
+      await shell.writeFileAtomic('/r/L.md', new TextEncoder().encode(text));
+      shell.emit([{ kind: 'modified', path: '/r/L.md' }]);
+    }, long.replace(lines[3], `${para('New').repeat(40)}\n\n${lines[3]}`));
+    await narrow(page, 1920);
+    await count(page, 2);
+    await restored(page, ['/r/A.md', '/r/L.md'], 0);
+    await idle(page);
+    assert.equal(await words(page), left);
+  }, { '/r/L.md': long });
 });
 
 test('the focused pane is the one that stays, left or right', async () => {

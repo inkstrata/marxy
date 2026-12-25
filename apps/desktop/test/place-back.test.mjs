@@ -1,6 +1,6 @@
 // Back to a file that another program changed while it was away: the reader comes back to the text they left, not to the
 // byte it stood at. Text put in above, below and at the reading line, the block edited and taken out; by Back, Forward, its
-// tab once its document was let go, a relaunch, and a split that comes back.
+// tab once its document was let go, and a relaunch. A split that comes back is in split-narrow.test.mjs.
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { frames, quiet, skip, typesetIdle, until, withApp } from './support/kit.mjs';
@@ -16,14 +16,14 @@ const more = `${'Text another program wrote. '.repeat(120)}\n\n`;
 const files = { [LONG]: doc, [OTHER]: '# Other\n\nA short file.\n' };
 const above = (text) => text.replace(para(10), more + para(10));
 
-/** The first words at the reader's place in the pane at `slot`, and how far through the block they are. */
-const here = (page, slot = 0) =>
-  page.evaluate((slot) => {
-    const { view } = window.__marxyHandle.panes().panes[slot];
+/** The first words at the reader's place, and how far through the block they are. */
+const here = (page) =>
+  page.evaluate(() => {
+    const { view } = window.__marxyHandle.panes().panes[0];
     const at = view.position();
     const { bytes } = view.store().snapshot().buffer;
-    return { words: new TextDecoder().decode(bytes.subarray(at.byteOffset, at.byteOffset + 60)).split('\n')[0], fraction: at.fraction, top: view.scroller.scrollTop };
-  }, slot);
+    return { words: new TextDecoder().decode(bytes.subarray(at.byteOffset, at.byteOffset + 60)).split('\n')[0], fraction: at.fraction };
+  });
 const settled = async (page) => {
   await quiet(page);
   await frames(page, 4);
@@ -33,15 +33,15 @@ const open = async (page, path) => {
   await settled(page);
 };
 /** The long file, read as far as somewhere in P215's section, by the reader's own scroll; answers the place. */
-async function readOn(page, slot = 0) {
-  await page.evaluate((slot) => {
-    const { scroller } = window.__marxyHandle.panes().panes[slot].view;
+async function readOn(page) {
+  await page.evaluate(() => {
+    const { scroller } = window.__marxyHandle.panes().panes[0].view;
     scroller.scrollTop = 0.55 * (scroller.scrollHeight - scroller.clientHeight);
-  }, slot);
+  });
   await settled(page);
-  await page.evaluate((slot) => window.__marxyHandle.panes().panes[slot].view.scroller.scrollBy(0, 11), slot);
+  await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.scroller.scrollBy(0, 11));
   await settled(page);
-  const at = await here(page, slot);
+  const at = await here(page);
   assert.match(at.words, /^P\d+ /, 'the reader is in a paragraph');
   return at;
 }
@@ -149,34 +149,4 @@ test('the next launch comes to the same block, from a mark that holds none of th
   );
   assert.match(JSON.parse(kept).positions[LONG].mark, /^1(\.-?[0-9a-z]+)+$/);
   assert.doesNotMatch(kept, /Sentence|Part/);
-});
-
-test('a split that comes back shows the given-back file at the text it was left at', async () => {
-  await boot(
-    async (page) => {
-      await readOn(page, 1);
-      // The place kept is the one the pane has as it closes, in the narrow window: read here as it does.
-      await page.evaluate(() => {
-        const panes = window.__marxyHandle.panes();
-        const close = panes.close;
-        panes.close = (pane) => {
-          const at = pane.view.position().byteOffset;
-          window.__left = new TextDecoder().decode(pane.view.store().snapshot().buffer.bytes.subarray(at, at + 60)).split('\n')[0];
-          return close(pane);
-        };
-      });
-      const panes = (n) => until(page, (n) => window.__marxyHandle.panes().panes.length === n, n);
-      await page.setViewportSize({ width: 800, height: 900 });
-      await panes(1);
-      const left = await page.evaluate(() => window.__left);
-      assert.match(left, /^P\d+ /);
-      await write(page, above(doc));
-      await page.setViewportSize({ width: 1900, height: 900 });
-      await panes(2);
-      await until(page, (p) => window.__marxyHandle.panes().panes[1].path() === p, LONG);
-      await settled(page);
-      assert.equal((await here(page, 1)).words, left);
-    },
-    { open: [OTHER, LONG], viewport: { width: 1900, height: 900 } },
-  );
 });
