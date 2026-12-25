@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 13:36 PT. Week of 2026-12-11.
+Updated Dec 25, 14:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,9 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1209 fix(archives): a size is a total only when every part of it is said
+- #1197 feat(names): a path in a session's turn or a big file's line opens what it names
+- #1211 fix(view): a jump made just after the page reached its end is not taken back to the end
 - #1193 fix(media): sound and film play on Linux
 - #1212 refactor(frame): the page laid over the window goes, which nothing opens
 - #1202 perf(names): a page opened far down waits for no names above it, and a log's paths stay links as it scrolls
@@ -211,7 +214,7 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 10m ago
+- main CI: pending, 11m ago
 - windows: ok, verify ok, 8h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
