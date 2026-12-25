@@ -36,8 +36,8 @@ const TABLE_RULE = /^ {0,3}(?=[^|\n]*\|)\|?[ \t]*:?-{3,}:?[ \t]*(?:\|[ \t]*:?-+:
 const OPENS_WITH_LINK = /^[ \t]*(?:[-*+]|\d{1,9}[.)]|\|)[ \t]*(?:\*\*|`)?\[[^\]\n]+\]\(/;
 /** What a paragraph does not open with: a heading, a list, a quote, a table, HTML, a picture, or an indented block. */
 const NOT_PROSE = /^(?: {4}|\t| {0,3}(?:#|[-*+][ \t]|\d{1,9}[.)][ \t]|>|\||<|!\[|\[[^\]\n]*\]:))/;
-/** What ends a paragraph with no blank line before it: a list, a quote or a table. */
-const INTERRUPTS = /^ {0,3}(?:[-*+][ \t]|\d{1,9}[.)][ \t]|>|\|)/;
+/** What ends a paragraph with no blank line before it: a list, a quote or a table. A numbered list only from 1. */
+const INTERRUPTS = /^ {0,3}(?:[-*+][ \t]|1[.)][ \t]|>|\|)/;
 const PATH_CHAR = /[\w./-]/;
 
 /**
