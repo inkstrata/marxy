@@ -325,19 +325,24 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
   }
 
   /**
-   * An open that stopped over typing (`openReplacing` resolved true) asks as an open over unsaved edits asks: `go` opens the
-   * file again, unasked, and `stay` runs on Dismiss (or when the question goes unanswered). Where nothing would be lost (the
-   * document shows in another pane too) it goes on at once. Neither runs on the queue the open held: the reader's answer is not
-   * waited for there.
+   * Asks over the unsaved edits of the document on screen for an open that waits for the answer: one that stopped over typing
+   * (`openReplacing` resolved true), whose `go` opens the file again, unasked, or one of a run. `stay` runs on Dismiss (or when
+   * the question goes unanswered). Where nothing would be lost (the document shows in another pane too) it goes on at once.
+   * Neither runs on the queue an open holds: the reader's answer is not waited for there.
    */
-  function askTyped(go: () => void, stay: () => void): void {
-    if (!confirmLeaveDocument(view, go, stay)) go();
+  function ask(go: () => void | Promise<void>, stay: () => void): void {
+    s.asking++;
+    const over = (then: () => void | Promise<void>) => (): void | Promise<void> => {
+      s.asking--;
+      return then();
+    };
+    if (!confirmLeaveDocument(view, over(go), over(stay))) void over(go)();
   }
 
   /** `openReplacing` for an entry with no callbacks: typing during its read is asked about, and the answer opens the file again. */
   async function openAsking(file: string, at?: number, scratch?: OpenOptions['scratch'], again = false): Promise<void> {
     if (!(await openReplacing(file, at, scratch, again))) return;
-    askTyped(() => void serially(() => openReplacing(file, at, scratch, again, true).then(() => undefined)), () => undefined);
+    ask(() => void serially(() => openReplacing(file, at, scratch, again, true).then(() => undefined)), () => undefined);
   }
 
   /** `openNamed`, once a name that may be the open document under another spelling has been put to the disk. */
@@ -358,11 +363,14 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     // the run, or after it, and is the newer open.
     if (group?.last && (group.last.of !== s || group.last.request !== s.requests)) group.stopped = true;
     if (group?.stopped) return Promise.resolve();
-    s.requests++;
+    // The document on screen asked for while the question over its own edits stands (its row clicked, a heading in it) asks for
+    // nothing newer than the open the question holds: the reader looks at the page, and their answer still opens that file.
+    const stays = s.asking > 0 && file === currentPath();
+    if (!stays) s.requests++;
     if (group) group.last = { of: s, request: s.requests };
     const run = () => {
       // A scratch document is made from bytes already in hand, and its callers wait for it to land: it is never given up.
-      const ticket = ++s.asked;
+      const ticket = stays ? s.asked : ++s.asked;
       const givenUp = (): boolean => !opts?.scratch && ticket < s.asked;
       /** A question about typing during the read: settles once it is answered and the open it held has run its course. */
       let answer: Promise<void> | null = null;
@@ -380,7 +388,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
         // with the outcome), and the queue is left free meanwhile.
         if (typed) {
           answer = new Promise((done) =>
-            askTyped(
+            ask(
               () =>
                 void serially(async () => {
                   // Asked past while the question stood: the newer open has the page, and this one never lands.
@@ -443,8 +451,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
         done();
       };
       // Asked past while the answer's save ran: the newer open has the page.
-      const go = (): Promise<void> | void => (group.last?.request === s.requests ? run().then(done, failed) : stop());
-      if (!confirmLeaveDocument(view, go, stop)) void go();
+      ask(() => (group.last?.request === s.requests ? run().then(done, failed) : stop()), stop);
     });
   }
 
