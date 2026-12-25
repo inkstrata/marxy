@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { decodeDraft, digestOf, encodeDraft, keptPlaces, LEAD_BYTES, sha256, WAS_BYTES, type Draft } from './record.ts';
+import { decodeDraft, digestOf, encodeDraft, keptPlaces, LEAD_BYTES, sha256, WAS_BYTES, wholeOf, type Draft } from './record.ts';
 import { NOTHING, thenOne } from './patch.ts';
 
 const enc = new TextEncoder();
@@ -31,6 +31,27 @@ test('a draft read back is the draft that was written, and its first line can be
   assert.deepEqual(await decodeDraft(await encodeDraft(plain)), { result: 'ok', draft: plain });
 });
 
+test('a document with no file is its whole text, its name and its folder; a draft over a file is still the first version', async () => {
+  const text = enc.encode('# Shopping\n');
+  const places = keptPlaces([{ from: 0, to: 0, text }], new Uint8Array(0));
+  const draft: Draft = { path: 'untitled', time: '2026-12-24T14:32:07.000Z', run: '9f3c', over: null, places, saving: null, label: 'A "note"', saveIn: '/Users/ada/notes' };
+  const read = await decodeDraft(await encodeDraft(draft));
+  assert.deepEqual(read, { result: 'ok', draft });
+  assert.deepEqual(wholeOf(draft), text);
+  const { label: _, saveIn: __, ...bare } = draft;
+  assert.deepEqual(await decodeDraft(await encodeDraft(bare)), { result: 'ok', draft: bare });
+  const version = async (d: Draft): Promise<unknown> => (JSON.parse(dec.decode(await encodeDraft(d)).split('\n')[0]!) as { version: unknown }).version;
+  assert.deepEqual([await version(await sample()), await version(draft)], [1, 2]);
+  assert.equal((await decodeDraft(await encodeDraft({ ...draft, places: [] }))).result, 'damaged');
+});
+
+test('a draft holds a whole text when one place stands for all of the file', async () => {
+  const over = await digestOf(enc.encode('one two'));
+  const [from, to, text] = [0, 7, enc.encode('mine')];
+  assert.deepEqual(wholeOf({ over, places: keptPlaces([{ from, to, text }], enc.encode('one two')) }), text);
+  for (const place of [{ from: 1, to, text }, { from, to: 6, text }, { from, to, text: new Uint8Array(0) }]) assert.equal(wholeOf({ over, places: keptPlaces([place], enc.encode('one two')) }), null);
+});
+
 test('each byte changed, and each length it can be cut to, is a damaged draft and never another one', async () => {
   const bytes = await encodeDraft(await sample());
   for (let i = 0; i < bytes.length; i++) {
@@ -53,7 +74,7 @@ test('a damaged draft still says which file it was, when that can be read', asyn
 });
 
 test('a draft of a newer Marxy is told from a damaged one', async () => {
-  const line = JSON.stringify({ marxy: 'draft', version: 2, path: '/Users/ada/a.md', other: [] }).slice(0, -1);
+  const line = JSON.stringify({ marxy: 'draft', version: 3, path: '/Users/ada/a.md', other: [] }).slice(0, -1);
   const body = 'whatever it holds';
   const sum = await sha256(enc.encode(line + body));
   assert.deepEqual(await decodeDraft(enc.encode(`${line},"sum":"${sum}"}\n${body}`)), { result: 'newer', path: '/Users/ada/a.md' });

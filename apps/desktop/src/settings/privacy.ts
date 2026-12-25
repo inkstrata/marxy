@@ -122,7 +122,7 @@ export const STORED_FILES: readonly FileKind[] = [
     id: 'drafts',
     name: 'draft-01 to draft-99',
     folder: 'data',
-    holds: 'What you typed into a file and have not saved, so that a crash does not take it: the changed places, a few words around each and the file’s path. Emptied when you save, undo the changes or close without saving. Not yet kept: new documents never saved, and files a replace changed that no pane shows. Never sent anywhere.',
+    holds: 'What you typed and have not saved, so that a crash does not take it: the changed places of a file, a few words around each and the file’s path; the whole text of a new document, or of a file another program changed meanwhile. Emptied when you save, undo the changes or close without saving. Never sent anywhere.',
     matches: (n) => /^draft-(?!00)\d\d$/.test(n),
     family: { item: () => true, say: (n) => `${n} numbered ${n === 1 ? 'file' : 'files'}, used again` },
   },

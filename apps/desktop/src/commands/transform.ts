@@ -7,10 +7,10 @@
 // one way back into the document (Apply). Rendered: the selection's source range, or the whole buffer of the store.
 // Source: the editor's selection, or the whole document. It writes nothing; Apply is the sheet's action, and the
 // reader saves.
-import { TRANSFORMS, readableText, textOf } from '@marxy/core';
+import { TRANSFORMS, basename, readableText, textOf } from '@marxy/core';
 import { fileTypeOf } from '@marxy/core/src/kind/registry.ts';
 import type { ReaderCommand } from '@marxy/theme';
-import type { CommandRun, CommandRunCode } from '../app-types.ts';
+import type { AppHandle, CommandRun, CommandRunCode } from '../app-types.ts';
 import { isUntitled } from '../document/untitled.ts';
 import { focusOrigin } from '../pane/focus.ts';
 import { addStep, applyToStore, canApply, createChain, eolOf, openedOf, output, replacesExactly, withoutBom, type Eol } from '../transform/chain.ts';
@@ -112,6 +112,7 @@ async function renderedTarget(ctx: AppContext, opts: { readonly part?: boolean }
   return {
     text,
     scope,
+    from: nameIn(handle, snap.path),
     ...(held === null ? {} : { parsed: held }),
     eol: eolOf(snap.buffer.eol),
     markdown: isMarkdown(snap.path),
@@ -121,6 +122,10 @@ async function renderedTarget(ctx: AppContext, opts: { readonly part?: boolean }
     restoreFocus: () => origin.restore(),
   };
 }
+
+/** What the document at `path`, in the pane in front, is called: its file's name, or a new document's title when it has one. */
+const nameIn = (handle: AppHandle | null, path: string): string | undefined =>
+  isUntitled(path) ? handle?.panes().focused.content.scratchLabel() : basename(path);
 
 /**
  * Source: the editor's one selection, else its whole document. Apply is one CodeMirror transaction. With `part` and
@@ -147,11 +152,13 @@ async function sourceTarget(opts: { readonly part?: boolean } = {}): Promise<She
   // The store's parse of the whole document is offered (with a selection, as the parse of the text around it, so core
   // does not parse the document again for each transform). It is offered (of the LF copy, for a file with CR line
   // ends or a mark); the steps compare the text, so one that typing has not been folded into is not taken.
-  const held = fence ? null : (appHandle()?.document()?.transformParse() ?? null);
+  const handle = appHandle();
+  const held = fence ? null : (handle?.document()?.transformParse() ?? null);
   const part = fence ? partLabel(doc.lineAt(fence.from).number, doc.lineAt(Math.max(fence.from, fence.to - 1)).number) : undefined;
   return {
     text,
     scope: main || fence ? 'selection' : 'document',
+    from: nameIn(handle, path),
     ...(part === undefined ? {} : { part }),
     ...(held === null ? {} : { parsed: held }),
     // A selection reads the document around it (and the store's parse of all of it, when it has one). The fenced part

@@ -52,27 +52,9 @@ import { landsInRead } from '../source/default-mode.ts';
 import type { TrustController } from '../trust/controller.ts';
 import type { PaneViewer } from '../viewers/types.ts';
 import { createFoot, type Foot } from './foot.ts';
+import type { MountedSourceEditor } from './source-mount.ts';
 import { isGlanceStore } from '../document/open-glance.ts';
 import { readOnlyRefusal } from '../document/entries.ts';
-
-/** Minimal surface used by the view; CM6 types stay on the lazy chunk. */
-interface MountedSourceEditor {
-  docText(): string;
-  typed(of?: Uint8Array): TypedText | null;
-  scrollToByte(byteOffset: number): void;
-  /** The buffer the editor maps bytes through; its text is kept when it already matches. */
-  replaceBuffer(buffer: Buffer): void;
-  /** The buffer the editor last took (its text was equal to this one's when it was set). */
-  readonly buffer: Buffer;
-  destroy(): void;
-  readonly view: {
-    scrollDOM: HTMLElement;
-    lineBlockAtHeight(height: number): { from: number };
-    readonly dom: HTMLElement;
-    readonly state: CmStateLike & { readonly selection: { readonly main: { readonly anchor: number; readonly head: number } } };
-    dispatch(spec: { selection: { anchor: number; head: number } }): void;
-  };
-}
 
 /**
  * One block open for editing in place (commands/block-edit.ts): a CodeMirror editor where the block's
