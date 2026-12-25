@@ -91,7 +91,7 @@ export type AppShell = Pick<
    * did not open.
    */
   fileUrl(path: string): string;
-  /** What a player plays the file at `path` from: `fileUrl`'s address, but on Linux (`shell/play-linux.ts`). Rejects a file the page did not open. */
+  /** What a player plays the file at `path` from: `fileUrl`'s address, but on Linux (`viewers/play-linux.ts`). Rejects a file the page did not open. */
   playable(path: string): Promise<Playable>;
   /**
    * Tauri shell only: hands a file the page opened to the system: `open` in the program the system uses for its kind

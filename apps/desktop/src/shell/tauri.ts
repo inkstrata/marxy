@@ -19,7 +19,7 @@ import type { ArchiveEntryRef, ArchiveHead, ArchiveListing, BrowseListing, Compu
 import { clipboard } from './clipboard.ts';
 import { listen } from './events.ts';
 import { createEarlyBuffer, eventsForWatch, isNotWatching, refusalForWatch } from './watch-filter.ts';
-import { playFromDisk } from './play-linux.ts';
+import { playFromDisk } from '../viewers/play-linux.ts';
 import type { CommandRun, Playable } from '../app-types.ts';
 import type { HistoryLog } from '../versions/history.ts';
 import type { FontFacts, GlyphFacts } from '@marxy/core/src/viewer/font.ts';

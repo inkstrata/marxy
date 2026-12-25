@@ -444,7 +444,7 @@ The archive, table, font and media commands open their file through the same rul
 
 WebKitGTK plays media through GStreamer, which before WebKitGTK 2.54.5 fetches `http:`, `blob:` and `file:` addresses and
 refuses any other scheme, so on Linux nothing plays from `marxy-file://`. A player there is given a blob over the file on
-the disk, which WebKit reads a part at a time, whatever the file's size (`shell/play-linux.ts`, `src/media_linux.rs`):
+the disk, which WebKit reads a part at a time, whatever the file's size (`viewers/play-linux.ts`, `src/media_linux.rs`):
 
 1. The page makes a hidden file input marked with a random type in its `accept`, and calls `media_choose` with the file and
    the mark.
