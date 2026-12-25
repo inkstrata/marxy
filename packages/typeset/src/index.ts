@@ -1041,8 +1041,8 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
           else if (batch.length === take && ms < budget * 0.8) idleTake = Math.min(IDLE_MOST, idleTake + 1);
         } else timed(batch.length, set);
         // Only a batch that moved something below it asks for the grid pass and new positions:
-        // the caller's pass covers the whole article, and asked after every batch of a large document
-        // it was most of the time to its last chunk, for nothing, since a set paragraph seldom changes height.
+        // each is several layouts of the article, and asked after every batch of a large document they were
+        // most of the time to its last chunk, for nothing, since a set paragraph seldom changes height.
         if (did.moved) opts.onPass?.('background', did.set);
       }
       // The observer is no longer disconnected when the queue empties: paragraphs adopted later

@@ -224,8 +224,11 @@ export interface RenderedSelection {
    * Mod+C pressed right after Mod+A, or on a busy page, would otherwise copy the selection made before it.
    */
   recordLive?(): void;
-  /** The first pane's page was set again: re-resolve the selection on it and mark it. */
-  afterRender(): void;
+  /**
+   * The first pane's page was set again: re-resolve the selection on it and mark it. `added`: the blocks a change put in,
+   * when the rest of the page is as it was; the marks are then put on those alone.
+   */
+  afterRender(added?: readonly HTMLElement[]): void;
   /**
    * Listens on another pane's article too: the selection acts on it once `focusArticle` names it.
    * Returns what takes it off again; a selection on it goes with it.
@@ -1043,7 +1046,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
   };
 
   /** `record`'s page was set again: re-resolve the selection on it if it is the focused one, and mark it. */
-  const afterRenderOf = (record: PaneRecord): void => {
+  const afterRenderOf = (record: PaneRecord, added?: readonly HTMLElement[]): void => {
     const { article } = record.target;
     const snap = record.target.store()?.snapshot();
     const focused = record === active;
@@ -1067,8 +1070,10 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     }
     record.shownPath = snap.path;
     if (focused) reresolve();
-    applyInvisibleMarkers(article);
-    applyLinkDestinations(article);
+    for (const root of added ?? [article]) {
+      applyInvisibleMarkers(root);
+      applyLinkDestinations(root);
+    }
     dressDepths(record.target);
   };
 
@@ -1355,8 +1360,8 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       // Only a change its `selectionchange` has not reached yet: a mouse drag was recorded at its pointer-up.
       if (keyedSinceChange || liveEnds().some((end, i) => end !== seenEnds[i])) onSelectionChange();
     },
-    afterRender() {
-      afterRenderOf(owner);
+    afterRender(added) {
+      afterRenderOf(owner, added);
     },
     attach(target) {
       if (records.has(target.article)) return () => {};
@@ -1385,7 +1390,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       record.facade ??= {
         ...controller,
         runtime: () => runtimeOf(record),
-        afterRender: () => afterRenderOf(record),
+        afterRender: (added) => afterRenderOf(record, added),
         clear() {
           if (record === active) controller.clear();
         },

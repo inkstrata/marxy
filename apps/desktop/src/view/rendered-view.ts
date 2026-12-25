@@ -51,6 +51,7 @@ import type { LaunchMeasure, RenderEvidence } from '../startup/measure.ts';
 import { landsInRead } from '../source/default-mode.ts';
 import type { TrustController } from '../trust/controller.ts';
 import type { PaneViewer } from '../viewers/types.ts';
+import { createDeferredPasses } from './deferred-passes.ts';
 import { createFoot, type Foot } from './foot.ts';
 import { joinRest, preparePart, type FirstPart, type Join, type JoinHost } from './first-screen.ts';
 import { openDocumentOf, sanitisedPage } from './made-page.ts';
@@ -363,9 +364,6 @@ const PIN_INPUT_MS = 600;
 const PIN_SETTLE_MS = 3000;
 
 const ISLANDS = 'pre, table, img, .marxy-math-block, .marxy-math';
-
-/** The grid pass below a replaced block runs at once when at most this many blocks follow it, else at idle. */
-const SYNC_SNAP_BLOCKS = 300;
 
 /** What a launch with no document and no Commonplace piece shows. */
 const EMPTY_HINT = '<p class="marxy-empty">Open a markdown file: <code>marxy README.md</code></p>';
@@ -792,9 +790,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   const openPathNow = (): string | null => store?.snapshot().path ?? null;
   const bufferNow = (): Buffer | null => store?.snapshot().buffer ?? null;
-  const afterRender = (): void => {
+  const afterRender = (added?: readonly HTMLElement[]): void => {
     markArticleDirection(doc, mount !== null && !reading && !derived && !plainText && !rowsView && !linesView);
-    deps.selection?.()?.afterRender();
+    deps.selection?.()?.afterRender(added);
   };
 
   /**
@@ -1443,8 +1441,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   /** Who asked to hear that a post-pass changed the page's text (`onTextChange`). */
   const textListeners = new Set<() => void>();
 
-  function deferredStartupContext(file: string): DeferredStartupContext {
+  function deferredStartupContext(file: string, only: readonly HTMLElement[] | undefined): DeferredStartupContext {
     return {
+      only,
       shell,
       onTextChanged: () => {
         for (const cb of [...textListeners]) cb();
@@ -2252,18 +2251,13 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     // The blocks that came in join what the page watches and sets; the rest of them are as they were.
     watchIslands(doc, added);
     typeset?.adopt(added);
-    afterRender();
+    afterRender(added);
     trust.showNotices(removed, blockedImagesFrom(removed), { path: file, buffer: snapshot.buffer, pane: paneOf(doc) });
     refreshList(doc);
-    if (from !== null) {
-      // Under the change the grid is what it was, off by what the change added or removed. Near the end of the
-      // page that is a few blocks, set now; in the middle of a long one it is every block below, set at idle.
-      let below = 0;
-      for (let el = from.nextElementSibling; el !== null && below <= SYNC_SNAP_BLOCKS; el = el.nextElementSibling) below++;
-      if (below <= SYNC_SNAP_BLOCKS) snap(doc, from);
-      else scheduleSnap(doc, from);
-    }
-    deferAfterComplete(mount, file);
+    // The pass over the blocks that came in puts the one after them back on the grid, and everything under it with it:
+    // whole units are all it moves them by. `from` is that block when the change only took blocks away.
+    if (from !== null) snapChanged(doc, added.length > 0 ? added : [from]);
+    deferredPasses.ask(mount, file, added);
     return null;
   }
 
@@ -2518,9 +2512,12 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       // An open find holds Ranges placed from its walk of the text nodes; set in new nodes, those would leave the page.
       inPlace: () => article.ownerDocument.querySelector('.marxy-find') !== null,
       onPass: (kind, set) => {
-        if (kind === 'background') scheduleSnap(article);
-        // A visible pass is announced only when lines moved, and names the paragraphs it set: the grid pass is over the
-        // blocks holding them, not every block of the article.
+        if (kind === 'background') {
+          if (set === undefined || derived) scheduleSnap(article);
+          else for (const block of topLevelOf(article, set)) scheduleChanged(article, block);
+        }
+        // A pass is announced only when lines moved, and names the paragraphs it set: the grid pass is over the blocks
+        // holding them, not every block of the article.
         else if (kind === 'visible' && set !== undefined && set.length > 0 && !derived) snapChanged(article, topLevelOf(article, set));
         else snap(article);
       },
@@ -2620,7 +2617,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         mode: 'rendered',
       });
     }
-    deferAfterComplete(mounted, file);
+    deferredPasses.ask(mounted, file);
   }
 
   /**
@@ -2766,6 +2763,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       },
     });
     mount = current;
+    deferredPasses.pageSet();
     landsLater = false;
     mounted.attach(current);
     attachRows(current);
@@ -2809,17 +2807,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     return current.complete.then(() => (mount === current && current.isComplete() ? fn() : undefined));
   }
 
-  /** Images, KaTeX and highlighting for `file` (startup/idle-work.ts): the one place they are started. */
-  function deferredStartup(file: string): () => Promise<void> {
-    return () => runDeferredStartup(deferredStartupContext(file));
-  }
-
-  /** Each call supersedes the ones before it on the same mount: a reload during the first mount must not run the passes twice. */
-  let deferredGeneration = 0;
-  function deferAfterComplete(current: ProgressiveMount, file: string): void {
-    const generation = ++deferredGeneration;
-    void afterComplete(current, () => (generation === deferredGeneration ? whenIdle(deferredStartup(file)) : Promise.resolve()));
-  }
+  /** Images, KaTeX and highlighting (startup/idle-work.ts): the one place they are started. */
+  const deferredPasses = createDeferredPasses((file, only) => runDeferredStartup(deferredStartupContext(file, only)), afterComplete);
 
   /** A file that opened in Source has made no page, and Source is showing: nothing sets a page now. */
   function pageUnmade(): boolean {
@@ -3234,7 +3223,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       // Once the whole document is in (at once under the threshold); later chunks do not hold the open
       // up, so the reader can switch mode or open another document while they are appended.
       const current = mount;
-      const deferred = deferredStartup(file);
+      const deferred = (): Promise<void> => {
+        deferredPasses.pageSet();
+        return deferredPasses.run(file);
+      };
       return async () => {
         if (!current || current.isComplete()) await deferred();
         else void afterComplete(current, () => whenIdle(deferred));
