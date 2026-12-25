@@ -409,6 +409,7 @@ test('a report’s tables have their names told before they are cut into pieces,
   withApp({ files, open: [DOC] }, async (page) => {
     const got = await page.evaluate(async () => {
       const { createPageMarks } = await import('/src/view/page-marks.ts');
+      const { mountProgressively } = await import('/src/render/progressive.ts');
       const host = document.createElement('div');
       let kind = 'report';
       let sets = 0;
@@ -416,7 +417,7 @@ test('a report’s tables have their names told before they are cut into pieces,
       const put = (html) => {
         const alone = document.createDocumentFragment();
         const holder = document.createElement('div');
-        holder.innerHTML = html;
+        mountProgressively(holder, html, { thresholdBytes: Infinity });
         alone.append(...holder.childNodes);
         marks.entering(alone, true);
         host.append(alone);
