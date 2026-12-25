@@ -517,11 +517,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     const now = performance.now();
     // The reader's wheel is not listened for (a wheel listener makes WebKit repaint the whole page after every layout):
     // a wheel or a key moves the page a little, and what the engine did moved it by more than three screens.
-    if (now - lastReaderInputAt < PIN_INPUT_MS || now - pinnedAt > PIN_SETTLE_MS || pinnedTop - top < scroller.clientHeight * 3) {
-      endPinned = false;
-      return;
-    }
-    scroller.scrollTop = scroller.scrollHeight;
+    if (now - lastReaderInputAt < PIN_INPUT_MS || now - pinnedAt > PIN_SETTLE_MS || pinnedTop - top < scroller.clientHeight * 3) endPinned = false;
+    else scroller.scrollTop = scroller.scrollHeight;
   };
   /** Input that is the reader's, except the ones that take them to the end (those are what pins it). */
   const onPinInput = (event: Event): void => {
@@ -1761,9 +1758,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     landsLater = coming(byte) !== null;
     if (!landsLater) mountThrough(byte);
     listenForReaderScroll();
-    // A landing is the newest place asked for: a place held from before it (the launch's, a resize's) gives way.
+    // A landing is the newest place asked for: a place held from before it (the launch's, a resize's, the end) gives way.
     releaseResizeHold();
     heldPosition = null;
+    endPinned = false;
     anchor = (opts?.from ? (mounted.nearByte(byte) ?? blockList()).find((block) => block.start >= byte)?.start : undefined) ?? byte;
     const path = openPathNow();
     landedAt = typeof at === 'number' && path ? { path, byte, top: scroller.scrollTop } : null;
