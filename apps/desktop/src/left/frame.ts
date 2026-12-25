@@ -28,7 +28,8 @@ import { panelContext } from './panel-context.ts';
 import { windowOf } from './row-window.ts';
 import { railButtonMenu } from './rail-menu.ts';
 import { verbRows } from './verb-place.ts';
-import { composing } from '../keys/event.ts';
+import { composing, mayAct } from '../keys/event.ts';
+import { carryHold } from '../keys/held.ts';
 import { keyOwner } from '../keys/owner.ts';
 
 export interface LeftHost {
@@ -689,6 +690,35 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     return e.shiftKey && k.length > 1 ? `Shift+${k}` : k;
   };
 
+  /**
+   * What a key that acts once does on `row`, or null when it is no key of the panel's (PageDown, a Space on a row with
+   * nothing to tick). A letter is always the panel's: one with no verb does nothing, and never reaches the page.
+   */
+  function actOf(k: string, row: HTMLElement | null, o: RowOptions | undefined, e: KeyboardEvent): (() => void) | null {
+    if (k === 'Escape' && extra) return () => extra && view.toggleExtra(extra.id);
+    if (k === 'Escape' || k === 'Tab') return toPage;
+    if (k === '/')
+      return () => {
+        const input = topEl.querySelector<HTMLInputElement>('input');
+        input?.focus();
+        input?.select();
+      };
+    const unheard = k.length > 1 ? null : (): void => {};
+    if (!row || !o) return unheard;
+    if (k === 'Space' && o.tick) return () => o.tick?.(e);
+    if (k === 'Enter')
+      return () => {
+        if (o.enter) return o.enter(e);
+        const vs = verbsOf(row);
+        if (vs.length > 1) verbMenu(row);
+        else if (vs[0]) vs[0][2](e);
+        else o.toggle?.({});
+      };
+    if (k === 'O' && o.run) return () => o.run?.({ ctrlKey: true, beside: true });
+    const verb = verbsOf(row).find((x) => x[0] === k);
+    return verb ? () => verb[2](e) : unheard;
+  }
+
   function onKey(e: KeyboardEvent): void {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || composing(e)) return;
     if (e.altKey && !/^Arrow/.test(e.key)) return;
@@ -697,21 +727,34 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       e.preventDefault();
       e.stopPropagation();
     };
+    // A held key does a thing once: its repeats are swallowed here, and wherever the focus goes until it is released (the
+    // page, a file a row opened, a field a verb opened). What only moves goes on.
+    const first = mayAct(e, { modifiers: true });
+    const once = (act: () => void): void => {
+      if (first) {
+        carryHold(e);
+        act();
+      }
+      stop();
+    };
     const t = e.target;
     if (t instanceof HTMLInputElement && t.dataset.marxyLeftField !== undefined) {
-      if (e.key === 'Escape') {
-        if (t.value) {
-          t.value = '';
-          t.dispatchEvent(new Event('input', { bubbles: true }));
-        } else focusKeys();
-        stop();
-      } else if (e.key === 'Enter' && enterOf(t)) {
-        enterOf(t)?.(e);
-        stop();
-      } else if (e.key === 'ArrowDown' || e.key === 'Enter') {
+      const enter = enterOf(t);
+      const down = (): void => {
         focusKeys();
         if (!curRow()) move(1);
         else drawFoot();
+      };
+      if (e.key === 'Escape')
+        once(() => {
+          if (t.value) {
+            t.value = '';
+            t.dispatchEvent(new Event('input', { bubbles: true }));
+          } else focusKeys();
+        });
+      else if (e.key === 'Enter') once(enter ? () => enter(e) : down);
+      else if (e.key === 'ArrowDown') {
+        down();
         stop();
       }
       return;
@@ -721,67 +764,50 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       // while it has words to clear (Settings' "Find a setting" clears itself first); an empty one gives it back too.
       const holds = t instanceof HTMLElement && t.closest('textarea, select, [contenteditable]') !== null;
       const field = t instanceof HTMLInputElement && /^(text|search|url|email|tel|password)$/.test(t.type) && t.value !== '';
-      if (e.key === 'Escape' && !holds && !field) {
-        stop();
-        if (extra) view.toggleExtra(extra.id);
-        else toPage();
-      }
+      if (e.key === 'Escape' && !holds && !field) once(() => (extra ? view.toggleExtra(extra.id) : toPage()));
       return;
     }
     const k = keyOf(e);
     const row = curRow();
     const o: RowOptions | undefined = row ? rowOptions(row) : undefined;
+    // Shift+J and Shift+K tick and move on; Alt+arrow moves the row itself.
+    const walks = /^(?:[jkhl]|Home|End|Arrow(?:Down|Up|Left|Right))$/.test(k) || (/^[JK]$/.test(k) && o?.tick !== undefined);
+    if (!walks) {
+      const act = actOf(k, row, o, e);
+      if (!act) return;
+      if (e.altKey) {
+        act();
+        stop();
+      } else once(act);
+      return;
+    }
     if (k === 'j' || k === 'ArrowDown') move(1);
     else if (k === 'k' || k === 'ArrowUp') move(-1);
     else if (k === 'Home') setCur(rowWalk().at(0));
     else if (k === 'End') {
       const w = rowWalk();
       setCur(w.at(w.n - 1));
-    }
-    else if (k === 'Escape' || k === 'Tab') {
-      if (extra && k === 'Escape') view.toggleExtra(extra.id);
-      else toPage();
-    } else if (k === '/') {
-      const input = topEl.querySelector<HTMLInputElement>('input');
-      if (input) {
-        input.focus();
-        input.select();
-      }
     } else if (!row || !o) {
       if (k.length > 1) return;
-    } else if ((k === 'J' || k === 'K') && o.tick) {
-      o.tick(e);
+    } else if (k === 'J' || k === 'K') {
+      o.tick?.(e);
       move(k === 'J' ? 1 : -1);
-    } else if (k === 'Space' && o.tick) o.tick(e);
-    else if (k === 'l' || k === 'ArrowRight') {
+    } else if (k === 'l' || k === 'ArrowRight') {
       if (o.toggle && !o.open) o.toggle({});
       else {
         const w = rowWalk();
         const i = w.index(row);
         if (i >= 0 && i + 1 < w.n && w.depth(i + 1) > w.depth(i)) setCur(w.at(i + 1));
       }
-    } else if (k === 'h' || k === 'ArrowLeft') {
-      if (o.toggle && o.open) o.toggle({});
-      else {
-        const w = rowWalk();
-        const at = w.index(row);
-        for (let i = at - 1; i >= 0; i--)
-          if (w.depth(i) < w.depth(at)) {
-            setCur(w.at(i));
-            break;
-          }
-      }
-    } else if (k === 'Enter' && o.enter) o.enter(e);
-    else if (k === 'Enter') {
-      const vs = verbsOf(row!);
-      if (vs.length > 1) verbMenu(row!);
-      else if (vs[0]) vs[0][2](e);
-      else o.toggle?.({});
-    } else if (k === 'O' && o.run) o.run({ ctrlKey: true, beside: true });
+    } else if (o.toggle && o.open) o.toggle({});
     else {
-      const v = verbsOf(row!).find((x) => x[0] === k);
-      if (v) v[2](e);
-      else if (k.length > 1) return;
+      const w = rowWalk();
+      const at = w.index(row);
+      for (let i = at - 1; i >= 0; i--)
+        if (w.depth(i) < w.depth(at)) {
+          setCur(w.at(i));
+          break;
+        }
     }
     stop();
   }
