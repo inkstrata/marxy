@@ -16,14 +16,17 @@ export function chordsOf(cmd: Pick<Command, 'key' | 'keys'>): readonly string[] 
   return cmd.key === undefined ? (cmd.keys ?? []) : [cmd.key, ...(cmd.keys ?? [])];
 }
 
+/** Whether a chord is a Mac's alone: its Control key is written `Ctrl` and means nothing elsewhere (`chordMatches` never matches it there). */
+const macAlone = (spec: string): boolean => spec.split(' ').some((step) => step.split('+').slice(0, -1).includes('Ctrl'));
+
 /**
- * The chord a command is shown with: its `key`. Its `keys` run it too, unshown (a panel's kept chord beside its Alt+N).
- * A literal `Ctrl` chord is a Mac's Control key and means nothing elsewhere (`chordMatches` never matches it there), so off a
- * Mac it is not shown: the command has no chord to show. `mac` is this machine's unless a test says.
+ * The chord a command is shown with: its `key`. Its `keys` run it too, unshown (a panel's kept chord beside its Alt+N), but
+ * for a command whose `key` is a Mac's alone: elsewhere it is shown with the first of them, or with none when it has none.
+ * `mac` is this machine's unless a test says.
  */
-export function shownChord(cmd: Pick<Command, 'key'>, mac: boolean = isMac()): string | undefined {
-  if (cmd.key === undefined) return undefined;
-  return !mac && cmd.key.split(' ').some((step) => step.split('+').slice(0, -1).includes('Ctrl')) ? undefined : cmd.key;
+export function shownChord(cmd: Pick<Command, 'key' | 'keys'>, mac: boolean = isMac()): string | undefined {
+  if (cmd.key === undefined || mac || !macAlone(cmd.key)) return cmd.key;
+  return cmd.keys?.find((spec) => !macAlone(spec));
 }
 
 /**

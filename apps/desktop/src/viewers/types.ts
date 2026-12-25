@@ -56,6 +56,8 @@ export interface PaneViewer {
   readonly binary: boolean;
   /** Whether the viewer draws `mode`; a mode it does not draw is the text views'. */
   owns(mode: ViewMode): boolean;
+  /** Whether Mod with + = - and 0 zoom this page now: they are not the text size's while it is in front. */
+  zooms?(mode: ViewMode): boolean;
   /** Draws `mode` into `host` (the pane's viewer mount, shown). */
   show(mode: ViewMode, host: HTMLElement): void;
   /** The mount is hidden: Source's editor shows instead. */

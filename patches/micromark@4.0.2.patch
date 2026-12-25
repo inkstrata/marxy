@@ -1,3 +1,41 @@
+diff --git a/dev/lib/initialize/document.js b/dev/lib/initialize/document.js
+index bca159ead63c2ccb5910d09076ef63b94c307e90..93b1c2f2f42d0013ac3ea89f64589c0778cb7c59 100644
+--- a/dev/lib/initialize/document.js
++++ b/dev/lib/initialize/document.js
+@@ -46,6 +46,8 @@ function initializeDocument(effects) {
+   let childToken
+   /** @type {number} */
+   let lineStartOffset
++  /** @type {number | undefined} */
++  let openIndex
+ 
+   return start
+ 
+@@ -320,7 +322,15 @@ function initializeDocument(effects) {
+     // whether the lazy line started a new flow block.
+     // If it did, we exit the current containers between the two flow blocks.
+     if (self.parser.lazy[token.start.line]) {
+-      let index = childFlow.events.length
++      const spans = childFlow.events
++      let index = spans.length
++
++      // What spans one line start mostly spans the next (a paragraph does), and it opened long ago: ask it first.
++      // The walk to it for every lazy line is quadratic on a long paragraph.
++      if (openIndex !== undefined && openIndex < index) {
++        const {start, end} = spans[openIndex][1]
++        if (start.offset < lineStartOffset && (!end || end.offset > lineStartOffset)) return
++      }
+ 
+       while (index--) {
+         if (
+@@ -333,6 +343,7 @@ function initializeDocument(effects) {
+         ) {
+           // Exit: there’s still something open, which means it’s a lazy line
+           // part of something.
++          openIndex = index
+           return
+         }
+       }
 diff --git a/dev/lib/initialize/text.js b/dev/lib/initialize/text.js
 index 7192e70a0972e808d779999e57153bf3ed7bfc3a..3e8ae8a20654f9ef043ecba1a8052816c781c249 100644
 --- a/dev/lib/initialize/text.js
@@ -97,6 +135,47 @@ index 7192e70a0972e808d779999e57153bf3ed7bfc3a..3e8ae8a20654f9ef043ecba1a8052816
 +  for (let k = from; k < old.length; k++) events.push(old[k])
    return events
  }
+diff --git a/lib/initialize/document.js b/lib/initialize/document.js
+index 75e47495681f63306f98a1146f15b9ff4682a063..680482166dd17f6115ea90e14dc802d61155a381 100644
+--- a/lib/initialize/document.js
++++ b/lib/initialize/document.js
+@@ -47,6 +47,8 @@ function initializeDocument(effects) {
+   let childToken;
+   /** @type {number} */
+   let lineStartOffset;
++  /** @type {number | undefined} */
++  let openIndex;
+   return start;
+ 
+   /** @type {State} */
+@@ -271,7 +273,18 @@ function initializeDocument(effects) {
+     // whether the lazy line started a new flow block.
+     // If it did, we exit the current containers between the two flow blocks.
+     if (self.parser.lazy[token.start.line]) {
+-      let index = childFlow.events.length;
++      const spans = childFlow.events;
++      let index = spans.length;
++
++      // What spans one line start mostly spans the next (a paragraph does), and it opened long ago: ask it first.
++      // The walk to it for every lazy line is quadratic on a long paragraph.
++      if (openIndex !== undefined && openIndex < index) {
++        const {
++          start,
++          end
++        } = spans[openIndex][1];
++        if (start.offset < lineStartOffset && (!end || end.offset > lineStartOffset)) return;
++      }
+       while (index--) {
+         if (
+         // The token starts before the line ending…
+@@ -282,6 +295,7 @@ function initializeDocument(effects) {
+         childFlow.events[index][1].end.offset > lineStartOffset)) {
+           // Exit: there’s still something open, which means it’s a lazy line
+           // part of something.
++          openIndex = index;
+           return;
+         }
+       }
 diff --git a/lib/initialize/text.js b/lib/initialize/text.js
 index b9383cb721b95c68bd0e684da6cbf441ed82b8eb..0cd4af4ae1f8ae563d2fd1cb946fb10b6643d7e0 100644
 --- a/lib/initialize/text.js
