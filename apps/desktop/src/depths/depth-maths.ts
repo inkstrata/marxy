@@ -94,6 +94,12 @@ export function reloadSplice(before: Uint8Array, after: Uint8Array): Splice {
   return { start, removed: before.length - tail - start, inserted: after.length - tail - start };
 }
 
+/** Where a range of `before` is in `after`, for many ranges through the one change between the two: null for a range it cut. */
+export function throughReload(before: Uint8Array, after: Uint8Array): (r: Range) => Range | null {
+  const splice = reloadSplice(before, after);
+  return (r) => through(splice, r);
+}
+
 /** The bytes an edit transition replaced and what replaced them, at `start`; null for one that did not splice. */
 function editOf(change: Transition): { readonly start: number; readonly from: Uint8Array; readonly to: Uint8Array } | null {
   if (change.kind !== 'apply' && change.kind !== 'commitSource' && change.kind !== 'undo' && change.kind !== 'redo') return null;

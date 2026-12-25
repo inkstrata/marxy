@@ -13,6 +13,7 @@ import { byteToUtf16, createBuffer, foldText, splice } from './buffer/buffer.ts'
 import { foldSlice } from './buffer/fold-slice.ts';
 import { sourceTextOfRange } from './buffer/source-text.ts';
 import { diffLines } from './diff/lines.ts';
+import { changedPlaces } from './diff/places.ts';
 import { lfParseOf } from './parse/lf-copy.ts';
 import { parseMarkdown } from './parse/parse.ts';
 import { reparseMarkdown } from './parse/reparse.ts';
@@ -364,6 +365,15 @@ test('a line diff of two long texts with a few changes grows with the texts', ()
     return { a, b };
   };
   holds('diffLines', (runs) => growth(make, ({ a, b }) => diffLines(a, b), { small: SMALL, runs }));
+});
+
+test('the places a file changed at grow with the file', () => {
+  const make = (n: number) => {
+    const a = fill(n, (i) => `${words(i, 10)} ${i}\n`);
+    // One change near each end, so the middle is split into lines on both sides.
+    return { a: new TextEncoder().encode(a), b: new TextEncoder().encode(a.replace(' 5\n', ' five\n').replace(/ (\d+)\n$/, ' last $1\n')) };
+  };
+  holds('changedPlaces', (runs) => growth(make, ({ a, b }) => changedPlaces(a, b), { small: SMALL, runs }));
 });
 
 test('sanitising a big HTML page grows with the page', () => {

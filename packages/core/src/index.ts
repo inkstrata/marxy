@@ -34,11 +34,17 @@ export type { DetectInput, DetectResult, KindRule, Reason } from './kind/detect.
 export { FILE_TYPES, UNKNOWN_FILE_TYPE, BINARY_FILE_TYPE, PAGE_VIEWERS, fileTypeOf, fileTypeFor, guessedFromBytes, nameTypeOf, isMarkdownPath, langOf, fenceWord, langOfFence, pageLangOf, parserOf, readsAsPage, contentTypeFor, noteContent, noteSniffed, rowForWord, searchSkipReason, viewerOf, wantsContent } from './kind/registry.ts';
 export type { ContentSignals, FileType, FileTypeRow, FileKind, FileMode, FileParser, FileReading, FileViewer, FileMatch } from './kind/registry.ts';
 
+export { basename, comparablePath } from './index-model/paths.ts';
+export { isDeniedName } from './index-model/deny.ts';
+export { isInsideImageRoot } from './render/images.ts';
 export { diffLines, splitLines, DEFAULT_MAX_LINES } from './diff/lines.ts';
 export { utf8Length } from './util/count.ts';
 export type { DiffOp, DiffLinesOptions } from './diff/lines.ts';
 export { unifiedDiff } from './diff/unified.ts';
 export type { UnifiedDiff, UnifiedOptions } from './diff/unified.ts';
+export { sameFilePath } from './index-model/paths.ts';
+export { changedPlaces } from './diff/places.ts';
+export type { ChangedPlace, ChangedPlaces } from './diff/places.ts';
 export { CATALOGUE, NOT_YET, TRANSFORMS, transformById, runTransform } from './transforms/registry.ts';
 export type { CatalogueEntry, ParsedText, Transform, TransformContext, TransformGroup, TransformKind } from './transforms/registry.ts';
 export { COPY_TARGETS, copyTargets, copyAsFromOperation, copyAsFromText, titleFor } from './operations/copy-as.ts';

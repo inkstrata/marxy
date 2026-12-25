@@ -12,6 +12,9 @@ import { linkKind, selectedLinkUrl } from './link-address.ts';
 import { localLinkTarget } from './link-target.ts';
 import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu } from '../files/menu.ts';
+import { fileTypeOf } from '@marxy/core';
+import { lookAt } from '../names/there.ts';
+import { notify } from '../notices/index.ts';
 
 function rectHasPoint(rect: DOMRect, x: number, y: number): boolean {
   return x >= rect.left - 1 && x <= rect.right + 1 && y >= rect.top - 1 && y <= rect.bottom + 1;
@@ -35,7 +38,20 @@ function linkFileRows(handle: AppHandle, ctx: AppContext, taken: readonly VerbMe
   const local = localLinkTarget(from, url, handle.imageRoot(from));
   if ('refused' in local || local.target === from) return [];
   const titles = new Set(taken.map((r) => r.title));
-  return fileMenu({ path: local.target }, 'link', fileEnvOf(handle)).rows.filter((r) => !titles.has(r.title));
+  // A folder is told by the slash after it, or by the files the index holds under it: nothing asks the disk for a menu. A
+  // name that says neither (`../dist`, which no index lists) has no rows of its own; Go looks, and opens what it is.
+  const under = `${local.target}/`;
+  // scale: one pass over the index's paths, once per right-click on a link to a file
+  const folder = /\/(?:[?#]|$)/.test(url) || handle.index.entries().some((e) => e.path.startsWith(under));
+  if (!folder && fileTypeOf(local.target) === undefined && !handle.index.entries().some((e) => e.path === local.target)) return [];
+  const rows = fileMenu({ path: local.target, folder }, 'link', fileEnvOf(handle)).rows.filter((r) => !titles.has(r.title));
+  // What a row hands over is looked at first, as Go looks: a symlink takes no verb out of the repository either.
+  const looked = (run: () => void | Promise<void>) => async (): Promise<void> => {
+    const there = await lookAt(handle.shell, local.target, handle.imageRoot(from));
+    if ('refused' in there) notify({ kind: 'refused', text: there.refused });
+    else await run();
+  };
+  return rows.map((r) => (r.group === 'copy' || r.run === undefined ? r : { ...r, run: looked(r.run) }));
 }
 
 /** The same menu Enter opens: the selection's verbs, then the verb bar's, each with its chord from the app's keymap. */
