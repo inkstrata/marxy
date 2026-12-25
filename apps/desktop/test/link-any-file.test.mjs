@@ -33,6 +33,9 @@ const files = {
   '/r/docs/pictures/logo.png': fixture('corpus', 'image.png'),
   '/r/dist/app.js': 'void 0;\n',
   '/elsewhere/key.json': '{ "secret": true }\n',
+  '/r/C# notes, 100%?/plan.md': '# Plan\n\nSee [next](next.md), [below](sub/deep.md) and [the data](../docs/data.json).\n',
+  '/r/C# notes, 100%?/next.md': '# Next\n',
+  '/r/C# notes, 100%?/sub/deep.md': '# Deep\n',
 };
 
 async function withPlan(fn, open = ['/r/docs/plan.md'], full = false) {
@@ -426,4 +429,19 @@ test('code, bold and a picture outside a link keep their own menus, and selected
     assert.ok(!rows.includes('Go') && !rows.includes('Copy address'), String(rows));
     assert.equal((await selected(page)).type, 'text');
   }, WORDS);
+});
+
+test('in a folder named with #, % and ?, a link to a file beside, below and above the page opens it', async () => {
+  const folder = '/r/C# notes, 100%?';
+  await withPlan(async (page) => {
+    await page.evaluate(async (doc) => (await import('/src/render/images.ts')).rememberImageRoot(doc, '/r'), `${folder}/plan.md`);
+    for (const [href, to] of [['next.md', `${folder}/next.md`], ['sub/deep.md', `${folder}/sub/deep.md`], ['../docs/data.json', '/r/docs/data.json']]) {
+      await click(page, href);
+      await opened(page, to);
+      await page.evaluate(() => window.__marxyHandle.selection.back());
+      await opened(page, `${folder}/plan.md`);
+      await page.waitForSelector('article#doc a[href="next.md"]');
+    }
+    assert.deepEqual(await texts(page), []);
+  }, [`${folder}/plan.md`]);
 });
