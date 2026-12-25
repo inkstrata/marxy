@@ -32,7 +32,7 @@ import { renderRecord, spliceRendered, type RenderRecord } from '../render/incre
 import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
-import { markFindings, unmarkFindings } from '../render/findings.ts';
+import { createReportMarks } from './report-marks.ts';
 import { guardLongRuns } from '../render/long-runs.ts';
 import { markArticleDirection, markBlockDirections } from '../render/direction.ts';
 import { installWideTables } from '../render/wide-tables.ts';
@@ -52,27 +52,9 @@ import { landsInRead } from '../source/default-mode.ts';
 import type { TrustController } from '../trust/controller.ts';
 import type { PaneViewer } from '../viewers/types.ts';
 import { createFoot, type Foot } from './foot.ts';
+import type { MountedSourceEditor } from './source-mount.ts';
 import { isGlanceStore } from '../document/open-glance.ts';
 import { readOnlyRefusal } from '../document/entries.ts';
-
-/** Minimal surface used by the view; CM6 types stay on the lazy chunk. */
-interface MountedSourceEditor {
-  docText(): string;
-  typed(of?: Uint8Array): TypedText | null;
-  scrollToByte(byteOffset: number): void;
-  /** The buffer the editor maps bytes through; its text is kept when it already matches. */
-  replaceBuffer(buffer: Buffer): void;
-  /** The buffer the editor last took (its text was equal to this one's when it was set). */
-  readonly buffer: Buffer;
-  destroy(): void;
-  readonly view: {
-    scrollDOM: HTMLElement;
-    lineBlockAtHeight(height: number): { from: number };
-    readonly dom: HTMLElement;
-    readonly state: CmStateLike & { readonly selection: { readonly main: { readonly anchor: number; readonly head: number } } };
-    dispatch(spec: { selection: { anchor: number; head: number } }): void;
-  };
-}
 
 /**
  * One block open for editing in place (commands/block-edit.ts): a CodeMirror editor where the block's
@@ -1615,13 +1597,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     putBack({ ...pos, path: openPath, mode: 'rendered' }, offset);
   }
 
-  async function kindChanged(): Promise<void> {
-    if (!shown || derived || reading) return;
-    if (kindNow() === 'report') markFindings(doc);
-    else unmarkFindings(doc);
-    wideTables.measure();
-    await relayoutForTheme();
-  }
+  const { entering, kindChanged } = createReportMarks(doc, kindNow, () => Boolean(shown) && !derived && !reading, () => { wideTables.measure(); return relayoutForTheme(); });
 
   /**
    * Whether the page is behind Source. A hidden element keeps no computed style, so a grid pass over a hidden article
@@ -2810,11 +2786,6 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     guardLongRuns(parsed);
     stripNonLocalImages(parsed, file);
     markBlockDirections(parsed);
-  }
-
-  /** What blocks get as they go on the page, by the kind the pane has then. */
-  function entering(blocks: ParentNode & Node): void {
-    if (kindNow() === 'report') markFindings(blocks);
   }
 
   function mountDocument(html: string, file: string, page: PartsPage | null, landing?: number, start?: Promise<unknown>, parsed?: HTMLElement): ProgressiveMount {

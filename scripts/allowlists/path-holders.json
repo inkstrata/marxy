@@ -2,6 +2,7 @@
   "_why": "Everything the app keeps under a file's path, as check-path-holders finds it. `carried`: the holder registered with files/moved.ts that takes it to the new name. `stays`: why it need not follow a renamed file. What the reader set, wrote or chose is always carried.",
   "carried": {
     "document/encoding.ts#choices": "reading choices",
+    "draft-*": "unsaved changes waiting for an answer",
     "frame.json": "saved sets",
     "history.json": "recent files and pins",
     "kinds.json": "kind chosen",
@@ -26,7 +27,6 @@
     "document/entries.ts#landed": "an archive's entry, held in memory under an address of its own",
     "document/entries.ts#previews": "an archive's entry, held in memory under an address of its own",
     "document/entries.ts#tiles": "an archive's entry, held in memory under an address of its own",
-    "draft-*": "an open document's moves with the store's own rename, which writes it again under the new name (drafts/keeper.ts); one waiting for an answer is still asked about, and opens as a page",
     "index-*.json": "a folder's index, walked again from disk",
     "layout.json": "written from the tabs and the panes, which follow",
     "left/doc-links.ts#inbound": "worked out from the text, and again for the new name",

@@ -49,6 +49,8 @@ export interface LiveReloadDeps {
   readonly onConflict?: (target: NoticeTarget) => void;
   /** Says the open file can no longer be opened, in a pane; the page's own notice unless a test names one. */
   readonly onRefused?: (text: string, target: NoticeTarget) => void;
+  /** The file is not the bytes the store read any more (written by another program, gone, unreadable), and the store keeps its own. */
+  readonly adrift?: () => void;
   /**
    * An event for the store's file arrived while no view could show it (a warm store, or a pane still opening it): the
    * change is not read now, and the next open of the path checks the file.
@@ -280,6 +282,7 @@ export async function watchDocument(
       for (const view of places.keys()) view.expectReloadAt(null);
     }
     if (outcome === 'kept') {
+      deps.adrift?.();
       say(conflictNotice);
       return;
     }
@@ -339,7 +342,9 @@ export async function watchDocument(
     const effect = effectForOpenDocument(events, path);
     if (!first?.document()) {
       if (effect.action === 'follow') return followUnseen(path, effect.path, events);
-      if (effect.action !== 'ignore') deps.unseen?.();
+      if (effect.action === 'ignore') return;
+      deps.unseen?.();
+      deps.adrift?.();
       return;
     }
     const start = performance.now();
@@ -351,6 +356,7 @@ export async function watchDocument(
     }
     if (effect.action === 'gone') {
       refreshIndexForWatch(events, path, null);
+      deps.adrift?.();
       say(fileRemovedNotice);
       return;
     }
@@ -394,12 +400,14 @@ export async function watchDocument(
     if (read_ !== null && !(read_ instanceof Uint8Array)) {
       // The file is there, but Marxy cannot open what it has become, or cannot read it now: the buffer is kept and
       // nothing is written. An unreadable file is read again at its next change on disk.
+      deps.adrift?.();
       const name = basename(path);
       const text = 'refused' in read_ ? fileRefusedText(name, read_.refused) : fileUnreadableText(name);
       for (const view of views()) (deps.onRefused ?? fileRefusedNotice)(text, targetOf(view));
       return;
     }
     if (diskBytes === null) {
+      deps.adrift?.();
       say(fileRemovedNotice);
       return;
     }
@@ -409,6 +417,7 @@ export async function watchDocument(
     // The store is told, so the change is held for the reader's choice like a dirty buffer's.
     if (unfoldedSourceInAnyView()) {
       if (!sameBytes(diskBytes, buffer.bytes) && (await store.reload(diskBytes, { holds: unfoldedSourceInAnyView, readAt })) === 'kept') {
+        deps.adrift?.();
         say(conflictNotice);
       }
       return;
