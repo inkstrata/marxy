@@ -12,6 +12,7 @@ import { ALL_ACTIONS_TITLE, isAllActionsRow, verbMenuLabel, verbMenuRows, type M
 import { linkKind, linkName, selectedLinkUrl } from './link-address.ts';
 import { VERB_ROWS } from './verbs.ts';
 import { writeCopy } from '../commands/copy-write.ts';
+import { canOpenExternal } from '../commands/link.ts';
 import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu } from '../files/menu.ts';
 import { fileTypeOf } from '@marxy/core';
@@ -134,11 +135,9 @@ function linkMenuOf(handle: AppHandle, a: HTMLAnchorElement, at: MenuAnchor): Co
   const kind = linkKind(url);
   const row = (id: string, run: () => void | Promise<void>): VerbMenuRow => ({ command: null, title: VERB_ROWS[id]!.words!, key: id, group: VERB_ROWS[id]!.group, run });
   const follow = (id: string): VerbMenuRow => row(id, () => handle.selection.selectAt(a, { link: 'go' }));
-  const rows: VerbMenuRow[] = [];
-  if (kind === 'inside' || kind === 'file') rows.push(follow('link.go'));
-  else if (kind === 'web' && typeof handle.shell.openExternal === 'function') rows.push(follow('link.open-external'));
-  rows.push(row('link.copy-address', async () => void (await writeCopy(ctx, { text: url }, 'Copied the address'))));
-  rows.push(...linkFileRows(handle, url, rows), { command: null, title: ALL_ACTIONS_TITLE });
+  const goes = kind === 'inside' || kind === 'file' ? [follow('link.go')] : kind === 'web' && canOpenExternal() ? [follow('link.open-external')] : [];
+  const own = [...goes, row('link.copy-address', async () => void (await writeCopy(ctx, { text: url }, 'Copied the address')))];
+  const rows = [...own, ...linkFileRows(handle, url, own), { command: null, title: ALL_ACTIONS_TITLE }];
   return { label: headOf(a), rows, at, context: ctx, allActions: () => openPalette('>') };
 }
 

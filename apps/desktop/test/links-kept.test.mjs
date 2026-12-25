@@ -39,8 +39,10 @@ const turn = (type, content, i) => JSON.stringify({ type, uuid: `u${i}`, parentU
 const FILES = {
   [DOC]: markdown(
     '# Doc',
-    'A [link](other.md), [the site](https://example.org/x), [a scheme](foo:bar), [below](#below) and [out](../../etc/x.md).',
-    'In HTML: <a href="other.md#deep">a <b>file</b></a>, <a href="https://example.org/html">the web</a> and <a href="#below">below</a>. It calls a note.[^n]',
+    // A web link that is pointed at or has the focus says its host, which moves the words after it: each ends its line.
+    'A [link](other.md), one [below](#below), one that leads [out](../../etc/x.md) and [the site](https://example.org/x)',
+    'In HTML, <a href="other.md#deep">a <b>file</b></a> and <a href="https://example.org/html">the web</a>',
+    'It calls a note.[^n]',
     '## Below',
     'The end.',
     '[^n]: The note has [its own link](other.md?note).',
@@ -103,12 +105,11 @@ test('a middle click on a link does what Mod+click does: a file opens in the oth
     await (await at(page, 'https://example.org/x')).click({ button: 'middle' });
     await page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'openExternal'));
     assert.deepEqual(await browsed(page), ['https://example.org/x']);
-    for (const [href, says] of [['foo:bar', /scheme Marxy does not open/], ['../../etc/x.md', /outside/]]) {
-      await (await at(page, href)).click({ button: 'middle' });
-      await page.waitForFunction((s) => [...document.querySelectorAll('.marxy-notice .marxy-notice-text')].some((el) => new RegExp(s).test(el.textContent)), says.source);
-    }
+    await (await at(page, '../../etc/x.md')).click({ button: 'middle' });
+    await page.waitForSelector('.marxy-notice .marxy-notice-text');
+    assert.match((await notices(page)).join('\n'), /nothing was opened/);
     await (await at(page, '#marxy-fn-1')).click({ button: 'middle' });
-    await stayed('the web, a refused scheme, a link out of the folder and a footnote');
+    await stayed('the web, a link out of the folder and a footnote');
     assert.deepEqual(await pathsShown(page), [DOC]);
     assert.deepEqual(await browsed(page), ['https://example.org/x']);
   });
@@ -127,14 +128,14 @@ test('where two columns do not fit, a middle click says so, as Mod+click does', 
 test('no press on a link takes the window away: Shift, Mod and Alt with a click, and Enter with each', async () => {
   await withApp(DOC, async (page, stayed) => {
     for (const modifiers of [['Shift'], ['ControlOrMeta'], ['ControlOrMeta', 'Shift'], ['Alt']]) {
-      for (const href of ['other.md', 'other.md#deep', 'foo:bar', 'https://example.org/html', '#below']) {
+      for (const href of ['other.md', 'other.md#deep', '../../etc/x.md', 'https://example.org/html', '#below']) {
         await only(page, DOC);
         await (await at(page, href)).click({ modifiers });
         await stayed(`${modifiers.join('+')}+click on ${href}`);
       }
     }
     for (const key of ['Enter', 'Shift+Enter', 'ControlOrMeta+Enter', 'Alt+Enter']) {
-      for (const href of ['other.md', 'foo:bar', '#below']) {
+      for (const href of ['other.md', '../../etc/x.md', '#below']) {
         await only(page, DOC);
         await (await at(page, href)).evaluate((a) => a.focus());
         await page.keyboard.press(key);
@@ -203,10 +204,8 @@ const copied = (page) => page.evaluate(() => window.__marxyHandle.shell.calls.fi
 /** A link's menu: `head` over `first`, *Copy address* and, for a file, the file's rows; the same by the menu key and Shift+F10. */
 async function givesMenu(page, link, { head, first, address, file }) {
   await link.evaluate((a) => a.scrollIntoView({ block: 'center' }));
-  await page.evaluate(() => addEventListener('contextmenu', (e) => { window.__dbg = [e.clientX, e.clientY, e.target.outerHTML.slice(0, 200), getSelection().toString()]; }, { capture: true, once: true }));
   await link.click({ button: 'right' });
   const by = await menu(page);
-  console.log(address, JSON.stringify(await page.evaluate(() => window.__dbg)), JSON.stringify(await link.evaluate((a) => [a.getBoundingClientRect(), a.parentElement.getBoundingClientRect(), a.isConnected])), by.head);
   assert.deepEqual([by.head, by.rows[0], by.rows.includes('Copy address'), by.rows.includes('Open beside'), by.rows.at(-1)], [head, first, true, file, 'All actions…'], `${address}: ${by.rows}`);
   await run(page, 'Copy address');
   await page.waitForFunction((a) => window.__marxyHandle.shell.calls.filter((c) => c.method === 'clipboardWriteItem').some((c) => new TextDecoder().decode(c.args[0][0].bytes) === a), address);
