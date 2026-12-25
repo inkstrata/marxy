@@ -642,7 +642,7 @@ fn is_empty_tar(file: &File, size: u64, file_name: &str) -> io::Result<bool> {
     let named = std::path::Path::new(file_name)
         .extension()
         .is_some_and(|e| e.eq_ignore_ascii_case("tar"));
-    if !named || size % 512 != 0 || !(1024..=EMPTY_TAR_MAX).contains(&size) {
+    if !named || !size.is_multiple_of(512) || !(1024..=EMPTY_TAR_MAX).contains(&size) {
         return Ok(false);
     }
     let mut f = file;

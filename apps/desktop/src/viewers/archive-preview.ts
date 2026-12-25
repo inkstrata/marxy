@@ -10,7 +10,6 @@ import { folderTiles } from './archive-sheet.ts';
 import { createEmbed, type EmbedLink } from './embed.ts';
 import { viewerChanged } from './signal.ts';
 import { cap1, n2, PREVIEW_PAUSE, type ArchiveCtx } from './archive-state.ts';
-import { sizeWords } from '@marxy/core';
 
 export interface PreviewApi {
   drawHead(): void;

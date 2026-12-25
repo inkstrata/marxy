@@ -32,7 +32,7 @@ import { el, factRow } from '../frame/dom.ts';
 import { setMarked } from '../frame/model/metadata-marks.ts';
 import type { CardDef } from '../frame/cards/types.ts';
 import { bytesBox, textBox } from '../parts/xray-box.ts';
-import { sizeTitle, sizeWords } from '@marxy/core';
+import { sizeTitle } from '@marxy/core';
 
 const n2 = (n: number): string => n.toLocaleString('en-GB');
 
