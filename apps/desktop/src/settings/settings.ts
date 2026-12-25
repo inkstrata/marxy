@@ -3,7 +3,8 @@
 // one top-level line by the function every key already uses (`writeReaderKey`). A changed row can be reset, which removes its
 // line and nothing else. A write is made over the bytes the drawer last showed: a config.toml that is something else now (a
 // hand edit, another program) is never overwritten; the write is refused and the drawer shows the file as it is. A hand edit
-// shows at once, through a watch on the config folder.
+// shows at once, through a watch on the config folder; a field the reader is typing in keeps what was typed.
+import { basename, dirname, sameFilePath } from '@marxy/core';
 import { CATEGORIES, ConfigNotReadableError, drawnCategories, PROPOSALS, proposalsAfter, readSettings, rowsOf, searchSettings, writeFor, type ChoiceOption, type ProposalId, type SettingRow, type SettingState } from '@marxy/theme';
 import type { AppHandle } from '../app.ts';
 import { notify as showNotice, type NoticeInput } from '../notices/index.ts';
@@ -41,10 +42,6 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, t
 
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
-const dirnameOf = (p: string): string => {
-  const cut = p.lastIndexOf('/');
-  return cut > 0 ? p.slice(0, cut) : cut === 0 ? '/' : p;
-};
 
 /** Draws Settings into `host` (the drawer's body); returns what takes it out. */
 export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { readonly query?: string } = {}): () => void {
@@ -62,6 +59,12 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
   let stored: readonly StoredFile[] | null = null;
   let confirmClear = false;
   let confirmThrow = false;
+  /** The field or slider in the reader's hand: moved, and not given to the file yet. Its row stands as it is until it is. */
+  let inHand: HTMLInputElement | null = null;
+  /** Whether a redraw left that row standing, so that it may say what the file no longer does. */
+  let rowStands = false;
+  /** This page's own changes under way, settled when the last of them is written and shown. */
+  let own: Promise<unknown> = Promise.resolve();
 
   // The parts that are built once.
   let field: HTMLInputElement;
@@ -133,7 +136,17 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
    * Writes `change` for `row` over the bytes the page showed. Resolves true when the file was changed. A file that is not those bytes
    * is refused: the page takes the file as it is, applies it, and says the change was not made.
    */
-  async function commit(row: SettingRow, change: { readonly toml: string } | { readonly remove: true }, undoable = false): Promise<boolean> {
+  function commit(row: SettingRow, change: { readonly toml: string } | { readonly remove: true }, undoable = false): Promise<boolean> {
+    return ours(commitNow(row, change, undoable));
+  }
+
+  /** Counts `change` among the page's own, so a look at the file waits for it: a line this page is writing is no news from outside. */
+  function ours<T>(change: Promise<T>): Promise<T> {
+    own = Promise.allSettled([own, change]);
+    return change;
+  }
+
+  async function commitNow(row: SettingRow, change: { readonly toml: string } | { readonly remove: true }, undoable: boolean): Promise<boolean> {
     if (!isReaderKey(row.key) || !shell.can.ownFolder) return false;
     // A file that is not TOML is never written to, from any category: the page says so once, and the control stays where the file says.
     if (read.unparseable) {
@@ -154,7 +167,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
         say({
           kind: 'done',
           text: `Reset ${row.label} to ${row.defaultLabel}`,
-          actions: [{ label: 'Undo', onClick: () => void undo(prior, next, row) }],
+          actions: [{ label: 'Undo', onClick: () => void ours(undo(prior, next, row)) }],
         });
       }
       return true;
@@ -229,28 +242,45 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     await commit(row, toml === null ? { remove: true } : { toml });
   }
 
+  let looking = false;
+  let lookAgain = false;
+  /** Takes the file as it is after the watch heard of it. One look at a time: a save is often several events, and the last look is the one that counts. */
   async function reloadFromDisk(): Promise<void> {
-    if (!root) return;
-    try {
-      const now = await readConfig();
-      if (sameBytes(now.bytes, bytes) && now.exists === exists) return;
-      adopt(now.bytes, { apply: true, exists: now.exists });
-      say({ kind: 'info', text: 'config.toml changed on disk; the page shows it as it is now.', transient: true });
-    } catch {
-      /* unreadable now: the page keeps what it showed, and a write would read the file again and say */
+    lookAgain = true;
+    if (looking) return;
+    looking = true;
+    while (lookAgain && root) {
+      lookAgain = false;
+      const before = own;
+      await before;
+      try {
+        const now = await readConfig();
+        // The page began a change of its own while it read: what it read may be from before that.
+        if (own !== before) lookAgain = true;
+        else if (root && !(sameBytes(now.bytes, bytes) && now.exists === exists)) {
+          adopt(now.bytes, { apply: true, exists: now.exists });
+          const kept = rowStands ? stateOfKey(rowInHand()?.dataset.marxySetting)?.row.label : undefined;
+          say({ kind: 'info', text: `config.toml changed on disk; the page shows it as it is now${kept ? `, but for ${kept}, which you are changing` : ''}.`, transient: true });
+        }
+      } catch {
+        /* unreadable now: the page keeps what it showed, and a write would read the file again and say */
+      }
     }
+    looking = false;
   }
 
   // ---- drawing --------------------------------------------------------------------------------------------------------------
 
-  const configName = (): string => configPath.split('/').pop() || 'config.toml';
-  const stateOf = (row: SettingRow): SettingState => read.states.find((s) => s.row.key === row.key)!;
+  const configName = (): string => basename(configPath) || 'config.toml';
+  const stateOfKey = (key: string | undefined): SettingState | undefined => read.states.find((s) => s.row.key === key);
+  const stateOf = (row: SettingRow): SettingState => stateOfKey(row.key)!;
   const changedCount = (rows?: readonly SettingRow[]): number => read.states.filter((s) => s.changed && (rows === undefined || rows.includes(s.row))).length;
 
   function render(): void {
     if (!root) return;
     const focusedKey = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-marxy-setting]')?.dataset.marxySetting;
     const focusedControl = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.marxyControl : undefined;
+    const focusedClear = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.marxyClear : undefined;
     drawPane();
     const n = changedCount();
     countEl.textContent = n === 0 ? `${configName()} \u00b7 nothing changed` : `${configName()} \u00b7 ${plural(n, 'setting', 'settings')} changed`;
@@ -258,39 +288,80 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       const target = paneEl.querySelector<HTMLElement>(`[data-marxy-setting="${focusedKey}"] ${focusedControl ? `[data-marxy-control="${focusedControl}"]` : '[data-marxy-control]'}`);
       target?.focus();
     }
+    if (focusedClear !== undefined && !paneEl.contains(document.activeElement)) clearButton(focusedClear)?.focus();
   }
 
   function unreadableWarning(): HTMLElement {
     return el('p', 'marxy-settings-warning', 'config.toml is not valid TOML, so the page shows the defaults and no change can be made here until the file is fixed. Marxy never repairs it; Advanced opens it in Source.');
   }
 
+  /** Draws the pane again, all but the row in the reader's hand: that one stays in the page, with its caret and what was typed. */
   function drawPane(): void {
-    paneEl.replaceChildren();
-    if (read.unparseable) paneEl.append(unreadableWarning());
+    const next = document.createDocumentFragment();
+    for (const part of paneParts()) next.append(part);
+    const row = rowInHand();
+    const stand = row === null ? null : next.querySelector(`[data-marxy-setting="${row.dataset.marxySetting}"]`);
+    rowStands = stand !== null;
+    if (row === null || stand === null) {
+      paneEl.replaceChildren(next);
+      return;
+    }
+    drawAround(row.parentElement!, stand.parentElement!);
+    drawAround(row, stand);
+  }
+
+  /** Puts what stands around `stand` around `kept`, in place of what is there. `kept` itself never leaves the page. */
+  function drawAround(kept: Element, stand: Element): void {
+    for (const child of [...kept.parentNode!.childNodes]) if (child !== kept) child.remove();
+    const around = stand.parentNode!;
+    while (around.firstChild !== stand) kept.before(around.firstChild!);
+    while (stand.nextSibling) kept.parentNode!.append(stand.nextSibling);
+  }
+
+  const rowInHand = (): HTMLElement | null => (paneEl.contains(inHand) ? inHand!.closest<HTMLElement>('[data-marxy-setting]') : null);
+
+  /**
+   * The field in the reader's hand is left. With nothing changed in it, its row is drawn again if a redraw had left it standing. One
+   * left while it holds something else is left by the window, for the editor config.toml is open in, say: it is still in hand.
+   */
+  function letGo(): void {
+    if (inHand === null || inHand.value !== inHand.defaultValue) return;
+    const row = rowInHand();
+    inHand = null;
+    if (!rowStands || !row) return;
+    rowStands = false;
+    const state = stateOfKey(row.dataset.marxySetting);
+    if (state) row.replaceWith(buildRow(state));
+  }
+
+  function paneParts(): HTMLElement[] {
+    const out: HTMLElement[] = [];
+    if (read.unparseable) out.push(unreadableWarning());
     if (query.trim() !== '') {
       const hits = searchSettings(query).filter((h) => h.row.category !== 'proposals');
       const proposals = proposalRows(query);
       if (hits.length === 0 && proposals.length === 0) {
-        paneEl.append(el('p', 'marxy-dnote', `No setting matches “${query.trim()}”. Try one word, or the name of a key of config.toml.`));
-        return;
+        out.push(el('p', 'marxy-dnote', `No setting matches “${query.trim()}”. Try one word, or the name of a key of config.toml.`));
+        return out;
       }
       for (const c of drawnCategories()) {
         if (c.id === 'proposals') {
-          if (proposals.length > 0) paneEl.append(group(c.title, proposals, kitsNote()));
+          if (proposals.length > 0) out.push(group(c.title, proposals, kitsNote()));
           continue;
         }
         const inCategory = hits.filter((h) => h.row.category === c.id);
-        if (inCategory.length > 0) paneEl.append(group(c.title, inCategory.map((h) => buildRow(stateOf(h.row), h.via))));
+        if (inCategory.length > 0) out.push(group(c.title, inCategory.map((h) => buildRow(stateOf(h.row), h.via))));
       }
-      return;
+      return out;
     }
     for (const c of CATEGORIES) {
       const rows = rowsOf(c.id);
       const parts = c.id === 'proposals' ? proposalRows('') : rows.map((r) => buildRow(stateOf(r)));
       if (c.id === 'privacy') parts.push(privacyPanel());
       if (c.id === 'advanced') parts.push(advancedPanel());
-      if (parts.length > 0) paneEl.append(group(c.title, parts, c.id === 'proposals' ? kitsNote() : undefined));
+      if (parts.length > 0) out.push(group(c.title, parts, c.id === 'proposals' ? kitsNote() : undefined));
     }
+    return out;
   }
 
   function group(title: string, rows: HTMLElement[], note?: HTMLElement): HTMLElement {
@@ -505,7 +576,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       input.min = String(c.min);
       input.max = String(c.max);
       input.step = String(c.step);
-      input.value = String(typeof value === 'number' ? value : 13 >= c.min && 13 <= c.max && row.default === null ? 13 : fallback);
+      input.defaultValue = String(typeof value === 'number' ? value : 13 >= c.min && 13 <= c.max && row.default === null ? 13 : fallback);
       input.disabled = disabled;
       const out = el('output', 'marxy-settings-range-value', typeof value === 'number' ? `${value} ${c.unit}` : row.defaultLabel);
       out.htmlFor = id;
@@ -521,7 +592,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       input.type = 'text';
       input.id = id;
       input.placeholder = c.placeholder;
-      input.value = typeof value === 'string' ? value : '';
+      input.defaultValue = typeof value === 'string' ? value : '';
       input.disabled = disabled;
       input.spellcheck = false;
       input.autocomplete = 'off';
@@ -628,6 +699,16 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     return panel;
   }
 
+  /** Asks before something goes for good, with Cancel under the reader's hand. Only this puts the focus there: a later redraw leaves it where it is. */
+  function askFirst(of: '' | 'drafts-'): void {
+    if (of === '') confirmClear = true;
+    else confirmThrow = true;
+    render();
+    clearButton(`${of}cancel`)?.focus();
+  }
+
+  const clearButton = (name: string): HTMLElement | null => paneEl.querySelector<HTMLElement>(`[data-marxy-clear="${name}"]`);
+
   /** The question before something goes for good, Cancel first; `of` begins the name its buttons carry. */
   function asking(of: '' | 'drafts-', words: string, label: string, close: () => void, run: () => Promise<void>): HTMLElement {
     const box = el('div', 'marxy-settings-clear');
@@ -641,7 +722,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     cancel.addEventListener('click', () => {
       close();
       render();
-      paneEl.querySelector<HTMLElement>(`[data-marxy-clear="${of}ask"]`)?.focus();
+      clearButton(`${of}ask`)?.focus();
     });
     const go = marxyButton(label, { kind: 'danger', className: 'marxy-settings-button-danger' });
     go.type = 'button';
@@ -649,7 +730,6 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     go.addEventListener('click', () => void run());
     row.append(cancel, go);
     box.append(ask, row);
-    queueMicrotask(() => cancel.focus());
     return box;
   }
 
@@ -668,10 +748,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     button.dataset.marxyClear = 'drafts-ask';
     button.disabled = drafts === 0;
     if (drafts === 0) button.title = f.items === 0 ? 'Nothing is kept' : listed > 0 ? 'What waits was kept by a newer Marxy, and is left for it' : 'What is kept is of the documents open now: close them first, or turn off Keep unsaved changes';
-    button.addEventListener('click', () => {
-      confirmThrow = true;
-      render();
-    });
+    button.addEventListener('click', () => askFirst('drafts-'));
     box.append(button);
     return box;
   }
@@ -701,10 +778,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     button.disabled = recorder === null || f.count === 0;
     if (recorder === null) button.title = 'Versions are not running in this window';
     else if (f.count === 0) button.title = 'No versions are kept';
-    button.addEventListener('click', () => {
-      confirmClear = true;
-      render();
-    });
+    button.addEventListener('click', () => askFirst(''));
     box.append(button);
     return box;
   }
@@ -838,6 +912,12 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     paneEl = el('div', 'marxy-settings-pane');
     paneEl.setAttribute('role', 'region');
     paneEl.setAttribute('aria-label', 'Settings');
+    paneEl.addEventListener('input', (event) => {
+      if (event.target instanceof HTMLInputElement && (event.target.type === 'text' || event.target.type === 'range')) inHand = event.target;
+    });
+    // Given to the file, by the control's own listener: the redraw after the write is of every row. It comes before the field is left.
+    paneEl.addEventListener('change', () => (inHand = null), { capture: true });
+    paneEl.addEventListener('focusout', letGo);
     section.append(label, countEl, paneEl);
     return section;
   }
@@ -866,8 +946,9 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       const file = configPath;
       let watching: { close(): void } | null = null;
       let closed = false;
-      void shell.watch(dirnameOf(file), (events) => {
-        if (events.some((e) => e.path === file || e.to === file)) void reloadFromDisk();
+      void shell.watch(dirname(file), (events) => {
+        // One file spelled two ways: on Windows the shell gives the config path with `\`, and the watch with `/` and the disk's own case.
+        if (events.some((e) => sameFilePath(e.path, file) || (e.to !== undefined && sameFilePath(e.to, file)))) void reloadFromDisk();
       }).then((h) => {
         if (closed) h.close();
         else watching = h;

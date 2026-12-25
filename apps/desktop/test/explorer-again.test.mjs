@@ -220,12 +220,24 @@ test('r lists a local folder again at once, without the beat, and a folder that 
   });
 });
 
-test('a stick whose folders keep no time of their own is listed whole at each look', async () => {
+test('a folder that comes with no stamp is listed whole at each look, and one with a stamp is asked by it, on a stick too', async () => {
   const STICK = '/Volumes/Backup/Photos';
   await withFrame({ files: { ...files, [`${STICK}/one.txt`]: '1' }, open: [`${D}/b.txt`] }, async (p) => {
-    // As FAT answers: whatever came or went, the folder's time is what it was.
-    await p.evaluate(() => { window.__marxyHandle.shell.browseAgain = async () => null; });
+    // `D` as on a FAT disk: the shell gives no stamp, and one that were asked by would say that nothing changed.
+    await p.evaluate((fat) => {
+      const { shell } = window.__marxyHandle;
+      const [list, again] = [shell.browseDir.bind(shell), shell.browseAgain.bind(shell)];
+      shell.browseDir = async (dir) => {
+        const { stamp, ...rest } = await list(dir);
+        return dir === fat ? rest : { ...rest, stamp };
+      };
+      shell.browseAgain = async (dir, known) => (dir === fat ? null : again(dir, known));
+    }, D);
+    await at(p, D);
+    await disk(p, { make: { [`${D}/two.txt`]: '2' } });
+    await shows(p, D, 'two.txt');
     await at(p, STICK);
+    await p.waitForFunction((d) => window.__marxyHandle.shell.calls.some((c) => c.method === 'browseAgain' && c.args[0] === d), STICK);
     await disk(p, { make: { [`${STICK}/two.txt`]: '2' } });
     await shows(p, STICK, 'two.txt');
   });

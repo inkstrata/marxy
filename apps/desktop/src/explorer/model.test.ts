@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BrowseEntry, ComputerVolume } from '@marxy/shell-api';
 import {
-  chainOf, completed, completionOf, jumpTo, parentOf, readTyped, computerRows, COLUMN_MAX, COLUMN_MIN, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, listingRows, looksItself, nearestListed, pickedEntry, placeIn, readsHead, opensColumn, plainPath, rootOf, sameListing, stampTells,
+  chainOf, completed, completionOf, jumpTo, parentOf, readTyped, computerRows, COLUMN_MAX, COLUMN_MIN, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, listingRows, looksItself, nearestListed, pickedEntry, placeIn, readsHead, opensColumn, plainPath, rootOf, sameListing,
 } from './model.ts';
 
 const GB = 1_000_000_000;
@@ -255,6 +255,5 @@ test('the page looks again by itself at a disk of this computer, never at a netw
   const vols: ComputerVolume[] = [volume('C:/', 'C'), { ...volume('F:/', 'Card'), kind: 'removable' }, { ...volume('Z:/', 'Share'), kind: 'network' }, { ...volume('E:/', 'Disc'), kind: 'disc' }];
   const listing = { entries: [], total: 0 };
   assert.deepEqual(['C:/a', 'F:/', 'Z:/', 'Z:/a/b', 'E:/a'].map((d) => looksItself(d, listing, vols)), [true, true, false, false, false]);
-  assert.deepEqual(['C:/a', 'F:/', 'F:/a'].map((d) => stampTells(d, vols)), [true, false, false], 'a stick may keep no time for its folders');
   assert.equal(looksItself('C:/a', { ...listing, network: true }, vols), false, 'a folder of a local disk that the shell says is on the network');
 });
