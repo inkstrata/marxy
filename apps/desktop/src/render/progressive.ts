@@ -65,8 +65,8 @@ export interface ProgressiveOptions {
    */
   readonly prepare?: (parsed: HTMLElement) => void;
   /**
-   * Run on the blocks of each append just before they are on the page, so what it costs is what went in, not what the
-   * file holds. Under the threshold it runs once, on the article.
+   * Run on each block just before it is on the page, so what it costs is what went in, not what the file holds. Under the
+   * threshold it runs once, on the article.
    */
   readonly entering?: (blocks: ParentNode & Node) => void;
   /** Idle chunks start only once this settles (the app holds them until first text has painted). */
@@ -109,7 +109,10 @@ export const DEFAULT_THRESHOLD = 65_536;
 const DEFAULT_SCREENS = 2;
 /** Blocks moved between height reads while the first screens fill: one layout per batch, not per block. */
 const FILL_BATCH = 16;
-/** Each idle chunk's budget for its moves (the layout they cost is paid in the frame after, and bounded by CHUNK_NODES). */
+/**
+ * Each idle chunk's budget for its moves and for what its blocks get as they go in (the layout they cost is paid in the frame
+ * after, and bounded by CHUNK_NODES).
+ */
 const CHUNK_MS = 8;
 /**
  * Elements an idle chunk brings in at most: a frame's style and layout of what it added. A chunk always brings one block,
@@ -171,20 +174,26 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
    * Moves nodes into the article in one insertion, from the next one on, until `more` (asked after each element) says
    * stop or none is left; returns the elements moved. One insertion for many blocks: WebKit checks the theme's `:has()`
    * rules at each insertion into the article's long row of blocks, in time that grows with the row (0.1 ms a block at six
-   * thousand), and does it once for a fragment.
+   * thousand), and does it once for a fragment. Each block gets what it gets on entering before `more` is asked about it, so
+   * a chunk is cut by what the block then holds and what that took.
    */
   const moveWhile = (more: (el: HTMLElement) => boolean): HTMLElement[] => {
     const batch = from.ownerDocument.createDocumentFragment();
+    const alone = from.ownerDocument.createDocumentFragment();
     const added: HTMLElement[] = [];
     while (from.firstChild !== null) {
       const node = from.firstChild;
+      const block = node instanceof HTMLElement ? node : null;
+      if (block !== null && opts.entering !== undefined) {
+        alone.appendChild(block);
+        opts.entering(alone);
+      }
       batch.appendChild(node);
-      if (node instanceof HTMLElement) {
-        added.push(node);
-        if (!more(node)) break;
+      if (block !== null) {
+        added.push(block);
+        if (!more(block)) break;
       }
     }
-    opts.entering?.(batch);
     into.appendChild(batch);
     return added;
   };
@@ -248,9 +257,9 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
     // The elements in, and in the block that would come next: a chunk takes no block that would carry it past the budget,
     // and always takes one.
     let nodes = 0;
-    let next = -1;
+    let next = 0;
     const added = moveWhile((el) => {
-      nodes += next >= 0 ? next : sizeOf(el);
+      nodes += sizeOf(el);
       const following = from.firstElementChild;
       if (following === null) return false;
       next = sizeOf(following);
