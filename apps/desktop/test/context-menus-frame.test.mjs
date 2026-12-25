@@ -208,7 +208,7 @@ async function rightClickCrumb(page, words) {
 }
 
 test('a heading\'s menu in Source copies the section with what was just typed, and goes to where the typing moved it', async () => {
-  const long = `# Notes\n\n## Scope\n\n${'What is in scope.\n\n'.repeat(120)}## Rollback\n\nPut it back.\n`;
+  const long = `# Notes\n\n## Scope\n\n${'What is in scope.\n\n'.repeat(120)}## Rollback\n\n${'Put it back.\n\n'.repeat(120)}`;
   await withFrame({ files: { [NOTES]: long }, open: [NOTES] }, async (page, { mod }) => {
     await inSource(page, mod);
     await page.keyboard.press(`${mod}+Home`);
@@ -221,7 +221,7 @@ test('a heading\'s menu in Source copies the section with what was just typed, a
     assert.deepEqual([menu.head, menu.groups], ['Section · Rollback', [['Go to it'], ['Copy section']]]);
     await runRow(page, 'Copy section');
     await page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'clipboardWriteItem'));
-    assert.deepEqual((await pasted(page)).map((s) => s.trimEnd()), ['## Rollback\n\nPut it back.\nTYPED-NOW']);
+    assert.deepEqual((await pasted(page)).map((s) => s.trimEnd()), [`${long.slice(long.indexOf('## Rollback'))}TYPED-NOW`]);
 
     // Again with typing above, not folded: Go to it lands on the heading, not on the bytes it had.
     await page.click('.cm-editor .cm-line >> nth=-1');
