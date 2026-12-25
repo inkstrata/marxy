@@ -2,7 +2,6 @@
 // The cloned range loses every display-only mark and every attribute a paste target has no use for,
 // then passes the core sanitiser: nothing raw from the page reaches the clipboard.
 import { DEFAULT_POLICY, EXPORT_POLICY, sanitizeHtml } from '@marxy/core/src/sanitize/index.ts';
-import { NAME, WRITTEN } from '../names/written.ts';
 import { cloneRangeInert, inertDocument } from './copy-text.ts';
 
 /** Display-only elements dropped with their contents: glyph labels, link destinations, typesetter breaks. */
@@ -27,8 +26,8 @@ const DROP_CLASSES: readonly string[] = [
 /** Folded or set-aside blocks: dropped from a copy, kept when an export opens the folds. */
 const FOLDED_CLASSES: readonly string[] = ['marxy-fold-out', 'marxy-focus-out'];
 
-/** Wrappers whose contents stay: hanging punctuation, a name written in plain words. */
-const UNWRAP_CLASSES: readonly string[] = ['marxy-hang', WRITTEN];
+/** Wrappers whose contents stay: hanging punctuation. */
+const UNWRAP_CLASSES: readonly string[] = ['marxy-hang'];
 
 /** Controls the page draws that are not the document's words (a task checkbox, a copy button). */
 const DROP_ELEMENTS: ReadonlySet<string> = new Set(['input', 'button', 'script', 'style', 'template']);
@@ -65,8 +64,6 @@ function clean(root: Node, folds: 'shown' | 'open', keep: ReadonlySet<string>): 
       child.replaceWith(...child.childNodes);
       continue;
     }
-    // A marked name's tooltip is the app's; any other title is the document's.
-    if (child.hasAttribute(NAME)) child.removeAttribute('title');
     for (const attr of [...child.attributes]) {
       if (!keep.has(attr.name)) child.removeAttribute(attr.name);
     }

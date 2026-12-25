@@ -104,12 +104,19 @@ test('it takes the focus as a link does, and Enter follows it, once however long
   withApp({ files, open: [DOC] }, async (page, app) => {
     await marked(app);
     await name(page, 'src/app.ts:212').focus();
+    await page.evaluate(() => {
+      const { selection } = window.__marxyHandle;
+      const { selectAt } = selection;
+      window.__asked = 0;
+      selection.selectAt = (...args) => { window.__asked++; return selectAt.apply(selection, args); };
+    });
     await page.keyboard.down('Enter');
     await page.keyboard.down('Enter');
     await page.keyboard.up('Enter');
     await opened(app, [DOC, '/r/src/app.ts']);
     await app.until(() => window.__marxyHandle.panes().panes[1].view.scroller.scrollTop > 1000);
     await app.scrollSettled();
+    assert.equal(await page.evaluate(() => window.__asked), 1, 'followed once');
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-verb-menu')), null, 'and opens no menu');
     assert.equal(await page.evaluate(() => document.activeElement.textContent), 'src/app.ts:212', 'the keyboard is where it was');
     await page.keyboard.press('Shift+F10');
