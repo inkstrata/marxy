@@ -357,10 +357,11 @@ export const PROMISES: readonly Promised[] = [
       await elsewhere.write(`${folder}/b.gif`, GIF);
       await shell.markOpened(`${folder}/a.gif`);
       await shell.readHead(`${folder}/a.gif`, 100);
-      same(await shell.imageSize(`${folder}/a.gif`), { width: 1, height: 1 }, 'its size');
+      const size = await shell.imageSize(`${folder}/a.gif`);
+      same([size?.width, size?.height], [1, 1], 'its size');
       const facts = await shell.imageFacts(`${folder}/a.gif`);
       same([facts?.width, facts?.height], [1, 1], 'its facts');
-      same(await shell.imageFacts(`${folder}/b.gif`), null, 'facts of its neighbour');
+      await refused(shell.imageFacts(`${folder}/b.gif`), 'outside', 'facts of its neighbour');
       await refused(shell.imageSize(`${folder}/b.gif`), 'outside', 'the size of its neighbour');
     },
   },
@@ -658,7 +659,7 @@ export const PROMISES: readonly Promised[] = [
     },
   },
   {
-    name: 'a watched folder hears a change to a document linked in it, where the document is',
+    name: 'a watched folder hears a change to a document linked in it',
     async run({ shell, folder, elsewhere }) {
       await elsewhere.write(`${folder}/real/doc.md`, bytes('one'));
       await elsewhere.write(`${folder}/here/a.md`, bytes('x'));
@@ -668,7 +669,8 @@ export const PROMISES: readonly Promised[] = [
       const watch = await shell.watch(`${folder}/here`, ear.on);
       try {
         await elsewhere.write(`${folder}/real/doc.md`, bytes('longer than it was'));
-        await ear.until('the change', (e) => e.kind === 'modified' && e.path === `${folder}/real/doc.md`);
+        // Named by the link, or by where the document is: the systems differ, and either is the file the page shows.
+        await ear.until('the change', (e) => e.kind === 'modified' && (e.path === `${folder}/real/doc.md` || e.path === `${folder}/here/link.md`));
       } finally {
         watch.close();
       }

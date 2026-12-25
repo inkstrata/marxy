@@ -634,7 +634,9 @@ export function createMemoryShell(
       return rangeOf(path, Math.max(0, offset), Math.max(0, Math.min(length, 4 * 1024 * 1024)));
     },
     async imageFacts(path): Promise<ImageFacts | null> {
-      if (!store.has(path) || sparse.has(path) || (scope && !scope.served(path))) return null;
+      if (scope && !scope.served(path)) throw outside(path);
+      if (!store.has(path)) throw notFound(path);
+      if (sparse.has(path)) return null;
       const inflate = (packed: Uint8Array, limit?: number): Promise<Uint8Array> => boundedInflate(packed, 'deflate', limit);
       // Past the cap by one byte at most, so a bomb is never unpacked whole.
       const gunzip = (packed: Uint8Array, cap: number): Promise<Uint8Array | null> => boundedInflate(packed, 'gzip', cap + 1).catch(() => null);

@@ -108,7 +108,9 @@ const elsewhere = {
 };
 
 const only = process.env.MARXY_SUITE_ONLY;
-let [kept, broken] = [0, 0];
+let kept = 0;
+// Said last, where the end of a long log shows them.
+const broken = [];
 for (const [i, promised] of PROMISES.entries()) {
   if (only && !promised.name.includes(only)) continue;
   const dir = join(casesDir, String(i));
@@ -118,9 +120,8 @@ for (const [i, promised] of PROMISES.entries()) {
     kept++;
     process.stderr.write(`kept    ${promised.name}${why ? ` (not all of it was asked: ${why})` : ''}\n`);
   } catch (e) {
-    broken++;
-    process.stderr.write(`BROKEN  ${promised.name}\n        ${e?.stack ?? JSON.stringify(e)}\n`);
+    broken.push(`BROKEN  ${promised.name}\n        ${e?.stack ?? JSON.stringify(e)}\n`);
   }
 }
 // Exits once the pipe has taken it: what is still being written to one is lost at an exit on Windows.
-process.stderr.write(`${kept} promises kept, ${broken} broken\n`, () => process.exit(broken === 0 && kept > 0 ? 0 : 1));
+process.stderr.write(`${broken.join('')}${kept} promises kept, ${broken.length} broken\n`, () => process.exit(broken.length === 0 && kept > 0 ? 0 : 1));

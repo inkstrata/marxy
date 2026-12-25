@@ -694,7 +694,11 @@ fn fs_watch_refusal_payload(key: &str, reason: &str) -> serde_json::Value {
     serde_json::json!({ "key": key, "events": [], "refused": reason })
 }
 
-fn emit_fs_watch<R: tauri::Runtime>(app: &tauri::AppHandle<R>, key: &str, events: Vec<watch::WatchEvent>) {
+fn emit_fs_watch<R: tauri::Runtime>(
+    app: &tauri::AppHandle<R>,
+    key: &str,
+    events: Vec<watch::WatchEvent>,
+) {
     let _ = app.emit("fs-watch", fs_watch_payload(key, &events));
 }
 

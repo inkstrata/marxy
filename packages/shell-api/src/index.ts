@@ -525,7 +525,7 @@ export interface Shell {
   tablesBlob(path: string, part: string, rowid: number | null, row: number, column: string, max: number, alone?: boolean, inArchive?: ArchiveEntryRef): Promise<Uint8Array>;
   /**
    * Directory watch, debounced by the shell; the callback receives batches, their paths spelled as `realPath` spells them.
-   * A folder that is not there rejects. By default the folder's own files (and the folders of symlinked documents in it). With `recursive`, every file in the
+   * A folder that is not there rejects. By default the folder's own files (and the documents linked in it, a change to one named by the link or by where it is). With `recursive`, every file in the
    * tree, never following a symlink and skipping the index's deny-listed directories; it rejects
    * when the tree is too large or the OS refuses the watch, so the caller can fall back. A tree that
    * grows too large after the watch opened ends it: `onRefused` is then called once with the reason,
