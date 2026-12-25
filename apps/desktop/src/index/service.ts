@@ -1120,8 +1120,8 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
     },
     async settled() {
       for (;;) {
-        const reads = titles.pending();
-        const all = () => [...(reads ? [reads] : []), ...roots.values()].flatMap((s) => [s.pending, ...(s.persist ? [s.persist] : []), ...(s.holding ? [s.holding] : [])]);
+        const reads = () => titles.pending() ?? [];
+        const all = () => [reads(), ...[...roots.values()].flatMap((s) => [s.pending, ...(s.persist ? [s.persist] : []), ...(s.holding ? [s.holding] : [])])].flat();
         const waits = all();
         await Promise.all(waits);
         const again = all();

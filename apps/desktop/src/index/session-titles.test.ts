@@ -75,16 +75,11 @@ test('a shown session that grows is read with the change, and keeps its title un
   assert.deepEqual(tails(), [[A, TAIL], [A, TAIL]], 'the one no row has shown is not read');
 });
 
-test('the next launch has the title from the snapshot, and reads only a session that changed', async () => {
-  const files = repo();
-  const first = await indexed(files);
+test('the next launch has the title from the snapshot, without a read', async () => {
+  const first = await indexed(repo());
   first.index.askTitle(A);
   await first.index.settled();
-  const kept = first.shell.calls.filter((c) => c.method === 'writeFileAtomic').at(-1)!;
-  const [path, bytes] = kept.args as [string, Uint8Array];
-  // The memory shell stamps a file when it is made, so the snapshot is served to the same shell again.
   const index = createIndexService(first.shell);
-  await first.shell.writeFileAtomic(path, bytes);
   first.shell.calls.length = 0;
   await index.ensureRoot('/r', { watch: true });
   await index.settled();
