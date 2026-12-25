@@ -480,6 +480,24 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     setCur(w.at(next));
   }
 
+  /**
+   * Shift J and Shift K from the cursor's row: to the next row with a tick of its own, or false where there is none. The
+   * rows that share the tick just made (a file's hits, `tickOf`) are stepped over, and one of another file's stands for its file.
+   */
+  function moveTick(by: 1 | -1): boolean {
+    const w = rowWalk();
+    const tickOf = (row: HTMLElement | null): string | undefined => (row ? rowOptions(row)?.tickOf ?? row.dataset.marxyLeftRow : undefined);
+    const row = curRow();
+    const mine = tickOf(row);
+    let i = w.index(row) + by;
+    while (mine !== undefined && i >= 0 && i < w.n && tickOf(w.at(i)) === mine) i += by;
+    if (i < 0 || i >= w.n) return false;
+    const next = tickOf(w.at(i));
+    while (i > 0 && w.at(i)?.dataset.marxyLeftRow !== next) i--;
+    setCur(w.at(i));
+    return true;
+  }
+
   // A draw makes the panel's controls again. One between a press and its release takes the pressed button away under
   // the pointer, and its click is lost (a search's result landing as Aa or word is pressed): such a draw waits for the click.
   let pressed = false;
@@ -822,12 +840,10 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     } else if (!row || !o) {
       if (k.length > 1) return;
     } else if (k === 'J' || k === 'K') {
-      const w = rowWalk();
+      o.tick?.(e);
       // Where there is no row to move to, the hold ends: the next repeat would untick this one. The hold may have come here
       // by a repeat, so it is handed over as the press it is.
-      if (w.index(row) === (k === 'J' ? w.n - 1 : 0)) carryHold({ key: e.key, repeat: false });
-      o.tick?.(e);
-      move(k === 'J' ? 1 : -1);
+      if (!moveTick(k === 'J' ? 1 : -1)) carryHold({ key: e.key, repeat: false });
     } else if (k === 'l' || k === 'ArrowRight') {
       if (o.toggle && !o.open) o.toggle({});
       else {

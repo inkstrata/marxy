@@ -8,6 +8,7 @@ import { fileKey, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import type { AppShell } from '../app.ts';
 import type { StoreIo } from './store.ts';
+import { isUntitled } from './untitled.ts';
 
 export type EncodingShell = Pick<AppShell, 'decodeText' | 'encodeText' | 'encodingReadings'>;
 
@@ -224,7 +225,8 @@ const follow = (path: string, by: number): void => {
 function moveHeld(from: string, to: string, keep: boolean): void {
   const [a, b] = [key(from), key(to)];
   const h = held.get(a);
-  if (h) held.set(b, h);
+  // A document with no file is written as UTF-8, and what is held under the name it had may be another's by now.
+  if (h && !isUntitled(to)) held.set(b, h);
   else held.delete(b);
   looked.delete(b);
   backToUtf8.delete(b);
@@ -297,6 +299,7 @@ export function encodedIo(io: StoreIo, shell: EncodingShell, path?: string): Sto
     recordRead: (path, text) => {
       // A rename records the bytes at the new name before the store moves there.
       moveTo(path);
+      if (isUntitled(path)) return;
       const k = key(path);
       const next = looked.get(k);
       if (next && sameBytes(next.text, text)) {

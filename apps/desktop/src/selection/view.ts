@@ -17,6 +17,8 @@ import { fragmentIdCandidates, fragmentLanding, headingStartsById, lineFragment 
 import { byteOfLine, lineCount } from '../line/refs.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import { offsetThroughEdit } from '@marxy/core/src/position/restore.ts';
+import { drawnPlace, type DrawnPlace } from '@marxy/core/src/position/drawn.ts';
+import { drawnShare } from '../position/position.ts';
 import { readingPage } from '../parts/reading-parts.ts';
 import type { AppShell } from '../app.ts';
 import type { OpenOptions } from '../document/open.ts';
@@ -44,7 +46,7 @@ import {
   type SelectionState,
 } from './selection.ts';
 import { blockSpanning } from '../changes/part-edits.ts';
-import { cursorSelection, edgePart, extendHead, headingPart, intoPart, outPart, stepPart, type PartOk } from './cursor.ts';
+import { cursorSelection, edgePart, extendHead, headingPart, intoPart, outPart, parentBlock, stepPart, type PartOk } from './cursor.ts';
 import { applyInvisibleMarkers } from '../render/invisibles-dom.ts';
 import { depthHidden, dressDepths, exposeAt, standIn } from '../depths/dress.ts';
 import { mapRange, type Range } from '../depths/depth-maths.ts';
@@ -193,7 +195,10 @@ export interface RenderedSelection {
    * but `out` starts it on the first part at or below the reading line. False when it did not move.
    */
   cursorMove(move: CursorMove): boolean;
-  /** Puts the cursor on the innermost block at `byte` (after an edit moved its part there); false when it is not on the page. */
+  /**
+   * Puts the cursor on the innermost block drawn that holds `byte` (a hit gone to from the Line or Search, a part an edit
+   * moved), as `cursorMove` would; false when none on the page does.
+   */
   cursorAt(byte: number, length?: number): boolean;
   /** `cb` runs after each change of the selection, or of the pane it acts on. Returns the off switch. */
   onChange(cb: () => void): () => void;
@@ -204,7 +209,7 @@ export interface RenderedSelection {
    */
   selectAt(target: Element, opts: { readonly link: 'select' | 'follow' | 'go' }): Promise<void>;
   /**
-   * Select the innermost block whose `[data-marxy-s, data-marxy-e)` holds `byte` (a content-search hit).
+   * Select the innermost block whose `[data-marxy-s, data-marxy-e)` holds `byte` (a part just edited).
    * The caller has already mounted the page through `byte` (the open's `landOn`). Nothing is
    * selected when no mounted block holds the byte (a gap between blocks, or a byte past the end).
    */
@@ -1121,8 +1126,12 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
   const REVEAL_FOOT = 64;
   const REVEAL_TOP = 8;
 
-  /** Scrolls `el` into the visible part of its pane only as far as it must: nothing when it is all in view already. */
-  const reveal = (el: Element): void => {
+  /**
+   * Scrolls `el` into the visible part of its pane only as far as it must: nothing when it is all in view already. `to`:
+   * the place in `el` that is gone to. A part taller than the room left is shown at that place, and left as it is
+   * when the place is in view already (Find has put its match there).
+   */
+  const reveal = (el: Element, to?: DrawnPlace): void => {
     const scroller = scrollerOf(active);
     const box = scrollBox(scroller);
     const slot = appHandle()?.panes().panes.find((pane) => pane.article === active.target.article)?.slot ?? 0;
@@ -1131,13 +1140,18 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     const bottom = Math.min(box.bottom, window.innerHeight) - REVEAL_FOOT;
     const at = standIn(el);
     const r = (at.closest('pre') ?? at).getBoundingClientRect();
+    if (to && r.height > bottom - top) {
+      const place = r.top + drawnShare(at.closest('pre') ?? at, to) * r.height;
+      if (place < top || place > bottom) scroller.scrollTop += place - (top + bottom) / 2;
+      return;
+    }
     // A part taller than the room left is shown from its top.
     const delta = r.top < top ? r.top - top : r.bottom > bottom ? Math.min(r.bottom - bottom, r.top - top) : 0;
     if (delta !== 0) scroller.scrollTop += delta;
   };
 
-  /** Puts the cursor on `block`; with `anchor`, the run from it to `block`. False when `block` is not on the page. */
-  const setCursor = (doc: Document, block: Block, anchor?: Block): boolean => {
+  /** Puts the cursor on `block`, for the place `to` in it when given; with `anchor`, the run from it to `block`. False when `block` is not on the page. */
+  const setCursor = (doc: Document, block: Block, anchor?: Block, to?: DrawnPlace): boolean => {
     const el = carrierOf(block);
     if (!el) return false;
     // A goto (the Line, Outline, Search) may land in a fold, only-this or a lens: open it first, as a fragment landing does.
@@ -1155,7 +1169,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       state = select(state, cursorSelection(doc, block, el));
       paint();
     }
-    reveal(el);
+    reveal(el, to);
     return true;
   };
 
@@ -1297,11 +1311,14 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
         });
         return controller.cursorReady();
       }
-      const doc = store?.snapshot().ast;
-      const block = doc ? (length === undefined ? null : blockSpanning(doc, byte, length)) ?? blockAt(doc, byte) : null;
-      if (!doc || !block || !controller.cursorReady()) return false;
+      const now = store?.snapshot();
+      const doc = now?.ast;
+      let block = doc ? (length === undefined ? null : blockSpanning(doc, byte, length)) ?? blockAt(doc, byte) : null;
+      if (!now || !doc || !block || !controller.cursorReady()) return false;
       active.target.mountThrough(block.src.start);
-      return setCursor(doc, block);
+      // A tight list's item is drawn without the paragraph the parser gives it: what holds the block takes the cursor for it.
+      while (block && !carrierOf(block)) block = parentBlock(doc, block);
+      return block !== null && setCursor(doc, block, undefined, byte > block.src.start ? drawnPlace(block, byte, now.buffer.bytes) : undefined);
     },
     onChange(cb) {
       changeListeners.add(cb);
