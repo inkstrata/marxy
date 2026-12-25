@@ -309,10 +309,10 @@ function render(ctx: Ctx, body: HTMLElement): void {
       row({
         k: `held:${p}`,
         tw: '●',
-        nm: basename(p),
+        nm: handle.panes().nameOf(p),
         small: 'also not saved, in no pane',
-        title: p,
-        what: basename(p),
+        title: isUntitled(p) ? 'Not saved yet' : p,
+        what: handle.panes().nameOf(p),
         go: 'open it',
         run: open,
         verbs: (): Verb[] => [['o', 'open it', open], ['R', 'read the patch', readIt], ['s', 'save', () => void saveHeld(s)], ['x', 'discard', () => void discardAll(s)]],

@@ -19,7 +19,7 @@ import { textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { beginWorking, LARGE_OPEN_BYTES, paintThenGo, readingWords } from '../render/working.ts';
 import { encodedIo, textForGlance, textForStore } from './encoding.ts';
 import { openDocumentStore, openUntitledStore, parserOfPath, type DocumentStore, type Preparsed } from './store.ts';
-import { documentName, isUntitled } from './untitled.ts';
+import { documentName, isUntitled, versionOf } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
 import { editsOnlyInSource, entryGone, entrySignals, heldEntry, isArchiveEntry, LINES_READ_ONLY_WORDS, readOnlyStore } from './entries.ts';
 import type { OpenOptions } from './open.ts';
@@ -193,7 +193,7 @@ export function createReading(c: OpenCtx) {
     // something asks (Source, the outline, a transform). One decode per kind asked about.
     const plainAsked = new Map<string | null, boolean>();
     const plainRead = (asKind: string | null): boolean => {
-      if (untitled) return false;
+      if (untitled && versionOf(file) === null) return false;
       if (!plainAsked.has(asKind)) plainAsked.set(asKind, setsPlainReading(file, bytes, asKind));
       return plainAsked.get(asKind)!;
     };

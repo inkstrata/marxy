@@ -22,7 +22,13 @@ export function createSaving(c: OpenCtx) {
     const snap = s.current?.snapshot();
     // The document is unsaved when its store is, or when any pane that shows it holds Source text the
     // store does not: the focused pane is not the only one that can.
-    await updateTitle(shell, snap?.path ?? s.viewing, (snap?.dirty ?? false) || (s.current !== null && unfoldedAnywhere(s.current)), s.scratchLabel);
+    await updateTitle(shell, snap?.path ?? s.viewing, (snap?.dirty ?? false) || (s.current !== null && unfoldedAnywhere(s.current)), scratchLabel());
+  }
+
+  /** What the open document was called when it was opened with no file; undefined for a file, and for one never named. */
+  function scratchLabel(): string | undefined {
+    const path = s.current?.snapshot().path;
+    return s.scratchLabel ?? (path === undefined ? undefined : deps.scratchNames?.(path)?.label);
   }
 
   /** Source text typed in any pane that shows the open document goes into its store. */
@@ -65,9 +71,10 @@ export function createSaving(c: OpenCtx) {
       // in its editor for the next save, which is no reason to refuse this one.
       holdsUnfoldedSource: () => s.current === open && viewsOf(open).some((v) => v.sourceHeldApart()),
       pane: paneOf(doc),
-      saveIn: () => s.scratchSaveIn,
+      saveIn: () => (s.current === open ? s.scratchSaveIn : undefined) ?? deps.scratchNames?.(open.snapshot().path)?.saveIn,
       onSaveAs: async (path, from) => {
-        if (s.current !== open) return;
+        // Not on screen here, by now or from the start: the pages that show the path are still to be the saved document's.
+        if (s.current !== open) return deps.displaced?.();
         await shell.allowAssetScope(dirname(path));
         // The watch moved with the store when it took the new path (document/live-reload.ts). The save
         // resolves once the new folder's watch is registered, so a write right after it is seen. A scratch
@@ -89,5 +96,5 @@ export function createSaving(c: OpenCtx) {
     };
   }
 
-  return { foldSource, hasUnsavedChanges, refreshTitle, saveDeps };
+  return { foldSource, hasUnsavedChanges, refreshTitle, saveDeps, scratchLabel };
 }

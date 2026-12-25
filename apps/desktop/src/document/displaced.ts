@@ -8,23 +8,15 @@ import { dirname } from '@marxy/core';
 import { clearNotices } from '../notices/index.ts';
 import { displacedNotice } from '../notices/disk.ts';
 import type { DocumentStore } from './store.ts';
-import { documentName } from './untitled.ts';
-
-/** What a document with no file is called, and the folder its Save as opens in. */
-export interface ScratchName {
-  readonly label: string;
-  readonly saveIn: string;
-}
+import type { ScratchNames } from '../drafts/keeper.ts';
+import { documentName, versionLabel } from './untitled.ts';
 
 /** What this asks of a pane. */
 export interface DisplacedPane {
   readonly host: HTMLElement;
-  readonly view: { sourceHasUnfoldedEdits(): boolean };
   readonly content: {
     /** Shows the pane's path again through the store that has it now; false, with nothing replaced, when the page was typed in meanwhile. */
     rejoin(): Promise<boolean>;
-    /** The pane's document is about to have no file, and is called this. */
-    nameScratch(name: ScratchName): void;
     refreshTitle(): Promise<void>;
   };
 }
@@ -38,10 +30,12 @@ export interface DisplacedDeps {
   held(store: DocumentStore): boolean;
   /** Source text typed in any pane that shows `store` goes into it. */
   foldStore(store: DocumentStore): Promise<void>;
-  /** A path of its own for a document with no file, called `name`. */
-  scratchPath(name: ScratchName): string;
-  /** Shows `store`, a document with no file called `name`, in the pane in front. */
-  show(store: DocumentStore, name: ScratchName): void;
+  /** Whether `store` has changes not saved, those typed in a pane and not yet in it too. */
+  unsaved(store: DocumentStore): boolean;
+  /** A path of its own for a document with no file, opened as `names`. */
+  scratchPath(names: ScratchNames): string;
+  /** Shows `store` in the pane in front. */
+  show(store: DocumentStore): void;
 }
 
 export interface Displaced {
@@ -54,32 +48,36 @@ export interface Displaced {
 export function createDisplaced(deps: DisplacedDeps): Displaced {
   const under = new Set<Promise<void>>();
 
-  const unsaved = (store: DocumentStore): boolean => store.snapshot().dirty || deps.showing(store).some((p) => p.view.sourceHasUnfoldedEdits());
-
   async function keep(store: DocumentStore, was: string): Promise<void> {
     const name = documentName(was);
-    const scratch: ScratchName = { label: `Your version of ${name}`, saveIn: dirname(was) };
     await deps.foldStore(store);
     const panes = deps.showing(store);
-    for (const pane of panes) pane.content.nameScratch(scratch);
-    await store.rename(deps.scratchPath(scratch));
+    const path = deps.scratchPath({ label: versionLabel(name), saveIn: dirname(was), file: name });
+    await store.rename(path);
+    const said: (() => void)[] = [];
     for (const { host, content } of panes) {
       // What was said there was of the file the page no longer stands for.
       clearNotices(host);
-      displacedNotice(name, { pane: host });
+      said.push(displacedNotice(name, { pane: host }));
       await content.refreshTitle();
     }
-    // Changed by a replace across files and not on screen: no tab stands for it, so the way to it is here.
-    if (panes.length === 0) displacedNotice(name, undefined, () => deps.show(store, scratch));
+    // Changed by a replace across files and not on screen: its tab is behind, so the way to it is said here too.
+    if (panes.length === 0) said.push(displacedNotice(name, undefined, () => deps.show(store)));
+    // Saved, or let go: what was said is not so any more.
+    const off = store.subscribe((snap, change) => {
+      if (change.kind !== 'close' && snap.path === path) return;
+      off();
+      for (const unsay of said) unsay();
+    });
   }
 
   async function run(store: DocumentStore, was: string): Promise<void> {
     // Closed, or gone on to another name, before its turn came.
     const waits = (): boolean => deps.held(store) && store.snapshot().path === was;
-    for (const pane of unsaved(store) ? [] : deps.showing(store)) {
+    for (const pane of deps.unsaved(store) ? [] : deps.showing(store)) {
       if (!waits() || !(await pane.content.rejoin())) break;
     }
-    if (waits() && unsaved(store)) await keep(store, was);
+    if (waits() && deps.unsaved(store)) await keep(store, was);
   }
 
   return {

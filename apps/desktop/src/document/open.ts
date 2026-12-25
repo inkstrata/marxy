@@ -23,7 +23,7 @@ import type { PaneViewer } from '../viewers/types.ts';
 import { endWorking } from '../render/working.ts';
 import type { Spelling } from '../files/spelling.ts';
 import type { StoreRegistry } from './registry.ts';
-import type { ScratchName } from './displaced.ts';
+import type { ScratchNames } from '../drafts/keeper.ts';
 import { type DocumentSnapshot, type DocumentStore } from './store.ts';
 import { isUntitled } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
@@ -103,6 +103,8 @@ export interface OpenPathDeps {
   readonly pieces: readonly PieceSource[] | null;
   /** Resolves once a store whose name a Save as has taken has given way (displaced.ts), so the path has one store and one watch. */
   displaced?(): Promise<void>;
+  /** What the document with no file at `path` was opened as: its label and the folder its Save as opens in, whichever pane shows it now. */
+  scratchNames?(path: string): ScratchNames | undefined;
   /**
    * True while another pane is on screen: a large document is then read in slices with the event loop
    * given back between them, so the other pane keeps painting and scrolling. Unset, or false for a window's
@@ -140,8 +142,6 @@ export interface OpenPath {
    * on this view's queue. False, with nothing replaced, when the page was typed in before the other could take its place.
    */
   rejoin(): Promise<boolean>;
-  /** The open document is about to have no file (displaced.ts), and is called this from then on. */
-  nameScratch(name: ScratchName): void;
   currentPath(): string | null;
   /** Counts what has been asked to open here, from the moment it is asked: what waits to move the page sees that something newer was. */
   asks(): number;
@@ -164,6 +164,8 @@ export interface OpenPath {
   /** Source text into the store (`commitSource`), before a save or a rename reads the buffer. */
   foldSource(): Promise<void>;
   save(opts?: { as?: boolean }): Promise<SaveResult>;
+  /** The same save for a document no pane shows (left/held.ts): one with no file asks where it goes, and what there is to say is said here. */
+  saveUnseen(store: DocumentStore): Promise<SaveResult>;
   refreshTitle(): Promise<void>;
   /** The open store closes (and its watch with it), and nothing opens after this. */
   close(): void;
@@ -498,7 +500,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
   }
 
   return {
-    scratchLabel: () => s.scratchLabel,
+    scratchLabel: c.save.scratchLabel,
     boot: (argv) => serially(() => c.boot.boot(argv)),
     open,
     replace: (file, opts) => {
@@ -552,6 +554,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       await view.settled();
       return result;
     },
+    saveUnseen: (store) => save(c.save.saveDeps(store)),
     refreshTitle: c.save.refreshTitle,
     // A follow that stopped over typing resolves with nothing replaced: the watch sees the document still unsaved and keeps the
     // typing under the new name (`retarget`), where an open would ask.
@@ -566,10 +569,6 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       const typed = await openReplacing(file, view.position().byteOffset, undefined, true, false);
       if (typed) s.detected = detected;
       return !typed;
-    },
-    nameScratch({ label, saveIn }) {
-      s.scratchLabel = label;
-      s.scratchSaveIn = saveIn;
     },
     close() {
       s.closed = true;

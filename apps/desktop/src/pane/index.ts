@@ -17,6 +17,7 @@ import { installVersionRecorder } from '../versions/recorder.ts';
 import { createKeeper, type Keeper, type ScratchNames } from '../drafts/keeper.ts';
 import { offerDrafts, type Offer } from '../drafts/offer.ts';
 import { heldStores, onHeld, settle, storeToStage } from '../left/held.ts';
+import { hasUnsaved } from '../unsaved.ts';
 import { createSince, growsByNature, type SinceTracker } from '../since/since.ts';
 import { createMoved, type Moved } from '../files/moved.ts';
 import { createRenamesHeard, type RenamesHeard } from '../files/heard.ts';
@@ -49,7 +50,7 @@ export interface PanesDeps {
   /** What every pane's view shares: the trust controller, the asset roots, the launch measure, the root lookup. */
   readonly view: Pick<RenderedViewDeps, 'trust' | 'assetRoots' | 'measure' | 'rootFor' | 'keymap' | 'contextMenus' | 'markNames'>;
   /** What every pane's open path shares. The first pane alone launches (`pieces`) and holds the selection. */
-  readonly open: Omit<OpenPathDeps, 'view' | 'stores' | 'selection' | 'shell' | 'watches' | 'viewsOver' | 'displaced' | 'beforeSave'>;
+  readonly open: Omit<OpenPathDeps, 'view' | 'stores' | 'selection' | 'shell' | 'watches' | 'viewsOver' | 'displaced' | 'scratchNames' | 'beforeSave'>;
   /** The selection on the first pane's article. */
   selection(): RenderedSelection | null;
   /** The registry context commands on the first pane's article run in. */
@@ -83,8 +84,10 @@ export type AppPanes = PaneSet<AppPane> & {
    */
   openScratch(
     bytes: Uint8Array,
-    opts?: { readonly label?: string; readonly saveIn?: string; readonly onLanded?: () => void; readonly beside?: boolean; readonly onPath?: (path: string) => void },
+    opts?: ScratchNames & { readonly onLanded?: () => void; readonly beside?: boolean; readonly onPath?: (path: string) => void },
   ): Promise<Pane<AppPane> | null>;
+  /** What the document at `path` is called: the label it was opened with when it has no file and was given one, else its name. */
+  nameOf(path: string): string;
   /** `cb` runs when any pane's document opens, changes or closes, whichever code path opened it. */
   onAnyDocumentChange(cb: () => void): () => void;
   /** Source text typed in any pane that shows `store` goes into it, as one history entry (`foldWholeStore`, commands/edits.ts). */
@@ -193,19 +196,20 @@ export function createPanes(deps: PanesDeps): AppPanes {
   };
 
   const scratchPath = (names: ScratchNames): string => {
-    const path = untitled.next();
+    const path = untitled.next(names.file);
     scratches.set(path, names);
     return path;
   };
   const displaced = createDisplaced({
-    showing: (store) => panesOver(store).map(({ host, content }) => ({ host, content, view: content.view })),
+    showing: (store) => panesOver(store).map(({ host, content }) => ({ host, content })),
     serially: seriallyOver,
     held: (store) => stores.views(store) > 0,
     foldStore,
+    unsaved: (store) => set !== null && hasUnsaved({ panes: () => app }, store),
     scratchPath,
-    show(store, name) {
+    show(store) {
       const { path, buffer } = store.snapshot(); // unfolded: no pane shows it, so nothing is typed in it
-      void set?.openIn('focused', path, { scratch: { bytes: buffer.bytes, ...name } });
+      void set?.openIn('focused', path, { scratch: { bytes: buffer.bytes } });
     },
   });
 
@@ -290,6 +294,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
       viewsOver,
       beforeSave: async (bytes) => drafts?.beforeSave(bytes),
       displaced: () => displaced.settled(),
+      scratchNames: (path) => scratches.get(path),
       selection,
       pieces: slot === 0 ? deps.open.pieces : null,
       sliced: () => set !== null && set.panes.length > 1,
@@ -384,13 +389,14 @@ export function createPanes(deps: PanesDeps): AppPanes {
       destroyPanes();
     },
     openScratch(bytes: Uint8Array, opts?: Parameters<AppPanes['openScratch']>[1]) {
-      const path = scratchPath({ label: opts?.label, saveIn: opts?.saveIn });
+      const path = scratchPath({ label: opts?.label, saveIn: opts?.saveIn, file: opts?.file });
       opts?.onPath?.(path);
       return panes.openIn(opts?.beside || panes.panes.length > 1 ? 'other' : 'focused', path, {
-        scratch: { bytes, label: opts?.label, saveIn: opts?.saveIn },
+        scratch: { bytes },
         onLanded: opts?.onLanded,
       });
     },
+    nameOf: (path: string) => scratches.get(path)?.label ?? documentName(path),
     stores,
     drafts,
     left: () => offer,
