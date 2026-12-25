@@ -658,7 +658,7 @@ Lockdown keeps Marxy to the file it shows. Turn it on in Settings, under Privacy
 | Run one of your own commands (`[[command]]`) | it runs | not offered, never run |
 | History in the Versions panel | git is started to read it | no History section, git is not started |
 | Show a document's HTML you allowed | shown | not shown and not offered; what you allowed is kept |
-| Follow a link to a file on a server (`\\\\server\\share`) nothing was opened from, on Windows | it opens, and Windows signs in to that server as you | refused; open a file there from Explorer, a drop or *Open…* first |
+| Follow a link to a file on a server (`\\server\share`) nothing was opened from, on Windows | it opens, and Windows signs in to that server as you | refused; open a file there from Explorer, a drop or *Open…* first |
 
 Opening, searching, editing and saving files, copying, and *Reveal* (which shows the file in its folder and opens nothing of it) work as they
 do without it. What you copy goes to the system's clipboard, which other programs read and some systems share with your other devices.
