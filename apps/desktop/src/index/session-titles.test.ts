@@ -90,11 +90,22 @@ test('the next launch has the title from the snapshot, without a read', async ()
 });
 
 test('a walk that was under way does not lose a title read meanwhile', async () => {
-  const { index, titleIn } = await indexed(repo());
+  const { shell, index, titleIn } = await indexed(repo());
+  const real = shell.readDir.bind(shell);
+  let walking = () => {};
+  const begun = new Promise<void>((r) => (walking = r));
+  let go = () => {};
+  const held = new Promise<void>((r) => (go = r));
+  shell.readDir = async (path) => {
+    walking();
+    await held;
+    return real(path);
+  };
+  index.refresh('/r');
+  await begun;
   index.askTitle(A);
-  index.refresh('/r');
-  await index.settled();
-  index.refresh('/r');
+  while (titleIn(A) !== 'Plan the move') await new Promise((r) => setTimeout(r, 1));
+  go();
   await index.settled();
   assert.equal(titleIn(A), 'Plan the move');
 });
