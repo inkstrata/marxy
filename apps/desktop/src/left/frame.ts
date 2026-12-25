@@ -555,7 +555,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       } else back = k === undefined ? undefined : rows().find((r) => r.dataset.marxyLeftRow === k);
       if (back) back.classList.add('marxy-l-cur');
       const aim = aimed.get(id);
-      if (back && aim?.key === k) setCur(back, !aim.stands());
+      if (back && aim && aim.key === k) setCur(back, !aim.stands());
       point(curRow());
       if (field !== undefined) {
         const input = topEl.querySelector<HTMLInputElement>(`input[data-marxy-left-field="${CSS.escape(field)}"]`) ?? bodyEl.querySelector<HTMLInputElement>(`input[data-marxy-left-field="${CSS.escape(field)}"]`);
