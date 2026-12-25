@@ -43,6 +43,7 @@ async function setup(opts: { read: () => Promise<Uint8Array>; configPaths?: () =
     writeFileAtomic: async (_p: string, bytes: Uint8Array) => {
       writes.push(dec.decode(bytes));
     },
+    can: { ownFolder: true },
     configPaths: opts.configPaths ?? (async () => ({ data: '/data' })),
   };
   const panes = (opts.docs ?? []).map((d) => ({ path: () => d.store.snapshot().path, content: { store: () => d.store } }));

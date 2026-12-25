@@ -52,6 +52,7 @@ What each guards is in [docs/testing.md](../docs/testing.md#repository-checks-pn
 | `check-path-holders.mjs` | what the app keeps under a file's path (state files named in the code, a module's own maps and sets filled under a path) against `allowlists/path-holders.json`: each is carried by a holder registered with `apps/desktop/src/files/moved.ts`, or the list says why it stays |
 | `check-listeners.mjs` | window and document listeners in the app added with no signal and no remove, per folder, `keydown` listeners that read `.key` and never call `mayAct(`, per file, and key handlers that read `Enter` or `Escape` and never call `composing(` (or test `isComposing` alone), per file, against `allowlists/listeners.json`; fails only when a count grows |
 | `check-coupling.mjs` | how tied together the app is, per folder and file, against `allowlists/coupling.json`: calls to the global `appHandle()`, imports from inside core instead of from the package, pairs of folders that import each other, files over 1,500 lines; fails only when a count grows; `--write` records lower counts (a raise needs `--allow-raise`) |
+| `check-shell-can.mjs` | the app, for places that look whether the shell has a call instead of reading `shell.can`, against `allowlists/shell-can.json`; fails only when a count grows; `--list` prints them, `--write` records lower counts |
 | `check-scale.mjs` | code shapes that grow faster than the file or fail on a big one (array spreads into calls, DOM queries and layout reads in loops, queue operations in loops, whole-text line splits, run-time patterns), per file, against `allowlists/scale.json`; fails only when a count grows; `--write` records lower counts (a raise needs `--allow-raise`); `--hook` is the Claude Code hook that runs it after an edit |
 | `check-identity.mjs` | every tracked file, this branch's name and its commits, for a person's or an AI tool's name in the shapes one arrives in (git identities, home folders, author credits, attribution lines), against `allowlists/home-folders.json` |
 | `gate-font-attrs.mjs` | git attributes under `fonts/` |
@@ -127,5 +128,6 @@ in [docs/testing.md](../docs/testing.md#measurement-tools).
 | `allowlists/home-folders.json` | the made-up home folder names that tests, fixtures and docs may use |
 | `allowlists/listeners.json` | the per-folder count of unowned window and document listeners that `check-listeners.mjs` holds the app to |
 | `allowlists/coupling.json` | the counts `check-coupling.mjs` holds the app to |
+| `allowlists/shell-can.json` | the counts `check-shell-can.mjs` holds the app to |
 | `allowlists/scale.json` | the per-file count of unbounded big-file shapes that `check-scale.mjs` holds the app and the packages to |
 | `allowlists/whole-store-readers.json` | the per-file count of snapshot reads that skip `asTyped`, which `check-whole-store.mjs` holds the app to |

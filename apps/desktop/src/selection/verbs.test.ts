@@ -101,7 +101,7 @@ test('the default verbs are clipboard-only app commands or operations, never a b
   const writes: unknown[] = [];
   const ctx: AppContext = {
     ...ctxFor({ kind: 'text', text: 'drag' }, doc, buffer),
-    shell: { ...createMemoryShell({}), clipboardWrite: async (d) => void writes.push(d) },
+    shell: { ...createMemoryShell({}), clipboardWriteItem: undefined, clipboardWrite: async (d) => void writes.push(d) },
     applyBufferMutation: () => assert.fail('a copy verb edited the buffer'),
   };
   const cmd = copyDefault(ctx, commands());
@@ -174,7 +174,7 @@ test('widening: a table cell offers its table first, a task paragraph its item a
   assert.equal(inputs[0]!.text, textOf(buffer, table.src));
   // Cmd+Shift+C and Cmd+C on a cell copy the table, never a fragment of its row.
   const writes: { text: string }[] = [];
-  const cellCtx = { ...ctxFor(nodeSel(cell), doc, buffer), shell: { ...createMemoryShell({}), clipboardWrite: async (d: { text: string }) => void writes.push(d) } };
+  const cellCtx = { ...ctxFor(nodeSel(cell), doc, buffer), shell: { ...createMemoryShell({}), clipboardWriteItem: undefined, clipboardWrite: async (d: { text: string }) => void writes.push(d) } };
   const md = markdownCopy(cellCtx, commands());
   assert.equal(md?.id, 'op.copy-source');
   await md.run(cellCtx);
