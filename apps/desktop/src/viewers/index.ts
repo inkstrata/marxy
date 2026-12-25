@@ -86,7 +86,7 @@ export async function createViewer(o: ViewerInputs): Promise<PaneViewer> {
     return createCardViewer({ shell, file, place: o.place, why: setup });
   }
   // An RTF file is text: its page is drawn from the store's bytes, wherever they came from.
-  if (viewer === 'office' && o.text && /\.rtf$/i.test(path)) {
+  if (viewer === 'office' && o.text && type.id === 'rtf') {
     const { createOfficeViewer, openRtfFrom } = await import('./office.ts');
     const setup = await openRtfFrom(o.text, path);
     if ('reading' in setup) return createOfficeViewer({ shell, file, setup, text: o.text, paneHost: o.embed ? undefined : o.paneHost, place: o.place });

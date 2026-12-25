@@ -442,7 +442,10 @@ Markdown page. The page's first line ends "the text, not the layout".
   block's own line; `c` copies a part as the page's Markdown.
 - **Caps:** groups nested more than 256 deep are skipped whole, and text past 16 MB is not read; either is said in a line
   above the text. `\binN` bytes are stepped over as data. At most 10,000 pictures and objects are named, and the line says how many more were left out.
-- An `.rtf` whose head content detection calls binary (raw bytes after `\bin`) is still read here, from the file's bytes,
+- RTF is RTF whatever its name, since many programs write it and call it `.doc`: a `.doc`, `.docx` or `.odt` whose head is
+  `{\rtf`, or a file with no extension, opens as an `.rtf` does, and Reading says the name and the bytes differ. A `.txt`
+  stays text.
+- RTF whose head content detection calls binary (raw bytes after `\bin`) is still read here, from the file's bytes,
   with Source as the hex view (the registry's RTF bytes row).
 - Outlook's compressed RTF in a `.msg` is a separate path (mail, below) and is not read here.
 

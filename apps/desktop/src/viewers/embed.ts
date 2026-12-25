@@ -5,7 +5,7 @@
 // drawn in the embed's host with no pane of its own. Nothing is written, fetched or run: a picture a Markdown entry names
 // is its alt text, a link is followed only to another entry of the archive (the page hears `EMBED_LINK`), an HTML
 // entry is the safe page with scripts off, a notebook's outputs are as saved.
-import { KIND_HEAD_BYTES, PAGE_VIEWERS, detectKind, fileTypeFor } from '@marxy/core';
+import { KIND_HEAD_BYTES, PAGE_VIEWERS, detectKind, fileTypeFor, noteContent } from '@marxy/core';
 import { ENTRY_OPEN_CAP } from '@marxy/core/src/viewer/archive.ts';
 import { sizeWords } from '@marxy/core';
 import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
@@ -100,10 +100,12 @@ export async function createEmbed(o: EmbedOptions): Promise<Embed> {
   const all = held.bytes;
   if (!o.whole && o.size === 'page') root.append(el('p', 'marxy-embed-note', farWords(all.length, held.size ?? all.length)));
   const binary = isBinary(all);
-  const type = fileTypeFor(name);
+  // What its head says corrects its name, as it does when it opens in a tab.
+  noteContent(o.path, entrySignals(o.path));
+  const type = fileTypeFor(o.path);
   // A kind a viewer draws (or one whose name says so, whatever text it holds): the tab's own viewer. A message, a page
   // and an SVG are text the viewer is handed; everything else it reads through the entry's shell.
-  const textual = !binary && (type.viewer === 'mail' || type.viewer === 'html' || type.viewer === 'image' || (type.viewer === 'office' && /\.rtf$/i.test(name)) || type.id === 'certificate');
+  const textual = !binary && (type.viewer === 'mail' || type.viewer === 'html' || type.viewer === 'image' || type.id === 'rtf' || type.id === 'certificate');
   if (binary || textual || PAGE_VIEWERS.has(type.viewer)) {
     const box = el('div', 'marxy-embed-viewer');
     root.append(box);

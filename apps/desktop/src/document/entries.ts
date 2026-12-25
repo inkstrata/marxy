@@ -6,6 +6,7 @@
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { looksLikeMessage } from '@marxy/core/src/mail/sniff.ts';
+import { startsAsRtf } from '@marxy/core';
 import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import type { DocumentStore } from './store.ts';
 
@@ -236,7 +237,9 @@ export function entrySignals(path: string): ContentSignals | null {
   if (head.length === 0) return { class: 'empty' };
   const magic = magicOf(head);
   const format = magic ? FORMAT_EXT[magic.format] : undefined;
-  if (format || textTest(head).nul > 0) return { class: 'binary', format };
+  const rtf = startsAsRtf(head);
+  if (format || textTest(head).nul > 0) return { class: 'binary', format: rtf ? 'rtf' : format };
+  if (rtf) return { class: 'text', lang: 'rtf' };
   // An attached message (message/rfc822) is mail by its headers whatever it was called.
   if (!/\.[^./]+$/.test(e.name.slice(e.name.lastIndexOf('/') + 1)) && looksLikeMessage(head)) return { class: 'text', lang: 'eml' };
   return { class: 'text' };

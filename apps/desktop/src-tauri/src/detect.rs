@@ -38,7 +38,8 @@ pub struct Detection {
     /// The mode an Emacs `-*- -*-` line or a Vim `ft=` modeline names, lowercased.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub modeline: Option<String>,
-    /// A heuristic's language word for an ambiguous or missing extension (`objective-c`, `cpp`, `prolog`, `xml`).
+    /// A heuristic's language word for an ambiguous or missing extension (`objective-c`, `cpp`, `prolog`, `xml`), or
+    /// `rtf` under any name.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub lang: Option<String>,
 }
@@ -106,6 +107,7 @@ pub fn detect(name: &str, head: &[u8], whole: bool) -> Detection {
     let magic = infer::get(head).filter(|t| t.matcher_type() != infer::MatcherType::Text);
     let (text, encoding) = match decode_text(head) {
         Some(decoded) => decoded,
+        None if is_rtf(head) => return Detection::binary(Some("rtf".into())),
         None => return Detection::binary(magic.map(|t| t.extension().to_string())),
     };
     if let Some(t) = magic {
@@ -131,12 +133,25 @@ pub fn detect(name: &str, head: &[u8], whole: bool) -> Detection {
                 .chain(tail.iter())
                 .find_map(|l| vim_filetype(l))
         });
-    out.lang = heuristic(
-        extension(name).as_deref(),
-        &text,
-        out.shebang.is_some() || out.modeline.is_some(),
-    );
+    out.lang = if is_rtf(head) {
+        Some("rtf".into())
+    } else {
+        heuristic(
+            extension(name).as_deref(),
+            &text,
+            out.shebang.is_some() || out.modeline.is_some(),
+        )
+    };
     out
+}
+
+/// A head that opens as every RTF file does, whatever its name: many programs write RTF and call it `.doc` (core
+/// `office/rtf-head.ts`'s `startsAsRtf`).
+fn is_rtf(head: &[u8]) -> bool {
+    head.strip_prefix(&[0xef, 0xbb, 0xbf])
+        .unwrap_or(head)
+        .trim_ascii_start()
+        .starts_with(b"{\\rtf")
 }
 
 /// The lowercased extension of `name`, or None (a leading dot is a dotfile, not an extension).
@@ -614,6 +629,35 @@ mod tests {
             detect("config", b"name: x\nfrom: y\nversion: 1\n", true).lang,
             None
         );
+    }
+
+    #[test]
+    fn rtf_is_found_from_its_head_whatever_its_name() {
+        let rtf = b"{\\rtf1\\ansi Hello\\par}";
+        for name in [
+            "letter.doc",
+            "letter.docx",
+            "letter.odt",
+            "letter.rtf",
+            "letter",
+        ] {
+            let got = detect(name, rtf, true);
+            assert_eq!(
+                (got.class, got.lang.as_deref()),
+                ("text", Some("rtf")),
+                "{name}"
+            );
+        }
+        assert_eq!(
+            detect("a.doc", b"\xef\xbb\xbf\r\n{\\rtf1 x}", true)
+                .lang
+                .as_deref(),
+            Some("rtf")
+        );
+        // Raw bytes after \bin, a NUL among them.
+        let bin = detect("a.doc", b"{\\rtf1 {\\pict\\bin2 \0\x01}}", true);
+        assert_eq!((bin.class, bin.format.as_deref()), ("binary", Some("rtf")));
+        assert_eq!(detect("a.doc", b"{ \\rtf1 x}", true).lang, None);
     }
 
     #[test]

@@ -7,7 +7,7 @@ import { imageFormatOf } from '@marxy/core/src/viewer/image-facts.ts';
 import type { ImageFacts } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import { languageName } from '../frame/model/facts.ts';
-import { readingOfHead, rowNoun, rowVerdict, sizeWords } from '@marxy/core';
+import { readingOfHead, rowNoun, rowVerdict, sizeWords, startsAsRtf } from '@marxy/core';
 
 /** How much of the head is read for the card: the text test's window and any magic past the first sector. */
 export const VIEW_HEAD_BYTES = 4096;
@@ -46,7 +46,8 @@ export async function gatherFile(shell: AppShell, path: string, signals: Content
     row: fileTypeFor(path),
     named: nameTypeOf(path),
     guessed: guessedFromBytes(path),
-    magic: magicOf(head),
+    // RTF is text with a signature: `magicOf` names only what is not text.
+    magic: magicOf(head) ?? (startsAsRtf(head) ? { name: 'an RTF header, {\\rtf', len: 5, format: 'an RTF document' } : null),
   };
 }
 
