@@ -326,7 +326,7 @@ Outline is drawn whole and follows the page the same way.
 | Search | find and replace with match case, regular expression and whole word, in this file, its folder or every place; a regular expression searches off the main thread for at most 1.5 seconds, and one that backtracks too long (`(a+)+$`) is stopped with "This pattern is too slow to search: simplify it", with no matches and no Replace offered; results grouped by file, a hundred files drawn at a time (a last row draws the next hundred; the count and Stage cover them all); a log or JSON Lines file starts unticked, and its row says Replace leaves it alone until ticked | `r` replace on this line, `o` go, `y` collect; "Stage N places in M files" stages every replacement as an unsaved change, one undo step per file; save a search |
 | Transforms | text transforms for the selection or the whole file, grouped: space, lines, Markdown, JSON, bytes, and the reader's own commands; each row says how many lines it would change | Enter stages it, `p` peeks the patch, `u` undoes |
 | Export | this file, the selection, the files ticked in Places, or the tray, as a web page, a PDF (through the system's print), Markdown or the file as written, plain text, JSON Lines (tables), one combined page, or a zip bundle with a manifest, notes, unsaved changes as patches and the files linked | options: the look worn or plain, paper size, folded sections, notes in the margin; Copy instead of saving for text forms |
-| Versions | what was not saved last time; what is unsaved now; earlier copies of the file, with time, size and why each was made; backup settings | for what was not saved last time: Enter put back or open, `x` throw away; `o` read the patch, `s` save, `x` discard; for a copy: `~` compare, Enter restore (staged), `m` keep for good, `o` open, `d` delete; export all copies as a zip |
+| Versions | what was not saved last time; what is unsaved now; earlier copies of the file, with time, size and why each was made; backup settings | for what was not saved last time: `o` put back or open, `x` throw away; `o` read the patch, `s` save, `x` discard; for a copy: `~` compare, Enter restore (staged), `m` keep for good, `o` open, `d` delete; export all copies as a zip |
 
 Look (Mod+Alt+T) opens around the page ([Looks](#looks)). Settings (Mod+,)
 opens in the drawer. Clip (Mod+Alt+C) lists every Copy-as form for the selection or the file.
@@ -438,7 +438,7 @@ A document with more than 16 MB of unsaved changes is not kept either, and a not
 and throws away what was kept, that of an earlier start too: a notice says of what, with an Undo (`drafts/`).
 
 **What was not saved last time** is listed at the top of the Versions panel until you answer, with no document open
-too, and after its question was dismissed: Enter puts it back (or opens it, where it cannot go back) and `x` throws
+too, and after its question was dismissed: `o` puts it back (or opens it, where it cannot go back) and `x` throws
 it away. When what you type now is not kept, *Now* in the same panel says why. Settings › Privacy says how many of the
 files hold something and how much, and *Throw away unsaved changes…* throws away all that an earlier start left, after asking.
 

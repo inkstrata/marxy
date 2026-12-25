@@ -466,14 +466,14 @@ const showVersions = (page) => page.evaluate(() => window.__marxyHandle.frame().
 /** The rows of Versions about an earlier start, as text. */
 const leftRows = (page) => page.evaluate(() => [...document.querySelectorAll('.marxy-drawer [data-marxy-left-row^="left:"]')].map((r) => r.textContent));
 const rowsAre = (page, n) => until(page, (n) => document.querySelectorAll('.marxy-drawer [data-marxy-left-row^="left:"]').length === n, n);
-/** Puts the panel's cursor on the row about `name` and presses `key` there. */
+/** Gives the panel the keys, moves its cursor with j to the row about `name`, and presses `key` there. */
 const onRow = async (page, name, key) => {
-  await page.evaluate(() => document.querySelector('.marxy-drawer .marxy-l-body').focus());
-  await page.evaluate((name) => {
-    const row = [...document.querySelectorAll('.marxy-drawer [data-marxy-left-row^="left:"]')].find((r) => r.textContent.includes(name));
-    row.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: false }));
-  }, name);
-  if (key) await page.keyboard.press(key);
+  await page.evaluate(() => window.__marxyHandle.frame().left.focusPanel());
+  await until(page, () => document.querySelector('.marxy-drawer').contains(document.activeElement));
+  const at = () => page.evaluate(() => document.querySelector('.marxy-drawer .marxy-l-prow.marxy-l-cur')?.textContent ?? '');
+  for (let i = 0; i < 20 && !(await at()).includes(name); i++) await page.keyboard.press('j');
+  assert.ok((await at()).includes(name), `the cursor reaches ${name}`);
+  await page.keyboard.press(key);
 };
 
 test('Versions lists what an earlier start left, with nothing open and after the question was dismissed', async () => {
@@ -487,8 +487,8 @@ test('Versions lists what an earlier start left, with nothing open and after the
     assert.match(rows[0], /plan\.md.*1 place.*today/);
     assert.match(rows[1], /b\.md.*1 place · the file has changed/);
     assert.match(rows[2], /A new document.*4 words/);
-    // The row's own press: the file opens, and its changes are back in it.
-    await onRow(page, 'plan.md');
+    // The file opens, and its changes are back in it.
+    await onRow(page, 'plan.md', 'o');
     await asked(page, 'Your changes are back in plan.md');
     assert.equal(await buffer(page), TEXT.replace('Plan', 'Our plan'));
     await rowsAre(page, 2);
@@ -501,8 +501,7 @@ test('a row thrown away in Versions is gone from the folder, and its Undo brings
     await asked(page, 'your changes to b.md');
     await showVersions(page);
     await rowsAre(page, 1);
-    await page.evaluate(() => document.querySelector('.marxy-drawer [data-marxy-left-row^="left:"]').dispatchEvent(new MouseEvent('mousemove', { bubbles: true })));
-    await page.evaluate(async () => (await window.__marxyHandle.panes().left().left())[0].throwAway());
+    await onRow(page, 'b.md', 'x');
     await asked(page, 'Thrown away');
     await kept(page, 0);
     await rowsAre(page, 0);

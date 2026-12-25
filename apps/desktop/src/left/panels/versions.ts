@@ -157,7 +157,7 @@ function renderLeft(ctx: Ctx, body: HTMLElement): void {
         ...(when === '' ? {} : { as: when }),
         what: name,
         ...(answer ? { go: answer.label, run: answer.run } : {}),
-        verbs: (): Verb[] => [...(answer ? [['Enter', answer.label, answer.run] as const] : []), ...(throwAway ? [['x', 'throw away', throwAway] as const] : [])],
+        verbs: (): Verb[] => [...(answer ? [['o', answer.label, answer.run] as const] : []), ...(throwAway ? [['x', 'throw away', throwAway] as const] : [])],
       }),
     );
   }

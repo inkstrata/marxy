@@ -592,7 +592,8 @@ export function offerDrafts(deps: OfferDeps): Offer {
     // Those with something to answer first; what is only said comes last.
     const time = (w: Waiting): string => (w.read.result === 'ok' ? w.read.draft.time : w.read.result === 'damaged' ? '1' : '');
     waiting.sort((a, b) => time(b).localeCompare(time(a)));
-    await goWhenOff();
+    // Settings that cannot be read turn nothing off: what was kept is asked about.
+    await goWhenOff().catch((e: unknown) => console.warn(`marxy: unsaved changes: ${String(e)}`));
     tell();
     soon();
   }
