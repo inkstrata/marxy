@@ -67,7 +67,7 @@ function heldChord(repeats: boolean, id?: string, code = 'Digit2', ctrl = false)
     addEventListener: (_t: string, fn: (e: unknown) => void) => (onKey = fn),
     removeEventListener: () => {},
   };
-  g.document = { querySelector: () => null, activeElement: null };
+  g.document = { querySelectorAll: () => [], activeElement: null };
   return import('./keys.ts').then(({ installPaneKeys }) => {
     let runs = 0;
     const command = {
@@ -120,7 +120,7 @@ test('holding Mod+Alt+] or [ steps through the folder on every repeat: both besi
     const saved = { window: g.window, document: g.document };
     let onKey: ((e: unknown) => void) | undefined;
     g.window = { addEventListener: (_t: string, fn: (e: unknown) => void) => (onKey = fn), removeEventListener: () => {} };
-    g.document = { querySelector: () => null, activeElement: null };
+    g.document = { querySelectorAll: () => [], activeElement: null };
     const { installPaneKeys } = await import('./keys.ts');
     let runs = 0;
     const off = installPaneKeys({ commands: () => [{ ...command, when: () => true }], context: () => ({}) as never, mac: () => false, run: () => void runs++ });

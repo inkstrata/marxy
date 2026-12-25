@@ -10,7 +10,7 @@ import { closeVerbMenu } from '../selection/verb-menu.ts';
 import type { AppContext, Command } from '../commands/registry.ts';
 import { mayAct } from '../keys/event.ts';
 import { keymapOf, type Keymap } from '../keys/keymap.ts';
-import { dialogOver } from '../keys/owner.ts';
+import { dialogAround, dialogOver } from '../keys/owner.ts';
 import { railNth } from '../kits/rail.ts';
 
 export interface PaneChord {
@@ -166,7 +166,7 @@ export function installPaneKeys(deps: PaneKeysDeps): () => void {
       return;
     }
     // A chord heard over a dialog is pressed from the dialog's field (open beside from the Line's query), and left to any other.
-    if (chord.overDialog && inEditable(event.target) && !(event.target as Element).closest('dialog[open]')) return;
+    if (chord.overDialog && inEditable(event.target) && dialogAround(event.target as Element) === null) return;
     if (chord.notInEditor && inEditable(event.target)) return;
     // Option is the Mac's character key: in a field a bare Option chord types its character (German Option+7 is `|`).
     if (chord.bare && deps.mac() && inEditable(event.target)) return;
