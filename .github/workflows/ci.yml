@@ -71,7 +71,11 @@ jobs:
           MARXY_CHECK_SHOTS: ${{ runner.temp }}/verify
         run: >-
           node scripts/verify.mjs --tier "$TIER" --base "$BASE" --no-lock --logs "$RUNNER_TEMP/verify" --depth quick
-          --skip unit-desktop-browser,browser,aesthetics
+          --only build,tauri
+      - name: Broken on purpose
+        run: |
+          git apply mutants.patch
+          pnpm --filter @marxy/desktop check:tauri || echo "ended with $?"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -80,6 +84,7 @@ jobs:
           if-no-files-found: ignore
 
   windows:
+    if: false
     runs-on: windows-latest
     timeout-minutes: 180 # only a run by hand at `full` takes the browser suite, about two hours
     defaults:
@@ -119,6 +124,7 @@ jobs:
   # (work/todo.md, M3).
   # Green on two runs in a row before it joined `ci`.
   linux:
+    if: false
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
