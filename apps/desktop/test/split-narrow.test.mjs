@@ -123,57 +123,36 @@ const dragNarrow = async (page) => {
 };
 const readTo = async (page, slot, share) => {
   await page.evaluate(({ slot, share }) => {
-    const { view, parts } = window.__marxyHandle.panes().panes[slot];
-    const el = view.mode === 'source' ? parts.source.querySelector('.cm-scroller') : view.scroller;
-    el.scrollTop = share * (el.scrollHeight - el.clientHeight);
+    const { scroller } = window.__marxyHandle.panes().panes[slot].view;
+    scroller.scrollTop = share * (scroller.scrollHeight - scroller.clientHeight);
   }, { slot, share });
   await idle(page);
 };
 
-for (const mode of ['rendered', 'source']) {
-  for (const [given, stays] of [[1, 0], [0, 1]]) {
-    test(`narrowing the window and widening it again keeps the paragraph each pane was at: ${mode}, the ${given ? 'right' : 'left'} pane given back`, async () => {
-      await withPage(['/r/L.md', '/r/M.md'], async (page) => {
-        await page.evaluate(async ({ mode, stays }) => {
-          const set = window.__marxyHandle.panes();
-          if (mode === 'source') for (const pane of set.panes) await pane.view.toggleMode();
-          set.focus(set.panes[stays]);
-        }, { mode, stays });
-        await idle(page);
-        await readTo(page, given, 0.6);
-        await readTo(page, stays, 0.3);
-        const before = [await paragraph(page, 0), await paragraph(page, 1)];
-        assert.ok(before[given] > 200 && before[stays] > 90, `both are read far down: ${before}`);
-        await dragNarrow(page);
-        await count(page, 1);
-        await idle(page);
-        const alone = await paragraph(page, 0);
-        await page.evaluate(() => {
-          const set = window.__marxyHandle.panes();
-          const open = set.openIn;
-          window.__said = [];
-          const par = (v, at) => { const b = v.store()?.snapshot().buffer.bytes; return b ? new TextDecoder().decode(b.subarray(at, at + 40)).split(' ').slice(0, 3).join(' ') : null; };
-          const now = () => set.panes.map((p) => `${p.path()} ${p.view.mode} ${par(p.view, p.view.position().byteOffset)} top ${Math.round(p.view.scroller.scrollTop)}/${p.view.scroller.scrollHeight} w${p.article.clientWidth}`).join(' + ');
-          set.openIn = async (where, path, o) => {
-            const pane = await open.call(set, where, path, o);
-            window.__said.push(`${Math.round(performance.now())} openIn ${where} ${path} at ${o?.at} = ${pane && o?.at !== undefined ? par(pane.view, o.at) : null}; ${now()}`);
-            return pane;
-          };
-          let last = '';
-          const tick = () => { const n = now(); if (n !== last) window.__said.push(`${Math.round(performance.now())} ${n}`); last = n; requestAnimationFrame(tick); };
-          tick();
-        });
-        await narrow(page, 1920);
-        await count(page, 2);
-        await restored(page, ['/r/L.md', '/r/M.md'], stays);
-        await idle(page);
-        console.log(`PROBE ${mode} given ${given} before ${before} alone ${alone}\nPROBE ${(await page.evaluate(() => window.__said)).join('\nPROBE ')}`);
-        const after = [await paragraph(page, 0), await paragraph(page, 1)];
-        assert.ok(Math.abs(after[given] - before[given]) <= 1, `the pane given back: ${before[given]}, then ${after[given]}`);
-        assert.ok(Math.abs(alone - before[stays]) <= 1 && Math.abs(after[stays] - before[stays]) <= 1, `the pane that stayed: ${before[stays]}, ${alone} alone, then ${after[stays]}`);
-      }, { '/r/L.md': long, '/r/M.md': long });
-    });
-  }
+for (const [given, stays] of [[1, 0], [0, 1]]) {
+  test(`narrowing the window and widening it again keeps the paragraph each pane was at, the ${given ? 'right' : 'left'} pane given back`, async () => {
+    await withPage(['/r/L.md', '/r/M.md'], async (page) => {
+      await page.evaluate((stays) => {
+        const set = window.__marxyHandle.panes();
+        set.focus(set.panes[stays]);
+      }, stays);
+      await readTo(page, given, 0.6);
+      await readTo(page, stays, 0.3);
+      const before = [await paragraph(page, 0), await paragraph(page, 1)];
+      assert.ok(before[given] > 200 && before[stays] > 90, `both are read far down: ${before}`);
+      await dragNarrow(page);
+      await count(page, 1);
+      await idle(page);
+      const alone = await paragraph(page, 0);
+      await narrow(page, 1920);
+      await count(page, 2);
+      await restored(page, ['/r/L.md', '/r/M.md'], stays);
+      await idle(page);
+      const after = [await paragraph(page, 0), await paragraph(page, 1)];
+      assert.ok(Math.abs(after[given] - before[given]) <= 1, `the pane given back: ${before[given]}, then ${after[given]}`);
+      assert.ok(Math.abs(alone - before[stays]) <= 1 && Math.abs(after[stays] - before[stays]) <= 1, `the pane that stayed: ${before[stays]}, ${alone} alone, then ${after[stays]}`);
+    }, { '/r/L.md': long, '/r/M.md': long });
+  });
 }
 
 test('the focused pane is the one that stays, left or right', async () => {

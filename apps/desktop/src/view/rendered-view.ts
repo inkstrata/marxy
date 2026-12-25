@@ -1430,15 +1430,6 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     };
   }
 
-  /** The reader's place on a page a resize has just laid out anew. */
-  function placeThroughResize(path: string): HeldPosition {
-    // A place a repaint or a relayout holds is the reader's: the page under it is still being set, and a place read
-    // off it now (a chunk mounted above, a pass not yet put back) would be held in its stead.
-    if (heldPosition !== null && heldPosition !== resizeHold && heldPosition.path === path) return heldPosition;
-    // Read as the table last saw the page: the new width is laid out already, and the reader saw the old one.
-    return exactly(placeSeen(path));
-  }
-
   /** Holds `p` until the resize burst it was read for has been laid out, or the reader scrolls. */
   function holdThroughResize(p: ReadingPosition): void {
     resizeReleased.set(p, false);
@@ -1895,7 +1886,11 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       viewportWidth = window.innerWidth;
       const path = openPathNow();
       if (before === null && path && shown) {
-        before = placeThroughResize(path);
+        // A place a repaint or a relayout holds is the reader's: the page under it is still being set, and a place read
+        // off it now (a chunk mounted above, a pass not yet put back) would be held in its stead.
+        const held = heldPosition !== null && heldPosition !== resizeHold && heldPosition.path === path ? heldPosition : null;
+        // Read as the table last saw the page: the new width is laid out already, and the reader saw the old one.
+        before = held ?? exactly(placeSeen(path));
         if (scroller !== document.documentElement) holdThroughResize(before);
       }
       clearTimeout(pending);
@@ -3091,9 +3086,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     const path = openPathNow() ?? '';
     // Source keeps its own place over a new box (`keepSourcePlace`).
     if (viewMode !== 'rendered' || !shown || path === '') return position();
-    // The burst's own hold, taken by the resize observer if it ran first; else the page is as that observer will find it.
-    if (resizeHold !== null && resizeHold.path === path) return resizeHold;
-    return doc.clientWidth !== seenWidth ? placeThroughResize(path) : position();
+    // A place held (by the resize observer if it ran first, or while the page is still being set for the width before this
+    // one) or landed on is the reader's; else the page is as that observer will find it.
+    if (heldPosition?.path === path || (anchor !== null && !anchorShare)) return awaited(path);
+    return doc.clientWidth !== seenWidth ? exactly(placeSeen(path)) : position();
   }
 
   const view: RenderedView = {
