@@ -6,7 +6,8 @@
 //! nothing new to call.
 //!
 //! One request a line, as JSON with an `id`: `eval` (a script whose value is text), `key` (a key pressed), `close` (the
-//! window's close button) or `front` (the app brought to the front). One answer a line: `CHECK <id> <JSON>`.
+//! window's close button) or `front` (the app brought to the front, and whether its window has
+//! the keyboard yet). One answer a line: `CHECK <id> <JSON>`.
 
 use objc2::rc::Retained;
 use objc2::MainThreadMarker;
@@ -71,7 +72,9 @@ fn answer(app: &AppHandle, Request { id, ask }: Request) {
         Ask::Key(key) => app.run_on_main_thread(move || done(press(&key))),
         Ask::Close => app
             .run_on_main_thread(move || done(key_window().map(|window| window.performClose(None)))),
-        Ask::Front => main.set_focus().map(|()| done(Ok(()))),
+        Ask::Front => main
+            .set_focus()
+            .and_then(|()| app.run_on_main_thread(move || done(key_window().map(|_| ())))),
     };
     if let Err(e) = asked {
         done(Err(e.to_string()));

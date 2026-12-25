@@ -103,7 +103,12 @@ async function openWindow({ exe, file, env, running }) {
       if (Date.now() > end) throw new Error(`no window to read in 60 s: ${error.message}`);
     }
   }
-  await told('front');
+  // Asked again until it has the keyboard: the system brings an app to the front in its own time.
+  for (const end = Date.now() + 20_000; ; await wait(250)) {
+    const why = await ask('front');
+    if (why === null) break;
+    if (Date.now() > end) throw new Error(why);
+  }
   return {
     app,
     env,

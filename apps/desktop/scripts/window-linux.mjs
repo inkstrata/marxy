@@ -25,6 +25,15 @@ const onPath = (name) => (process.env.PATH ?? '').split(delimiter).some((dir) =>
 /** The programs this machine lacks, by the packages that hold them. */
 const missing = () => Object.keys(PACKAGES).filter((name) => !onPath(name)).map((name) => PACKAGES[name]);
 
+/** `ask`'s answer once it gives one, or `what` as an error after 15 s. */
+async function until(ask, what) {
+  for (const end = Date.now() + 15_000; ; await wait(50)) {
+    const answer = await ask().catch(() => null);
+    if (answer) return answer;
+    if (Date.now() > end) throw new Error(what);
+  }
+}
+
 const freePort = () =>
   new Promise((resolve, reject) => {
     const server = createServer().once('error', reject);
@@ -101,6 +110,8 @@ export async function openDesk() {
       return out;
     };
     const xdo = (...args) => run('xdotool', ...args);
+    // A window made before openbox is there never gets the keyboard; it answers for the desktops once it is.
+    await until(() => xdo('get_num_desktops'), 'openbox gave no desktop');
     /** The system clipboard's text; nothing while it holds none. */
     const clipboard = () => run('xclip', '-selection', 'clipboard', '-out').catch(() => '');
     return { env, close, clipboard, endOfFile: 'Mod+End', open: (exe, file, more) => openWindow({ exe, file, env: { ...env, ...more }, start, xdo }) };
@@ -136,6 +147,9 @@ async function openWindow({ exe, file, env, start, xdo }) {
     }
   }
   const at = `/session/${session.sessionId}`;
+  // Given by the window manager as to any new window, never asked for here. The page's own word is no help: under WebDriver
+  // it says it has the keyboard when it has not.
+  await until(async () => Number(await xdo('getactivewindow', 'getwindowpid')) === app.pid, 'the window was not given the keyboard');
   return {
     app,
     env,
