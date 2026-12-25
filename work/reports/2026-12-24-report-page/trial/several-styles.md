@@ -27,10 +27,10 @@ A page in the shape of a report, with `src/a.ts`, `src/b.ts:12`, `docs/c.md` and
 
 ## A table with the tag first, and one of figures
 
-| ID | Severity | Dates | Finding | Where |
+| ID | Severity | Dates | Where | Finding |
 | --- | --- | --- | --- | --- |
-| WEB-01 | [BLOCKER] | 3 to 5 Dec | The first screen waits for a font that is never on the page, so nothing is painted for a second | `packages/theme/src/font-faces.ts:120-164` |
-| WEB-02 | [SHOULD] | 5 Dec | A held key opens the same file eleven times over and leaves eleven watchers behind it | `apps/desktop/src/document/open.ts:47` |
+| WEB-01 | [BLOCKER] | 3 to 5 Dec | `packages/theme/src/font-faces.ts:120-164` | The first screen waits for a font that is never on the page, so nothing is painted for a second |
+| WEB-02 | [SHOULD] | 5 Dec | `apps/desktop/src/document/open.ts:47` | A held key opens the same file eleven times over and leaves eleven watchers behind it |
 
 | ID | Runs | Median | p95 | Worst |
 | --- | --- | --- | --- | --- |

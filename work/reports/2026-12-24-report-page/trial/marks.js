@@ -31,7 +31,8 @@
       const ids = rows.length > 0 && whole.filter(Boolean).length === rows.length;
       table.dataset.cols = String(heads.length);
       if (ids) { table.dataset.marxyIds = String(Math.max(...whole.map((w) => w.length))); table.style.setProperty('--ids', table.dataset.marxyIds); }
-      const said = rows.length && ids ? heads.findIndex((_, i) => { if (i === 0) return false; const v = rows.map((r) => r.cells[i]?.textContent.trim() ?? '').filter(Boolean); return v.length > 0 && !v.every((x) => /^\[[^\]]{1,24}\]$/.test(x)) && v.filter((x) => x.length > 20).length * 2 >= v.length; }) : -1;
+      const own = (c) => { if (!c) return ''; const k = c.cloneNode(true); for (const e of k.querySelectorAll('code')) e.remove(); return k.textContent.split(/\s+/).filter((w) => !w.includes('/') && (w.length <= 20 || /[\u3000-\u9fff\uac00-\ud7af]/.test(w))).join(' ').trim(); };
+      const said = rows.length && ids ? heads.findIndex((_, i) => { if (i === 0) return false; const v = rows.map((r) => r.cells[i]?.textContent.trim() ?? '').filter(Boolean); return v.length > 0 && !v.every((x) => /^\[[^\]]{1,24}\]$/.test(x)) && rows.filter((r) => own(r.cells[i]).length > 20).length * 2 >= v.length; }) : -1;
       if (said > 0) table.dataset.says = String(said);
       for (const r of rows) [...r.cells].forEach((c, i) => {
         c.dataset.head = heads[i] ?? ''; if (i === said) c.classList.add('marxy-says');

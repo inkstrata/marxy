@@ -39,5 +39,5 @@
 {"file": "1a-real-text", "say": "1a with the id left in the text", "docs": ["list"], "sizes": ["middle"], "clip": {"x": 360, "y": 44, "width": 700, "height": 720}, "scale": 2, "css": ["page.css", "list-hung.css", "list-hung-text.css"], "to": "^MT-01"},
 {"file": "1a-wide", "say": "1a in a window of 1800", "docs": ["list"], "sizes": ["wide"], "clip": {"x": 360, "y": 44, "width": 1000, "height": 760}, "scale": 1.5, "css": ["page.css", "list-hung.css"], "opts": {"lift": true}, "to": "^MT-01"},
 {"file": "1a-headings-wide", "say": "1a, headings, in a window of 1800", "docs": ["heads"], "sizes": ["wide"], "clip": {"x": 360, "y": 44, "width": 1000, "height": 760}, "scale": 1.5, "css": ["page.css", "list-hung.css", "heads-hung.css"], "opts": {"lift": true}, "to": "^REL-04"},
-{"file": "4a-tag-first", "say": "4a: a tag and a date before the sentence", "docs": ["mixed"], "sizes": ["narrow"], "clip": {"x": 44, "y": 44, "width": 576, "height": 640}, "scale": 2, "css": ["page.css", "records.css"], "to": "^WEB-01"}
+{"file": "4a-tag-first", "say": "4a: a tag, a date and a path before the sentence", "docs": ["mixed"], "sizes": ["narrow"], "clip": {"x": 44, "y": 44, "width": 576, "height": 640}, "scale": 2, "css": ["page.css", "records.css"], "to": "^WEB-01"}
 ]

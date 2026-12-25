@@ -138,8 +138,9 @@ scrolls sideways, and it is the same page as section 1. In 4b half the columns a
 | Between rows | 9 px, a rule, 10 px |
 
 - **Which cell is the sentence:** the first column of words after the id that does not hold bracketed tags only. A column is of words when at least half of its
-  filled cells have more than 20 characters (a wide character counts as two). Of the 96 tables of findings that a simpler,
-  line-by-line count sees in this repository (the count above has 95), that is the second column 94 times and the third once, after a column of dates ([`count-sentence.mjs`](count-sentence.mjs)). With the tag or a date first:
+  filled cells have more than 20 characters **of their own words**: code spans are left out, and so are runs with a slash and single runs of more than 20
+  characters without a wide character (a path, an address, a file's name). So the path in `ID | Where | Finding` is a field. Of the 96 tables of findings that a simpler,
+  line-by-line count sees in this repository (the count above has 95), that is the second column 94 times and the third once, after a column of dates ([`count-sentence.mjs`](count-sentence.mjs)). With a tag, a date and a path first:
   [picture](pictures/4a-tag-first.png).
 - **Nothing changes places.** The sentence and the fields stand in the table's own order, so what is seen, read aloud and
   copied is in one order. Only the id and the tag stand to the left.
@@ -306,7 +307,7 @@ outstanding work loses severity and handling at the paper's edge [today](picture
 
 - **The paper's width decides again.** A table was measured for the window, and A4 leaves 658 px. `printPane` asks `wide-tables.ts` to
   decide for the paper's width before it prints, and puts the window's answer back in `done`.
-- **A table without ids** that is wider than the paper cannot be scrolled there, so it is made to fit: in print
+- **A table that is not set as a list** and is wider than the paper cannot be scrolled there, so it is made to fit: in print
   `max-width: 100%`, `overflow-wrap: anywhere`, and names may break. A broken name is better than a lost column.
 - An id hangs as far as the paper's own margin beside the text allows, by the same rule as in a narrow pane.
 - A row, in either form, is not split between pages (`break-inside: avoid`). A finding in a list may be, since some are half a page.
@@ -326,7 +327,7 @@ One pull request each, each of use alone. The row F111 is closed by the last.
 2. **Findings** (M). Core's rule with its counts as a test (`leadOf`, `findingsOf` and which column is the sentence), the marks for lists and headings, sections 1 and 2, the typesetter's
    two changes (the hung id, the hyphen inside an id, a date or a range). Tests: `REL-WIN-12b` at every width of a paragraph; text edge and ids' edge at 620, 1200 and 1800; the line box is 30; find `MT-02`,
    copy an item, `j` over the list, `v`; a reload that adds a finding; *show as* to report and back.
-3. **The list form** (M). Section 4 and the print's own measuring. Tests: the table at 1800 is a table, at 620 a list; widening brings it back; `ID | Severity | Finding` has its sentence; a table of figures stays a table; every
+3. **The list form** (M). Section 4 and the print's own measuring. Tests: the table at 1800 is a table, at 620 a list; widening brings it back; `ID | Severity | Finding` and `ID | Where | Finding` have their sentence; a table of figures stays a table; every
    cell's text is on the screen's width; roles; the cell cursor.
 4. **The outline** (M). Section 6. Tests: rows for a heading, a list and a table; the filter by tag; 51 headings start closed but for one; the reader's
    choice stands after a scroll and a reload; a docs page starts open.
@@ -346,7 +347,7 @@ later in one line of the sheet and one short list.
 - Right-to-left reports. The rules above use start and end throughout, so they should mirror; no page was drawn.
 - The outline's pictures were drawn by changing the drawer's rows from outside, not by the panel's code.
 - The print was Chromium's `page.pdf` with the attributes `printPane` sets, not the system's print dialog. The two print rules that no
-  picture shows are the fitting of tables without ids and the rows kept whole.
+  picture shows are the fitting of tables that stay tables and the rows kept whole.
 - The times were taken on a PC that was doing other work.
 
 ## The files

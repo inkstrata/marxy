@@ -2,7 +2,7 @@ async (o) => {
   const wait = (n) => new Promise((r) => setTimeout(r, n));
   window.marxy.handle.frame().left.show('outline', undefined, false); await wait(900);
   if (o.today) return 'today';
-  const ID = /^([A-Z]{1,8}(?:-[A-Z]{1,8}){0,2}-?\d{1,4}[a-z]?)(?!\w)(?:\s?[·:.\u2014-](?=\s))?\s*(?:\[([^\]]{1,24})\])?\s*(.*)$/s;
+  const ID = /^([A-Z]{1,8}(?:-[A-Z]{1,8}){0,2}-?\d{1,4}[a-z]?)(?!\w)(?:\s?[·:.\u2013\u2014-](?=\s))?\s*(?:\[([^\]]{1,24})\])?\s*(.*)$/s;
   const body = document.querySelector('.marxy-drawer .marxy-l-row').parentElement; const rows = () => [...body.querySelectorAll('.marxy-l-row')];
   const depth = (r) => Number(r.style.getPropertyValue('--marxy-l-depth'));
   const finding = (r, text) => { const m = ID.exec(text); if (!m) return false; const nm = r.querySelector('.marxy-l-nm'); nm.replaceChildren(); const id = document.createElement('span'); id.textContent = m[1]; id.style.cssText = 'font-family:var(--marxy-face-mono);font-size:.9em;color:var(--marxy-color-text-faint);margin-inline-end:8px'; const t = document.createElement('span'); t.textContent = m[3]; t.style.color = 'var(--marxy-color-text)'; nm.append(id, t); r.querySelector('.marxy-l-bar')?.remove(); r.querySelector('.marxy-l-n')?.remove(); r.dataset.finding = m[2] ?? ''; return true; };
