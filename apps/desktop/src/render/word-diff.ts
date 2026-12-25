@@ -35,9 +35,15 @@ function paint(row: DiffRow, tokens: readonly string[], changed: readonly boolea
   row.el.classList.add(PAIRED);
 }
 
-/** Marks changed words over `rows`, a code block's lines in order; a line cut short for length is left as it is. */
+/** The longest line drawn whole for a word of it that changed: a long paragraph, never a file that is one line. */
+const LINE_MAX = 10_000;
+
+/**
+ * Marks changed words over `rows`, a code block's lines in order. A line the highlighter cut short for its length is drawn
+ * whole when a word in it changed: cut, the two sides would read the same.
+ */
 export function markWordChanges(rows: readonly DiffRow[]): void {
-  const whole = (r: DiffRow): boolean => r.el.textContent === r.source;
+  const whole = (r: DiffRow): boolean => r.source.length <= LINE_MAX;
   let k = 0;
   while (k < rows.length) {
     if (rows[k]!.lineClass !== DIFF_LINE_DEL) {

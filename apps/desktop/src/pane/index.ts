@@ -13,6 +13,7 @@ import { createUntitledNamer, documentName, isUntitled } from '../document/untit
 import { isArchiveEntry } from '../document/entries.ts';
 import { onEncodingChoice } from '../document/encoding.ts';
 import { installVersionRecorder } from '../versions/recorder.ts';
+import { createSince, growsByNature, type SinceTracker } from '../since/since.ts';
 import { createMoved, type Moved } from '../files/moved.ts';
 import { kindsMoved } from '../commands/kind.ts';
 import { buildAppContext } from '../selection/bind.ts';
@@ -76,6 +77,8 @@ export type AppPanes = PaneSet<AppPane> & {
   foldStore(store: DocumentStore): Promise<void>;
   /** One store per open document, shared by the panes and by the left section's staged files (left/held.ts). */
   readonly stores: StoreRegistry;
+  /** What other programs changed in each open file since the reader last saw it (`since/since.ts`). */
+  readonly since: SinceTracker;
 };
 
 /** Stores kept open for tabs the reader left: three, and none over 16 MB, so a long session holds a bounded few. */
@@ -87,8 +90,10 @@ export function createPanes(deps: PanesDeps): AppPanes {
   const moved = createMoved();
   /** Stores whose folder could not be watched: nothing would tell a warm one its file changed. */
   const unwatched = new WeakSet<DocumentStore>();
+  let savedHere: SinceTracker['saved'] | null = null;
   const stores = createStoreRegistry({
     onClosed: (path) => shell.forgetRead?.(path),
+    onSaved: (path, was, now) => savedHere?.(path, was, now),
     warm: {
       limit: WARM_STORES,
       keeps(store) {
@@ -98,7 +103,10 @@ export function createPanes(deps: PanesDeps): AppPanes {
     },
   });
   // A store kept for a file read under another encoding would show the old reading.
-  const offEncoding = onEncodingChoice((path) => void stores.drop(path));
+  const offEncoding = onEncodingChoice((path) => {
+    stores.drop(path);
+    since.forget(path);
+  });
   /** Scratch paths for this window: never one twice, so two scratch documents never share a history. */
   const untitled = createUntitledNamer();
   /** Every view made and not yet destroyed: a pane that went without its view going shows up here. */
@@ -221,10 +229,20 @@ export function createPanes(deps: PanesDeps): AppPanes {
   // Local versions: each store the panes open is followed, and a copy kept before each save and before each
   // outside change, after first text; none at its open. Here and not in app.ts, which the composition-root gate holds under 300 lines.
   const versions = installVersionRecorder({ shell, panes, rootFor: (path) => deps.open.index.rootFor(path), ready: deps.view.measure.ready });
+  // What another program changes in an open file, against what the reader last had in front of them.
+  const since = createSince({
+    shown: () => panes.panes.flatMap((pane) => {
+      const store = pane.content.store();
+      return store ? [{ store, grows: growsByNature(store.snapshot().path, pane.kind()) }] : [];
+    }),
+    onAnyDocumentChange: (cb) => followAnyDocument(panes, cb),
+  });
+  savedHere = since.saved;
   // Its earlier copies are filed under the new name when a file is renamed (the key is made from the path).
   const offMoved = [
     moved.register('reading place', (move) => deps.open.persistence.moved(move)),
     moved.register('kind chosen', kindsMoved(shell, deps.open.index)),
+    moved.register('what changed since it was last seen', (move) => since.moved(move)),
     moved.register('trust', (move) => deps.view.trust.moved(move)),
     versions && moved.register('earlier copies', (move) => versions.moved(move)),
   ];
@@ -248,6 +266,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
     moved,
     destroy() {
       offEncoding();
+      since.destroy();
       stores.clearWarm();
       looks.stop();
       for (const off of offMoved) off?.();
@@ -263,6 +282,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
       });
     },
     stores,
+    since,
     foldStore,
     onAnyDocumentChange: (cb: () => void) => followAnyDocument(panes, cb),
     debugCounts() {
