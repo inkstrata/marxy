@@ -179,6 +179,10 @@ fn zip_of(parts: &[(&str, &str)]) -> Vec<u8> {
 fn ods_with(content: &str) -> Vec<u8> {
     zip_of(&[
         ("mimetype", "application/vnd.oasis.opendocument.spreadsheet"),
+        (
+            "META-INF/manifest.xml",
+            r#"<?xml version="1.0"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"/>"#,
+        ),
         ("content.xml", content),
     ])
 }
@@ -272,6 +276,10 @@ fn xlsx_with(codes: &[&str], rows: &[(&str, &str)]) -> Vec<u8> {
         (
             "[Content_Types].xml",
             r#"<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>"#,
+        ),
+        (
+            "_rels/.rels",
+            r#"<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>"#,
         ),
         (
             "xl/workbook.xml",
