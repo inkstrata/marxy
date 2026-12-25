@@ -19,7 +19,7 @@ import type { Command } from '../../commands/registry.ts';
 import type { DocumentSnapshot, DocumentStore } from '../../document/store.ts';
 import { PAPER, htmlDocument } from '../../export/build.ts';
 import { bundleBase, bundleEntries, briefOf, chosenAs, defaultWhat, exportName, formsFor, isTextual, joinedMarkdown, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesFeed, notesMarkdown, relativeTo, stemOf, type BundleFile, type BundleOptions, type ExportAs, type ExportForm, type ExportWhat, type FileKind, type NotesOfFile } from '../../export/model.ts';
-import { lookColours, partHtml, partText, paintsWholeSheet, printPane, withIdPrefix, type Folds } from '../../export/page.ts';
+import { lookColours, partHtml, partText, paintsWholeSheet, printPane, rowsStill, withIdPrefix, type Folds } from '../../export/page.ts';
 import { bytesOnDisk, fileBytesFor, pageText, strictUtf8, textOfClosedBytes, type EncodingShell } from '../../document/encoding.ts';
 import { addressesOf, pointedFiles } from '../../export/pointed.ts';
 import { fileHtml } from '../../render/export-file.ts';
@@ -409,6 +409,12 @@ async function runJob(ctx: Ctx, how: 'save' | 'peek' | 'copy'): Promise<void> {
     const pane = ctx.pane();
     if (!pane) return;
     await handle.contentComplete();
+    // The rows of a long file are read to its last first; another file may have come to the pane by then.
+    await rowsStill(pane.view.host.article);
+    if (pane.path() !== J.path) {
+      notify({ kind: 'refused', text: `${basename(J.path ?? '')} is not printed · another page took its place before it was ready` });
+      return;
+    }
     notify({ kind: 'info', text: 'The page is with the system’s print · choose Save as PDF there · nothing is sent anywhere', fades: true });
     printPane({ host: pane.host, article: pane.view.host.article }, { colours: st.look === 'worn' ? 'look' : 'paper', paper: st.paper, folds: st.folds, notes: st.notes, range: J.what === 'selection' && J.part ? { start: J.part.start, end: J.part.end } : null });
     return;

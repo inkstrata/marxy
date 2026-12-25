@@ -66,7 +66,8 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
    where each line begins and ends in the bytes (`reading/lines.ts`), the lines on screen drawn and the rest
    drawn as the page scrolls (`view/reading-lines.ts`). Markdown read so is not parsed: its Outline comes from a
    scan of the line index (`reading/heading-scan.ts`), and Show rendered (`read-as/show-rendered.ts`) opens it
-   again as its page, parsed in the worker (in slices on the page where none can start).
+   again as its page, parsed in the worker (in slices on the page where none can start). While either page is printed, its
+   rows or lines, to a bound, stand beside the ones on screen for the paper alone (`view/paper-rows.ts`).
 6. **Render and sanitise.** `renderDocumentSafeHtml` (`packages/core/src/render/pipeline.ts`) renders the
    tree to HTML and passes it through the allow-list sanitiser (`packages/core/src/sanitize/`). Provenance
    is written under per-render secret attribute names and published as `data-marxy-s` / `data-marxy-e`

@@ -13,6 +13,7 @@ import {
   indexSome,
   parseSome,
   READING_MAX_ROWS,
+  firstOf,
   readingRowsNote,
   recordsHeadText,
   rowAt,
@@ -20,6 +21,7 @@ import {
   rowHolds,
   rowRange,
   rowsHolding,
+  rowHtml,
   rowsHtml,
   rowsSettled,
   sortByKeys,
@@ -35,6 +37,7 @@ import {
 import type { Pace } from '@marxy/core/src/data/table-view.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import type { ViewerFind } from '../viewers/types.ts';
+import { markupFor, standForPaper } from './paper-rows.ts';
 
 /** A slice of reading, sorting or finding holds the main thread about this long. */
 const SLICE_MS = 8;
@@ -78,8 +81,15 @@ export interface RowsView {
   countHolding(q: string, counted: () => void): { readonly shown: number; readonly total: number } | null;
   /** Find over every row, for a table drawn in part. */
   readonly find: ViewerFind;
-  /** Resolves when every row is indexed (and, for records, parsed). */
+  /** Resolves when every row is indexed (and, for records, parsed), or the page is gone. */
   settled(): Promise<void>;
+  /** Resolves when, besides, no sort or filter is under way: the rows are the ones the reader asked for. */
+  still(): Promise<void>;
+  /**
+   * The view's rows drawn for paper in place of the ones near the screen, until the function returned
+   * is called; null when the page has every row.
+   */
+  toPaper(): (() => void) | null;
   destroy(): void;
 }
 
@@ -309,10 +319,9 @@ export function mountRows(o: RowsOptions): RowsView {
   // ---- reading every row, in the background ----------------------------------------------------------------------
 
   const head = root.querySelector<HTMLElement>('[data-marxy-rows-head]');
-  let settledDone: Promise<void>;
+  let resolve!: () => void;
+  const settledDone = new Promise<void>((r) => (resolve = r));
   {
-    let resolve!: () => void;
-    settledDone = new Promise((r) => (resolve = r));
     const columnsAt = rows.columns.length;
     const finish = (): void => {
       if (head) head.textContent = recordsHeadText(rows);
@@ -382,7 +391,15 @@ export function mountRows(o: RowsOptions): RowsView {
 
   const sortNote = (): HTMLElement | null => root.querySelector<HTMLElement>('[data-marxy-sort-note]');
 
-  async function sortBy(col: number): Promise<void> {
+  const passes = new Set<Promise<unknown>>();
+  /** `pass`, waited for by `still`. */
+  function underWay<T>(pass: Promise<T>): Promise<T> {
+    passes.add(pass);
+    void pass.finally(() => passes.delete(pass)).catch(() => {});
+    return pass;
+  }
+
+  async function sort(col: number): Promise<void> {
     const th = table.tHead?.rows[0]?.cells[col];
     if (!th) return;
     const gen = ++generation;
@@ -451,7 +468,7 @@ export function mountRows(o: RowsOptions): RowsView {
     return mask;
   }
 
-  async function filter(q: string): Promise<{ readonly shown: number; readonly total: number } | null> {
+  async function keepHolding(q: string): Promise<{ readonly shown: number; readonly total: number } | null> {
     const gen = ++generation;
     table.setAttribute('data-marxy-row-filter', q);
     const mask = await holding(q, gen, true);
@@ -643,8 +660,18 @@ export function mountRows(o: RowsOptions): RowsView {
     draw(true, yFor(r, vh));
   }
 
+  function toPaper(): (() => void) | null {
+    if (!windowed()) return null;
+    const all = viewCount();
+    const { html, drawn: shown } = markupFor(all, (k) => rowHtml(rows, order ? order[k]! : k));
+    const made = document.createElement('template');
+    made.innerHTML = html;
+    return standForPaper(tbody, made.content, root.querySelector('.marxy-reading-scroll') ?? table, shown < all ? firstOf(shown, 'row', all) : '');
+  }
+
   const view: RowsView = {
     windowed,
+    toPaper,
     // scale: once per copy of a select all, not per key or scroll
     allRowsIn: (doc) => {
       const t = doc.createElement('template');
@@ -652,15 +679,21 @@ export function mountRows(o: RowsOptions): RowsView {
       return t.content;
     },
     ensureThrough,
-    sortBy,
-    filter,
+    sortBy: (col) => underWay(sort(col)),
+    filter: (q) => underWay(keepHolding(q)),
     clearFilter,
     filterOn: () => keep?.q ?? null,
     countHolding,
     find,
     settled,
+    still: async () => {
+      await settled();
+      while (passes.size > 0) await Promise.allSettled(passes);
+    },
     destroy() {
       destroyed = true;
+      // Whoever waits for the rows is let go, and finds the page gone.
+      resolve();
       generation++;
       findGen++;
       document.removeEventListener('scroll', onScroll, { capture: true });

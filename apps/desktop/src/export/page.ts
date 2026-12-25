@@ -5,6 +5,8 @@ import { htmlFromRange } from '../selection/copy-html.ts';
 import { textFromRange } from '../selection/copy-text.ts';
 import { isLightVariant } from '../source/page-scheme.ts';
 import { PAPER, type ExportColourSet } from './build.ts';
+import { linesViewIn } from '../view/reading-lines.ts';
+import { rowsViewIn } from '../view/reading-rows.ts';
 import { fitToSheet, paperRules, sheetWidth } from './on-paper.ts';
 
 export type Folds = 'shown' | 'open';
@@ -188,6 +190,11 @@ export function lookColours(article: HTMLElement): ExportColourSet {
   };
 }
 
+/** Resolves when every row or line of the page is known and in the order asked for, so a print can take them all. */
+export async function rowsStill(article: HTMLElement): Promise<void> {
+  await (rowsViewIn(article) ?? linesViewIn(article))?.still();
+}
+
 export interface PrintChoices {
   readonly colours: 'paper' | 'look';
   readonly paper: 'A4' | 'Letter';
@@ -234,6 +241,9 @@ export function printPane(pane: { readonly host: HTMLElement; readonly article: 
   rules.push(paperRules(scope));
   if (c.folds === 'open') rules.push(`@media print { ${scope} :is(.marxy-fold-out, .marxy-focus-out) { display: revert !important; } }`);
   if (!c.notes) rules.push(`@media print { ${scope} .marxy-mnote { display: none !important; } }`);
+  // What the page draws as it scrolls is all drawn for the sheet, and let go when the print is over. Such a page has no
+  // cursor, so it is never printed in part.
+  const letGo = pane.article.hidden ? null : (rowsViewIn(pane.article) ?? linesViewIn(pane.article))?.toPaper();
   let out: HTMLElement[] = [];
   if (c.range) {
     out = topBlocks(pane.article).filter((el) => {
@@ -263,6 +273,7 @@ export function printPane(pane: { readonly host: HTMLElement; readonly article: 
     printing = null;
     clearTimeout(fallback);
     fitted.unmark();
+    letGo?.();
     delete root.dataset.marxyPrint;
     pane.host.removeAttribute('data-marxy-print-pane');
     if (sheet) document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
