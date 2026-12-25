@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { showPanel, withFrame } from './support/frame.mjs';
+import { storedZip } from './support/stored-zip.mjs';
 import { frames, holdBudget, skip } from './support/kit.mjs';
 
 // The longest the main thread may be held while 20,000 entries open and scroll: 0.1 to 1 s on the machines measured, many
@@ -31,42 +32,6 @@ const FILES = {
 
 /** As the page says a size. */
 const shortSize = sizeWords;
-
-/** A zip of `[name, bytes]` entries, stored, with the directory a reader lists from. */
-function storedZip(entries) {
-  const locals = [];
-  const central = [];
-  let at = 0;
-  for (const [name, data] of entries) {
-    const raw = Buffer.from(data);
-    const n = Buffer.from(name);
-    const head = Buffer.alloc(30);
-    head.writeUInt32LE(0x04034b50, 0);
-    head.writeUInt16LE(20, 4);
-    head.writeUInt32LE(raw.length, 18);
-    head.writeUInt32LE(raw.length, 22);
-    head.writeUInt16LE(n.length, 26);
-    const cd = Buffer.alloc(46);
-    cd.writeUInt32LE(0x02014b50, 0);
-    cd.writeUInt16LE(20, 4);
-    cd.writeUInt16LE(20, 6);
-    cd.writeUInt32LE(raw.length, 20);
-    cd.writeUInt32LE(raw.length, 24);
-    cd.writeUInt16LE(n.length, 28);
-    cd.writeUInt32LE(at, 42);
-    locals.push(head, n, raw);
-    central.push(cd, n);
-    at += 30 + n.length + raw.length;
-  }
-  const cdBytes = Buffer.concat(central);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(entries.length, 8);
-  end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(cdBytes.length, 12);
-  end.writeUInt32LE(at, 16);
-  return new Uint8Array(Buffer.concat([...locals, cdBytes, end]));
-}
 
 const blur = (page) => page.evaluate(() => document.activeElement instanceof HTMLElement && document.activeElement.blur());
 const keys = async (page, ...list) => {

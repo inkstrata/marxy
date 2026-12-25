@@ -48,6 +48,7 @@ import { fileCardElement, handOver } from './card.ts';
 import { byteCard, factsCard, readingCard } from './cards.ts';
 import { asItIs, bytesOf } from './exports.ts';
 import type { ViewedFile } from './file.ts';
+import { plainReason } from '../theme/reader-config.ts';
 import { createHexView, type HexView } from './hex.ts';
 import { nextViewerId, viewerChanged } from './signal.ts';
 import { tabState, type TabState } from './tab-state.ts';
@@ -226,7 +227,7 @@ export function createFontViewer(o: FontOptions): PaneViewer {
       (e: unknown) => {
         if (closed) return;
         held.state = 'refused';
-        held.why = e instanceof Error ? e.message : String(e);
+        held.why = plainReason(e, path);
         if (tab().face === i) draw();
         viewerChanged();
       },
@@ -384,6 +385,9 @@ export function createFontViewer(o: FontOptions): PaneViewer {
   }
 
   const runsNow = (): TableRun[] => tableRuns(bytes, facts, tab().face);
+  /** A header and no table after it: its first bytes alone would name a format. A WOFF2's tables are known from its facts only. */
+  const tableless = (): boolean => runsNow().length === 0 && (facts !== null || magicOf(bytes)?.format !== 'a WOFF2 font');
+  const formatNow = (): string => (tableless() ? 'a font with no tables' : fontFormatWords(facts?.format ?? formatOfName(path)));
   let tablesBox: HTMLElement | null = null;
   const tableRows = new Map<string, HTMLElement>();
 
@@ -511,13 +515,15 @@ export function createFontViewer(o: FontOptions): PaneViewer {
         'Drawn from the file by the webview, as a web page draws a web font. It is never installed, and nothing in it runs.',
         'The sample text belongs to this tab and is not kept.',
       ],
-      facts ? fontLine(facts, f) : fontFormatWords(formatOfName(path)),
+      facts && !tableless() ? fontLine(facts, f) : formatNow(),
       'marxy-font-line',
     );
     if (account) col.append(account);
     if (faces.length > 1) col.append(facesRow());
     if (d.state === 'refused') {
-      col.append(el('p', 'marxy-font-note', `The webview would not draw this face: ${d.why}. Metadata lists its tables, and Source has the bytes.`), tablesSection());
+      const tables = runsNow().length > 0;
+      col.append(el('p', 'marxy-font-note', `The webview would not draw this face. Outline says why${tables ? ' and lists its tables' : ''}, and Source has the bytes.`));
+      if (tables) col.append(tablesSection());
       page.append(col);
       return page;
     }
@@ -574,7 +580,7 @@ export function createFontViewer(o: FontOptions): PaneViewer {
   const reading = readingCard({
     file,
     facts: () => null,
-    shownAs: () => (asCard && mode === 'rendered' ? 'a file card and the bytes' : `a font · ${fontFormatWords(facts?.format ?? formatOfName(path))}`),
+    shownAs: () => (asCard && mode === 'rendered' ? 'a file card and the bytes' : tableless() ? formatNow() : `a font · ${formatNow()}`),
     tiers: () => ({
       items: [
         { name: 'A specimen', words: 'drawn by the webview from the file' },
@@ -602,6 +608,12 @@ export function createFontViewer(o: FontOptions): PaneViewer {
     relevant: () => true,
     render(body) {
       const f = faceNow();
+      const d = drawn.get(tab().face);
+      if (d?.state === 'refused') body.append(factRow('not drawn', d.why));
+      if (tableless()) {
+        body.append(el('p', 'marxy-card-note', 'It has a font’s first bytes and no table after them.'));
+        return;
+      }
       if (!facts) {
         body.append(el('p', 'marxy-card-note', 'Its tables are read by the desktop app; this build has no reader for them.'));
         return;
@@ -729,7 +741,7 @@ export function createFontViewer(o: FontOptions): PaneViewer {
     passing: (m) => (m === 'source' || asCard ? [byte] : tab().glyph !== null ? [glyphCard] : []),
     headSay() {
       if (file.guessed) return { text: 'font · guessed', tone: 'guess', title: 'Read from its first bytes: its name does not say what it is · Metadata says why' };
-      if (mode === 'rendered' && !asCard && refused()) return { text: 'Tables only · the webview will not draw it', tone: 'tier', title: 'The webview’s font checker refused it · Metadata says what else' };
+      if (mode === 'rendered' && !asCard && refused()) return { text: `${tableless() ? 'No tables' : 'Tables only'} · the webview will not draw it`, tone: 'tier', title: 'The webview’s font checker refused it · Metadata says what else' };
       return null;
     },
     key(e, m) {
