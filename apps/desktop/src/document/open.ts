@@ -83,6 +83,8 @@ export interface OpenPathDeps {
    * through its store rather than read and parsed again. Without it, each open makes its own store.
    */
   readonly stores?: StoreRegistry;
+  /** Told of each save of a store made here, just before it is written (`StoreIo.beforeSave`). */
+  readonly beforeSave?: (bytes: Uint8Array) => Promise<void>;
   /** The window's watches: a store is watched once, however many panes show it, and follows its own path. */
   readonly watches: StoreWatches;
   /** Every view in the window that shows `store`, left to right, this one included. */

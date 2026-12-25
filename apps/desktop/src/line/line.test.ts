@@ -18,7 +18,7 @@ test('the first character picks the scope; anything else is Go', () => {
   assert.equal(KEEP_IN.grep, 'search');
   assert.equal(KEEP_IN.outline, 'outline');
   assert.equal(KEEP_IN.cmd, undefined);
-  assert.deepEqual(footHints('tx')[0], ['Enter', 'stage the change; nothing is written']);
+  assert.deepEqual(footHints('tx')[0], ['Enter', 'stage the change; the file is not changed yet']);
 });
 
 test('lines and ranges; written references', () => {

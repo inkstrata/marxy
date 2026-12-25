@@ -44,6 +44,11 @@ export interface StoreIo {
    * wait on its success: a copy that could not be made is the hook's to say.
    */
   beforeOverwrite?(path: string, replacing: Uint8Array): Promise<void>;
+  /**
+   * `bytes`, the store's own array, are about to be written to its file: awaited just before the write, so that what is kept of
+   * unsaved changes can say which bytes they became (drafts/keeper.ts). It bounds its own time and never rejects.
+   */
+  beforeSave?(bytes: Uint8Array): Promise<void>;
   /** The store for `path` closed: what an io holds for it can go (document/encoding.ts). */
   closed?(path: string): void;
 }
@@ -790,6 +795,7 @@ export function openDocumentStore(
         }
         // Parse under the new name before writing, so nothing after a successful write can throw.
         const moved = target === from ? null : { path: target, ...parse(target, renamed(state.buffer, target)) };
+        await io.beforeSave?.(bytes);
         try {
           // The baseline is `disk`, the bytes this store last loaded or wrote: the shell refuses the write if the file is no longer
           // them (another program wrote it, or Marxy did for something else), checking just before it replaces the file.
