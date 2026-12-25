@@ -2,7 +2,7 @@
 
 import { encodeSourceText, langOf, type Buffer } from '@marxy/core';
 import { entryRefusal, isArchiveEntry } from '../document/entries.ts';
-import { isUntitled } from '../document/untitled.ts';
+import { readAsPath } from '../document/untitled.ts';
 import { notify, paneOf } from '../notices/index.ts';
 import { Compartment, EditorState, type Extension, Transaction } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
@@ -55,7 +55,7 @@ export async function createSourceEditor(
   const attach = (): void => {
     const mine = ++generation;
     // The registry's id for the file, so a theme's `[data-marxy-lang]` scope reaches Source as it reaches Read.
-    const lang = isUntitled(buffer.path) ? 'markdown' : langOf(buffer.path);
+    const lang = langOf(readAsPath(buffer.path));
     if (lang === undefined) delete view.dom.dataset.marxyLang;
     else view.dom.dataset.marxyLang = lang;
     void attachLanguage(view, buffer, () => !destroyed && mine === generation, compartments.languageCompartment, undefined, early);

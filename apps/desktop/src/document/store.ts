@@ -13,7 +13,7 @@ import { byteScale, codeLanguageOf, createBuffer, lfParseOf, parseCode, parseMar
 import { buildNodeMap, type NodeMap } from '../render/post.ts';
 import { leaveSourceMode } from '../source/buffer-commit.ts';
 import { writeBeside } from './fork.ts';
-import { isUntitled } from './untitled.ts';
+import { isUntitled, readAsPath } from './untitled.ts';
 
 /** The privileged effects a store needs. `apps/desktop/src/shell` implements them; tests fake them. */
 export interface StoreIo {
@@ -334,9 +334,9 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   return true;
 }
 
-/** How `path` is parsed (the registry); `chosen` is the kind it is read as (`DocumentStore.rechoose`). A scratch document is Markdown. */
+/** How `path` is parsed (the registry); `chosen` is the kind it is read as (`DocumentStore.rechoose`). A scratch document is Markdown, or what it is a version of. */
 export function parserOfPath(path: string, chosen?: Kind): FileParser {
-  return isUntitled(path) ? 'markdown' : parserOf(path, chosen);
+  return parserOf(readAsPath(path), chosen);
 }
 
 /** How `path` is parsed as `chosen`, and in what language: a `.txt` read as a log and as a session are both code, in two. */
@@ -905,6 +905,8 @@ export function openDocumentStore(
     const from = state.path;
     if (from === to) return;
     if (state.disk !== null) io.recordRead?.(to, state.disk);
+    // With no file any more (displaced.ts), it has none that could have changed.
+    if (isUntitled(to)) pending = null;
     commit({ ...state, path: to, ...parse(to, renamed(state.buffer, to)) }, { kind: 'rename', from, to });
   }
 
