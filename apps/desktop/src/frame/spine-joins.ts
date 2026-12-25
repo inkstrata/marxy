@@ -1,12 +1,13 @@
-// The spine's marks: a mark at each stretch of lines the unsaved changes add or change,
-// and one at each margin note, kept current as either changes.
+// The spine's marks: a mark at each stretch of lines the unsaved changes add or change, one at each margin note, and,
+// while the marks of what another program changed are up, one at each of those, kept current as any of them changes.
 import { changedLines, onChangesSummary } from '../changes/state.ts';
 import { notesFor, onNotes } from '../notes/store.ts';
 import { spineMarks } from './spine.ts';
 import { lineRanges, lineStarts, runStarts } from './spine-lines.ts';
+import type { SinceTracker } from '../since/since.ts';
 import type { FramePane } from './types.ts';
 
-export function followSpineJoins(pane: FramePane): () => void {
+export function followSpineJoins(pane: FramePane, since: SinceTracker): () => void {
   const marks = spineMarks(pane);
   const draw = (): void => {
     const path = pane.path();
@@ -24,11 +25,24 @@ export function followSpineJoins(pane: FramePane): () => void {
   const mine = (path: string): void => {
     if (path === pane.path()) draw();
   };
+  const drawSince = (): void => {
+    const path = pane.path();
+    const now = path === null ? null : since.of(path);
+    marks.set('since', now !== null && now.at !== null ? (now.places ?? []) : []);
+  };
+  const offSince = since.onChange((path) => {
+    if (path === pane.path()) drawSince();
+  });
   const offChanges = onChangesSummary(mine);
   const offNotes = onNotes(mine);
-  const offDoc = pane.content.onDocumentChange(draw);
+  const offDoc = pane.content.onDocumentChange(() => {
+    draw();
+    drawSince();
+  });
   draw();
+  drawSince();
   return () => {
+    offSince();
     offChanges();
     offNotes();
     offDoc();

@@ -18,6 +18,9 @@ came to be and bind nobody.
 - A document is held once per window: two panes on one file share its unsaved changes.
 - An earlier copy is kept before Marxy saves over a file and before an outside change replaces it, and at no
   other time. Marxy keeps no record of what was read.
+- When another program rewrites an open file, the page says so in a word and nothing moves; `w` marks the changes
+  where they stand. They are measured from what the reader last saw, however many rewrites ago, held in memory and
+  gone with the tab. A log or a transcript that grows says nothing. (24 Dec 2026)
 - Marxy may delete, treated with rigor. (17 Dec 2026) To the system's trash, said as it happens and undoable;
   which verbs belong here at all is in [direction.md](direction.md#a-reader-not-a-file-manager).
 
@@ -39,6 +42,8 @@ came to be and bind nobody.
 - A report is told by three of six signs, no word among them. An essay that shows code and a page of links stay
   articles; the reader's choice, a name and front matter come first. (24 Dec 2026)
 - HTML is held to the same standard as Markdown. (17 Dec 2026)
+- A written name leads to one place, a list, or nothing, and never to a guess. A page looks for it in its own repository;
+  only the Line looks in every place. A link's own address comes first, with its refusals. (24 Dec 2026)
 - What the app says about a file leads with what it is. "No reading" and "Unknown kind" are the phrases, and
   "probably" comes after the noun. (18 Dec 2026)
 

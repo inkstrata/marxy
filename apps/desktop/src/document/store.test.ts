@@ -400,23 +400,6 @@ test('reload into a clean buffer: reloaded, history cleared', async () => {
   assert.equal(await store.undo(), false);
 });
 
-test('previousDisk: the bytes a clean reload replaced, in memory only; a kept reload, a save and close', async () => {
-  const io = recordingIo();
-  const store = openDocumentStore(io, PATH, enc.encode('one\n'));
-  assert.equal(store.snapshot().previousDisk, null);
-  assert.equal(await store.reload(enc.encode('two\n')), 'reloaded');
-  assert.equal(dec.decode(store.snapshot().previousDisk ?? undefined), 'one\n');
-  assert.equal(await store.reload(enc.encode('two\n')), 'unchanged');
-  assert.equal(dec.decode(store.snapshot().previousDisk ?? undefined), 'one\n', 'an echo of the same bytes is not a change');
-  // Over unsaved edits the change is kept for the reader's choice and sets nothing.
-  await store.apply({ range: range(0, 3), replacement: 'own', label: 'edit' });
-  assert.equal(await store.reload(enc.encode('three\n')), 'kept');
-  assert.equal(dec.decode(store.snapshot().previousDisk ?? undefined), 'one\n');
-  assert.equal(io.writes.length, 0, 'holding it writes nothing');
-  store.close();
-  assert.equal(store.snapshot().previousDisk, null, 'dropped with the document');
-});
-
 test('append: the new bytes are spliced on at the old end, history cleared, announced as a reload that appended', async () => {
   const io = recordingIo();
   const store = openDocumentStore(io, PATH, enc.encode('one\n'));
@@ -432,7 +415,6 @@ test('append: the new bytes are spliced on at the old end, history cleared, anno
   assert.equal(snap.dirty, false);
   assert.equal(snap.canUndo, false);
   assert.deepEqual(changes, [{ kind: 'reload', appended: 6 }]);
-  assert.equal(dec.decode(snap.previousDisk ?? undefined), 'two\n');
 });
 
 test('append is refused, with nothing changed, over unsaved edits, a moved end or a write of ours after the read', async () => {

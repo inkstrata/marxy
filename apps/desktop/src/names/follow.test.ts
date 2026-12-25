@@ -12,7 +12,7 @@ import { createNames } from './here.ts';
 import { LEADS_OUT, NOT_THERE } from './there.ts';
 
 const DOC = '/r/docs/guide/start.md';
-const FILES = ['/r/README.md', '/r/docs/plan.md', DOC, '/r/docs/guide/setup.md', '/r/docs/my file.md', '/r/src/app.ts', '/r/core/src/deep/only.ts', '/r/a/index.ts', '/r/b/index.ts', '/p/other.md'];
+const FILES = ['/r/README.md', '/r/docs/plan.md', DOC, '/r/docs/guide/setup.md', '/r/docs/my file.md', '/r/src/app.ts', '/r/core/src/deep/only.ts', '/r/a/index.ts', '/r/b/index.ts', '/r/docs/b#1.md', '/p/other.md'];
 
 /** The files in the index, and on a disk that may hold others. */
 function names(index: readonly string[] = FILES, disk: readonly string[] = index, links: Readonly<Record<string, string>> = {}): Names & { looked: string[] } {
@@ -55,6 +55,7 @@ const CASES: readonly (readonly [says: string, name: string, leads: readonly str
   ['with a dot before it', './setup.md', ['/r/docs/guide/setup.md']],
   ['above it', '../plan.md', ['/r/docs/plan.md']],
   ['with a space, encoded in a link', '../my file.md', ['/r/docs/my file.md'], '../my%20file.md'],
+  ['with a hash in its name', '../b#1.md', ['/r/docs/b#1.md'], '../b%231.md'],
   ['from a folder above', 'guide/setup.md', ['/r/docs/guide/setup.md']],
   ['from the repository’s top', 'src/app.ts', ['/r/src/app.ts']],
   ['the one file that ends so', 'deep/only.ts', ['/r/core/src/deep/only.ts']],

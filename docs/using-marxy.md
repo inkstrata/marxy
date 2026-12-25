@@ -124,6 +124,12 @@ columns (Mod+click in the other pane). A program shows its card and never runs. 
 folder or repository, by its spelling or through a symlink, is refused, and so are other schemes, drives, other machines and,
 on Windows, the names of devices.
 
+**Where a name leads.** A name written in a page is looked for beside the page, then in each folder above it up to the
+repository's top, then as the end of a path in the repository: `src/app.ts` is found from any folder's page. One file opens.
+When several files end so, you are given the list to choose from, and when none does Marxy says so. A click, the Links panel, the
+links of an HTML page or a Word document, and a reference typed in the Line all answer alike; the Line then looks in your other
+places too. A link that opened a file it did not point at says so, and a link may cite a line (`src/app.ts:40`).
+
 ## The Line
 
 One field for going anywhere and doing anything (`palette/view.ts`, `line/`). Its first character picks
@@ -143,6 +149,9 @@ the scope:
 | `~` | compare this file with disk, an earlier copy or another file | compare beside |
 | `&` | read this file another way, with a preview | read it so |
 | `?` | what each mark means | |
+
+A reference with a line, as `C` or a report writes it (`src/app.ts:40`, `src/app.ts:40-52`, `app.ts:40:5`, `src/app.ts#L40`), goes to
+that line of the file; when it could be several files each has a row, told apart by its folder.
 
 With an empty field it lists the open tabs, pinned and recent files and a few suggestions; with no file open its
 first row is Open a file (Mod+O). Tab keeps a result in its panel (files in Places, finds in Search, headings in
@@ -303,7 +312,7 @@ Outline is drawn whole and follows the page the same way.
 | Places | pinned files, each place (repositories, then folders, in the reader's order), loose files that are open but in no place, saved sets of tabs; a filter that takes `kind:`, `>size`, `<size`; counts per kind that filter the list | file: `o` open, `O` beside, `~` compare, `m` pin, `r` read as, `i` metadata, `e` export, `c` copy path; place: open it in columns, `f` find in it, Alt+↑/↓ reorder, `d` remove; + menu: open a file, add a folder, save the tabs as a set |
 | Metadata | how the file is read and why; Read / Reveal / X-ray / Source; How this is shown, as the page says it; the readings it could take, Bytes last; the file as stored (size, encoding, line endings, indent, modified, and where the system recorded it as coming from, as text and only as a signal: Windows' Mark of the Web, macOS' where-from and quarantine flag); odd characters; front matter or a viewer's facts; what it holds (tasks, fenced parts, tables, footnotes, links, notes); the part under the cursor | `v` show only those parts, `x` show them in Source; a file with no reading shows its hex head and the readings tried |
 | Outline | Markdown: headings with a size bar and word count, fold levels 1, 2, 3, all; a book: its own contents (chapters and what nests in them) with a size bar and word count, fold levels 1, 2, 3, all; tables: columns; logs: a time strip, levels, warnings and errors; other kinds: their parts | headings: Alt+↑/↓ move a section (staged, one undo step), `<` `>` promote and demote, `z` fold on the page, `c` copy the section; a book's chapters: `o` go, `z` fold on the page, `c` copy the chapter (a book is only read: nothing moves); columns: `S` sort the view |
-| Links | links to files here (each checked), links that lead nowhere, links within the file (one is said to lead nowhere only when a click on it would not land: headings are named as the page names them, an anchor percent-decoded), links outside (never fetched), other files here that point to this one | `o` go or open, `p` peek, `c` copy, `w` where it is written |
+| Links | links to files here (each checked), names that could be several files (Enter gives the list), links that lead nowhere (`r` says why one is refused), links within the file (one is said to lead nowhere only when a click on it would not land: headings are named as the page names them, an anchor percent-decoded), links outside (never fetched), other files here that point to this one | `o` go or open, `p` peek, `c` copy, `w` where it is written |
 | Search | find and replace with match case, regular expression and whole word, in this file, its folder or every place; a regular expression searches off the main thread for at most 1.5 seconds, and one that backtracks too long (`(a+)+$`) is stopped with "This pattern is too slow to search: simplify it", with no matches and no Replace offered; results grouped by file, a hundred files drawn at a time (a last row draws the next hundred; the count and Stage cover them all); a log or JSON Lines file starts unticked, and its row says Replace leaves it alone until ticked | `r` replace on this line, `o` go, `y` collect; "Stage N places in M files" stages every replacement as an unsaved change, one undo step per file; save a search |
 | Transforms | text transforms for the selection or the whole file, grouped: space, lines, Markdown, JSON, bytes, and the reader's own commands; each row says how many lines it would change | Enter stages it, `p` peeks the patch, `u` undoes |
 | Export | this file, the selection, the files ticked in Places, or the tray, as a web page, a PDF (through the system's print), Markdown or the file as written, plain text, JSON Lines (tables), one combined page, or a zip bundle with a manifest, notes, unsaved changes as patches and the files linked | options: the look worn or plain, paper size, folded sections, notes in the margin; Copy instead of saving for text forms |
@@ -449,10 +458,30 @@ follows a file through renames, and opening an older commit shows the file under
 repository's list says its older commits were never fetched. The list is read again when the panel is drawn and
 it is more than ten seconds old, so a commit made outside shows up. Without git on the computer the section says so.
 
+## What changed
+
+When another program rewrites the file you are reading, the page takes the new text and stays at your line, and the
+head says so in a word: "Changed · 3 places", or "Rewritten" when almost nothing is left of the file. The word goes
+once you have seen what is new.
+
+- **`w`**, or a press on the word, marks the changes where they stand, a bar beside each part that is new or changed and
+  a short rule where something was taken out, and goes to the first one from where you are. Again goes to the next,
+  round to the ones above, and after the last the marks go away; `Esc` puts them away at once. The spine shows them too.
+  The cursor is on the part, so its verbs work there.
+- **`W`**, or *Both sides* beside the word, opens the same comparison as a page of its own, both sides in one diff.
+- Both compare the file with what you last saw of it, however many rewrites ago that was. Your own save starts it
+  afresh. Nothing is written, and what is held to compare with is in memory only and goes with the tab: no file over
+  8 MB, and 32 MB in all for the tabs behind; past that the word is "Changed", and `w` says why it cannot show where.
+- A log or a file of JSON lines that grows says nothing. Neither does a change of line endings or blank lines alone.
+- A change in text the page does not draw, such as a comment, has no bar, and `w` says so. With more than 600 places the
+  ones round you are marked. "About" before the number means the comparison was cut short, and one place may hold several changes.
+- In Source the word does the same and moves the caret; the marks are Read's. A page Marxy does not set itself (HTML)
+  opens both sides at once.
+
 ## Compare
 
 Compare pages are scratch pages beside the document holding a summary and one diff, with changed words
-marked: what changed on disk at the last reload, the unsaved changes, the file in the other pane, or an
+marked, in a long paragraph too: what other programs changed since you last saw the file, the unsaved changes, the file in the other pane, or an
 earlier copy. The Line's `~`, the tab menu, Places and Versions start them. Nothing is written.
 
 ## Find and replace

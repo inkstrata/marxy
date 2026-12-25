@@ -3,6 +3,7 @@
 import type { AppContext, Command } from './registry.ts';
 import { appHandle } from './app-handle.ts';
 import { focusShown, leaveFocus } from './depths.ts';
+import { marksUp, putMarksAway } from './what-changed.ts';
 import { verbsOn } from '../selection/verbs-on.ts';
 
 function structured(ctx: AppContext): boolean {
@@ -17,10 +18,12 @@ export function selectionNavigationCommands(): readonly Command[] {
       title: 'Clear selection',
       key: 'Escape',
       group: 'selection',
-      when: (ctx) => ctx.selection.kind !== 'none' || focusShown(),
+      when: (ctx) => ctx.selection.kind !== 'none' || focusShown() || marksUp(),
       run: async () => {
         // With one part shown alone, Escape first shows everything again (`v`).
         if (leaveFocus()) return;
+        // Then the marks of what changed go, with the cursor left where they led it (`w`).
+        if (putMarksAway()) return;
         appHandle()?.selection.clear();
       },
     },

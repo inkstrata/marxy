@@ -435,7 +435,7 @@ function pairRows(q: string, pane: LinePane | null, env: ScopeEnv): ScopeResult 
   const snap = store?.snapshot();
   const earlier: { title: string; detail: string; run: () => void }[] = [];
   if (store && handle && hasUnsaved(handle, store)) earlier.push({ title: 'The file on disk', detail: 'against your unsaved changes', run: run('compare.unsaved') });
-  if (snap?.previousDisk) earlier.push({ title: 'The file before it last changed on disk', detail: 'against the file on disk now', run: run('compare.since-reload') });
+  if (here !== null && handle?.panes().since.of(here)?.base) earlier.push({ title: 'The file as you last saw it', detail: 'against the file on disk now', run: run('compare.since-reload') });
   const versions = store ? versionsOf(here, env) : [];
   for (const v of versions ?? []) {
     earlier.push({
