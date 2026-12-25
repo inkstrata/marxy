@@ -19,6 +19,7 @@ import type { OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
 import { archiveCall, boundedInflate, PAGE_ARCHIVE_LIMITS } from '../viewers/archive-bytes.ts';
 import { clipboard } from './clipboard.ts';
+import type { CommandRun } from '../app-types.ts';
 import type { HistoryLog } from '../versions/history.ts';
 
 const { BUNDLE_ID, CONCEALED, READABLE, SOURCE, TRANSIENT, checkWrite, shellError } = clipboard;
@@ -150,6 +151,12 @@ export type MemoryShell = Pick<
   readonly pasteboardNativeWrites: number;
   revealInExternalEditor(path: string, line?: number): Promise<void>;
   openExternal(url: string): Promise<void>;
+  /** Shows nothing: a picker the reader cancelled (harness). */
+  openDialog(opts: { readonly directory?: boolean; readonly multiple?: boolean }): Promise<readonly string[]>;
+  /** Hands the file to nobody, and records that it was asked (harness). */
+  openInSystem(path: string, how: 'open' | 'reveal'): Promise<void>;
+  /** Starts nothing: where the record lets programs run, one that prints what it was given (harness). */
+  runCommand(id: string, input: Uint8Array, cwd: string | null): Promise<CommandRun>;
   fetchRemoteImage(url: string): Promise<string>;
   configPaths(): Promise<{ config: string; data: string }>;
   /**
@@ -1161,6 +1168,21 @@ export function createMemoryShell(
       if (meta?.transient === true) item[TRANSIENT] = new Uint8Array();
       pasteboard = [item];
       lastWrite = item;
+    },
+    async openDialog(opts) {
+      record('openDialog', [opts]);
+      needs('pick', 'showing a picker');
+      return [];
+    },
+    async openInSystem(path, how) {
+      record('openInSystem', [path, how]);
+      if (how === 'open') needs('openFiles', 'opening a file in another program');
+      else needs('reveal', 'showing a file in its folder');
+    },
+    async runCommand(id, input, cwd) {
+      record('runCommand', [id, input.length, cwd]);
+      needs('runPrograms', 'starting a program');
+      return { status: 0, stdout: input.slice(), stderr: '' };
     },
     async revealInExternalEditor(path, line) {
       record('revealInExternalEditor', [path, line]);

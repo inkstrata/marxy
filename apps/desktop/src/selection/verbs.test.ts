@@ -59,6 +59,9 @@ function ctxFor(sel: Selection, doc: Document, buffer: ReturnType<typeof createB
   };
 }
 
+/** A shell with no native pasteboard: it says so, and the copy goes through `clipboardWrite`. */
+const noPasteboard = async (): Promise<never> => { throw Object.assign(new Error('no pasteboard'), { code: 'unsupported' }); };
+
 test('every kind has a default copy verb and a markdown copy verb, each listed in its menu', () => {
   for (const kind of VERB_KINDS) {
     assert.ok(COPY_DEFAULT[kind].length > 0, `${kind} COPY_DEFAULT`);
@@ -101,7 +104,7 @@ test('the default verbs are clipboard-only app commands or operations, never a b
   const writes: unknown[] = [];
   const ctx: AppContext = {
     ...ctxFor({ kind: 'text', text: 'drag' }, doc, buffer),
-    shell: { ...createMemoryShell({}), clipboardWriteItem: undefined, clipboardWrite: async (d) => void writes.push(d) },
+    shell: { ...createMemoryShell({}), clipboardWriteItem: noPasteboard, clipboardWrite: async (d) => void writes.push(d) },
     applyBufferMutation: () => assert.fail('a copy verb edited the buffer'),
   };
   const cmd = copyDefault(ctx, commands());
@@ -174,7 +177,7 @@ test('widening: a table cell offers its table first, a task paragraph its item a
   assert.equal(inputs[0]!.text, textOf(buffer, table.src));
   // Cmd+Shift+C and Cmd+C on a cell copy the table, never a fragment of its row.
   const writes: { text: string }[] = [];
-  const cellCtx = { ...ctxFor(nodeSel(cell), doc, buffer), shell: { ...createMemoryShell({}), clipboardWriteItem: undefined, clipboardWrite: async (d: { text: string }) => void writes.push(d) } };
+  const cellCtx = { ...ctxFor(nodeSel(cell), doc, buffer), shell: { ...createMemoryShell({}), clipboardWriteItem: noPasteboard, clipboardWrite: async (d: { text: string }) => void writes.push(d) } };
   const md = markdownCopy(cellCtx, commands());
   assert.equal(md?.id, 'op.copy-source');
   await md.run(cellCtx);

@@ -232,6 +232,7 @@ test('bytes that are not text show the file card, and Open in default app marks 
       window.__order = [];
       const mark = shell.markOpened.bind(shell);
       shell.markOpened = (path, as) => (window.__order.push(['mark', path]), mark(path, as));
+      shell.allow({ openFiles: true, reveal: true });
       shell.openInSystem = async (path, how) => void window.__order.push([how, path]);
     });
     await atGlance(p);

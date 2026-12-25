@@ -94,16 +94,16 @@ export type AppShell = Pick<
    */
   fileUrl(path: string): string;
   /**
-   * Tauri shell only: hands a file the page opened to the system: `open` in the program the system uses for its kind
-   * (never a program itself: that is refused), `reveal` selected in the system's file manager. Throws when refused.
+   * Hands a file the page opened to the system: `open` in the program the system uses for its kind
+   * (never a program itself: that is refused), `reveal` selected in the system's file manager. Throws when refused; `unsupported` without `can.openFiles` or `can.reveal`.
    */
-  openInSystem?(path: string, how: 'open' | 'reveal'): Promise<void>;
+  openInSystem(path: string, how: 'open' | 'reveal'): Promise<void>;
   /** Tauri shell only: a document the reader opened, for the system's Recent list (a no-op off Windows). Never throws. */
   noteRecent?(path: string): Promise<void>;
   /** Tauri shell only: what each file's head says it is, null where it could not be read. Without it, names alone decide. */
   detectFiles?(paths: readonly string[]): Promise<(ContentSignals | null)[]>;
-  /** Tauri shell only: the system's picker; what the reader chose, or none when they cancelled. */
-  openDialog?(opts: { readonly directory?: boolean; readonly multiple?: boolean }): Promise<readonly string[]>;
+  /** The system's picker; what the reader chose, or none when they cancelled. `unsupported` without `can.pick`. */
+  openDialog(opts: { readonly directory?: boolean; readonly multiple?: boolean }): Promise<readonly string[]>;
   /** Returns what takes `cb` off, as its boot ends. */
   onOpenFiles?(cb: (paths: readonly string[]) => void): () => void;
   /** Tauri shell only: a character's Unicode name, said in lower case; null when it has none. */
@@ -117,25 +117,27 @@ export type AppShell = Pick<
   /** A PCM WAV's waveform in `buckets` steps; null for anything else. `inArchive` reads an archive's entry (`tablesOpen`). */
   mediaEnvelope?(path: string, buckets: number, inArchive?: ArchiveEntryRef): Promise<Envelope | null>;
   /**
-   * Tauri shell only: runs the `[[command]]` of config.toml named `id`, its program and arguments read from
+   * Runs the `[[command]]` of config.toml named `id`, its program and arguments read from
    * config.toml by the Rust side (an id it does not name is refused), the program started directly (no shell), `input` on
-   * its stdin and `cwd` as its folder (null: the app's). Throws an Error whose `code` is a `CommandRunCode`.
+   * its stdin and `cwd` as its folder (null: the app's). Throws an Error whose `code` is a `CommandRunCode`;
+   * `unsupported` without `can.runPrograms`.
    */
-  runCommand?(id: string, input: Uint8Array, cwd: string | null): Promise<CommandRun>;
+  runCommand(id: string, input: Uint8Array, cwd: string | null): Promise<CommandRun>;
   /**
-   * Tauri shell only: the commits that touched a file the page opened, newest first, read from the repository it sits in by
+   * The commits that touched a file the page opened, newest first, read from the repository it sits in by
    * three fixed reads of git (src-tauri/src/history); nothing is written and nothing the repository names is run.
+   * Both reads are refused (`unsupported`) without `can.readHistory`.
    */
-  historyLog?(path: string): Promise<HistoryLog>;
+  historyLog(path: string): Promise<HistoryLog>;
   /** The file's bytes as `commit` held them. Throws an Error whose `code` and `message` `historyReadWords` says; never fetches. */
-  historyRead?(path: string, commit: string): Promise<Uint8Array>;
-  /** Opens an http, https or mailto address in the system's browser or mail app, on the reader's press. */
-  openExternal?(url: string): Promise<void>;
+  historyRead(path: string, commit: string): Promise<Uint8Array>;
+  /** Opens an http, https or mailto address in the system's browser or mail app, on the reader's press. `unsupported` without `can.openLinks`. */
+  openExternal(url: string): Promise<void>;
   /**
    * Fetches one image from the network through the shell, after the reader asked, and gives
-   * a URL the page may draw it from; the webview itself never reaches the network.
+   * a URL the page may draw it from; the webview itself never reaches the network. `unsupported` without `can.fetchImages`.
    */
-  fetchRemoteImage?(url: string): Promise<string>;
+  fetchRemoteImage(url: string): Promise<string>;
   /**
    * Text that is not UTF-8 (src-tauri/src/encoding): `bytes` already read, as UTF-8 text with the byte map back to them,
    * read as `chosen` or as their BOM or a guess says. Nothing is read from disk.

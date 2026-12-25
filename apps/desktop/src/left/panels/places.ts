@@ -8,7 +8,7 @@ import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
 import type { AppHandle } from '../../app-types.ts';
 import { palette } from '../../commands/app-handle.ts';
 import { collectionFile, collectionOf } from '../../collection/load.ts';
-import { commandById, runCommand } from '../../frame/branches/run.ts';
+import { canRun, commandById, runCommand } from '../../frame/branches/run.ts';
 import { filesPageOf } from '../../document/page-address.ts';
 import { wholeStoreFor } from '../../document/open-glance.ts';
 import { openFromList } from '../../frame/glance.ts';
@@ -163,7 +163,7 @@ function addItems(ctx: PanelContext<PlacesState>): MenuItem[] {
   const frame = handle.frame();
   const front = ctx.pane()?.path() ?? null;
   return [
-    { title: 'Open a file…', chord: handle.keymap().shown('document.open'), run: () => void runCommand(handle, 'document.open') },
+    ...(canRun(handle, 'document.open') ? [{ title: 'Open a file…', chord: handle.keymap().shown('document.open'), run: () => void runCommand(handle, 'document.open') }] : []),
     ...(placeCanBeAdded(handle) ? [{ title: 'Add a folder…', run: () => void runOrSay(handle, 'collection.add-place') }] : []),
     ...(proposalOn('sets') ? [{ title: 'Save the open tabs as a set', run: () => saveSet(handle, frame) }] : []),
     ...(front && !isTransient(front) ? [{ title: 'Pin the open file here', run: () => togglePin(ctx, front) }] : []),

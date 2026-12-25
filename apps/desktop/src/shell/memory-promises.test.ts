@@ -73,7 +73,7 @@ test('a shell in Lockdown from the start says why', () => {
 const refusals = PROMISES.find((p) => p.name.startsWith('what the record says'))!;
 /** Each call the shell heard, once, but the harness's own: what the case must have asked for the test to say anything. */
 const heard = (shell: MemoryShell): string[] => [...new Set(shell.calls.map((c) => c.method).filter((m) => m !== 'remove'))].sort();
-const ASKED = ['computer', 'configPaths', 'fetchRemoteImage', 'historyLog', 'historyRead', 'openExternal', 'revealInExternalEditor', 'watch'];
+const ASKED = ['computer', 'configPaths', 'fetchRemoteImage', 'historyLog', 'historyRead', 'openDialog', 'openExternal', 'openInSystem', 'revealInExternalEditor', 'runCommand', 'watch'];
 
 test('a shell that can do nothing refuses every call its record speaks for', async () => {
   const none = host(NOTHING);
@@ -88,4 +88,13 @@ test('an answer that turns to no while the shell runs is refused from then on, b
   assert.equal(later.shell.can, can);
   assert.equal(await keeps(refusals, later), undefined);
   assert.deepEqual(heard(later.shell), ASKED);
+});
+
+test('each answer refuses its own calls alone: a file is still shown in its folder where none is opened elsewhere', async () => {
+  const { shell } = host({ openFiles: false, reveal: true, runPrograms: true, openLinks: false });
+  const refused = (e: { code?: string }): boolean => e.code === 'unsupported';
+  await assert.rejects(shell.openInSystem('/home/ada/scratch/a.md', 'open'), refused);
+  await shell.openInSystem('/home/ada/scratch/a.md', 'reveal');
+  await assert.rejects(shell.openExternal('https://example.org/'), refused);
+  assert.equal((await shell.runCommand('any', new Uint8Array([0x61]), null)).status, 0);
 });

@@ -97,8 +97,10 @@ export async function mountGlance(column: HTMLElement, kit: KitContext, subject:
     const reveal = el('button', 'marxy-btn', 'Show in folder');
     reveal.type = 'button';
     reveal.addEventListener('click', () => void kit.glance.handOver(file, 'reveal'));
-    acts.append(open, reveal);
-    body.replaceChildren(el('p', 'marxy-gl-say', noReadingFor('this file')), box, acts);
+    if (kit.glance.canHandOver('open')) acts.append(open);
+    if (kit.glance.canHandOver('reveal')) acts.append(reveal);
+    body.replaceChildren(el('p', 'marxy-gl-say', noReadingFor('this file')), box);
+    if (acts.childElementCount > 0) body.append(acts);
   };
 
   state('reading');

@@ -13,8 +13,8 @@ export interface AppContext {
    * `clipboardWriteItem`. `readFile` and `configPaths` let Copy as read `copy_format`, and `can` says what a command may be offered for. `clipboardTypes` and
    * `clipboardRead` are for a paste, and only a paste.
    */
-  readonly shell: Pick<Shell, 'can' | 'clipboardWrite' | 'readFile' | 'configPaths'> &
-    Partial<Pick<Shell, 'clipboardWriteItem' | 'clipboardTypes' | 'clipboardRead'>>;
+  readonly shell: Pick<Shell, 'can' | 'clipboardWrite' | 'clipboardWriteItem' | 'readFile' | 'configPaths'> &
+    Partial<Pick<Shell, 'clipboardTypes' | 'clipboardRead'>>;
   readonly selection: Selection;
   /** The open document's store, or null: operations, undo and save are its transitions. */
   readonly document: DocumentStore | null;

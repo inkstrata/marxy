@@ -79,7 +79,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     configPath = (await shell.configPaths()).config;
     try {
       // A look, not a read the stale-write guard counts as seen: every write reads for itself.
-      return { bytes: await (shell.peekFile ?? shell.readFile)(configPath), exists: true };
+      return { bytes: await shell.peekFile(configPath), exists: true };
     } catch (e) {
       if ((e as { code?: string } | null)?.code === 'not-found') return { bytes: new Uint8Array(), exists: false };
       throw e;
@@ -612,6 +612,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     leaves.append(el('p', 'marxy-settings-lede', 'Each thing you can do that sends something, and what it sends. Marxy opens no connection of its own, and the page it shows you has no network.'));
     const list = el('ul', 'marxy-settings-leaves');
     for (const l of LEAVES_THIS_MAC) {
+      if (l.needs !== undefined && !shell.can[l.needs]) continue;
       const li = el('li', 'marxy-settings-leave');
       li.dataset.marxyLeave = l.id;
       li.dataset.marxyBuilt = String(l.built);
@@ -862,7 +863,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     render();
     if (read.unparseable) sayUnreadable();
     // A hand edit to config.toml shows at once: a watch on its folder, which also hears the drawer's own writes (the same bytes: nothing to do).
-    if (shell.watch !== undefined && configPath !== '') {
+    if (shell.can.watch && configPath !== '') {
       const file = configPath;
       let watching: { close(): void } | null = null;
       let closed = false;

@@ -34,7 +34,7 @@ async function summon(page, mod, text) {
 }
 
 test('an empty window: the first row is Open a file', async () => {
-  await withFrame({ files: FILES, open: [] }, async (page, { mod }) => {
+  await withFrame({ files: FILES, open: [], can: { pick: true } }, async (page, { mod }) => {
     await summon(page, mod);
     const all = await rows(page);
     assert.equal(all[0].t, 'Open a file', JSON.stringify(all.slice(0, 4)));
