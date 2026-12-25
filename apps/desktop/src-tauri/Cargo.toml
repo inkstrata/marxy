@@ -79,7 +79,8 @@ encoding_rs = "0.8"
 # The tests write their 7z archives (LZMA, LZMA2, solid, with folders) with the same crate's encoder; test builds only.
 [dev-dependencies]
 sevenz-rust2 = { version = "0.25", default-features = false, features = ["compress"] }
-# A window with no webview behind it, to ask for a command as a page at each address would (src/own_address.rs).
+# A window with no webview behind it: a command asked for as a page at each address would (src/own_address.rs), and as the
+# app's own page asks (src/shell_suite.rs).
 tauri = { version = "2.12", features = ["test"] }
 
 # A file dropped from Explorer (src/drop_windows.rs): WebView2's message carrying `ICoreWebView2File`s, since
