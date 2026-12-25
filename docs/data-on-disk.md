@@ -71,8 +71,8 @@ while Marxy is closed is a new file to it.
 ## Unsaved changes
 
 One `draft-NN` holds one document's unsaved changes (two, when two panes hold different text of it), never the whole
-file. It is emptied by a save, by undoing back to what is on disk, by "without saving" and by "Throw them away", and by
-nothing else: a store that closes in any other way leaves it, a write that fails leaves the one before it whole, and a
+file. It is emptied by a save, by undoing back to what is on disk, by "without saving", by taking the version on disk, by
+"Throw them away", and, for the documents that are open, by `keep_unsaved = false`; by nothing else: a store that closes in any other way leaves it, a write that fails leaves the one before it whole and is tried again, and a
 draft of a newer format or a damaged one is never written over. A save first writes into it the SHA-256 of what it is about
 to put in the file, so that a crash between the two is not asked about; a draft with typing newer than that save carries
 no such stamp. An open document renamed carries its draft along. Nothing here writes to the reader's file. Scratch

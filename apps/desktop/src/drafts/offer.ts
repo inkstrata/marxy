@@ -150,9 +150,11 @@ export function offerDrafts(deps: OfferDeps): () => void {
   /** The changes go back into the file's store, now that a pane shows it. */
   async function goBack(w: Waiting, draft: Draft, name: string): Promise<void> {
     const shown = shownIn(w);
-    if (!shown) return soon();
-    const done = await keeper.putBack(shown.store, w.slot, draft);
-    w.goingBack = false;
+    if (!shown) {
+      w.goingBack = false;
+      return soon();
+    }
+    const done = await keeper.putBack(shown.store, w.slot, draft).finally(() => (w.goingBack = false));
     const pane = shown.pane.host;
     if (w.refusal) removeNotice(w.refusal);
     if (done === 'done') {
@@ -221,11 +223,23 @@ export function offerDrafts(deps: OfferDeps): () => void {
               {
                 label: 'Put them back',
                 onClick: () => {
+                  // A second press, or a key held down, while the first is at work.
+                  if (w.goingBack) return;
                   w.goingBack = true;
                   // Stays up until they are back: a document changed meanwhile is undone first, and this is pressed again.
                   if (shownIn(w)) return void goBack(w, draft, name!);
                   takeDown(w);
-                  void deps.openFile(draft.path, () => void goBack(w, draft, name!)).finally(soon);
+                  let landed = false;
+                  const land = (): void => {
+                    landed = true;
+                    w.goingBack = true;
+                    void goBack(w, draft, name!);
+                  };
+                  // Not on screen yet: refused, or waiting for an answer about what is open there. The question stands again.
+                  void deps.openFile(draft.path, land).finally(() => {
+                    if (!landed) w.goingBack = false;
+                    soon();
+                  });
                 },
               },
               throwIt('Throw them away'),
@@ -259,7 +273,7 @@ export function offerDrafts(deps: OfferDeps): () => void {
         const asked = new Set([...standing.values()].map((up) => up.about));
         const free = waiting.filter((w) => !asked.has(w));
         const front = pane === panes.focused && ![...standing.values()].some((up) => up.elsewhere);
-        const w = free.find((c) => !c.goingBack && shownIn(c)?.pane === pane) ?? (front ? free.find((c) => shownIn(c) === null) : undefined);
+        const w = free.find((c) => !c.goingBack && shownIn(c)?.pane === pane) ?? (front ? free.find((c) => !c.goingBack && shownIn(c) === null) : undefined);
         if (!w) break;
         const shown = shownIn(w);
         const now = w.read.result === 'ok' ? await fileNow(w.read.draft, shown?.store ?? null) : 'same';

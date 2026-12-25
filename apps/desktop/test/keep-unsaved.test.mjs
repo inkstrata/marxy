@@ -3,7 +3,7 @@
 // save may change it.
 import { strict as assert } from 'node:assert';
 import { after, test as nodeTest } from 'node:test';
-import { closeKit, frames, skip, until, WAIT_MS, withApp } from './support/kit.mjs';
+import { closeKit, frames, skip, textsOf, until, WAIT_MS, withApp } from './support/kit.mjs';
 import { decodeDraft, digestOf, encodeDraft, keptPlaces, sha256 } from '../src/drafts/record.ts';
 
 const test = (name, fn) => nodeTest(name, { skip }, fn);
@@ -105,8 +105,15 @@ test('a change made in Read is kept too', async () => {
   });
   await withApp({ files: disk, open: [PLAN] }, async (page) => {
     await asked(page, 'Marxy closed before your changes to plan.md were saved');
-    await press(page, 'Put them back');
+    // Pressed twice at once, as a held Enter does: the second press is not taken for a change of the reader's.
+    await page.evaluate(() => {
+      const button = [...document.querySelectorAll('.marxy-notice-action')].find((b) => b.textContent === 'Put them back');
+      button.click();
+      button.click();
+    });
     await asked(page, 'are back');
+    await kept(page, 1);
+    assert.equal((await textsOf(page, QUESTION)).some((t) => t.includes('You have changed')), false);
     assert.equal(await buffer(page), '# T\n\n- [x] one\n');
   });
 });

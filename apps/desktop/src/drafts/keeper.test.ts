@@ -215,6 +215,30 @@ test('a save that fails leaves the draft, and the next change takes the stamp of
   assert.equal(await h.kept('one'), 'ONE.');
 });
 
+test('a save refused before anything was kept: the changes are kept all the same', async () => {
+  for (const code of ['io', 'changed']) {
+    const h = harness({ [PLAN]: 'one' });
+    const store = h.open(PLAN);
+    await put(store, 0, 3, 'ONE');
+    h.state.fail = (path) => (path === PLAN ? refused(code) : null);
+    assert.notEqual((await store.save()).result, 'saved');
+    await until(`kept after ${code}`, async () => (await h.drafts()).length === 1);
+    assert.equal(await h.kept('one'), 'ONE');
+    h.keeper.stop();
+  }
+});
+
+test('a draft that could not be written is tried again as the window closes', async () => {
+  const h = harness({ [PLAN]: 'one' });
+  const store = h.open(PLAN);
+  h.state.fail = (path) => (path.startsWith('/data/') ? refused('io', 'the disk is full') : null);
+  await put(store, 0, 3, 'ONE');
+  await until('said', () => h.told.length === 1);
+  h.state.fail = null;
+  await h.keeper.flush();
+  assert.equal(await h.kept('one'), 'ONE');
+});
+
 test('a store that closes unasked leaves its draft; "without saving" empties it, only once the document goes', async () => {
   const h = harness({ [PLAN]: 'one', '/w/b.md': 'two' });
   const a = h.open(PLAN);

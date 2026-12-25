@@ -215,7 +215,10 @@ export function createKeeper(deps: KeeperDeps): Keeper {
 
   // ---- the drafts' files --------------------------------------------------------------------------------------------
 
-  function failed(path: string, why: string): void {
+  /** Not kept: due again at once for whatever writes next, the next change, the window left or closed. */
+  function failed(doc: Doc, path: string, why: string): void {
+    if (!doc.changed) doc.first = doc.last = performance.now();
+    doc.changed = true;
     if (saidFailure) return;
     saidFailure = true;
     say(`Marxy could not keep your unsaved changes to ${documentName(path)} · ${why} · they are still here, and Save works as before`);
@@ -243,10 +246,10 @@ export function createKeeper(deps: KeeperDeps): Keeper {
       if (put.result === 'kept') {
         kept.slot = put.slot;
         saidFailure = false;
-      } else if (put.result === 'full') failed(look.path, 'there is no room for more: 99 documents, or 64 MB');
-      else failed(look.path, plainReason(put.error, look.path));
+      } else if (put.result === 'full') failed(doc, look.path, 'there is no room for more: 99 documents, or 64 MB');
+      else failed(doc, look.path, plainReason(put.error, look.path));
     } catch (error) {
-      failed(look.path, plainReason(error, look.path));
+      failed(doc, look.path, plainReason(error, look.path));
     }
     const took = performance.now() - began;
     doc.rest = performance.now() + took * REST;
@@ -501,13 +504,9 @@ export function createKeeper(deps: KeeperDeps): Keeper {
           // Only a draft that holds what the save writes and nothing newer may say so: a draft with that stamp is emptied unasked
           // when the file turns out to be those bytes, and typing the save does not write would go with it.
           const exact = !look.unsure && places === doc.places;
-          if (exact && look.drafts.length === 1) {
-            doc.changed = false;
-            clearTimeout(doc.timer);
-            doc.timer = undefined;
-          }
           return step(doc, async () => {
-            // Nothing on the shelf: nothing the next start could take for unsaved.
+            // Nothing on the shelf: nothing the next start could take for unsaved. What is due stays due, for the save may yet be
+            // refused; one that lands leaves nothing to keep, and the next look finds that.
             if (look.main.slot !== null && places.length > 0) await write(doc, look.main, look, places, exact ? bytes : null);
           });
         });

@@ -140,7 +140,7 @@ export function thenAll(patch: Patch, disk: Uint8Array, splices: readonly Splice
 }
 
 /** `patch` after one splice of the bytes it gives. */
-export const then = (patch: Patch, disk: Uint8Array, splice: Splice): Patch => thenAll(patch, disk, [splice]);
+export const thenOne = (patch: Patch, disk: Uint8Array, splice: Splice): Patch => thenAll(patch, disk, [splice]);
 
 /** The same bytes in at most half of `MAX_PLACES` places: neighbours are joined with what lies between them. */
 function fewer(patch: Patch, disk: Uint8Array): Patch {

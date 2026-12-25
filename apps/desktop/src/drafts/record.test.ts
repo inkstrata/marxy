@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { decodeDraft, digestOf, encodeDraft, keptPlaces, LEAD_BYTES, sha256, WAS_BYTES, type Draft } from './record.ts';
-import { NOTHING, then } from './patch.ts';
+import { NOTHING, thenOne } from './patch.ts';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
 async function sample(): Promise<Draft> {
   const disk = enc.encode('# Plan\r\n\r\nBuy bread and milk.\r\n');
-  let patch = then(NOTHING, disk, { start: 14, end: 19, text: enc.encode('br\u00f6d\n"x"') });
-  patch = then(patch, disk, { start: 2, end: 2, text: new Uint8Array([0xff, 0x0a]) });
+  let patch = thenOne(NOTHING, disk, { start: 14, end: 19, text: enc.encode('br\u00f6d\n"x"') });
+  patch = thenOne(patch, disk, { start: 2, end: 2, text: new Uint8Array([0xff, 0x0a]) });
   return {
     path: '/Users/ada/pl"an\\\u00e9.md',
     time: '2026-12-24T14:32:07.000Z',

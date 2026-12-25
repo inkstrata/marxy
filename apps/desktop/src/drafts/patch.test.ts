@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asOne, fits, givesDisk, lengthOver, MAX_PLACES, NOTHING, over, then, thenAll, wholeCharacters, type Patch, type Splice } from './patch.ts';
+import { asOne, fits, givesDisk, lengthOver, MAX_PLACES, NOTHING, over, thenAll, thenOne, wholeCharacters, type Patch, type Splice } from './patch.ts';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -38,31 +38,31 @@ function checkShape(patch: Patch, disk: Uint8Array): void {
 
 test('one word at each end of a file is two places, and undoing one leaves the other', () => {
   const disk = bytes('one two three four');
-  let patch = then(NOTHING, disk, { start: 0, end: 3, text: bytes('ONE') });
-  patch = then(patch, disk, { start: 14, end: 18, text: bytes('fourth') });
+  let patch = thenOne(NOTHING, disk, { start: 0, end: 3, text: bytes('ONE') });
+  patch = thenOne(patch, disk, { start: 14, end: 18, text: bytes('fourth') });
   assert.equal(dec.decode(over(patch, disk)), 'ONE two three fourth');
   assert.deepEqual(patch.map((p) => [p.from, p.to]), [[0, 3], [18, 18]]);
-  patch = then(patch, disk, { start: 0, end: 3, text: bytes('one') });
+  patch = thenOne(patch, disk, { start: 0, end: 3, text: bytes('one') });
   assert.equal(patch.length, 1);
-  patch = then(patch, disk, { start: 18, end: 20, text: bytes('') });
+  patch = thenOne(patch, disk, { start: 18, end: 20, text: bytes('') });
   assert.deepEqual(patch, []);
 });
 
 test('typing on inside a place, and across two, keeps one place of the joined text', () => {
   const disk = bytes('abcdef');
-  let patch = then(NOTHING, disk, { start: 1, end: 2, text: bytes('XY') });
-  patch = then(patch, disk, { start: 2, end: 2, text: bytes('-') });
+  let patch = thenOne(NOTHING, disk, { start: 1, end: 2, text: bytes('XY') });
+  patch = thenOne(patch, disk, { start: 2, end: 2, text: bytes('-') });
   assert.equal(dec.decode(over(patch, disk)), 'aX-Ycdef');
-  patch = then(patch, disk, { start: 6, end: 7, text: bytes('E') });
+  patch = thenOne(patch, disk, { start: 6, end: 7, text: bytes('E') });
   assert.equal(patch.length, 2);
-  patch = then(patch, disk, { start: 3, end: 7, text: bytes('?') });
+  patch = thenOne(patch, disk, { start: 3, end: 7, text: bytes('?') });
   assert.equal(dec.decode(over(patch, disk)), 'aX-?f');
   assert.equal(patch.length, 1);
 });
 
 test('a place keeps whole characters: one byte of a letter changed is the letter', () => {
   const disk = bytes('caf\u00e9s');
-  const patch = then(NOTHING, disk, { start: 3, end: 5, text: bytes('\u00e8') });
+  const patch = thenOne(NOTHING, disk, { start: 3, end: 5, text: bytes('\u00e8') });
   assert.deepEqual(patch.map((p) => [p.from, p.to, dec.decode(p.text)]), [[3, 5, '\u00e8']]);
 });
 
@@ -76,7 +76,7 @@ test('random splices, undos, redos and saves: the places over the disk are the d
     const past: { start: number; before: Uint8Array; after: Uint8Array }[] = [];
     const future: typeof past = [];
     const step = (s: Splice): void => {
-      patch = then(patch, disk, s);
+      patch = thenOne(patch, disk, s);
       buf = applied(buf, s);
     };
     for (let n = 0; n < 40; n++) {
@@ -157,7 +157,7 @@ test('a splice into a 5 MB file costs what it costs in a 50 KB one', () => {
     const t0 = performance.now();
     for (let i = 0; i < 4_000; i++) {
       const at = (i % 50) * Math.floor(size / 50) + (i % 7);
-      patch = then(patch, disk, { start: at, end: at, text: new Uint8Array([0x62]) });
+      patch = thenOne(patch, disk, { start: at, end: at, text: new Uint8Array([0x62]) });
     }
     return performance.now() - t0;
   };
