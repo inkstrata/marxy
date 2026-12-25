@@ -676,8 +676,8 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
   };
 
   /**
-   * Every root is keyed by its canonical path: the shell lists and watches canonical paths, so a root kept under a
-   * symlink's spelling would index nothing, never match a watch event, and appear twice beside its real path. `spelled`
+   * Every root is keyed by its canonical path: the shell lists canonical paths, and names what a watch hears from the root it
+   * was asked for, so a root kept under a symlink's spelling would index nothing and appear twice beside its real path. `spelled`
    * remembers which spelling the reader used, so `dropRoot(link)` still finds the root `ensureRoot(link)` made.
    */
   const spelled = new Map<string, string>();
