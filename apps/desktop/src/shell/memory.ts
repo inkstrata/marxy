@@ -39,6 +39,7 @@ export type MemoryShell = Pick<
   Shell,
   | 'readFile'
   | 'readHead'
+  | 'readTail'
   | 'readRange'
   | 'imageFacts'
   | 'listArchive'
@@ -525,6 +526,15 @@ export function createMemoryShell(
       guard(path, 'read');
       if (!store.has(path)) throw notFound(path);
       return rangeOf(path, 0, Math.min(maxBytes, HEAD_CAP_BYTES));
+    },
+    async readTail(path, maxBytes) {
+      record('readTail', [path, maxBytes]);
+      guard(path, 'read');
+      if (!store.has(path)) throw notFound(path);
+      if (keptOnline.has(onlineKey(path))) throw refusal('online-only', `${path}: kept online, not read until it is opened`, path);
+      const size = sizeOf(path, store.get(path));
+      const take = Math.max(0, Math.min(maxBytes, HEAD_CAP_BYTES, size));
+      return rangeOf(path, size - take, take);
     },
     async readRange(path, offset, length) {
       record('readRange', [path, offset, length]);

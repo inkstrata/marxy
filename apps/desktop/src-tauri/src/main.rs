@@ -135,14 +135,24 @@ async fn read_file(path: String) -> Result<tauri::ipc::Response, ShellError> {
 
 /// The first `max_bytes` of a regular file, at most 256 KB, as a raw IPC body. A narrower
 /// form of `read_file`: a symlink or anything that is not a regular file is refused before it is opened. The index reads
-/// heads through it; that never makes a file one the reader opened.
+/// heads through it; that never makes a file one the reader opened. With `tail`, the last `max_bytes` instead.
 #[tauri::command]
-async fn read_head(path: String, max_bytes: u64) -> Result<tauri::ipc::Response, ShellError> {
+async fn read_head(
+    path: String,
+    max_bytes: u64,
+    tail: Option<bool>,
+) -> Result<tauri::ipc::Response, ShellError> {
     let shown = path.clone();
-    commands::fs::off_main(move || commands::fs::read_head_in(scope::opened(), &path, max_bytes))
-        .await
-        .map_err(|e| ShellError::io(&shown, e))?
-        .map(tauri::ipc::Response::new)
+    commands::fs::off_main(move || {
+        if tail.unwrap_or(false) {
+            commands::fs::read_tail_in(scope::opened(), &path, max_bytes)
+        } else {
+            commands::fs::read_head_in(scope::opened(), &path, max_bytes)
+        }
+    })
+    .await
+    .map_err(|e| ShellError::io(&shown, e))?
+    .map(tauri::ipc::Response::new)
 }
 
 /// The header `write_file_atomic` reads its destination from, percent-encoded by the webview.

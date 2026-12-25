@@ -1007,8 +1007,7 @@ export function deriveTranscript(bytes: Uint8Array, file: string): DerivedTransc
   return d.tree;
 }
 
-/** Whether `path` names a file this deriver reads (a `.jsonl`); the kind must also be `transcript` for Read to use it. */
-export const derivesTranscript = (path: string | null | undefined): boolean => path != null && /\.jsonl$/i.test(path);
+export { derivesTranscript } from './session-title.ts';
 
 /** The 1-based line holding byte `at` (the last line for `at` past the end). */
 export function lineOfByte(tree: DerivedTranscript, at: number): number {
