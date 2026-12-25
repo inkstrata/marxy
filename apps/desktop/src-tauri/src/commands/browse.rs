@@ -359,10 +359,19 @@ const SETTLED: Duration = Duration::from_secs(2);
 /// The folder's time of change, which moves when an entry in it is made, renamed or removed (not when a file in it is
 /// written in place); none when it changed within `SETTLED` of `now`, the system gives no time, or the folder's file
 /// system does not keep it (`keeps_folder_times`).
-pub(crate) fn stamp_of(folder: &fs::File, now: SystemTime) -> Option<String> {
+fn stamp_of(folder: &fs::File, now: SystemTime) -> Option<String> {
+    stamp_on(folder, now, file_system)
+}
+
+/// `stamp_of` with the file system's name given.
+pub(crate) fn stamp_on(
+    folder: &fs::File,
+    now: SystemTime,
+    system: fn(&fs::File) -> Option<String>,
+) -> Option<String> {
     let changed = folder.metadata().ok()?.modified().ok()?;
     if now.duration_since(changed).ok()? < SETTLED
-        || file_system(folder).is_some_and(|name| !keeps_folder_times(&name))
+        || system(folder).is_some_and(|name| !keeps_folder_times(&name))
     {
         return None;
     }

@@ -5,7 +5,7 @@ use super::tests::{code, link_dir, Tree};
 use super::*;
 use crate::commands::browse::{
     browse_again_in, browse_dir_in, browse_dir_with, file_system, keeps_folder_times, kept_online,
-    list_all_with, macos_dataless, read_rest_in, read_rest_with, windows_kept_online,
+    list_all_with, macos_dataless, read_rest_in, read_rest_with, stamp_on, windows_kept_online,
     MAX_REST_BYTES,
 };
 use crate::commands::fs::{read_dir_in, read_file_in, read_head_in, stat_in};
@@ -418,8 +418,14 @@ fn only_a_fat_or_exfat_disk_keeps_no_times_for_its_folders() {
     for other in ["NTFS", "ReFS", "apfs", "hfs", "ext4", "UDF", "fuseblk", ""] {
         assert!(keeps_folder_times(other), "{other}");
     }
+    let t = Tree::new("browse-fat");
+    leave_since(&t.0.join("inside"), std::time::Duration::from_secs(60));
+    let folder = open_held(&t.0.join("inside")).unwrap();
+    let now = std::time::SystemTime::now();
+    assert!(stamp_on(&folder, now, |_| Some("exFAT".into())).is_none());
+    assert!(stamp_on(&folder, now, |_| Some("NTFS".into())).is_some());
+    assert!(stamp_on(&folder, now, |_| None).is_some());
     // The system is really asked: a temporary folder's disk has a name where every disk has one, and none of these.
-    let folder = open_held(&dunce::canonicalize(std::env::temp_dir()).unwrap()).unwrap();
     let name = file_system(&folder);
     assert_eq!(name.is_some(), cfg!(any(windows, target_os = "macos")));
     assert!(name.is_none_or(|n| !n.is_empty() && keeps_folder_times(&n)));
