@@ -33,6 +33,8 @@ const SHAPES: Record<string, (size: number) => string> = {
   'a link in brackets': (n) => `${'['.repeat(n / 5)}a${'](b)'.repeat(n / 5)}`,
   'images in images': (n) => `${'!['.repeat(n / 6)}a${'](b)'.repeat(n / 6)}`,
   'a title in brackets never closed': of('[a](b (c '),
+  'titles in brackets closed by one, at the end': (n) => `${of('[a](b (c ')(n)})`,
+  'blanks in a label that is never closed, and ] after them, with a footnote defined': (n) => `[^a]: b\n\n![x${'\t'.repeat(n / 2)}${']'.repeat(n / 2)}`,
   'a comment never closed': of('a <!-- '),
   'CDATA never closed': of('a <![CDATA[ '),
   'a declaration never closed': of('a <!A '),
@@ -55,16 +57,28 @@ for (const [name, make] of Object.entries(SHAPES)) {
   });
 }
 
+/** The least CPU time of a few parses of `text`. */
+function ms(text: string): number {
+  let least = Infinity;
+  for (let run = 0; run < 4; run += 1) {
+    const start = cpuNow();
+    parseMarkdown(text, { file: '/runs.md' });
+    least = Math.min(least, cpuNow() - start);
+  }
+  return least;
+}
+
+test('references are looked up among many definitions in the time the two take apart', () => {
+  const defined = (mark: string): string => Array.from({ length: 8000 }, (_, i) => `[${mark}${100_000 + i}]: b\n`).join('');
+  for (const mark of ['', '^']) {
+    const references = `[${mark}zzzzzz] `.repeat(48_000);
+    const [labels, uses, both] = [ms(defined(mark)), ms(references), ms(`${defined(mark)}\n${references}`)];
+    // Every reference read the whole list of labels, which made it more than twice as long.
+    assert.ok(both < 1.6 * (labels + uses), `${mark}: together ${both.toFixed(0)} ms, apart ${labels.toFixed(0)} and ${uses.toFixed(0)} ms`);
+  }
+});
+
 test('ever longer runs of backticks, and of dollars, take no longer than words', () => {
-  const ms = (text: string): number => {
-    let least = Infinity;
-    for (let run = 0; run < 4; run += 1) {
-      const start = cpuNow();
-      parseMarkdown(text, { file: '/runs.md' });
-      least = Math.min(least, cpuNow() - start);
-    }
-    return least;
-  };
   const size = 200_000;
   const words = ms('some words here '.repeat(size / 16));
   for (const mark of ['`', '$']) {
@@ -95,6 +109,12 @@ function sameAsStock(pieces: string[], count: number, most: number, heads = ['',
 test('brackets, labels and titles parse to the same tree as stock micromark and GFM', () => {
   sameAsStock(['[', ']', '![', '](', '](b)', '[a]', '[a b]', '![a](b)', '[^a]', '![^a]', '![^', '^a]', 'A', 'x', ' ', '\n', '\\', '*', '`', 'me@e.com'], 3000, 40);
   sameAsStock(['![', '](b)', '[', '](c (t', '(t)', ')', ' (', '"', '\\', ']', '\n', '](d "e (f', '](g (h)', "](g '(h)", ' a'], 2000, 40);
+});
+
+test('titles in brackets, and labels with blanks in them, parse to the same tree as stock micromark and GFM', () => {
+  sameAsStock(['[a](b (c ', '](b (c ', ' (c ', ' (c)', '(', ')', '))', '\\)', '\\(', '\\', '\n', '[a](b', '](b(c) (d ', '](<b> (', '"', "](b 'c ", "'", ' ', '![x', ']'], 3000, 40);
+  const labels = ['', '[a b]: u\n[ß é b]: v\n\n', '[^a]: n\n\n', '[^aaaaaaaaaaaaaaaa]: n\n[a b c d e f]: u\n\n> '];
+  sameAsStock(['[', ']', '![', '![^a', '[a\tb]', '[ a \t b ]', '[A\n b]', '[SS É\u3000b]', '[ß  é b ]', '\t', '\t\t', '  ', ' \n ', 'a', 'b', '^', '\\', '](u)', '[^a]', 'a b c d e f'], 3000, 40, labels);
 });
 
 test('comments, CDATA, declarations and instructions parse to the same tree as stock micromark', () => {
