@@ -24,7 +24,7 @@ export function createPage(c: ArchiveCtx): PageApi {
   const { s, state, listing, readings, pictures, nodes, single, compact, path } = c;
 
   function drawLedeHere(): void {
-    if (s.ledeEl) drawLede(s.ledeEl, { listing, lede: c.lede, sums: c.sums, said: c.said, single, care: readings.care(), filterWords: filterWords(c) });
+    if (s.ledeEl) drawLede(s.ledeEl, { listing, lede: c.lede, sums: c.sums, said: c.said, single, readSize: s.readSize, care: readings.care(), filterWords: filterWords(c) });
   }
 
   function refreshAll(): void {
@@ -90,6 +90,8 @@ export function createPage(c: ArchiveCtx): PageApi {
     const planEl = (s.planEl = el('div', 'marxy-arch-plan'));
     planEl.setAttribute('role', 'img');
     planEl.setAttribute('aria-label', `The contents of ${basename(path)} to scale`);
+    // Folders, links and empty files alone have nothing to draw to scale: no empty plan, and no words about one.
+    const scaled = listing.entries.some((e) => e.kind === 'file' && ((e.size ?? 0) > 0 || (e.packed ?? 0) > 0));
     const underEl = (s.underEl = el('div', 'marxy-arch-under'));
     const body = el('div', 'marxy-arch-body');
     const entries = el('div', 'marxy-arch-entries');
@@ -115,7 +117,8 @@ export function createPage(c: ArchiveCtx): PageApi {
       entries.append(cols, listEl);
       s.headEl = s.bodyEl = null;
       body.append(entries);
-      p.append(planEl, underEl, body);
+      if (scaled) p.append(planEl);
+      p.append(underEl, body);
       c.api.computeRows();
       rowsEl.style.height = `${s.rows.length * ROW_H}px`;
       return p;
@@ -142,7 +145,8 @@ export function createPage(c: ArchiveCtx): PageApi {
     if (s.slotEl) bodyEl.append(s.slotEl);
     preview.append(headEl, bodyEl);
     body.append(entries, preview);
-    p.append(planEl, underEl, body);
+    if (scaled) p.append(planEl);
+    p.append(underEl, body);
     const strip = c.reveal.strip();
     if (strip) underEl.after(strip);
     p.classList.toggle(c.reveal.pageClass, c.reveal.switch.on());
