@@ -110,8 +110,12 @@ test('a change from disk above: the address, the Outline’s mark and the Clip d
     }
     await showPanel(page, 'outline');
     await until(page, () => document.querySelector('.marxy-drawer .marxy-l-at')?.textContent.startsWith('S12'));
-    await page.evaluate(() => window.__marxyHandle.frame().left.show('clip', undefined, false));
-    await until(page, () => /§ S12\b/.test(document.querySelector('.marxy-drawer[data-marxy-branch="clip"]')?.textContent ?? ''));
+    await page.evaluate(async () => {
+      const { buildAppContext } = await import('/src/selection/bind.ts');
+      const handle = window.__marxyHandle;
+      await handle.commands().find((c) => c.id === 'branch.clip').run(buildAppContext(handle));
+    });
+    await until(page, () => /§ S12(?!\d)/.test(document.querySelector('.marxy-drawer[data-marxy-branch="clip"]')?.textContent ?? ''));
   });
 });
 
