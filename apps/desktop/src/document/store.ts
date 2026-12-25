@@ -455,6 +455,11 @@ function scaleKeeper(): (state: State) => ScaleRecord {
   };
 }
 
+const madeFrom = new WeakMap<Document, Buffer>();
+
+/** The buffer a store's parse was made from: a page hidden behind Source keeps its parse after the bytes have moved on. */
+export const bufferOfParse = (ast: Document): Buffer | undefined => madeFrom.get(ast);
+
 function freezeSnapshot(state: State, scaleOf: (state: State) => ScaleRecord): DocumentSnapshot {
   const { tree } = state;
   let scale: ScaleRecord | null = null;
@@ -464,7 +469,9 @@ function freezeSnapshot(state: State, scaleOf: (state: State) => ScaleRecord): D
     buffer: state.buffer,
     // Read through the state's parse, which a store opened lazily makes the first time it is asked for.
     get ast() {
-      return tree.get().ast;
+      const { ast } = tree.get();
+      if (!madeFrom.has(ast)) madeFrom.set(ast, state.buffer);
+      return ast;
     },
     get nodeMap() {
       return tree.get().nodeMap;

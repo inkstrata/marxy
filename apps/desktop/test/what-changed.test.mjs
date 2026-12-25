@@ -374,12 +374,22 @@ test('a table’s row, a line of code and a page with no blocks to mark each sho
   }, { open: ['/r/a.csv'] });
 });
 
-test('one word changed in a paragraph of two hundred is marked on each side of the page that compares them', () => {
-  const long = (w) => `# Long\n\n${Array.from({ length: 200 }, (_, i) => (i === 150 ? w : `word${i}`)).join(' ')}.\n`;
-  return withApp({ [PLAN]: long('before') }, async (page) => {
-    await rewrite(page, PLAN, long('after'));
+test('words changed in one paragraph, close together or five hundred words apart, are each marked on both sides of the page that compares them', () => {
+  const long = (length, changes) => `# Long\n\n${Array.from({ length }, (_, i) => changes[i] ?? `word${i}`).join(' ')}.\n`;
+  return withApp({ [PLAN]: long(200, { 150: 'before' }) }, async (page) => {
+    const words = () => page.evaluate(() => [...document.querySelectorAll('.marxy-diff-del-word, .marxy-diff-add-word')].map((e) => e.textContent));
+    await rewrite(page, PLAN, long(200, { 150: 'after' }));
     await page.keyboard.press('Shift+W');
     await page.waitForSelector('.marxy-diff-add-word');
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.marxy-diff-del-word, .marxy-diff-add-word')].map((e) => e.textContent)), ['before', 'after']);
+    assert.deepEqual(await words(), ['before', 'after']);
+    await page.evaluate((p) => window.__marxyHandle.open(p), PLAN);
+    await page.waitForFunction((p) => window.__marxyHandle.currentPath() === p, PLAN);
+    await rewrite(page, PLAN, long(600, { 30: 'one', 530: 'two' }));
+    await chipSays(page, 'Changed · 1 place');
+    await page.evaluate((p) => window.__marxyHandle.panes().since.seen(p), PLAN);
+    await rewrite(page, PLAN, long(600, { 30: 'first', 530: 'second' }));
+    await page.keyboard.press('Shift+W');
+    await page.waitForSelector('.marxy-diff-add-word');
+    assert.deepEqual(await words(), ['one', 'two', 'first', 'second']);
   });
 });
