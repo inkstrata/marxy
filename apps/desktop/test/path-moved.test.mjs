@@ -445,14 +445,14 @@ test("a picture's own watch is enough for a tab never shown to follow", async ()
   }
 });
 
-test('files renamed in one go each keep their note: the page in front and two tabs left a moment ago', async () => {
+test('files renamed in one go each keep their note and their choice of Source: the page in front and two tabs left a moment ago', async () => {
   const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1200, height: 800 } });
     const paths = ['/r/x.md', '/r/u.md', '/r/front.md'];
     const bytes = Buffer.from('# Page\n\nText.\n');
     const notes = Object.fromEntries(paths.map((path) => [path, [{ l0: 2, l1: 3, key: 'Text.', text: `on ${path}` }]]));
-    await bootApp(page, { ...Object.fromEntries(paths.map((path) => [path, b64(bytes)])), '/data/notes.json': json({ version: 1, files: notes }) }, [paths[0]], { mountPalette: true });
+    await bootApp(page, { ...Object.fromEntries(paths.map((path) => [path, b64(bytes)])), '/data/notes.json': json({ version: 1, files: notes }), '/data/readings.json': json({ version: 1, parts: {}, source: paths }) }, [paths[0]], { mountPalette: true });
     for (const path of paths.slice(1)) {
       await page.evaluate((path) => window.__marxyHandle.open(path), path);
       await page.waitForFunction((path) => window.__marxyHandle.currentPath() === path, path);
@@ -471,6 +471,11 @@ test('files renamed in one go each keep their note: the page in front and two ta
       const files = JSON.parse(new TextDecoder().decode(await window.__marxyHandle.shell.peekFile('/data/notes.json'))).files;
       return JSON.stringify(Object.entries(files).map(([path, list]) => [path, list.map((n) => n.text).join()]).sort()) === want;
     }, JSON.stringify(paths.map((path) => [named(path), `on ${path}`]).sort()), 'every note is on its own file under the new name');
+    // What a move lands on loses its choices, so a rename carried twice as two moves would drop the ones it has just brought.
+    await eventually(page, async (want) => {
+      const { source } = JSON.parse(new TextDecoder().decode(await window.__marxyHandle.shell.peekFile('/data/readings.json')));
+      return JSON.stringify([...(source ?? [])].sort()) === want;
+    }, JSON.stringify(paths.map(named).sort()), 'every choice of Source is under the new name');
     assert.deepEqual(await page.evaluate(tabPaths), paths.map(named));
   } finally {
     await browser.close();
