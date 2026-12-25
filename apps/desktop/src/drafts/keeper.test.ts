@@ -769,6 +769,37 @@ test('back with keeping off, and its file renamed: the draft says the new name, 
   assert.deepEqual(await h.drafts(), []);
 });
 
+test('its file’s name another document’s, it has no file: kept as text of its own, and with keeping off the draft it came from stays as it was', async () => {
+  const h = await backIn('');
+  await put(h.store, 7, 7, ' three');
+  await h.store.rename('untitled');
+  await h.keeper.flush();
+  assert.deepEqual((await h.drafts()).map((d) => [d.path, d.over]), [['untitled', null]]);
+  assert.equal(dec(wholeOf((await h.drafts())[0]!)!), 'ONE two three', 'whole: there is no file to put it over');
+
+  const off = await backIn(OFF);
+  await off.store.rename('untitled');
+  await off.keeper.flush();
+  assert.deepEqual([off.holds(), off.writes()], [off.was, []]);
+});
+
+test('the reader’s version of a file a [deny] rule or its name keeps out is not written either', async () => {
+  const h = harness({ '/w/private/p.md': 'one', '/w/open.md': 'one', '/config/collection.toml': '[deny]\nglobs = ["**/private/**"]\n' });
+  const version = async (file: string, saveIn: string): Promise<DocumentStore> => {
+    const store = h.scratch('one', { label: `Your version of ${file}`, saveIn, file }, `untitled:2/${file}`);
+    await put(store, 3, 3, ' two');
+    await h.keeper.flush();
+    return store;
+  };
+  const denied = await version('p.md', '/w/private');
+  assert.equal(await h.keeper.whyNot(denied), 'denied');
+  assert.deepEqual(await h.drafts(), []);
+  assert.equal(await h.keeper.whyNot(await version('.env', '/w')), 'secret');
+  assert.deepEqual(await h.drafts(), []);
+  await version('open.md', '/w');
+  assert.deepEqual((await h.drafts()).map((d) => [d.path, d.label, d.saveIn]), [['untitled:2/open.md', 'Your version of open.md', '/w']]);
+});
+
 test('back, undone, and another of the same file back in its place: with keeping off, both stay', async () => {
   const h = await backIn(OFF);
   await h.store.undo();

@@ -2,7 +2,7 @@
 
 import { fileTypeFor, fileTypeOf } from '@marxy/core/src/kind/registry.ts';
 import { basename, dotExtensionOf } from '@marxy/core/src/index-model/paths.ts';
-import { isUntitled } from '../document/untitled.ts';
+import { readAsPath } from '../document/untitled.ts';
 import { LARGE_OPEN_BYTES } from '../render/working.ts';
 
 /**
@@ -23,13 +23,11 @@ export function isNamedTextFamily(path: string): boolean {
  * `landingModeForPath`.
  */
 export function defaultModeForPath(path: string): 'rendered' | 'source' {
-  // A scratch document is Markdown until Save As names it something else.
-  if (isUntitled(path)) return 'rendered';
-  return fileTypeOf(path)?.mode ?? 'source';
+  return fileTypeOf(readAsPath(path))?.mode ?? 'source';
 }
 
 /** Whether `path` is an HTML file (`.html`, `.htm`, `.xhtml`): read as a page, in the sandbox mail's HTML part uses. */
-export const isWebPage = (path: string): boolean => fileTypeFor(path).id === 'html';
+export const isWebPage = (path: string): boolean => fileTypeFor(readAsPath(path)).id === 'html';
 
 /** Files written to be edited by the tool that opens them (a commit message, a rebase list): they keep landing in Source. */
 const EDITED_IN_PLACE = new Set(['git-commit', 'git-rebase']);
@@ -39,9 +37,8 @@ const EDITED_IN_PLACE = new Set(['git-commit', 'git-rebase']);
  * sandboxed page, with Source one key away. Not Markdown, data, logs, an SVG, a theme or text no reading knows.
  */
 export function landsInRead(path: string): boolean {
-  if (isUntitled(path)) return false;
   if (isWebPage(path)) return true;
-  const type = fileTypeOf(path);
+  const type = fileTypeOf(readAsPath(path));
   return type !== undefined && type.kind === 'source' && type.reading === 'code' && type.viewer === 'text' && type.mode === 'source' && !EDITED_IN_PLACE.has(type.id);
 }
 

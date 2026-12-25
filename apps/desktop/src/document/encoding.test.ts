@@ -67,6 +67,26 @@ test('Save As writes the encoding and byte-order mark the file was read in, and 
   store.close();
 });
 
+test('a document whose file’s name another takes is text of its own, and the encoding held there is the other’s', async () => {
+  const shell = createMemoryShell({ '/r/a.txt': utf16(NOTES), '/r/b.txt': utf16('Bravo\n') });
+  const mover = await opened(shell, '/r/a.txt');
+  const store = await opened(shell, '/r/b.txt');
+  shell.remove('/r/b.txt');
+  shell.plant('/r/b.txt', await shell.peekFile('/r/a.txt'));
+  shell.remove('/r/a.txt');
+  await mover.rename('/r/b.txt');
+  await store.rename('untitled');
+  assert.equal(heldEncoding('untitled'), null, 'as new text is, it is UTF-8');
+  assert.equal(heldEncoding('/r/b.txt')?.found.label, 'utf-16le');
+  await mover.apply({ range: { file: '/r/b.txt', start: 0, end: 5 }, replacement: 'Shore', label: 'edit' });
+  assert.equal((await mover.save()).result, 'saved');
+  assert.deepEqual([...(await shell.peekFile('/r/b.txt'))], [...utf16(`Shore${NOTES.slice(5)}`)]);
+  assert.equal((await store.save({ to: '/r/c.txt' })).result, 'saved');
+  assert.equal(new TextDecoder().decode(await shell.peekFile('/r/c.txt')), 'Bravo\n');
+  mover.close();
+  store.close();
+});
+
 test('what is held for a file in another encoding goes when its store closes', async () => {
   const shell = createMemoryShell({ '/r/a.txt': utf16(NOTES) });
   const store = await opened(shell, '/r/a.txt');
