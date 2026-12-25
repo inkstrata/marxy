@@ -13,6 +13,7 @@ import { resetDismissedNotices } from './notices/blocked.ts';
 import { commands as appCommands } from './commands/index.ts';
 import { keymapOf, type Keymap } from './keys/keymap.ts';
 import { createContextMenus } from './menu/context.ts';
+import { keepLinks } from './names/kept.ts';
 import { pageMenu } from './selection/page-menu.ts';
 import { windowMenu } from './frame/window-menu.ts';
 import { onRail } from './kits/rail.ts';
@@ -72,6 +73,7 @@ export async function startApp(
   const life = new AbortController();
   // The right-click's one owner, for this instance's surfaces: the page's menu is given at the root, below.
   const contextMenus = createContextMenus({ document, context: () => buildAppContext(handleRef), signal: life.signal, windowMenu: () => windowMenu(handleRef) });
+  keepLinks(document, life.signal);
   let resizing = 0;
   const argv = opts?.argv ? [...opts.argv] : [];
   // The mounted palette's session, once main.ts has said where it is.
