@@ -22,7 +22,7 @@ import { markedNode, spokenText } from '../frame/model/metadata-marks.ts';
 import { row as drawRow } from '../left/ui.ts';
 import {
   chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, HEAD_BYTES, iconKindOf, listingRows, longestName,
-  jumpTo, looksItself, nearestListed, opensColumn, parentOf, pickedEntry, placeIn, plainPath, readsHead, REST_MS, sameEntry, sameListing, stampTells, volumeWords, type Row,
+  jumpTo, looksItself, nearestListed, opensColumn, parentOf, pickedEntry, placeIn, plainPath, readsHead, REST_MS, sameEntry, sameListing, volumeWords, type Row,
 } from './model.ts';
 import { lookAgain } from './again.ts';
 import { viewerChanged } from '../viewers/signal.ts';
@@ -489,7 +489,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     try {
       do {
         c.more = false;
-        const whole = how === 'now' || (how === 'front' && c.rows.length <= SMALL_FOLDER) || !stampTells(dir, computer.volumes);
+        const whole = how === 'now' || (how === 'front' && c.rows.length <= SMALL_FOLDER);
+        // No stamp, no short answer: a folder just changed, or on a disk that keeps no times for its folders, is listed.
         const known = whole ? undefined : c.listing?.stamp;
         const signal = c.abort.signal;
         try {
