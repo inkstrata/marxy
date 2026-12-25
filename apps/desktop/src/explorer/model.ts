@@ -396,19 +396,9 @@ export function placeIn(before: readonly Row[], listed: readonly Row[], at: numb
 /** Whether the page may look at `dir` again by itself: not on a network volume (a look goes over the wire) or a disc (it spins up). */
 export function looksItself(dir: string, listing: BrowseListing, volumes: readonly ComputerVolume[]): boolean {
   if (listing.network) return false;
-  const kind = kindOfVolume(dir, volumes);
-  return kind !== 'network' && kind !== 'disc';
-}
-
-/**
- * Whether a folder's stamp says that no name in it changed. Not on a stick or a card: most are FAT or exFAT, where a folder's time
- * may stay as it was while files come and go, so such a folder is listed at every look.
- */
-export const stampTells = (dir: string, volumes: readonly ComputerVolume[]): boolean => kindOfVolume(dir, volumes) !== 'removable';
-
-function kindOfVolume(dir: string, volumes: readonly ComputerVolume[]): ComputerVolume['kind'] | undefined {
   const root = rootOf(dir, volumes);
-  return volumes.find((v) => plainPath(v.path) === root)?.kind;
+  const kind = volumes.find((v) => plainPath(v.path) === root)?.kind;
+  return kind !== 'network' && kind !== 'disc';
 }
 
 /** The folder that holds `path` (as `plainPath` spells it); null for a root, which nothing holds. */
