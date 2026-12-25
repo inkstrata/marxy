@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 18:32 PT. Week of 2026-12-11.
+Updated Dec 24, 19:01 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
@@ -50,11 +50,13 @@ none
 - 35 The explorer in a narrow window: one column of tall rows, the glance... (S): merged #1054
 - 36 A kit's panel in the Side, through the Side's one owner that piece 9... (M): merged #1050
 - 37 Look is a kit: Looks in the Drawer, Dials in the Side, the open docum... (L): merged #1108
-- 38 The specimen and Fit as the app's own pages, reached from *Try it on*... (M): not started
+- 38 The specimen and Fit as the app's own pages, reached from *Try it on*... (M): PR #1136 open (draft; no approval of the current head)
 - 39 What is left of the geometry table over the byte model; after 16 (sam... (L): merged #942
 
 ## Changelog
 **2026-12-24**
+- #1123 feat(menu): nothing dead in the frame: every part of the window has its right-click menu
+- #1121 fix(files): a tab Marxy no longer holds follows its renamed file
 - #1117 test(shell): one suite of promises that every shell keeps, and a first look of your own is saved
 - #1125 fix(explorer): the cursor in columns is always on a listed name
 - #1120 feat(transcript): a session opens on its conversation, and Metadata says its model, times and tokens
@@ -148,20 +150,18 @@ none
 - #1030 docs(work): triage the owner's reports of 17 December
 - #1032 docs(work): HTML pages design: a trust ladder, a Pages kit, Lockdown, and which to build
 - #1034 docs(work): design the Keys and Kits kits
-- #1031 revert(render): a raw HTML block is a part of the page (#1001)
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
+- PR #1135 refactor(keys): one owner says who has the keyboard: waits for the owner: CODEOWNERS paths .claude/rules/app.md
 - PR #1133 fix(files): one file keeps one line, one pin and its notes...: waits for the owner: CODEOWNERS paths scripts/check.mjs
-- PR #1121 fix(files): a tab Marxy no longer holds follows its renamed...: waits for the owner: CODEOWNERS paths scripts/check.mjs
 - PR #1118 fix(shell): answer a command only for the app's own page: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json
-- PR #1115 fix(files): a renamed file takes its notes, its reading cho...: waits for the owner: CODEOWNERS paths scripts/check.mjs
 - PR #1112 plan(week): 2026-12-25: plan has no intake
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 3m ago
+- main CI: pending, 1m ago
 - windows: ok, verify ok, 13h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
