@@ -5,8 +5,10 @@
 // context instead of inventing its own. The composition root builds it once from the handle (`kitContextOf`); the
 // left frame spreads it into a panel's context (left/panel-context.ts), the open path hands it to a page.
 import type { AppHandle } from '../app-types.ts';
+import { pageText, textOfPath } from '../document/encoding.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { storeFor } from '../changes/state.ts';
+import { asTyped } from '../commands/edits.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import { writeCopy } from '../commands/copy-write.ts';
 import { canRun, runCommand } from '../frame/branches/run.ts';
@@ -77,7 +79,7 @@ export interface KitContext {
   places(): readonly string[];
   /** Puts `text` on the pasteboard and says `said` (the copy path every copy takes); false when the shell refused. */
   copy(text: string, said: string): Promise<boolean>;
-  /** The text of `path` as a pane holds it now (unsaved changes too), else its bytes on disk read as UTF-8 (other bytes come back as replacement characters); null when neither can be read. */
+  /** The text of `path` as a pane holds it now (unsaved changes too), else the file on disk in the encoding it is read in when opened; null when neither can be read. */
   textOf(path: string): Promise<string | null>;
   /**
    * Writes `text` as a new Markdown file `stem.md` in `dir` (`stem-2.md` and on when that is taken): never over a file, and
@@ -224,10 +226,10 @@ export function kitContextOf(handle: AppHandle): KitContext {
       }),
     copy: (text: string, said: string) => writeCopy(buildAppContext(handle), { text }, said),
     async textOf(path: string) {
-      const held = storeFor(path)?.snapshot().buffer.text;
-      if (held !== undefined) return held;
+      const store = storeFor(path);
+      if (store) return (await asTyped(store)).buffer.text;
       try {
-        return new TextDecoder().decode(await handle.shell.readFile(path));
+        return pageText(await textOfPath(handle.shell, path, null));
       } catch {
         return null;
       }

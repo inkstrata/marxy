@@ -55,14 +55,14 @@ function fakeDocument() {
   return { doc, root, byId, rightClick, listeners };
 }
 
-function setUp() {
+function setUp(windowMenu?: () => null) {
   const fake = fakeDocument();
   const g = globalThis as Record<string, unknown>;
   // The owner tells an element and a field by their classes: the fake's stand in for them here.
   g.Element = FakeElement;
   g.HTMLElement = FakeElement;
   const life = new AbortController();
-  const menus = createContextMenus({ document: fake.doc as unknown as Document, context: () => ({}) as AppContext, signal: life.signal });
+  const menus = createContextMenus({ document: fake.doc as unknown as Document, context: () => ({}) as AppContext, signal: life.signal, ...(windowMenu ? { windowMenu } : {}) });
   return { ...fake, menus, life };
 }
 
@@ -113,6 +113,25 @@ test('a surface takes its menu back, and only its own', () => {
   offThird();
   rightClick(tab);
   assert.deepEqual(log, [], 'taken back: no longer asked');
+});
+
+test('where no surface answers, the window\'s menu is asked; a surface that took the right-click keeps it', () => {
+  let asks = 0;
+  const { root, rightClick, menus } = setUp(() => {
+    asks++;
+    return null;
+  });
+  const pane = new FakeElement('div', root);
+  const spot = new FakeElement('span', pane);
+  const log: string[] = [];
+  menus.provideMenu(pane as unknown as Element, asked(log, 'pane', undefined));
+  assert.equal(rightClick(spot), true, 'WebKit\'s menu never shows');
+  assert.equal(asks, 1, 'nothing answered: the window\'s menu');
+  menus.provideMenu(pane as unknown as Element, asked(log, 'taken', null));
+  rightClick(spot);
+  assert.equal(asks, 1, 'taken: the window\'s is not asked');
+  assert.equal(menus.windowMenu(), null);
+  assert.equal(asks, 2, 'a surface asks for it to put after its own rows');
 });
 
 test('the keys ask from the focus, or from the row the focus names, with no point', () => {

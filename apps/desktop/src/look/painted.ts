@@ -1,6 +1,7 @@
 // What the look painter last painted, and the context it reads beyond a pane, for the pop-over, Look's panels and the
 // commands to read without loading the painter (which carries a stylesheet).
 import { resolve, type LookContext, type LookState, type Resolved } from '@marxy/theme';
+import { fitSubjectOf } from '../document/page-address.ts';
 
 const byHost = new WeakMap<HTMLElement, Resolved>();
 let windowResolved: Resolved | null = null;
@@ -28,10 +29,16 @@ export function lookContext(doc: Document = document): Pick<LookContext, 'system
 
 type PaneLike = { readonly host: HTMLElement; path(): string | null };
 
+/** What `pane`'s look is resolved from beside the window's own context: Fit's page wears the look of the document it is for. */
+export function paneInput(pane: PaneLike): { readonly kind: string | null; readonly path: string; readonly width: number } {
+  const path = pane.path() ?? '';
+  const of = fitSubjectOf(path) ?? { path, kind: pane.host.getAttribute('data-marxy-kind') };
+  return { kind: of.kind, path: of.path, width: pane.host.clientWidth || pane.host.ownerDocument.documentElement.clientWidth };
+}
+
 /** What `pane` wears under `state` as the painter resolves it, now rather than at the next paint. */
 export function paneResolved(state: LookState, pane: PaneLike): Resolved {
-  const doc = pane.host.ownerDocument;
-  return resolve(state, { ...lookContext(doc), kind: pane.host.getAttribute('data-marxy-kind'), path: pane.path() ?? '', width: pane.host.clientWidth || doc.documentElement.clientWidth });
+  return resolve(state, { ...lookContext(pane.host.ownerDocument), ...paneInput(pane) });
 }
 
 /** The look `pane` wears as the painter resolves it (a rule's, perhaps), else the look in use: what a change acts on. */

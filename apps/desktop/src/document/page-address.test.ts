@@ -1,7 +1,7 @@
 // An address names a page of the app's own, and a page about one thing carries it after the name.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { appPageLabel, appPageName, appPageSubject, filesPageOf, filesSubjectOf, isAppPage, replyPageOf, SIDE_STAND_IN, TRAY_PAGE } from './page-address.ts';
+import { appPageLabel, appPageName, appPageSubject, filesPageOf, filesSubjectOf, fitPageOf, fitSubjectOf, isAppPage, replyPageOf, SIDE_STAND_IN, SPECIMEN_PAGE, TRAY_PAGE } from './page-address.ts';
 
 test('a page has a name, a subject after it when it is about one thing, and a label a tab says', () => {
   assert.equal(isAppPage(TRAY_PAGE), true);
@@ -35,4 +35,18 @@ test('the page that stands in the Side while a kit’s panel has it is a page of
   assert.equal(isAppPage(SIDE_STAND_IN), true);
   assert.equal(appPageName(SIDE_STAND_IN), 'side');
   assert.equal(appPageLabel(SIDE_STAND_IN), 'The Side');
+});
+
+test('Fit’s address carries the document it is for and the kind that document was read as', () => {
+  for (const doc of [{ path: '/r/plan.md', kind: 'plan' }, { path: 'C:/r/a#kind=log.md', kind: null }, { path: 'C:\\r\\notes.md', kind: 'notes' }]) {
+    const page = fitPageOf(doc);
+    assert.equal(appPageName(page), 'fit');
+    assert.deepEqual(fitSubjectOf(page), doc);
+  }
+  assert.equal(appPageLabel(fitPageOf({ path: 'C:\\r\\notes.md', kind: 'notes' })), 'Fit for notes.md');
+  assert.equal(fitSubjectOf(fitPageOf(null)), null);
+  assert.equal(appPageLabel(fitPageOf(null)), 'Fit');
+  assert.equal(fitSubjectOf('/r/fit:plan.md'), null);
+  assert.equal(fitSubjectOf(replyPageOf('/r/plan.md')), null);
+  assert.equal(appPageLabel(SPECIMEN_PAGE), 'The specimen');
 });

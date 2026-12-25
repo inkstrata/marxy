@@ -29,6 +29,11 @@ import { isArchiveEntry } from '../document/entries.ts';
 import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu, type FilePlace, type FileRow } from '../files/menu.ts';
 import type { ContextMenu } from '../menu/context.ts';
+import { ensureNoticesRegion } from '../notices/index.ts';
+import { noticeMenu } from '../notices/menu.ts';
+import { writeCopy } from '../commands/copy-write.ts';
+import { buildAppContext } from '../selection/bind.ts';
+import { headingMenu, unsavedChipMenu } from './head-menus.ts';
 
 function button(className: string, label: string, child?: Node): HTMLButtonElement {
   const b = document.createElement('button');
@@ -114,6 +119,8 @@ export function mountHead(pane: FramePane, frame: Frame, opts: { readonly sayGue
       offEncodingChoice();
       offReread();
       offMenu();
+      offSpineMenu();
+      offNoticeMenu();
       observer.disconnect();
       crumbs.destroy();
       chips.destroy();
@@ -288,12 +295,24 @@ export function mountHead(pane: FramePane, frame: Frame, opts: { readonly sayGue
     const menu = fileMenu({ path, entry: isArchiveEntry(path), own }, place, fileEnvOf(handle));
     return { label: menu.label, rows: menu.rows };
   }
-  // The head (a crumb of a folder or the file gives its own, crumbs.ts) and the file card in the pane open the file menu.
-  const offMenu = handle.contextMenus().provideMenu(pane.host, ({ target }) => {
+  // The head (a crumb of a folder or the file gives its own, crumbs.ts) and the file card in the pane open the file menu;
+  // the unsaved chip opens its own.
+  const menus = handle.contextMenus();
+  const offMenu = menus.provideMenu(pane.host, ({ target }) => {
+    if (!chips.unsaved.hidden && chips.unsaved.contains(target)) return unsavedChipMenu(handle, pane) ?? undefined;
     if (el.contains(target)) return paneFileMenu('head') ?? undefined;
     if (target.closest('.marxy-fcard')) return paneFileMenu('card') ?? undefined;
     return undefined;
   });
+  // A heading on the spine opens its section's menu; elsewhere on the spine, the document's (the head's).
+  const offSpineMenu = menus.provideMenu(spine.el, ({ point }) => {
+    const at = point === null ? null : spine.headingAt(point.y);
+    return (at ? headingMenu(handle, pane, at) : paneFileMenu('head')) ?? undefined;
+  });
+  // A notice in the pane: its buttons, its words, Dismiss.
+  const offNoticeMenu = menus.provideMenu(ensureNoticesRegion(pane.host), ({ target }) =>
+    noticeMenu(target, (text) => void writeCopy(buildAppContext(handle), { text }, 'Copied the notice')),
+  );
 
   async function setMode(mode: 'rendered' | 'source'): Promise<void> {
     if (panes().focused !== pane) panes().focus(pane);

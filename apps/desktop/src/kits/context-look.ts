@@ -7,7 +7,8 @@ import { byLanguage } from '../frame/branches/look-by-language.ts';
 import { writeColumn } from '../frame/branches/look-column.ts';
 import type { MenuGroup } from '../selection/verb-menu.ts';
 import { documentName } from '../document/untitled.ts';
-import { appPageLabel, isAppPage, SIDE_STAND_IN } from '../document/page-address.ts';
+import { openAppPageOnce } from '../commands/app-page-open.ts';
+import { appPageLabel, appPageName, isAppPage, SIDE_STAND_IN } from '../document/page-address.ts';
 
 /** A document open in a tab. */
 export interface OpenTab {
@@ -16,6 +17,13 @@ export interface OpenTab {
   /** The focused pane shows it now. */
   readonly shown: boolean;
 }
+
+/** Look's own pages (viewers/app-pages.ts). */
+export type LookPage = 'specimen' | 'fit';
+const lookPageOf = (path: string | null): LookPage | null => {
+  const name = path !== null && isAppPage(path) ? appPageName(path) : null;
+  return name === 'specimen' || name === 'fit' ? name : null;
+};
 
 /** One row of a menu: its words, the key that does the same, and its act. */
 export interface MenuVerb {
@@ -33,10 +41,14 @@ export interface RowMenu {
 }
 
 export interface KitLook {
-  /** The tabs, in the row's order; the page that stands in for the Side is not among them. */
+  /** The tabs, in the row's order; the page that stands in for the Side and Look's own pages are not among them. */
   tabs(): readonly OpenTab[];
   /** Puts the tab of `path` in the focused pane. */
   showTab(path: string): Promise<void>;
+  /** Opens Look's own page at `address`, or brings forward the pane that shows it, and gives it the keys. */
+  openPage(address: string): Promise<void>;
+  /** Which of Look's own pages the focused pane shows, or null. */
+  ownPage(): LookPage | null;
   /** Writes `column` in config.toml and moves the column (the default takes the key out). */
   setColumn(place: ColumnPlace): void;
   /** The reader's own colours for each language, as a section; `redraw` is called when one was written. */
@@ -53,7 +65,7 @@ export interface KitLook {
   rowMenu(el: Element, at: (target: Element) => { readonly label: string; readonly verbs: readonly MenuVerb[] } | null): RowMenu;
 }
 
-export const KIT_LOOK_KEYS = ['tabs', 'showTab', 'setColumn', 'ownColours', 'drawerBeside', 'inDrawer', 'leaveDrawer', 'toPage', 'rowMenu'] as const satisfies readonly (keyof KitLook)[];
+export const KIT_LOOK_KEYS = ['tabs', 'showTab', 'openPage', 'ownPage', 'setColumn', 'ownColours', 'drawerBeside', 'inDrawer', 'leaveDrawer', 'toPage', 'rowMenu'] as const satisfies readonly (keyof KitLook)[];
 
 export function lookOf(handle: AppHandle): KitLook {
   const left = () => handle.frame().left;
@@ -62,7 +74,7 @@ export function lookOf(handle: AppHandle): KitLook {
       const now = handle.panes().focused.path();
       return handle
         .frame()
-        .tabs.model.tabs.filter((t) => t.path !== SIDE_STAND_IN)
+        .tabs.model.tabs.filter((t) => t.path !== SIDE_STAND_IN && lookPageOf(t.path) === null)
         .map((t) => ({ path: t.path, name: isAppPage(t.path) ? (appPageLabel(t.path) ?? t.path) : documentName(t.path), shown: t.path === now }));
     },
     async showTab(path: string) {
@@ -70,6 +82,12 @@ export function lookOf(handle: AppHandle): KitLook {
       const tab = tabs.model.byPath(path);
       if (tab) await tabs.show(tab.id, { slot: handle.panes().focused.slot, alone: true });
     },
+    async openPage(address: string) {
+      await openAppPageOnce(handle, address);
+      left().toPage();
+      handle.panes().focus(handle.panes().focused);
+    },
+    ownPage: () => lookPageOf(handle.panes().focused.path()),
     setColumn: (place: ColumnPlace) => writeColumn(handle, place),
     ownColours: (redraw: () => void) => byLanguage(handle, redraw),
     drawerBeside: () => left().docksBeside(),

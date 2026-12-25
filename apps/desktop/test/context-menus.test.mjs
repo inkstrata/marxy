@@ -258,8 +258,11 @@ test('the rail: a right-click on its empty stretch offers to arrange it, at the 
     const at = { x: grow.left + grow.width / 2, y: grow.top + grow.height / 2 };
     await page.mouse.click(at.x, at.y, { button: 'right' });
     const menu = await opened(page);
-    assert.deepEqual(menu, { label: 'Rail', head: 'Rail', rows: ['Arrange the rail…'], groups: [['Arrange the rail…']], x: menu.x, y: menu.y });
-    assertAt(menu, at, 'a right-click on the rail');
+    // Arrange the rail…, then the window's menu (context-menus-frame.test.mjs has its rows).
+    assert.deepEqual({ label: menu.label, head: menu.head, first: menu.groups[0].slice(0, 2) }, { label: 'Rail', head: 'Rail', first: ['Arrange the rail…', 'New'] });
+    // Tall with the window's rows, low in the window: it opens at the pointer's x and rises to fit above it.
+    const box = await rectOf(page, MENU);
+    assert.ok(Math.abs(menu.x - Math.round(at.x)) <= 1 && box.top <= at.y && box.bottom <= (await page.evaluate(() => innerHeight)), `the rail's menu at ${menu.x},${menu.y}, by ${at.x},${at.y}`);
     await closed(page);
     const button = await rectOf(page, '.marxy-rail .marxy-l-rb');
     const onButton = { x: button.left + button.width / 2, y: button.top + button.height / 2 };
