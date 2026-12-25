@@ -5,6 +5,8 @@ import { fromMarkdown } from 'mdast-util-from-markdown';
 import type { Extension as MdastExtension, Options as FromMarkdownOptions } from 'mdast-util-from-markdown';
 import { boundedAttention } from './bounded-attention.ts';
 import { boundedGfm } from './bounded-gfm.ts';
+import { boundedLabels } from './bounded-labels.ts';
+import { boundedHtml } from './bounded-html.ts';
 import { gfmFromMarkdown } from 'mdast-util-gfm';
 import { frontmatter } from 'micromark-extension-frontmatter';
 import { frontmatterFromMarkdown } from 'mdast-util-frontmatter';
@@ -235,7 +237,7 @@ function syntax(options: ParseOptions): Syntax {
   const key = `${options.gfm !== false}:${options.frontmatter !== false}:${options.math !== false}`;
   const cached = syntaxCache.get(key);
   if (cached) return cached;
-  const built: Syntax = { extensions: [boundedAttention()], mdastExtensions: [fencedCodeMarker] };
+  const built: Syntax = { extensions: [boundedAttention(), boundedLabels(), boundedHtml()], mdastExtensions: [fencedCodeMarker] };
   if (options.gfm !== false) {
     built.extensions.push(boundedGfm());
     built.mdastExtensions.push(withoutTransforms(gfmFromMarkdown()));

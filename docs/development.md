@@ -30,7 +30,8 @@ pnpm install
 ```
 
 pnpm's pre and post script hooks are off (`pnpm-workspace.yaml`); `micromark@4.0.2` carries a patch
-(`patches/`) that merges adjacent text events in one pass.
+(`patches/`) that merges adjacent text events in one pass, and asks the open paragraph first about a line that runs
+on from a quote or a list.
 
 ## Repository layout
 
