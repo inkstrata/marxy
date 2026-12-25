@@ -262,8 +262,13 @@ read, and the card's `checked` row says the rest was not.
   whole: `buffer/tail.ts` plans a range read of the last 64 KB held plus the new bytes, the old end must
   match, and the store's `append` splices the new bytes on at the end (a `reload` transition with `appended`).
   A file that shrank, was rotated or rewritten, is held in another encoding or has unsaved edits takes the
-  whole read above; the first and last 64 KB held are both checked, only logs are followed (a big edited text
-  file is read whole), and from 5 MiB a followed file keeps no "compare since reload" copy (`previousDisk`).
+  whole read above; the first and last 64 KB held are both checked, and only logs are followed (a big edited text
+  file is read whole).
+- **What changed** (`apps/desktop/src/since/since.ts`, on the panes as `panes().since`): for each file a tab holds,
+  the bytes the reader last had in front of them, kept across rewrites until what is new is seen, a save of their own
+  or the tab's end; in memory only, no file over 8 MB and 32 MB in all for tabs behind. Core's `changedPlaces`
+  (`diff/places.ts`) finds the places, 200 ms after the last rewrite; `since/marks.ts` draws them in a layer of its own
+  while `w` walks through them, `frame/since-chip.ts` is the word in the head.
   The view stays at the end when it was at the end (`atEnd`, `followEnd`).
 - **Closing** (`apps/desktop/src/close.ts`): unsaved work is asked about by a notice in its pane, never a
   modal; quitting walks every unsaved document.
@@ -345,6 +350,7 @@ Folders under `apps/desktop/src/`:
 | `viewers/` | the pages of the app's own picked by a `marxy:` address (`app-pages.ts`), the file card, hex, image, PDF, media, sheet, SQLite, font, mail, HTML page, archive, office (Word documents and decks, Word 97-2003 ones read by the shell) and book (EPUB) viewers |
 | `kinds/` | kind-specific views: table lens (`kinds/table-lens/`), log view, transcript view, kind profiles |
 | `read-as/` | the Read-as ladder and the bytes choice |
+| `since/` | what another program changed in an open file: what it is compared with, and its marks on the page |
 | `changes/`, `tray/`, `notes/`, `versions/` | staged changes and the changes page; the tray and reply page; margin notes; earlier copies |
 | `export/`, `transform/` | export forms and writing; the transform sheet and chains |
 | `find/` | find in Read |
