@@ -1,12 +1,12 @@
 # Marxy dashboard
-Updated Dec 24, 17:39 PT. Week of 2026-12-11.
+Updated Dec 24, 18:01 PT. Week of 2026-12-11.
 
 ## Last runs
-- night: no run yet
-- day: no run yet
-- now: no run yet
-- friday: no run yet
-- plan: no run yet
+- night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
+- day: day-20261224-0848: 1 opened, 1 repaired, stopped: budget fine, pieces exhausted (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-day.md))
+- now: now-20261224-0317: 2 opened, 1 repaired, stopped: queue done for now (F51 waits on F50 merge) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-now.md))
+- friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
+- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
 - cloud: no run yet
 
 ## Asks
@@ -24,11 +24,11 @@ none
 - 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
 - 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): merged #1048
 - 11 History, read-only: a file's commits in Versions through the three gi... (M): merged #1022
-- 12 No 2 MB action holds the page: closing the palette after a command, a... (M): not started
+- 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
 - 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
 - 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
 - 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): merged #997
-- 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): not started
+- 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): PR #1006 open (draft; no approval of the current head)
 - 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): merged #993
 - 18 Select all then Copy on a viewer's page copies that page, and on a lo... (M): merged #994
 - 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): merged #1007
@@ -55,6 +55,8 @@ none
 
 ## Changelog
 **2026-12-24**
+- #1126 feat(app): what another program changed is a word in the head and one key away
+- #1122 feat(links): a link in a page opens whatever file or folder it names
 - #1129 fix(scripts): the hanging check lets a brace hang by exactly its share
 - #1127 fix(theme): a theme's own rules for lists and code win over the base sheet again
 - #1119 feat(kinds): a page in the shape of a report opens as one
@@ -146,14 +148,31 @@ none
 - #1031 revert(render): a raw HTML block is a part of the page (#1001)
 
 ## Waiting for you
-none
+- Decisions to tick in the plan: #1112
+- PR #1128 perf(open): a big page shows its first screen before the re...: CODEOWNERS on main could not be read
+- PR #1125 fix(explorer): the cursor in columns is always on a listed...: CODEOWNERS on main could not be read
+- PR #1124 feat(drafts): what you typed and did not save is offered ba...: CODEOWNERS on main could not be read
+- PR #1123 feat(menu): nothing dead in the frame: every part of the wi...: CODEOWNERS on main could not be read
+- PR #1121 fix(files): a tab Marxy no longer holds follows its renamed...: CODEOWNERS on main could not be read
+- PR #1120 feat(transcript): a session opens on its conversation, and...: CODEOWNERS on main could not be read
+- PR #1118 fix(shell): answer a command only for the app's own page: CODEOWNERS on main could not be read
+- PR #1117 test(shell): one suite of promises that every shell keeps,...: CODEOWNERS on main could not be read
+- PR #1115 fix(files): a renamed file takes its notes, its reading cho...: CODEOWNERS on main could not be read
+- PR #1114 fix(desktop): whatever hands over the document reads the ty...: CODEOWNERS on main could not be read
+- PR #1112 plan(week): 2026-12-25: plan has no intake; CODEOWNERS on main could not be read
+- PR #1089 feat(core): name what Marxy cannot read from a hand-checked...: CODEOWNERS on main could not be read
+- PR #1067 docs(work): design the verbs that change files: labelled hold; CODEOWNERS on main could not be read
+- PR #1033 plan(week): 2026-12-18: plan intake is for an older head; CODEOWNERS on main could not be read
+- PR #1006 perf(view): skip the page's measuring while an empty articl...: CODEOWNERS on main could not be read
+- PR #949 perf: palette hold on 2 MB pages (partial): CODEOWNERS on main could not be read
 
 ## Health
-- main CI: in_progress, 11m ago
+- main CI: pending, 0m ago
 - windows: ok, verify ok, 12h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
-- macos: no data yet
+- macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
+- last cleanup macos: 10d ago
 
 ## Budget
 - last usage reading: 4h ago
