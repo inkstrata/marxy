@@ -20,7 +20,7 @@ pictures of one, is in [working.md](working.md).
 | CommonMark spec | `packages/core/scripts/commonmark-spec.ts` | `pnpm --filter @marxy/core test:spec` |
 | Byte fidelity | `scripts/gate-fidelity.mjs` | `pnpm gate:fidelity` |
 | Smoke of a built binary | `apps/desktop/scripts/smoke-cli-open.mjs` | runs at the end of `pnpm --filter @marxy/desktop build` |
-| The real window | `apps/desktop/scripts/tauri-check.mjs` | `pnpm --filter @marxy/desktop check:tauri` |
+| The real window | `apps/desktop/scripts/tauri-check.mjs`, off Windows `window-check.mjs` | `pnpm --filter @marxy/desktop check:tauri` |
 
 `pnpm test` runs every package's tests and then the script tests; the desktop package's `test` runs its
 whole suite one file at a time, which takes more than an hour. For day-to-day work run the files that
@@ -45,8 +45,8 @@ are. The `full` tier defaults to `full`, the others to `quick`.
 | Tier | Runs |
 | --- | --- |
 | `quick` (default) | `pnpm install --offline`, typecheck, lint, `pnpm check`, `gate:golden`, `gate:fidelity`, `gate:licences`, and the unit suites of the packages that changed (the core suite also when a desktop file that a core test names changed: a guard over desktop sources, a shared fixture) |
-| `changed` | `quick`, plus the browser test files that cover the changed folders, `gate:aesthetics --mechanical` when `packages/core/goldens/kinds.json` changed, `lint:rust` and `cargo test` when `apps/desktop/src-tauri` changed, `cargo test` when `apps/desktop/src/shell`, `packages/shell-api` or the promises themselves did |
-| `full` | every unit suite, `lint:rust`, `cargo test`, every browser test file, `gate:aesthetics --mechanical`, `test:mutations`, `pnpm --filter @marxy/desktop build`, and on Windows `check:tauri` |
+| `changed` | `quick`, plus the browser test files that cover the changed folders, `gate:aesthetics --mechanical` when `packages/core/goldens/kinds.json` changed, `lint:rust` and `cargo test` when `apps/desktop/src-tauri` changed, `cargo test` when `apps/desktop/src/shell`, `packages/shell-api` or the promises themselves did; on Linux also the build and `check:tauri` when the shell, or a part of the app [that check](#on-linux-and-macos) covers, changed |
+| `full` | every unit suite, `lint:rust`, `cargo test`, every browser test file, `gate:aesthetics --mechanical`, `test:mutations`, `pnpm --filter @marxy/desktop build` and `check:tauri` |
 
 A change under `apps/desktop/src-tauri/` or `packages/shell-api/` also runs the desktop unit suite, because `apps/desktop/scripts/shell-boundary.test.mjs` reads the Rust command list (`main.rs`, `build.rs`, the capability file) and the shell-api types.
 
@@ -54,14 +54,15 @@ CI (`.github/workflows/ci.yml`) runs this tool and nothing of its own, in three 
 protection requires), which passes when every job that ran did (`linux` joined after two green runs in a row). **The macOS job is
 off for now** (since 2026-12-24: GitHub had no machine for a third of its jobs, and each one missing failed `ci`): it runs
 only by hand, `gh workflow run ci.yml --ref <branch> -f tier=quick`, and `ci` passes without it, so neither a pull request nor a push to `main` runs anything on a Mac. A pull request runs `--tier changed`, so it pays only for the suites its diff
-touches; a push to `main` runs `--tier full`. Both leave out `browser` and `tauri` with `--skip` (the browser suite takes
-two hours on a hosted runner and 14 of its files fail there). A pull request also runs the browser smoke set, a job of its own on Windows (see "Tests that wait for conditions"), with `--reruns 1`. macOS also skips
+touches; a push to `main` runs `--tier full`. Both leave out `browser` with `--skip` (it takes
+two hours on a hosted runner and 14 of its files fail there), and Windows leaves out `tauri`. A pull request also runs the browser smoke set, a job of its own on Windows (see "Tests that wait for conditions"), with `--reruns 1`. macOS also skips
 `unit-desktop-browser`, whose first WebKit boot misses its budget on a hosted macOS runner (Windows runs it), and
 `aesthetics`, which runs on Windows only (hosted macOS runners are scarce: a job waits minutes for one, and one not
 found within 15 minutes fails `ci`), and runs the release build on `main` only; Windows skips the build. macOS and
 Windows run `--depth quick`; Linux on a push to `main` runs the full tier's `full` depth, so every merge still sweeps the
 whole corpus once. Linux (`ubuntu-latest`, Tauri's WebKitGTK packages
-installed first) skips the same two plus `unit-desktop-browser` and `aesthetics`, runs the release build on `main`, and
+installed first) skips `browser`, `unit-desktop-browser` and `aesthetics`, runs the release build and `check:tauri` on `main` and on a
+pull request that changes what they cover, and
 its smoke launch runs under `xvfb`; it is the only place the `cfg(unix)` Rust paths other than macOS's run. The smoke check also launches the document
 five times and prints the median time to first text (`smoke-cli-open startup:` in the build log), on a CI runner, so an upper bound on a laptop. A manual run takes any tier on Windows, browser suite
 included. Each job uploads its step logs as an artifact.
@@ -263,7 +264,7 @@ pnpm --filter @marxy/desktop build
 pnpm --filter @marxy/desktop check:tauri
 ```
 
-Windows only. It launches `src-tauri/target/release/marxy.exe` on a file from `fixtures/demo` with a
+On Windows it launches `src-tauri/target/release/marxy.exe` on a file from `fixtures/demo` with a
 fresh temporary `MARXY_DATA_DIR` (its own config, data, webview profile and single-instance lock, so it
 never touches the reader's own Marxy) and `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS` opening debugging port
 9333, attaches Playwright over CDP and prints one `PASS` or `FAIL` line per check. It covers the frame,
@@ -274,8 +275,35 @@ archives, fonts, media, PDF with Find, the index sweep, relaunch restoring panel
 tab dragging and Explorer file drops, then cases on a real disk: a save refused after another program changed the file (both conflict choices, nothing added to Versions), UTF-16LE and CRLF UTF-8 files with a BOM saved byte for byte, a save after the file was deleted or renamed from outside, the shell's scope (an unopened neighbour refused, the folder crumb, an index root read-only), F11 and Esc read from the window, a 20 MB log as Lines with the window's memory growth bounded at 600 MB, and program cards for a generated minimal program and a copy of a system one, the first launch's own marks (the text is on screen within 1500 ms of the render, not after the 2 s wait for a paint; a frames-only launch must say it was one and why), and a Markdown file and a picture opened on a `subst` drive and on a network path (the loopback administrative share, skipped where the account cannot read it). A case that cannot run prints a `SKIP` line, counted apart from `PASS` in the summary. The `subst` drive is removed when the case ends; a run killed in the middle leaves it mapped until logoff, and `subst <letter>: /d` removes it. A run takes several minutes; `MARXY_CHECK_SHOTS=<dir>` keeps
 screenshots. Only one run can use port 9333 at a time: it takes a lock file (see `pnpm verify` above).
 
-This is the check that sees Windows-only behaviour the browser tests cannot (paths, drops, the shell's
+This is the check that sees what the browser tests cannot (paths, drops, the shell's
 file access); run it after changes to the shell, file handling or the frame.
+
+### On Linux and macOS
+
+The same command runs `window-check.mjs`: ten cases in the app's own window, each on files made for the run and in a data
+folder of its own. The keyboard is in the page from the start and a part is copied to the system's clipboard; the Line
+takes the keyboard and gives it back, and finds a word in a file; a second launch hands its file over; an edit typed and
+saved keeps a byte order mark and CRLF on the disk; a save made elsewhere by a rename is read again; an HTML page draws in
+its sealed frame and its script does not run; a picture comes through `marxy-file://` and an unopened file is refused; the
+HTML in a document is held back until asked for, and the answer is written; a file beside has the keyboard, is saved alone
+and its pane closes; the close button asks, and the answer ends the app with the file as it was. A case that fails prints
+what the window showed instead, and `MARXY_CHECK_SHOTS=<dir>` keeps a picture of it.
+
+| | Linux (`window-linux.mjs`) | macOS (`window-mac.mjs`) |
+| --- | --- | --- |
+| Drives | the release binary, as it ships | a debug build it makes first, with the cargo feature `window-check` |
+| Keys | the X server's (`xdotool`), through GTK and WebKit to the page | events in the app's own queue, so the menu bar has its say |
+| Reads the page | WebKitGTK's own `WebKitWebDriver` | `src-tauri/src/window_check.rs`, over the app's standard input and output |
+| Needs | `xvfb openbox dbus xdotool xclip webkit2gtk-driver`; it says which are missing | Xcode's command line tools |
+| Shows nothing of | Wayland, a tray, a window manager's own look | a click, the Dock, a file opened from Finder, the character Option makes of a letter |
+
+On Linux the window opens on a display of its own, so the check never touches the desktop you work at. On macOS it comes to
+the front and has the keyboard for its run.
+
+macOS has no driver for a web view inside another app: `safaridriver` drives Safari. So the app has to answer for itself
+there, and that is a way in which no reader's Marxy may have. The feature `window-check` holds all of it, nothing turns it on
+but the check's own build, and a release with it does not compile. A new case goes in `CASES` in `window-check.mjs` and runs
+on both; show that it fails when what it checks is broken.
 
 ## Repository checks (`pnpm check`)
 

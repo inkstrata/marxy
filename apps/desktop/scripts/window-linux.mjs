@@ -9,7 +9,7 @@
 // (tauri-runtime-wry), in any app it builds: Marxy has no code for it, so what is driven is the release binary as it ships.
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { delimiter, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -117,7 +117,10 @@ async function openWindow({ exe, file, env, start, xdo }) {
   const ask = async (method, path, body) => {
     const res = await fetch(`http://127.0.0.1:${port}${path}`, { method, ...(body && { body: JSON.stringify(body) }) });
     const { value } = await res.json();
-    if (!res.ok) throw new Error(`${value.error}: ${value.message}`);
+    if (!res.ok) {
+      await wait(200); // an app that is ending takes the page with it a moment before it is gone
+      throw new Error(app.exitCode === null ? `${value.error}: ${value.message}` : `the app ended with ${app.exitCode}`);
+    }
     return value;
   };
   // The app opens its port once WebKit is up, and the driver answers for a session only then.
@@ -148,7 +151,7 @@ async function openWindow({ exe, file, env, start, xdo }) {
     /** openbox's Alt+F4, which asks the window to close as its close button does. */
     askToClose: () => xdo('key', '--clearmodifiers', 'alt+F4'),
     /** The window as WebKit drew it, a PNG. */
-    shot: async () => Buffer.from(await ask('GET', `${at}/screenshot`), 'base64'),
+    shot: async (path) => writeFileSync(path, Buffer.from(await ask('GET', `${at}/screenshot`), 'base64')),
     async kill() {
       driver.kill('SIGKILL');
       if (app.exitCode === null && app.signalCode === null) {

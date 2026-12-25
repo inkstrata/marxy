@@ -3,9 +3,10 @@
 // (src-tauri/src/window_check.rs) reads requests on its standard input. No release can be built with it, so what is driven
 // here is a build of its own and not the one that ships; it is made first, which takes some minutes the first time.
 //
-// A key is an AppKit event put in the app's queue: the menu bar sees it first (Save, Close Window), then the window, WebKit
-// and the page, as with a key pressed. What it does not show is that the window server gave the window the keyboard: a
-// program started from a terminal is not the front one, so the window is asked to the front first.
+// A key is an AppKit event put in the app's queue, where the window server puts one: the menu bar, the window, WebKit and the
+// page each have their say, as with a key pressed. Two things it does not show: that the window server gave the window the
+// keyboard (a program started from a terminal is not the front one, so the window is asked to the front first), and the
+// character Option makes of a letter, for the event says the letter.
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { join } from 'node:path';
@@ -36,11 +37,12 @@ const KEYS = new Map(Object.entries(PLACES).flatMap(([code, [alone, shifted]]) =
 
 /** `Mod+Shift+k`, or one character, as the app is asked for it. */
 export function keyOf(chord) {
-  const held = chord.split('+').slice(0, -1);
-  const name = chord.slice(held.join('+').length + (held.length ? 1 : 0));
+  const held = chord.split('+');
+  const name = held.pop();
   const key = NAMED[name] ? { code: NAMED[name][0], text: NAMED[name][1], shift: false } : KEYS.get(name);
   if (!key) throw new Error(`no key makes ${JSON.stringify(name)}`);
-  return { code: key.code, text: key.text, command: held.includes('Mod'), option: held.includes('Alt'), shift: key.shift || held.includes('Shift') };
+  const shift = key.shift || held.includes('Shift');
+  return { code: key.code, text: shift ? (PLACES[key.code]?.[1] ?? key.text) : key.text, command: held.includes('Mod'), option: held.includes('Alt'), shift };
 }
 
 export async function openDesk() {
@@ -115,6 +117,8 @@ async function openWindow({ exe, file, env, running }) {
     },
     /** The window's close button, pressed. */
     askToClose: () => told('close'),
+    /** The screen, a PNG: the window is in front of it. */
+    shot: async (path) => void spawnSync('screencapture', ['-x', path]),
     async kill() {
       if (app.exitCode !== null || app.signalCode !== null) return;
       const gone = once(app, 'exit');

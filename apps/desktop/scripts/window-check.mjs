@@ -2,7 +2,8 @@
 // see (the shell's files, a save's bytes on disk, the watch, the window's close button, the keyboard, a second launch).
 // `pnpm --filter @marxy/desktop check:tauri` runs it there, on the built app or the one named after it; on Windows that
 // command is tauri-check.mjs, which drives WebView2 through many more. Prints PASS or FAIL for each case and ends with the
-// number that failed. Each window has a data folder of its own, and nothing of the reader's is read or written.
+// number that failed; MARXY_CHECK_SHOTS names a folder for a picture of each. The window has a data folder of its own, and
+// nothing of the reader's is read or written.
 //
 // A driver (window-linux.mjs, window-mac.mjs) gives the window; keys are the system's own on both, never made in the page.
 import { spawn } from 'node:child_process';
@@ -167,9 +168,12 @@ export const CASES = [
     async (m) => {
       const file = m.file('watched.md');
       await m.open(file, 'The tide is out.');
-      writeFileSync(`${file}.tmp`, '# Watched\n\nThe tide is in.\n');
-      renameSync(`${file}.tmp`, file);
-      await m.shows('The tide is in.');
+      // Twice: a save made while the file is still being opened is found by the open itself, the next by the watch alone.
+      for (const text of ['The tide has turned.', 'The tide is in.']) {
+        writeFileSync(`${file}.tmp`, `# Watched\n\n${text}\n`);
+        renameSync(`${file}.tmp`, file);
+        await m.shows(text);
+      }
     },
   ],
   [
@@ -305,19 +309,27 @@ export async function checkWindow({ exe, openDesk, only = '', log = console.log 
     desk = await openDesk();
     window = await desk.open(exe, join(at.folder, 'start.md'), { MARXY_DATA_DIR: data });
     const marxy = new Marxy(desk, exe, at, window);
-    for (const [name, run] of CASES.filter(([n]) => n.includes(only))) {
+    const cases = CASES.filter(([n]) => n.includes(only));
+    for (const [name, run] of cases) {
       const started = Date.now();
       let why = '';
       try {
+        // What a case that failed left open is closed, so it fails alone.
+        for (let i = 0; i < 2; i++) await marxy.press('Escape');
         await run(marxy);
         passed++;
       } catch (error) {
         why = ` · ${String(error?.message ?? error).replace(/\s*\n\s*/g, ' | ')}`;
         failed++;
+        const shots = process.env.MARXY_CHECK_SHOTS;
+        if (shots) await window.shot(join(shots, `window-check-${failed}.png`)).catch(() => {});
       }
       log(`${why ? 'FAIL' : 'PASS'}  ${name} (${((Date.now() - started) / 1000).toFixed(1)} s)${why}`);
       if (window.app.exitCode !== null) break;
     }
+    const unrun = cases.length - passed - failed;
+    if (unrun) log(`FAIL  the app ended with ${window.app.exitCode} before the last ${unrun} of the cases`);
+    failed += unrun;
     log(`${passed} PASS, ${failed} FAIL`);
   } finally {
     await window?.kill();

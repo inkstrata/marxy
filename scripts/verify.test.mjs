@@ -105,6 +105,12 @@ test('classifyChanges: Rust, packages, scripts, support files and test files', (
   assert.deepEqual([...lock.suites].sort(), ['core', 'desktop', 'scripts', 'theme', 'typeset']);
 });
 
+test('classifyChanges: what check:tauri covers off Windows, by the paths of its cases', () => {
+  const covered = (f) => classifyChanges([f], synthetic).window;
+  for (const f of ['apps/desktop/src-tauri/src/main.rs', 'apps/desktop/src/shell/tauri.ts', 'apps/desktop/src/viewers/sandbox.ts', 'apps/desktop/src/close.ts', 'apps/desktop/scripts/window-linux.mjs', 'packages/shell-api/src/index.ts']) assert.equal(covered(f), true, f);
+  for (const f of ['apps/desktop/src/look/dials.ts', 'apps/desktop/src/keys/keymap.test.ts', 'apps/desktop/scripts/shots.mjs', 'packages/core/src/index.ts', 'docs/testing.md']) assert.equal(covered(f), false, f);
+});
+
 test('classifyChanges: Windows separators are accepted', () => {
   const c = classifyChanges(['apps\\desktop\\src\\frame\\tabs.ts'], synthetic);
   assert.ok(c.browser.has('frame-tabs.test.mjs'));
@@ -200,7 +206,11 @@ test('plan: tiers add steps; only and from select', () => {
   assert.ok(plan(kindMoved, {}).some(s => s.name === 'aesthetics'), 'a page whose kind moved is rendered in its new look');
   assert.ok(!names('changed').includes('aesthetics') && names('full').includes('aesthetics'));
   assert.ok(names('full').includes('tauri') && names('full').includes('cargo') && names('full').includes('build'));
-  assert.ok(!plan({ ...ctx, tier: 'full', platform: 'darwin' }, {}).some(s => s.name === 'tauri'), 'the real-window check is Windows only');
+  for (const platform of ['win32', 'linux', 'darwin']) assert.ok(plan({ ...ctx, tier: 'full', platform }, {}).some(s => s.name === 'tauri'), `the real window is checked on ${platform}`);
+  const windowSteps = (platform, window) => plan({ ...ctx, tier: 'changed', platform, change: { ...change, window } }, {}).map(s => s.name).filter(n => n === 'build' || n === 'tauri');
+  assert.deepEqual(windowSteps('linux', true), ['build', 'tauri'], 'a change the check covers has it on Linux');
+  assert.deepEqual(windowSteps('linux', false), []);
+  assert.deepEqual([...windowSteps('win32', true), ...windowSteps('darwin', true)], [], 'and waits for the full tier elsewhere');
   assert.deepEqual(plan(ctx, { only: ['lint', 'check'] }).map(s => s.name), ['lint', 'check']);
   assert.deepEqual(plan(ctx, { from: 'golden' }).map(s => s.name), ['golden', 'fidelity', 'licences', 'unit-desktop', 'unit-desktop-browser']);
   assert.throws(() => plan(ctx, { only: ['nope'] }), /unknown step nope/);

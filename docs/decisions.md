@@ -90,6 +90,8 @@ came to be and bind nobody.
 - Raw HTML and remote images are granted per file, and an image's host by name.
 - One piece of code reaches the network: the fetch of a remote image the reader allowed.
 - Marxy calls no model. AI reaches Marxy through files. (17 Dec 2026)
+- A release has no way in for a test. What the window check needs inside the app is behind a cargo feature that a release
+  does not compile with. (25 Dec 2026)
 - Lockdown holds every page at Read and closes each way out of the file; an administrator can lock it on. The
   system's own confinement comes later, Linux first. (17 Dec 2026)
 - No plugins. `[[command]]` runs the reader's own programs.

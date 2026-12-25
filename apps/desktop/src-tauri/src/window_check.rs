@@ -95,7 +95,7 @@ fn key_window() -> Result<Retained<NSWindow>, String> {
     })
 }
 
-/// Put in the app's own queue, where the window server puts a key: the menus see it first, then the window's view.
+/// Put in the app's own queue, where the window server puts a key, so the menus and the window's view both have it.
 fn press(key: &Key) -> Result<(), String> {
     let window = key_window()?;
     let text = NSString::from_str(&key.text);
