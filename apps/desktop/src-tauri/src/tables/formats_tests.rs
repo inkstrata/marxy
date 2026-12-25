@@ -184,3 +184,53 @@ fn ods_dates_and_times_read_as_serials() {
     assert_eq!(builtin(10), Some("0.00%"));
     assert_eq!(builtin(0), None);
 }
+
+#[test]
+fn an_xls_text_cell_names_its_format_when_the_format_says_something_of_text() {
+    let rec = |typ: u16, body: &[u8]| {
+        [
+            &typ.to_le_bytes()[..],
+            &(body.len() as u16).to_le_bytes(),
+            body,
+        ]
+        .concat()
+    };
+    let words = |w: &[u16]| w.iter().flat_map(|w| w.to_le_bytes()).collect::<Vec<u8>>();
+    let code = b"0;0;0;\"id: \"@";
+    let format = [&words(&[164, code.len() as u16])[..], &[0], code].concat();
+    let globals = |sheet: u32| {
+        [
+            rec(BOF, &words(&[0x0600, 5])),
+            rec(FORMAT, &format),
+            rec(XF, &words(&[0, 164])),
+            rec(XF, &words(&[0, 2])),
+            rec(
+                BOUNDSHEET,
+                &[&sheet.to_le_bytes()[..], &[0, 0, 1, 0, b'S']].concat(),
+            ),
+            rec(EOF, &[]),
+        ]
+        .concat()
+    };
+    let sheet = [
+        rec(BOF, &words(&[0x0600, 0x10])),
+        rec(LABELSST, &words(&[0, 0, 0, 0, 0])),
+        rec(LABELSST, &words(&[1, 0, 1, 0, 0])),
+        rec(LABEL, &words(&[2, 0, 0, 0])),
+        rec(EOF, &[]),
+    ]
+    .concat();
+    let at = globals(0).len() as u32;
+    let got = xls_stream(&[globals(at), sheet].concat(), 10).unwrap();
+    let mut cells: Vec<_> = got.sheets["S"]
+        .iter()
+        .map(|(at, i)| (*at, got.codes[*i as usize].as_str()))
+        .collect();
+    cells.sort();
+    let id = "0;0;0;\"id: \"@";
+    assert_eq!(
+        cells,
+        [((0, 0), id), ((2, 0), id)],
+        "0.00 has nothing to say of the text in A2"
+    );
+}

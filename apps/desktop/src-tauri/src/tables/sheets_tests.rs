@@ -160,20 +160,27 @@ fn bytes_that_are_not_a_workbook_are_none() {
     assert!(open(&p, &Limits::DEFAULT).unwrap().is_none());
 }
 
-/// An ods holding `content` as its content.xml, stored.
-fn ods_with(content: &str) -> Vec<u8> {
+/// A zip of `parts`, by name, stored.
+fn zip_of(parts: &[(&str, &str)]) -> Vec<u8> {
     use std::io::Write;
     let mut out = std::io::Cursor::new(Vec::new());
     let mut z = zip::ZipWriter::new(&mut out);
     let opts =
         zip::write::SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
-    z.start_file("mimetype", opts).unwrap();
-    z.write_all(b"application/vnd.oasis.opendocument.spreadsheet")
-        .unwrap();
-    z.start_file("content.xml", opts).unwrap();
-    z.write_all(content.as_bytes()).unwrap();
+    for (name, text) in parts {
+        z.start_file(*name, opts).unwrap();
+        z.write_all(text.as_bytes()).unwrap();
+    }
     z.finish().unwrap();
     out.into_inner()
+}
+
+/// An ods holding `content` as its content.xml, stored.
+fn ods_with(content: &str) -> Vec<u8> {
+    zip_of(&[
+        ("mimetype", "application/vnd.oasis.opendocument.spreadsheet"),
+        ("content.xml", content),
+    ])
 }
 
 fn ods_doc(rows: &str) -> String {
@@ -217,4 +224,195 @@ fn a_small_ods_passes_the_extent_check() {
         r#"<table:table-row table:number-rows-repeated="3"><table:table-cell office:value-type="float" office:value="1" table:number-columns-repeated="4"/></table:table-row>"#,
     );
     assert!(ods_extent(doc.as_bytes(), &Limits::DEFAULT).is_ok());
+}
+
+/// Each cell of a one-column book: its value as JSON, and its format's code.
+fn column(name: &str, bytes: &[u8]) -> Vec<(serde_json::Value, Option<String>)> {
+    let b = open_from(Source::Bytes { name, bytes }, &Limits::DEFAULT)
+        .unwrap()
+        .unwrap();
+    let page = b.rows(0, 0, 100, &Limits::DEFAULT).unwrap();
+    page.cells
+        .into_iter()
+        .map(|(_, _, c)| {
+            let code = c.x.map(|x| b.summary.formats[x as usize].clone());
+            (serde_json::to_value(c.v).unwrap(), code)
+        })
+        .collect()
+}
+
+/// An xlsx of one sheet: a cell style per code of `codes` from 1 (0 is General), and `rows`, a cell each, as the
+/// attributes and the inside of its `c`. `SHARED` is its one shared string.
+fn xlsx_with(codes: &[&str], rows: &[(&str, &str)]) -> Vec<u8> {
+    const MAIN: &str = r#"xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main""#;
+    let escape = |s: &str| s.replace('&', "&amp;").replace('"', "&quot;");
+    let formats: String = codes
+        .iter()
+        .enumerate()
+        .map(|(i, c)| {
+            format!(
+                r#"<numFmt numFmtId="{}" formatCode="{}"/>"#,
+                164 + i,
+                escape(c)
+            )
+        })
+        .collect();
+    let styles: String = (0..codes.len())
+        .map(|i| format!(r#"<xf numFmtId="{}" applyNumberFormat="1"/>"#, 164 + i))
+        .collect();
+    let cells: String = rows
+        .iter()
+        .enumerate()
+        .map(|(i, (attrs, inside))| {
+            let r = i + 1;
+            format!(r#"<row r="{r}"><c r="A{r}" {attrs}>{inside}</c></row>"#)
+        })
+        .collect();
+    zip_of(&[
+        (
+            "[Content_Types].xml",
+            r#"<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"/>"#,
+        ),
+        (
+            "xl/workbook.xml",
+            &format!(
+                r#"<?xml version="1.0"?><workbook {MAIN} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>"#
+            ),
+        ),
+        (
+            "xl/_rels/workbook.xml.rels",
+            r#"<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>"#,
+        ),
+        (
+            "xl/sharedStrings.xml",
+            &format!(r#"<?xml version="1.0"?><sst {MAIN}><si><t>abc</t></si></sst>"#),
+        ),
+        (
+            "xl/styles.xml",
+            &format!(
+                r#"<?xml version="1.0"?><styleSheet {MAIN}><numFmts>{formats}</numFmts><cellXfs><xf numFmtId="0"/>{styles}</cellXfs></styleSheet>"#
+            ),
+        ),
+        (
+            "xl/worksheets/sheet1.xml",
+            &format!(
+                r#"<?xml version="1.0"?><worksheet {MAIN}><sheetData>{cells}</sheetData></worksheet>"#
+            ),
+        ),
+    ])
+}
+
+#[test]
+fn an_xlsx_text_cell_names_its_format_when_the_format_says_something_of_text() {
+    let bytes = xlsx_with(
+        &["0;0;0;\"id: \"@", ";;;", "0.00", "@"],
+        &[
+            (r#"s="1" t="s""#, "<v>0</v>"),
+            (r#"s="1" t="inlineStr""#, "<is><t>in line</t></is>"),
+            (r#"s="1" t="str""#, r#"<f>"a"&amp;"b"</f><v>ab</v>"#),
+            (r#"s="2" t="s""#, "<v>0</v>"),
+            (r#"s="3" t="s""#, "<v>0</v>"),
+            (r#"s="4" t="s""#, "<v>0</v>"),
+            (r#"t="s""#, "<v>0</v>"),
+            (r#"s="1""#, "<v>7</v>"),
+        ],
+    );
+    let text = |v: &str| serde_json::json!({ "k": "text", "v": v });
+    let id = Some("0;0;0;\"id: \"@".to_string());
+    assert_eq!(
+        column("t.xlsx", &bytes),
+        [
+            (text("abc"), id.clone()),
+            (text("in line"), id.clone()),
+            (text("ab"), id.clone()),
+            (text("abc"), Some(";;;".into())),
+            // A format with nothing to say of text, the Text format, and General: the text as it is.
+            (text("abc"), None),
+            (text("abc"), None),
+            (text("abc"), None),
+            (serde_json::json!({ "k": "real", "v": 7.0 }), id),
+        ]
+    );
+}
+
+#[test]
+fn an_xlsx_date_keeps_the_serial_and_the_day_excel_counts() {
+    let bytes = xlsx_with(
+        &["h:mm:ss", "[h]:mm"],
+        &[
+            (r#"s="1""#, "<v>60.99999999</v>"),
+            (r#"s="1""#, "<v>59</v>"),
+            (r#"s="2""#, "<v>1</v>"),
+            (r#"s="1""#, "<v>61</v>"),
+        ],
+    );
+    let date = |v: f64, iso: &str| serde_json::json!({ "k": "date", "v": v, "iso": iso });
+    let got: Vec<_> = column("t.xlsx", &bytes)
+        .into_iter()
+        .map(|(v, _)| v)
+        .collect();
+    // What the page tells the date system from: one day apart from the calendar's count before March 1900, none after.
+    assert_eq!(
+        got,
+        [
+            date(60.99999999, "1900-02-29T23:59:59"),
+            date(59.0, "1900-02-28T00:00:00"),
+            date(1.0, "1900-01-01T00:00:00"),
+            date(61.0, "1900-03-01T00:00:00"),
+        ]
+    );
+}
+
+#[test]
+fn an_ods_text_style_is_its_formats_text_section() {
+    let number = |name: &str, inside: &str| {
+        format!(r#"<number:number-style style:name="{name}">{inside}</number:number-style>"#)
+    };
+    let digits = r#"<number:number number:decimal-places="0" number:min-integer-digits="1"/>"#;
+    let maps = |p: &str| {
+        format!(
+            r#"<style:map style:condition="value()&gt;0" style:apply-style-name="{p}P0"/><style:map style:condition="value()&lt;0" style:apply-style-name="{p}P1"/><style:map style:condition="value()=0" style:apply-style-name="{p}P2"/>"#
+        )
+    };
+    let styles = [
+        number("N1P0", digits),
+        number("N1P1", &format!("<number:text>-</number:text>{digits}")),
+        number("N1P2", "<number:text>none</number:text>"),
+        format!(
+            r#"<number:text-style style:name="N1"><number:text>id: </number:text><number:text-content/>{}</number:text-style>"#,
+            maps("N1")
+        ),
+        number("N2P0", ""),
+        number("N2P1", ""),
+        number("N2P2", ""),
+        format!(
+            r#"<number:text-style style:name="N2">{}</number:text-style>"#,
+            maps("N2")
+        ),
+        r#"<number:text-style style:name="N3"><number:text-content/></number:text-style>"#.into(),
+        number("N4", digits),
+    ]
+    .concat();
+    let cells: String = (1..=4)
+        .map(|i| format!(r#"<style:style style:name="ce{i}" style:family="table-cell" style:data-style-name="N{i}"/>"#))
+        .collect();
+    let row = |style: &str| {
+        format!(
+            r#"<table:table-row><table:table-cell table:style-name="{style}" office:value-type="string"><text:p>abc</text:p></table:table-cell></table:table-row>"#
+        )
+    };
+    let rows = ["ce1", "ce2", "ce3", "ce4"].map(row).concat();
+    let doc = ods_doc(&format!(
+        r#"{rows}<table:table-row><table:table-cell table:style-name="ce1" office:value-type="float" office:value="7"/></table:table-row>"#
+    ))
+    .replace(
+        "<office:body>",
+        &format!(r#"<office:automatic-styles xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0">{styles}{cells}</office:automatic-styles><office:body>"#),
+    );
+    let id = Some("0;\"-\"0;\"none\";\"id: \"@".to_string());
+    let codes: Vec<_> = column("t.ods", &ods_with(&doc))
+        .into_iter()
+        .map(|(_, code)| code)
+        .collect();
+    assert_eq!(codes, [id.clone(), Some(";;;".into()), None, None, id]);
 }

@@ -278,3 +278,94 @@ test('elapsed time rounds to the seconds shown, a negative one is left in Genera
   assert.equal(f(-1.5, '[h]:mm'), '-1.5');
   assert.equal(f(1.5, '0.0??'), '1.5  ');
 });
+
+const text = (v: string, code: string, more?: number): string => sheetValue({ v: { k: 'text', v, more }, x: 0 }, [code]).text;
+const real = (v: number, code: string): string => sheetValue({ v: { k: 'real', v }, x: 0 }, [code]).text;
+/** A date cell as the reader gives one: its serial, and the clock reading cut to the second. */
+const date = (v: number, iso: string, code: string): string => sheetValue({ v: { k: 'date', v, iso }, x: 0 }, [code]).text;
+
+test('a text cell shows as its format’s text section says, and as saved where the format says nothing of text', () => {
+  // The fourth section, or a last one with an @, whatever stands before the text in it.
+  assert.equal(text('abc', '0;0;0;"id: "@'), 'id: abc');
+  assert.equal(text('abc', '"x"@"y"'), 'xabcy');
+  assert.equal(text('abc', '0;"n "@'), 'n abc');
+  assert.equal(text('abc', '0;0;"z "@'), 'z abc');
+  assert.equal(text('abc', '[Red]0;0;0;[Blue]"t: "@'), 't: abc');
+  assert.equal(text('abc', '[>5]0;[<2]0;0;"c "@'), 'c abc');
+  assert.equal(text('abc', '0;0;0;"[draft] my_file "@'), '[draft] my_file abc', 'a quoted bracket and underscore are words');
+  assert.equal(text('abc', '0;0;0;"a;b "@\\!'), 'a;b abc!');
+  assert.equal(text('12.50', '0;0;0;"no. "@'), 'no. 12.50', 'a number stored as text is a text');
+  assert.equal(text('abc', '_(@_)'), ' abc ');
+  // No @ in the text section: the text is not shown.
+  assert.equal(text('abc', ';;;'), '');
+  assert.equal(text('abc', '0;0;0;"note"'), 'note');
+  // No text section, or General in it.
+  for (const code of ['@', '0', '0.00;-0.00', '0;0;0', 'yyyy-mm-dd', 'yyyy-mm-dd;@', '"only"', 'General;General;General;General']) assert.equal(text('abc', code), 'abc', code);
+  // A text cut at the reader's cap keeps its count and no words after it, but stays hidden where it is hidden.
+  assert.deepEqual(sheetValue({ v: { k: 'text', v: 'abc', more: 9 }, x: 0 }, ['0;0;0;"id: "@']), { text: 'abc', kind: 'text', applied: true, more: 9 });
+  assert.equal(text('abc', ';;;', 9), '');
+  // A file's format cannot make a text grow past what a cell may hold, nor be longer than a format may.
+  const long = 'x'.repeat(2000);
+  assert.equal(text(long, `0;0;0;${'@'.repeat(200)}`), long);
+  assert.equal(text('abc', `0;0;0;"${'y'.repeat(300)}"@`), 'abc');
+});
+
+test('a number under a format with a text section takes the sections before it', () => {
+  assert.equal(real(-3.6, '0;@'), '-4');
+  assert.equal(real(0, '0.00;0.00;@'), '0.00');
+  assert.equal(real(5, '_(@_)'), '5');
+});
+
+test('seconds that round up go into Excel’s next day, across the leap day 1900 never had', () => {
+  const all = 'yyyy-mm-dd h:mm:ss';
+  assert.equal(real(60.99999999, all), '1900-03-01 0:00:00');
+  assert.equal(real(59.99999999, all), '1900-02-29 0:00:00');
+  assert.equal(real(0.99999999, all), '1900-01-01 0:00:00');
+  assert.equal(real(46326.99999999, all), '2026-11-01 0:00:00');
+  assert.equal(real(59.9999999999, 'yyyy-mm-dd h:mm'), '1900-02-29 0:00', 'under half a millisecond');
+  // The reader's date cells have the same seconds, though their clock reading is cut.
+  assert.equal(date(60.99999999, '1900-02-29T23:59:59', all), '1900-03-01 0:00:00');
+  assert.equal(date(46326.5 + 0.6 / 86_400, '2026-10-31T12:00:00', all), '2026-10-31 12:00:01');
+  assert.equal(date(44864.99999999, '2026-10-31T23:59:59', all), '2026-11-01 0:00:00', 'a workbook on 1904 dates');
+  assert.equal(real(-1, 'yyyy-mm-dd'), '-1', 'no date comes before the first');
+});
+
+test('serials 0 to 60 have Excel’s weekdays; an ods’s date that early has the calendar’s', () => {
+  assert.deepEqual([0, 1, 6, 7, 59, 60, 61].map((v) => real(v, 'ddd')), ['Sat', 'Sun', 'Fri', 'Sat', 'Tue', 'Wed', 'Thu']);
+  assert.equal(date(1, '1900-01-01T00:00:00', 'dddd'), 'Sunday');
+  assert.equal(date(60, '1900-02-29T00:00:00', 'd mmm yyyy, dddd'), '29 Feb 1900, Wednesday');
+  assert.equal(date(46326, '2026-10-31T00:00:00', 'dddd'), 'Saturday');
+  assert.equal(date(2, '1900-01-01T00:00:00', 'dddd d mmm yyyy'), 'Monday 1 Jan 1900', 'an ods counts from 30 December 1899');
+});
+
+test('elapsed time is the serial as saved: 24 hours are 24:00, in a workbook on either date system', () => {
+  assert.equal(real(1, '[h]:mm'), '24:00');
+  assert.equal(real(0.99999999, '[h]:mm:ss'), '24:00:00');
+  assert.equal(date(1, '1900-01-01T00:00:00', '[h]:mm'), '24:00');
+  assert.equal(date(1.5, '1900-01-01T12:00:00', '[h]:mm:ss'), '36:00:00');
+  assert.equal(date(1.5, '1904-01-02T12:00:00', '[h]:mm'), '36:00');
+  assert.equal(real(1, '[ss]'), '86400');
+  assert.equal(real(0.043_239_583, '[ss].00'), '3735.90');
+});
+
+test('digits are poured into a pattern with a space, or any literal, between its places', () => {
+  assert.equal(real(12, '0 0'), '1 2');
+  assert.equal(real(123, '0 0'), '12 3');
+  assert.equal(real(5, '0 0'), '0 5');
+  assert.equal(real(-12, '0 0;(0 0)'), '(1 2)');
+  assert.equal(real(1234567, '# ##0'), '1234 567');
+  assert.equal(real(1234567, '# ### ##0'), '1 234 567');
+  assert.equal(real(12, '# ##0'), ' 12', 'the space stands where the format has it');
+  assert.equal(real(1234.5, '# ##0.00 "kr"'), '1 234.50 kr');
+  assert.equal(real(-1234.5, '#\\ ##0.0#'), '-1 234.5');
+  assert.equal(real(1234567, '# ##0,'), '1 235');
+  assert.equal(real(1.2345678, '0.000 000'), '1.234 568');
+  assert.equal(real(5551234567, '000 000 0000'), '555 123 4567');
+  assert.equal(real(0.12, '0 0%'), '1 2%');
+  assert.equal(real(12, '0 "x"'), '12 x', 'a space after the last place is no pattern');
+  // A digit place inside quotes is a word; a point before the first place is the number's.
+  assert.equal(real(5, '"#"0'), '#5');
+  assert.equal(real(0.5, '.00'), '.50');
+  // Not applied, and said so: a fraction, and an exponent parted from its digits.
+  for (const code of ['# ?/?', '0.00 E+00', '0 0E+00']) assert.deepEqual(sheetValue({ v: { k: 'real', v: 1234.5 }, x: 0 }, [code]), { text: '1234.5', kind: 'num', applied: false }, code);
+});

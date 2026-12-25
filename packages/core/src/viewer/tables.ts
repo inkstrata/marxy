@@ -543,7 +543,7 @@ export function bookAccount(formulas: boolean): string[] {
     formulas
       ? 'Formulas is on: a cell with a formula shows it as written; every other cell shows its value.'
       : 'A cell with a formula has a mark in its corner; Formulas shows them as written. Macros never run, and links to other files are never followed.',
-    'Numbers and dates are shown in the workbook’s own formats where Marxy reads them, so a shown value may be rounded. Fractions and conditional formats are shown as General.',
+    'Numbers, dates and text are shown in the workbook’s own formats where Marxy reads them, so a shown value may be rounded, and a format may add words to a text or hide it. Fractions and conditional formats are shown as General.',
     'Hidden sheets are listed in the bar, marked.',
   ];
 }
@@ -575,7 +575,8 @@ export function drawCap(from: number, rows: number, per = SHEET_DRAW): { readonl
 }
 
 // Number formats as Excel shows them: percent, decimals, thousands and scaling commas, scientific and engineering, digit
-// patterns, dates, times and elapsed time, text sections. A format with a condition or a fraction is not applied, and the Cell card says so.
+// patterns, dates, times and elapsed time, text sections, as ECMA-376 Part 1, 18.8.31 writes them. A format with a
+// condition or a fraction is not applied, and the Cell card says so.
 
 /** Excel's builtin short date (id 14) as calamine names it; it is the reader's locale in Excel, here ISO. */
 const LOCALE_DATE = 'mm-dd-yy';
@@ -603,7 +604,38 @@ function splitSections(code: string): string[] {
 /** The code with its quoted and escaped literals and its brackets taken out, for telling what kind it is. */
 const bare = (code: string): string => code.replace(/"[^"]*"/g, '').replace(/\\./g, '').replace(/\[[^\]]*\]/g, '');
 
-export const isDateCode = (code: string): boolean => code === LOCALE_DATE || /[ymdhs]/i.test(bare(splitSections(code)[0] ?? '').replace(/[eE][+-]/g, ''));
+/** One piece of a section: a literal as it is shown, or a character that may be a part of the format. */
+interface Piece {
+  readonly s: string;
+  readonly code: boolean;
+}
+
+/** A section in pieces: quoted and escaped text as it is, `[$€-2]` as its symbol, other brackets and fills gone, `_x` a space. */
+function piecesOf(section: string): Piece[] {
+  const out: Piece[] = [];
+  const lit = (s: string): void => {
+    if (s) out.push({ s, code: false });
+  };
+  for (const t of section.match(/"[^"]*"|\\.|\[[^\]]*\]|_.|\*.|./gsu) ?? []) {
+    if (t.length === 1 || !/^["\\[_*]/.test(t)) out.push({ s: t, code: true });
+    else if (t[0] === '"') lit(t.slice(1, -1));
+    else if (t[0] === '\\') lit(t.slice(1));
+    else if (t[0] === '[') lit(/^\[\$([^\]-]*)/.exec(t)?.[1] ?? '');
+    else if (t[0] === '_') lit(' ');
+  }
+  return out;
+}
+
+const isText = (p: Piece): boolean => p.code && p.s === '@';
+
+/** Where the text section is: the fourth, or a last one that holds an `@`; every section before it is for numbers. */
+function textSectionAt(sections: readonly string[]): number {
+  if (sections.length >= 4) return 3;
+  const last = sections.length - 1;
+  return piecesOf(sections[last]!).some(isText) ? last : -1;
+}
+
+export const isDateCode = (code: string): boolean => code === LOCALE_DATE || isElapsed(splitSections(code)[0]!) || /[ymdhs]/i.test(bare(splitSections(code)[0] ?? '').replace(/[eE][+-]/g, ''));
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -617,41 +649,56 @@ interface Clock {
   s: number;
   /** Milliseconds into the second. */
   ms: number;
-  /** A day Excel counts but the calendar does not (serial 0, and the 1900 leap day): no carry into a next day. */
-  fake?: boolean;
+  /** The day in Excel's count, which the next day and the weekday are told from; none for a real calendar's date. */
+  day?: number;
+}
+
+const DAY_MS = 86_400_000;
+/** The 1904 date system's first day in the 1900 system's count. */
+const DAYS_TO_1904 = 1462;
+
+/**
+ * A day of the 1900 date system, with its leap day that never was: 0 is "January 0", 60 is the 29th of February 1900,
+ * and the days before it are one later than the calendar's count from 1899-12-30.
+ */
+function dateOfDay(day: number): Pick<Clock, 'y' | 'mo' | 'd' | 'day'> {
+  if (day === 0) return { y: 1900, mo: 1, d: 0, day };
+  if (day === 60) return { y: 1900, mo: 2, d: 29, day };
+  const t = new Date(Date.UTC(1899, 11, day < 60 ? 31 + day : 30 + day));
+  return { y: t.getUTCFullYear(), mo: t.getUTCMonth() + 1, d: t.getUTCDate(), day };
+}
+
+/** The weekday, counted back from the days after February 1900: so 1 January 1900 is a Sunday in Excel, and not the Monday it was. */
+const weekdayOf = (c: Clock): string => DAYS[c.day === undefined ? new Date(Date.UTC(c.y, c.mo - 1, c.d)).getUTCDay() : (c.day + 6) % 7]!;
+
+/** The moment a serial of the 1900 system names; none for one before its first day, which Excel fills with #. */
+function clockOfSerial(serial: number): Clock | null {
+  if (serial < 0) return null;
+  let day = Math.floor(serial);
+  let ms = Math.round((serial - day) * DAY_MS);
+  if (ms === DAY_MS) {
+    day++;
+    ms = 0;
+  }
+  const date = dateOfDay(day);
+  if (Number.isNaN(date.y)) return null;
+  return { ...date, h: Math.floor(ms / 3_600_000), mi: Math.floor(ms / 60_000) % 60, s: Math.floor(ms / 1000) % 60, ms: ms % 1000 };
 }
 
 function clockOf(v: TableValue): Clock | null {
   if (v && v.k === 'date') {
     const m = /^(-?\d+)-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)/.exec(v.iso);
-    if (m) return { y: +m[1]!, mo: +m[2]!, d: +m[3]!, h: +m[4]!, mi: +m[5]!, s: +m[6]!, ms: 0 };
+    if (!m) return null;
+    const [y, mo, d, h, mi, s] = m.slice(1).map(Number) as [number, number, number, number, number, number];
+    // Which count the serial is in, from the days between it and its date: the 1900 system's (one before March 1900,
+    // where its leap day is still to come, none after), or the 1904 system's. Both keep the part of a second the
+    // reading drops. An ods's date before March 1900 is a real calendar's, and is taken as written.
+    const apart = Math.round((Date.UTC(y, mo - 1, d, h, mi, s) - Date.UTC(1899, 11, 30)) / DAY_MS - v.v);
+    if (apart === DAYS_TO_1904) return clockOfSerial(v.v + DAYS_TO_1904);
+    if (v.v >= 0 && apart === (v.v < 61 ? 1 : 0)) return clockOfSerial(v.v);
+    return { y, mo, d, h, mi, s, ms: 0 };
   }
-  if (v && v.k === 'real' && v.v !== undefined) {
-    // The 1900 date system, with its leap day that never was: serials 1 to 59 are a day later than the calendar's
-    // count from 1899-12-30, 60 is the 29th of February 1900. A workbook on 1904 dates has its date cells as dates already.
-    const whole = Math.floor(v.v);
-    const ms = Math.round((v.v - whole) * 86_400_000);
-    const clock = (t: Date): Clock => ({ y: t.getUTCFullYear(), mo: t.getUTCMonth() + 1, d: t.getUTCDate(), h: t.getUTCHours(), mi: t.getUTCMinutes(), s: t.getUTCSeconds(), ms: t.getUTCMilliseconds() });
-    if (whole >= 0 && whole < 61) {
-      const t = clock(new Date(ms));
-      if (whole === 60) return { ...t, y: 1900, mo: 2, d: 29, fake: true };
-      if (whole === 0) return { ...t, y: 1900, mo: 1, d: 0, fake: true };
-      const day = new Date(Date.UTC(1899, 11, 31 + whole - 1 + 1));
-      return { ...t, y: day.getUTCFullYear(), mo: day.getUTCMonth() + 1, d: day.getUTCDate() };
-    }
-    const t = new Date((whole - 25_569) * 86_400_000 + ms);
-    if (Number.isNaN(t.getTime())) return null;
-    return clock(t);
-  }
-  return null;
-}
-
-/** The days a date-kind cell stands for, as Excel's serial: how a duration the reader gave as a date is read back. */
-function serialOf(iso: string): number | null {
-  const m = /^(-?\d+)-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)/.exec(iso);
-  if (!m) return null;
-  const t = Date.UTC(+m[1]!, +m[2]! - 1, +m[3]!, +m[4]!, +m[5]!, +m[6]!);
-  return (t - Date.UTC(1899, 11, 30)) / 86_400_000;
+  return v && v.k === 'real' && v.v !== undefined ? clockOfSerial(v.v) : null;
 }
 
 /** A serial as hours, minutes and seconds past the start, for `[h]`, `[m]` and `[s]`. */
@@ -667,7 +714,7 @@ function elapsedOf(serial: number, code: string): Clock {
   return { y: 1900, mo: 1, d: 0, h: 0, mi: 0, s: secs, ms };
 }
 
-const isElapsed = (code: string): boolean => /\[(h+|m+|s+)\]/i.test(code);
+const isElapsed = (code: string): boolean => /\[(h+|m+|s+)\]/i.test(code.replace(/"[^"]*"/g, ''));
 
 /** The clock rounded to the fraction of a second the format shows, as Excel rounds it, not cut. */
 function roundedTo(c: Clock, places: number, showsSeconds: boolean): Clock {
@@ -675,7 +722,8 @@ function roundedTo(c: Clock, places: number, showsSeconds: boolean): Clock {
   const unit = 10 ** (3 - Math.min(places, 3));
   const ms = Math.round(c.ms / unit) * unit;
   if (ms < 1000) return { ...c, ms };
-  let { s, mi, h, y, mo, d } = c;
+  let { s, mi, h } = c;
+  let date: Pick<Clock, 'y' | 'mo' | 'd' | 'day'> = c;
   s++;
   if (s === 60) {
     s = 0;
@@ -683,16 +731,17 @@ function roundedTo(c: Clock, places: number, showsSeconds: boolean): Clock {
     if (mi === 60) {
       mi = 0;
       h++;
-      if (h === 24 && !c.fake) {
+      if (h === 24) {
         h = 0;
-        const next = new Date(Date.UTC(y, mo - 1, d + 1));
-        y = next.getUTCFullYear();
-        mo = next.getUTCMonth() + 1;
-        d = next.getUTCDate();
+        if (c.day !== undefined) date = dateOfDay(c.day + 1);
+        else {
+          const next = new Date(Date.UTC(c.y, c.mo - 1, c.d + 1));
+          date = { y: next.getUTCFullYear(), mo: next.getUTCMonth() + 1, d: next.getUTCDate() };
+        }
       }
     }
   }
-  return { ...c, y, mo, d, h, mi, s, ms: 0 };
+  return { ...c, ...date, h, mi, s, ms: 0 };
 }
 
 function formatDate(clock: Clock, code: string): string | null {
@@ -724,7 +773,7 @@ function formatDate(clock: Clock, code: string): string | null {
     } else if (/^am\/pm$/i.test(t)) out += c.h < 12 ? 'AM' : 'PM';
     else if (/^a\/p$/i.test(t)) out += c.h < 12 ? 'A' : 'P';
     else if (lower[0] === 'y') out += lower.length <= 2 ? two(c.y % 100) : String(c.y).padStart(4, '0');
-    else if (lower[0] === 'd') out += lower.length === 1 ? String(c.d) : lower.length === 2 ? two(c.d) : lower.length === 3 ? DAYS[new Date(Date.UTC(c.y, c.mo - 1, c.d)).getUTCDay()]!.slice(0, 3) : DAYS[new Date(Date.UTC(c.y, c.mo - 1, c.d)).getUTCDay()]!;
+    else if (lower[0] === 'd') out += lower.length === 1 ? String(c.d) : lower.length === 2 ? two(c.d) : lower.length === 3 ? weekdayOf(c).slice(0, 3) : weekdayOf(c);
     else if (lower[0] === 'h') {
       const h = ampm ? ((c.h + 11) % 12) + 1 : c.h;
       out += lower.length === 1 ? String(h) : two(h);
@@ -787,37 +836,50 @@ function decimalOf(x: number, decimals: number, shift = 0): { i: string; d: stri
   return { i: int.replace(/^0+(?=\d)/, ''), d: keep };
 }
 
-/** The format's number with its literals, for a pattern of digits (a social security number, a ZIP+4). */
-function pourDigits(lit: string, x: number): string | null {
-  const tokens = lit.match(/"[^"]*"|\\.|./g) ?? [];
-  const isHole = (t: string): boolean => t === '0' || t === '#' || t === '?';
-  const first = tokens.findIndex(isHole);
-  let last = -1;
-  for (let i = tokens.length - 1; i >= 0; i--) if (isHole(tokens[i]!)) { last = i; break; }
-  const mid = tokens.slice(first, last + 1);
-  if (!mid.some((t) => !isHole(t) && t !== ',') || mid.some((t) => t === '.' || /^[eE]$/.test(t))) return null;
-  const unq = (t: string): string => (t.startsWith('"') ? t.slice(1, -1) : t.startsWith('\\') ? t.slice(1) : t);
-  const digits = decimalOf(x, 0).i;
+const isHole = (p: Piece | undefined): boolean => p !== undefined && p.code && /[0#?]/.test(p.s);
+
+/** A decimal's digits in its places, a last zero left off at a `#` and left as a space at a `?`. */
+function trimmed(d: string, places: string): string[] {
+  const out = d.split('');
+  for (let k = out.length - 1; k >= 0 && out[k] === '0' && places[k] !== '0'; k--) out[k] = places[k] === '?' ? ' ' : '';
+  return out;
+}
+
+/**
+ * A number poured into a pattern whose digit places have literals between them (a social security number, a ZIP+4,
+ * thousands parted by a space): the whole part from the right, the decimals from the left, each literal where it
+ * stands, a space among them. `mid` runs from the first digit place to the last. Null for a pattern this does not read.
+ */
+function pourDigits(mid: readonly Piece[], x: number): string | null {
+  // An exponent or a percent sign inside the places, or a second point, is not a pattern of digits.
+  if (mid.some((p) => p.code && /[eE%]/.test(p.s)) || mid.filter((p) => p.code && p.s === '.').length > 1) return null;
+  const point = mid.findIndex((p) => p.code && p.s === '.');
+  const whole = point < 0 ? mid : mid.slice(0, point);
+  const after = point < 0 ? [] : mid.slice(point + 1);
+  const places = after.filter(isHole).map((p) => p.s).join('');
+  if (places.length > MAX_DECIMALS) return null;
+  const { i, d } = decimalOf(x, places.length);
+  const digits = i === '0' ? '' : i;
   let at = digits.length;
   const out: string[] = [];
-  for (let i = mid.length - 1; i >= 0; i--) {
-    const t = mid[i]!;
-    if (t === ',') continue;
-    if (!isHole(t)) {
-      out.push(unq(t));
-      continue;
-    }
-    if (at > 0) out.push(digits[--at]!);
-    else out.push(t === '0' ? '0' : t === '?' ? ' ' : '');
+  for (const p of [...whole].reverse()) {
+    if (p.code && p.s === ',') continue;
+    if (!isHole(p)) out.push(p.s);
+    else if (at > 0) out.push(digits[--at]!);
+    else out.push(p.s === '0' ? '0' : p.s === '?' ? ' ' : '');
   }
-  // What is left of the digits goes in front of the first hole.
-  const rest = at > 0 ? digits.slice(0, at) : '';
-  return tokens.slice(0, first).map(unq).join('') + rest + out.reverse().join('') + tokens.slice(last + 1).map(unq).join('');
+  const decimals = trimmed(d, places);
+  let k = 0;
+  // What is left of the digits goes in front of the first place.
+  return digits.slice(0, at) + out.reverse().join('') + (point < 0 ? '' : '.') + after.map((p) => (isHole(p) ? decimals[k++]! : p.code && p.s === ',' ? '' : p.s)).join('');
 }
 
 function formatNumber(v: number, code: string): string | null {
   if (code.length > MAX_FORMAT_CODE) return null;
-  const sections = splitSections(code);
+  const all = splitSections(code);
+  const text = textSectionAt(all);
+  const sections = text < 0 ? all : all.slice(0, text);
+  if (sections.length === 0) return null;
   let section = sections[0]!;
   let x = v;
   if (v < 0 && sections.length > 1) {
@@ -825,19 +887,34 @@ function formatNumber(v: number, code: string): string | null {
     x = -v;
   } else if (v === 0 && sections.length > 2) section = sections[2]!;
   if (/\[[<>=]/.test(section) || /\?\/|#\/|\/\?/.test(bare(section))) return null;
-  if (bare(section).trim() === '@') return null;
-  // Literals kept, in order: quoted text, escaped characters and the plain ones around the number.
-  const lit = section.replace(/\[\$([^\]-]*)[^\]]*\]/g, '"$1"').replace(/\[[^\]]*\]/g, '').replace(/_./g, ' ').replace(/\*./g, '');
-  const body = bare(lit);
-  const first = body.search(/[0#?]/);
-  const unq = (s: string): string => s.replace(/"([^"]*)"/g, '$1').replace(/\\(.)/g, '$1');
-  if (first < 0) return unq(lit);
+  const pieces = piecesOf(section);
+  const shown = (list: readonly Piece[]): string => list.map((p) => p.s).join('');
+  // The digit places, from a point that stands before the first of them.
+  let start = pieces.findIndex(isHole);
+  if (start < 0) return shown(pieces);
+  if (pieces[start - 1]?.code && pieces[start - 1]!.s === '.') start--;
+  const last = pieces.map(isHole).lastIndexOf(true);
   const sign = v < 0 && sections.length === 1 ? '-' : '';
-  const pct = (body.match(/%/g) ?? []).length;
-  x = Math.abs(x) * 100 ** pct;
-  const poured = /[0#?][^0#?.eE]*[^0#?.,eE%\s][^.]*[0#?]/.test(body) ? pourDigits(lit, x) : null;
-  if (poured !== null) return `${sign}${poured}`;
-  const numPart = /[0#?][0#?,.]*(?:[eE][+-][0#?]+)?/.exec(body)?.[0] ?? '0';
+  x = Math.abs(x) * 100 ** pieces.filter((p) => p.code && p.s === '%').length;
+  // The places in one run, with their exponent: a literal ends it.
+  let run = '';
+  for (const p of pieces.slice(start)) {
+    if (!p.code) break;
+    run += p.s;
+  }
+  const numPart = /^[0#?,.]+(?:[eE][+-][0#?]+)?/.exec(run)![0];
+  let end = start + [...numPart].length;
+  if (last >= end) {
+    // More places after a literal: the number is poured into them all.
+    let commas = 0;
+    end = last + 1;
+    while (pieces[end]?.code && pieces[end]!.s === ',') {
+      end++;
+      commas++;
+    }
+    const poured = pourDigits(pieces.slice(start, last + 1), x / 1000 ** commas);
+    return poured === null ? null : `${sign}${shown(pieces.slice(0, start))}${poured}${shown(pieces.slice(end))}`;
+  }
   const [intRaw = '', decRaw = ''] = numPart.replace(/[eE][+-].*$/, '').split('.');
   // A comma after the last digit place, before the point or at the end, divides by a thousand each.
   const scaling = /,+$/.exec(decRaw.length > 0 || numPart.includes('.') ? decRaw : intRaw)?.[0].length ?? 0;
@@ -869,30 +946,31 @@ function formatNumber(v: number, code: string): string | null {
   } else {
     const r = decimalOf(x, decimals);
     let i = r.i;
-    let d = r.d;
-    const chars = d.split('');
-    for (let k = decimals - 1; k >= decimals - trimmable.length && chars[k] === '0'; k--) chars[k] = trimmable[k - (decimals - trimmable.length)] === '?' ? ' ' : '';
-    d = chars.join('');
+    const d = trimmed(r.d, `${'0'.repeat(Math.max(0, decimals - trimmable.length))}${trimmable}`).join('');
     if (minInt === 0 && i === '0') i = '';
     i = i.padStart(minInt, '0');
     if (i.length < minInt + spaces && spaces > 0) i = i.padStart(minInt + spaces, ' ');
     if (grouped) i = i.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     digits = `${i}${decimals > 0 ? `.${d}` : ''}`;
   }
-  // Put the digits where the number stood among the literals.
-  const start = lit.search(/[0#?]/);
-  const tail = lit.slice(start).replace(/^[0#?,.]*(?:[eE][+-][0#?]+)?/, '');
-  const head = lit.slice(0, start);
-  return `${sign}${unq(head)}${digits}${unq(tail)}`;
+  return `${sign}${shown(pieces.slice(0, start))}${digits}${shown(pieces.slice(end))}`;
 }
 
-/** A text cell in its format's text section: the fourth, or the only one that holds an `@`. */
+/** The most characters a cell holds in Excel: a text its section repeats past that is shown as saved. */
+const MAX_CELL_TEXT = 32_767;
+
+/**
+ * A text cell in its format's text section, the text where each `@` stands; a section with no `@` shows its own words, or
+ * nothing, and not the text. Null when the format has no text section, or says General for it: the text as saved.
+ */
 function formatText(text: string, code: string): string | null {
+  if (code.length > MAX_FORMAT_CODE) return null;
   const sections = splitSections(code);
-  const section = sections.length >= 4 ? sections[3]! : sections.length === 1 && bare(sections[0]!).includes('@') ? sections[0]! : null;
-  if (section === null || !bare(section).includes('@')) return null;
-  const lit = section.replace(/\[[^\]]*\]/g, '').replace(/_./g, ' ').replace(/\*./g, '');
-  return (lit.match(/"[^"]*"|\\.|./g) ?? []).map((t) => (t === '@' ? text : t.startsWith('"') ? t.slice(1, -1) : t.startsWith('\\') ? t.slice(1) : t)).join('');
+  const at = textSectionAt(sections);
+  if (at < 0 || /general/i.test(bare(sections[at]!))) return null;
+  const pieces = piecesOf(sections[at]!);
+  if (pieces.filter(isText).length * text.length > MAX_CELL_TEXT) return null;
+  return pieces.map((p) => (isText(p) ? text : p.s)).join('');
 }
 
 /** A number in Excel's General format: up to 11 significant digits. */
@@ -929,7 +1007,8 @@ export function sheetValue(cell: SheetCell | undefined, formats: readonly string
 function dateText(v: TableValue, code: string): string | null {
   const first = code === LOCALE_DATE ? code : splitSections(code)[0]!;
   if (isElapsed(first)) {
-    const serial = v && v.k === 'date' ? serialOf(v.iso) : v && v.k === 'real' ? (v.v ?? null) : null;
+    // The serial as saved is the time elapsed, whichever date system the workbook counts its days in.
+    const serial = v && (v.k === 'date' || v.k === 'real') ? (v.v ?? null) : null;
     // Excel fills a negative elapsed time with #; General is the honest reading here.
     return serial === null || serial < 0 ? null : formatDate(elapsedOf(serial, first), first);
   }
@@ -945,8 +1024,10 @@ function sheetValueIn(cell: SheetCell | undefined, formats: readonly string[]): 
     case 'none':
       return { text: 'no saved value', kind: 'none', applied: true };
     case 'text': {
-      const shown = code && v.more === undefined ? formatText(v.v, code) : null;
-      return { text: shown ?? v.v, kind: 'text', applied: true, more: v.more };
+      // A text cut at the cap is shown as saved, or not at all: its end, where the format may add words, is not here.
+      const shown = code ? formatText(v.v, code) : null;
+      if (shown === null || (v.more !== undefined && shown !== '')) return { text: v.v, kind: 'text', applied: true, more: v.more };
+      return { text: shown, kind: 'text', applied: true };
     }
     case 'bool':
       return { text: v.v ? 'TRUE' : 'FALSE', kind: 'bool', applied: true };
@@ -985,7 +1066,7 @@ export function savedType(cell: SheetCell | undefined): string {
   return ({ int: 'a number', real: 'a number', text: 'text', bool: 'true or false', err: 'an error', date: 'a date', iso: 'a date or a time', none: 'nothing saved', blob: 'bytes' } as Record<string, string>)[v.k] ?? v.k;
 }
 
-/** A sheet's value in a CSV field: what it shows. */
+/** A sheet's value in a CSV field: what it shows, a text in its format too, as Excel's own CSV has it and Export says. */
 export const sheetCsvValue = (cell: SheetCell | undefined, formats: readonly string[]): string => {
   const s = sheetValue(cell, formats);
   return s.kind === 'none' ? '' : s.text;
