@@ -647,6 +647,12 @@ refuses to write if the file changed on disk or is not valid TOML. A hand edit t
 once; a field you are typing in, or a slider you are dragging, keeps what you gave it, and a notice
 names it. A changed row has a dot that resets it.
 
+Theme, Variant, Text size and Measure are the look's while a look paints the page ([Looks](#looks)). Settings then shows
+what the look has on those rows, with *Open Look* in place of a control and *Use the theme* on Theme, which gives the page
+back to the theme and these rows to `config.toml`. The keys for the text size and for day or night change whichever paints
+the page, and a theme chosen in the Line takes it. What cannot change the page says so and writes nothing: Fjord is drawn
+dark only, and a rule may set a page's size.
+
 | Section | Setting | Key | Values (default) |
 | --- | --- | --- | --- |
 | General | External editor | `external_editor` | a command with `{file}` and `{line}` (none: Notepad on Windows; set a command here for another editor) |
@@ -677,7 +683,7 @@ names it. A changed row has a dot that resets it.
 
 Privacy also lists the files Marxy keeps and what can leave the machine (opening a link, loading a
 message's remote images when asked, copying to the clipboard). Advanced shows the file's path, the
-keys Marxy does not know (kept as they are) and the warnings from reading it. A config.toml that exists but cannot be read, or is not valid TOML, raises a notice with the reason at launch and every setting is at its default; a missing file says nothing.
+keys Marxy does not know (kept as they are) and the warnings from reading it. A value its key does not take (`size = 12`) raises a notice at launch that names the one in force: the nearest end of the range, or the default. A config.toml that exists but cannot be read, or is not valid TOML, raises a notice with the reason at launch and every setting is at its default; a missing file says nothing.
 
 ### Optional features
 
