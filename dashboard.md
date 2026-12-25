@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 15:30 PT. Week of 2026-12-11.
+Updated Dec 24, 16:01 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
@@ -55,6 +55,7 @@ none
 
 ## Changelog
 **2026-12-24**
+- #1119 feat(kinds): a page in the shape of a report opens as one
 - #1111 docs(work): the rows 0.3 needs, and what waits until after it
 - #1116 docs(work): the design of drafts: typed text outlives the app
 - #1073 fix(render): a raw HTML block is a part of the page, and the theme reaches through its wrapper
@@ -160,7 +161,7 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: in_progress, 21m ago
+- main CI: in_progress, 20m ago
 - windows: ok, verify ok, 10h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
