@@ -3,6 +3,9 @@
 // their place on the sheet. The rows on the screen, and so the reader's place, are not touched; the others are let go
 // when the print is over. A file longer than a print can bear is cut, and a line under the rows says so.
 
+import { firstOf } from '@marxy/core';
+import type { EveryRow } from './every-row.ts';
+
 /** On the drawn rows' box while a print is on: the screen shows it, the paper does not. */
 export const ON_SCREEN = 'data-marxy-paper-part';
 /** On the box of rows drawn for the paper, and the line under them: the paper shows them, the screen does not. */
@@ -44,10 +47,15 @@ export function markupFor(count: number, at: (k: number) => string): { readonly 
 }
 
 /**
- * Puts `rows` beside `stand`, the box the screen's rows are drawn in, to stand in its place on paper, with `more` under
- * `foot` when it is not empty; the function returned takes them away. `back` puts the window back after paper (`onPaper`).
+ * Puts the rows of a page beside its drawn ones, to stand in their place on paper; the function returned takes them away.
+ * `back` puts the window back after paper (`onPaper`).
  */
-export function standForPaper(stand: HTMLElement, rows: DocumentFragment, foot: Element, more: string, back: () => void): () => void {
+export function standForPaper(every: EveryRow, back: () => void): () => void {
+  const { stand } = every;
+  const { html, drawn } = markupFor(every.count, every.html);
+  const made = document.createElement('template');
+  made.innerHTML = html;
+  const rows = made.content;
   const whole = stand.cloneNode(false) as HTMLElement;
   whole.removeAttribute('id');
   // The page's blocks, the cursor's stops and its places are read from what carries bytes: these rows are none of them.
@@ -57,12 +65,12 @@ export function standForPaper(stand: HTMLElement, rows: DocumentFragment, foot: 
   }
   whole.append(rows);
   const added = [whole];
-  if (more !== '') {
+  if (drawn < every.count) {
     const line = document.createElement('div');
     line.className = 'marxy-reading-foot';
-    line.textContent = more;
+    line.textContent = firstOf(drawn, every.unit, every.count);
     added.push(line);
-    foot.after(line);
+    (stand.closest('.marxy-reading-scroll') ?? stand).after(line);
   }
   for (const el of added) {
     el.hidden = true;
