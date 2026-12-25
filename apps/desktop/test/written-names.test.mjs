@@ -481,6 +481,13 @@ for (const [path, { text, row }] of Object.entries(WINDOWED)) {
       await app.until((s) => document.querySelectorAll(`${s} [data-marxy-name="one"]`).length === 3, first);
       await page.locator(`${first} [data-marxy-name="one"]`).first().click();
       await opened(app, [path, '/r/src/app.ts']);
+      // The page is half as wide now and draws its rows again: a click on one that goes meanwhile lands on nothing.
+      await app.until((s) => {
+        const row = document.querySelector(s);
+        window.__frames = row !== null && row === window.__row ? window.__frames + 1 : 0;
+        window.__row = row;
+        return window.__frames > 10;
+      }, first);
       await page.locator(`${first} [data-marxy-name="one"]`).nth(1).click({ button: 'right' });
       await app.present('.marxy-verb-menu');
       assert.equal((await menu(page)).head, 'docs/plan.md');
@@ -499,5 +506,18 @@ test('a table drawn whole and then sorted keeps its names, and asks only for tho
     assert.ok(count[0] === 1500 && count[1] < 400, count.join());
     await page.evaluate(() => { const { scroller } = window.__marxyHandle.panes().panes[0].view; scroller.scrollTop = scroller.scrollHeight; });
     assert.equal(await at(-1), '0');
+  });
+});
+
+test('a table drawn whole with long cells, and the names in its head, are marked as any other', () => {
+  const rows = Array.from({ length: 900 }, (_, i) => `${i},src/app.ts:${(i % 300) + 1},${'words of the day '.repeat(18)}`);
+  return withApp({ files: { ...files, '/r/long.csv': `run,src/app.ts,docs/plan.md\n${rows.join('\n')}\n` }, open: ['/r/long.csv'] }, async (page, app) => {
+    const row = (n) => app.until((n) => [...document.querySelectorAll('.marxy-reading-table tbody tr[data-marxy-s]')].at(n)?.querySelector('[data-marxy-name="one"]')?.textContent, n);
+    assert.equal(await row(0), 'src/app.ts:1');
+    await app.until(() => document.querySelectorAll('.marxy-reading-table thead [data-marxy-name="one"]').length === 2);
+    const told = await page.evaluate(() => document.querySelectorAll('#doc tbody [data-marxy-name]').length);
+    assert.ok(told < 600, `${told} names told, of 900 rows`);
+    await page.evaluate(() => { const { scroller } = window.__marxyHandle.panes().panes[0].view; scroller.scrollTop = scroller.scrollHeight; });
+    assert.equal(await row(-1), 'src/app.ts:300');
   });
 });

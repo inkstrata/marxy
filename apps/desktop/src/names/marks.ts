@@ -168,10 +168,13 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
       if (typeof IntersectionObserver === 'undefined') return;
       // What is still to be told is watched as the names in it would be, and told when it comes near.
       const untold = new Set(late?.owed());
-      // A page that says itself what is near has its names asked about already.
-      for (const root of pages.keys()) if (article.contains(root)) return;
+      // A part of the page that says itself what is near has its names told and asked about as it does. What
+      // stands around it is this page's.
+      const own = [...pages.keys()].filter((root) => article.contains(root));
+      for (const unit of untold) if (own.some((root) => unit.contains(root) || root.contains(unit))) untold.delete(unit);
       const units = new Map<Element, HTMLElement[]>();
       for (const el of article.querySelectorAll<HTMLElement>(`[${NAME}]`)) {
+        if (own.some((root) => root.contains(el))) continue; // scale: one such part a page at most
         const unit = el.closest(UNIT) ?? el;
         const held = units.get(unit);
         if (held) held.push(el);

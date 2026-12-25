@@ -27,6 +27,8 @@ export interface LateNames {
   tell(unit: Element): void;
   /** Tells what is owed around `paragraphs` now: their lines are about to be set. */
   before(paragraphs: readonly Element[]): void;
+  /** `near`, the parts of a page that says itself what is near (a table's rows), each told by the time it is given. */
+  nearing(near: () => readonly Element[]): () => readonly Element[];
 }
 
 /** Whether `blocks` hold more text than is looked through in one go. */
@@ -54,7 +56,7 @@ export function createLateNames(page: HTMLElement): LateNames {
     }
   };
 
-  return {
+  const late: LateNames = {
     owe(blocks) {
       for (const block of blocks.children) left.add(block);
     },
@@ -83,7 +85,13 @@ export function createLateNames(page: HTMLElement): LateNames {
         }
       }
     },
+    nearing: (near) => () => {
+      const parts = near();
+      if (left.size > 0) late.before(parts);
+      return parts;
+    },
   };
+  return late;
 }
 
 /** Puts the ends of the reader's selection and of every highlight that were in a text node back on their characters, once pieces took its place.

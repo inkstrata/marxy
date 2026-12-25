@@ -884,7 +884,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         rows,
         root,
         table,
-        names: (root, near) => deps.nearNames?.(root, openPathNow() ?? '', near),
+        names: (root, near) => deps.nearNames?.(root, openPathNow() ?? '', late.nearing(near)),
         scroller: () => scroller,
         onDrawn: () => {
           if (!pageHidden()) refreshList(doc);
@@ -918,7 +918,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         lines,
         body,
         level,
-        names: (root, near) => deps.nearNames?.(root, openPathNow() ?? '', near),
+        names: (root, near) => deps.nearNames?.(root, openPathNow() ?? '', late.nearing(near)),
         scroller: () => scroller,
         onDrawn: () => {
           if (!pageHidden()) refreshList(doc);
