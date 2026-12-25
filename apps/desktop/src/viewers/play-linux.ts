@@ -39,8 +39,8 @@ async function playFromDisk(choose: (mark: string) => Promise<void>): Promise<Pl
     });
     // Refused, the choice is never made: the refusal is what the caller hears.
     chosen.catch(() => {});
-    await choose(mark);
-    const url = URL.createObjectURL(await chosen);
+    // Together: a shell that never answers must not hold the files behind this one for longer than the wait for a choice.
+    const url = URL.createObjectURL(await Promise.race([choose(mark).then(() => chosen), chosen]));
     return { url, done: () => URL.revokeObjectURL(url) };
   } finally {
     window.clearTimeout(timer);
