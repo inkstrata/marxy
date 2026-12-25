@@ -23,6 +23,10 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v4
+      - name: unzip on the path, which mise-action sets mise up with when its cache is gone
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: '"PATH=$env:PATH;$env:ProgramFiles\Git\usr\bin" >> $env:GITHUB_ENV' # last, so Git's link.exe and find.exe stand behind Windows' own
       - uses: jdx/mise-action@v2
         with:
           cache: true
