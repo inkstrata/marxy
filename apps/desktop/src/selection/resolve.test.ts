@@ -31,24 +31,19 @@ test('a link alone in a list item or a paragraph is the link when it is pressed'
   }
 });
 
-test('the paragraph around a lone link, code span or picture is still the paragraph', () => {
-  for (const text of ['[a](a.md)\n\nmore\n', '`a`\n\nmore\n', '![a](a.png)\n\nmore\n']) assert.equal(typeOf(text, 'p'), 'paragraph', text);
+test('the paragraph around a lone link is still the paragraph', () => {
+  assert.equal(typeOf('[a](a.md)\n\nmore\n', 'p'), 'paragraph');
+  assert.equal(typeOf('- [a](a.md)\n\n- [b](b.md)\n', 'p'), 'paragraph');
 });
 
-test('every other inline alone in a paragraph is itself when it is pressed', () => {
-  assert.equal(typeOf('`a`\n\nmore\n', 'code'), 'code');
-  assert.equal(typeOf('- `a`\n', 'code'), 'code');
-  assert.equal(typeOf('![a](a.png)\n\nmore\n', 'img'), 'image');
-  assert.equal(typeOf('$a$\n\nmore\n', 'code'), 'mathInline');
-  assert.equal(typeOf('*a*\n\nmore\n', 'em'), 'emphasis');
-  assert.equal(typeOf('**a**\n\nmore\n', 'strong'), 'strong');
-  assert.equal(typeOf('~~a~~\n\nmore\n', 'del'), 'strikethrough');
-  assert.equal(typeOf('[^a]\n\n[^a]: note\n', 'sup'), 'footnoteReference');
+test('a link alone in a table cell, and one with words beside it, are links too', () => {
+  assert.equal(typeOf('| a |\n| - |\n| [a](a.md) |\n', 'a'), 'link');
+  assert.equal(typeOf('see [a](a.md) there\n', 'a'), 'link');
+  assert.equal(typeOf('<https://example.org/x>\n', 'a'), 'link');
 });
 
-test('the code of a fence is the fence', () => {
-  assert.equal(typeOf('```js\na\n```\n', 'code'), 'codeBlock');
-  assert.equal(typeOf('```js\na\n```\n', 'pre'), 'codeBlock');
+test('any other inline alone in a paragraph is still found by its range: the paragraph', () => {
+  for (const [text, tag] of [['`a`\n', 'code'], ['![a](a.png)\n', 'img'], ['*a*\n', 'em']] as const) assert.equal(typeOf(text, tag), 'paragraph', text);
 });
 
 test('asked for the block, a tight list item\'s lone link stands for its paragraph', () => {

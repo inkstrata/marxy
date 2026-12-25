@@ -5,17 +5,6 @@ import type { NodeMap } from '../render/post.ts';
 
 const rangeKey = (start: number, end: number): string => `${start}-${end}`;
 
-/** What each inline element the renderer writes a range on was made from. */
-const INLINE_OF: Readonly<Record<string, readonly Node['type'][]>> = {
-  a: ['link'],
-  code: ['code', 'mathInline'],
-  img: ['image'],
-  em: ['emphasis'],
-  strong: ['strong'],
-  del: ['strikethrough'],
-  sup: ['footnoteReference'],
-};
-
 /**
  * `closest('[data-marxy-s]')` then map lookup; `null` when the range is absent or forged.
  *
@@ -31,18 +20,17 @@ export function resolve(el: Element, map: NodeMap, block = false): { node: Node;
   if (start === null || end === null) return null;
   const outer = map.get(rangeKey(Number(start), Number(end)));
   if (outer === undefined) return null;
-  const node = (block ? undefined : inlineWithin(outer, INLINE_OF[carrier.localName])) ?? outer;
+  const node = !block && carrier.localName === 'a' ? linkOf(outer) : outer;
   return { node, range: node.src };
 }
 
-/** `outer`, or the node of its exact range inside it, that is one of `types`. */
-function inlineWithin(outer: Node, types: readonly Node['type'][] | undefined): Node | undefined {
-  if (types === undefined) return undefined;
+/** The link with exactly `outer`'s range, at it or inside it; `outer` when it has none. */
+function linkOf(outer: Node): Node {
   const { start, end } = outer.src;
   let node: Node | undefined = outer;
-  while (node !== undefined && !types.includes(node.type)) {
+  while (node !== undefined && node.type !== 'link') {
     const inside: readonly Node[] = node.children ?? [];
     node = inside.find((child) => child.src.start === start && child.src.end === end);
   }
-  return node;
+  return node ?? outer;
 }
