@@ -247,7 +247,7 @@ or code page:
 | Written | anything else, and a data file or notebook that does not parse (under 256 KB; from there it is shown as Lines, with why it is not a tree in its head) | every line numbered, as written |
 | Lines | a log, plain text, code or Markdown from 5 MiB | every line numbered, as written, only the lines on screen drawn; a log's time in the comment colour, a warning or error level in bold, ANSI colour drawn in the theme's tones; find, the level filter and the Outline read every line; Markdown's headings listed from a scan, and Show rendered (`g r`) draws its page |
 | Notebook | `.ipynb` | Markdown cells rendered, code cells as fences, text, HTML and image outputs; scripts named, never run |
-| Conversation | JSON Lines agent sessions | turns of text, thinking and tool calls with results; a result that names no id answers the turn's first call that named none, whether it is a block in a prompt, a `tool_result` line of its own or a `role: tool` line; a chat-completions message's `tool_calls` are calls like any other. A file or folder given with a prompt is a folded row in its turn, and a prompt typed while the agent worked is a prompt, or a folded row of the agent's turn (*You, meanwhile*) while a call still waits for its result. Thinking whose text the tool did not keep has no row. The bookkeeping tools write (`KNOWN_RECORDS`) is counted as not shown, any other type as unknown; Metadata has the models the session names, its first and last time, and its tokens, each message counted once however many lines it is written on |
+| Conversation | JSON Lines agent sessions | turns of text, thinking and tool calls with results; a result that names no id answers the turn's first call that named none, whether it is a block in a prompt, a `tool_result` line of its own or a `role: tool` line; a chat-completions message's `tool_calls` are calls like any other. A file or folder given with a prompt is a folded row in its turn, and a prompt typed while the agent worked is a prompt, or a folded row of the agent's turn (*You, meanwhile*) while a call still waits for its result. Thinking whose text the tool did not keep has no row. The bookkeeping tools write (`KNOWN_RECORDS`) is counted as not shown, any other type as unknown; Metadata has the models the session names, its first and last time, and its tokens, each message counted once however many lines it is written on. A path in a turn's text is followed as on any page ([below](#names-in-a-session)) |
 
 Plain text keeps its lines. It is read as Markdown only when it carries Markdown marks
 (`carriesMarkdown`, looked for in the first 1,000 characters of each of the first 50,000 lines): a `# ` heading, or two lines
@@ -266,7 +266,7 @@ bytes, and a line is decoded from its bytes only when it is drawn: Read keeps th
 screen either side on the page, between two gaps that stand for the rest, and draws others as the page
 scrolls (`apps/desktop/src/view/reading-lines.ts`). A long line wraps under itself; its height is worked
 out from its length and the column's width, and corrected once it is drawn, so the end of the scroll is
-the last line. A resize restyles only the rows on the page. Find and the level filter go through every
+the last line. A resize restyles only the rows on the page. A path in a line is followed as in a page's text: names are told and marked as their line is drawn, each time it is. Find and the level filter go through every
 line a slice at a time and change only the view; the Outline and the Metadata panel read a log's levels and
 times from the line index in slices too. A live reload keeps the level, and a log that grew is indexed
 from its last line on: only its new bytes are read, and a reader at the end stays on the last line. Text that is not UTF-8, data, a patch and a session keep their own pages
@@ -332,6 +332,18 @@ Files whose row names a viewer open on an app page instead of a text page (`apps
 | Office | docx, pptx, odt, odp, rtf, doc, ppt | the document as text, set as the Markdown page is (see below) |
 | Book | epub | the chapters as one page in the spine's order, set as the Markdown page is, the contents as the Outline (see below) |
 | HTML page | `.html .htm .xhtml` | the document in the sandbox a message's HTML part uses (`viewers/sandbox.ts`), cleaned by the one sanitiser: scripts, handlers and frames left out, a form shown and never sent, links shown and not followed; remote images held back with mail's offer to load them for this file, until its tab closes; How this is shown names what was left out. With an HTML grant in `trust.json`, Read draws the file's HTML in the page itself, sanitised, which is what the grant allows; a *show as* kind is drawn as that kind |
+
+### Names in a session
+
+A session's file lies in the agent's own folder, so its names (`src/app.ts:212`) are not looked for beside it. They are read
+from the folder the session was working in: the `cwd` of the name's own line, or the last one a line before it gave. From
+there a name is looked for as on a page that lay there: in that folder, in each above it up to the repository's top, then by
+its ending in the repository. A path from the root of the disk leads to that file when one of the reader's places holds it.
+
+What a session says of itself is only a claim. Its folder counts when it is in one of the reader's places, and is never read
+above that place; a session with another folder, or none, has its names read from beside its own file, as any page's are. In a
+folder that counts, only files the index holds are opened: *Go* on a name looks on the disk only inside the session file's own
+repository or folder.
 
 ### The office page
 

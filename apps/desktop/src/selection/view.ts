@@ -792,6 +792,9 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     if (!snap) return Promise.resolve();
     const record = active;
     const { article } = record.target;
+    // A session's turns and a big file's lines are no nodes of the page, and a name in one needs none to be followed.
+    const inRow = how.link === 'select' || !article.contains(raw) ? null : raw.closest(how.link === 'go' ? `[${NAME}]` : LEADS);
+    if (inRow !== null && inRow.closest(`${DERIVED}, [data-marxy-lines]`) !== null) return followName(inRow);
     // Its rows are lines, not nodes, and resolving one would parse the whole file.
     if (unparsedLines(article)) {
       selectNone();
@@ -869,7 +872,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       selectNone();
       return;
     }
-    if (raw.closest(DERIVED) !== null) return;
+    if (raw.closest(DERIVED) !== null && raw.closest(LEADS) === null) return;
     // Shift+click grows a block selection into a run of its siblings.
     if (ev.shiftKey && !ev.altKey && (state.selection.kind === 'node' || state.selection.kind === 'blocks') && active.target.article.contains(raw)) {
       extendTo(raw);

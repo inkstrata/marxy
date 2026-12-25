@@ -155,6 +155,10 @@ leads nowhere has no dots and is text like any other: *Go* in its menu looks onc
 when nothing is there. A right-click gives the file's menu; Alt+click selects a code span without following it. The names inside a
 block of code are left alone, and so is a word that is neither a path nor a file's name (`docs`).
 
+The turns of an agent's session and the lines of a big log or text do the same. A session's names are read from the folder it
+says it was working in, when that folder is in one of your places. A session from a folder that is not has its names read from beside
+its own file, so most stay text until you add the folder.
+
 ## The Line
 
 One field for going anywhere and doing anything (`palette/view.ts`, `line/`). Its first character picks

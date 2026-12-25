@@ -33,6 +33,7 @@ import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
 import { createPageMarks } from './page-marks.ts';
+import type { NameMarks } from '../names/marks.ts';
 import { markArticleDirection } from '../render/direction.ts';
 import { installWideTables } from '../render/wide-tables.ts';
 import { DEFAULT_THRESHOLD, mountProgressively, parseInertInSlices, type ProgressiveMount } from '../render/progressive.ts';
@@ -132,6 +133,8 @@ export interface RenderedViewDeps {
   contextMenus?(): ContextMenus;
   /** The names written in the page that lead somewhere are marked as they come near the screen (names/marks.ts). */
   markNames?(article: HTMLElement, file: string): void;
+  /** The same for a page that knows itself what is near: a session's turns, a big file's lines. */
+  nearNames?: NameMarks['near'];
   /** The title, after a change settled or Source text was folded in. */
   refreshTitle?(): Promise<void>;
   /** The reader switched this view's document to `mode` (a key, a button, Jump to source): not an open's landing. */
@@ -916,6 +919,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         lines,
         body,
         level,
+        names: (root, near) => deps.nearNames?.(root, openPathNow() ?? '', near),
         scroller: () => scroller,
         onDrawn: () => {
           if (!pageHidden()) refreshList(doc);
@@ -2669,6 +2673,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       openSource: () => requestSwitchTo('source'),
       keymap: deps.keymap,
       contextMenus: deps.contextMenus,
+      names: (root, near) => deps.nearNames?.(root, path, near),
     });
     if (!pageHidden()) shown.blocks = derived.blocks();
   }
