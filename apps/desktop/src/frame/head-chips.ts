@@ -1,14 +1,16 @@
 // The pane head's state chips: `¶` while Reveal is on, pressed to turn it
-// off, and "Unsaved · n places" while the pane's document holds changes not yet written, pressed to read them as a patch.
+// off, "Unsaved · n places" while the pane's document holds changes not yet written, pressed to read them as a patch, and
+// the word for what another program changed (since-chip.ts).
 // Each runs the registry command its key runs, in this pane.
 import type { AppHandle } from '../app-types.ts';
 import { changesSummary, onChangesSummary } from '../changes/state.ts';
-import type { Command } from '../commands/registry.ts';
 import { onDepths, revealOn } from '../depths/dress.ts';
-import { buildAppContext } from '../selection/bind.ts';
+import { chip, runIn } from './chip.ts';
+import { mountSinceChip } from './since-chip.ts';
 import type { FramePane } from './types.ts';
 
 export interface HeadChips {
+  readonly changed: HTMLElement;
   readonly reveal: HTMLButtonElement;
   readonly unsaved: HTMLButtonElement;
   render(): void;
@@ -17,26 +19,6 @@ export interface HeadChips {
 
 /** "Unsaved · 1 place", "Unsaved · 3 places". */
 export const unsavedWords = (places: number): string => `Unsaved · ${places} ${places === 1 ? 'place' : 'places'}`;
-
-function chip(kind: string): HTMLButtonElement {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.className = 'marxy-head-chip';
-  b.setAttribute('data-marxy-chip', kind);
-  b.hidden = true;
-  // A press in the head never takes focus or the selection from the page.
-  b.addEventListener('mousedown', (e) => e.preventDefault());
-  return b;
-}
-
-/** Runs registry command `id` in `pane`, as its key would there. */
-function runIn(handle: AppHandle, pane: FramePane, id: string): void {
-  const panes = handle.panes();
-  if (panes.focused !== pane) panes.focus(pane);
-  const command = (handle.commands() as readonly Command[]).find((c) => c.id === id);
-  const ctx = buildAppContext(handle);
-  if (command?.when(ctx)) void Promise.resolve(command.run(ctx)).catch((e: unknown) => console.warn(`marxy: ${id} failed`, e));
-}
 
 export function mountHeadChips(pane: FramePane, handle: AppHandle): HeadChips {
   const reveal = chip('reveal');
@@ -52,7 +34,10 @@ export function mountHeadChips(pane: FramePane, handle: AppHandle): HeadChips {
   unsaved.append(dot, words);
   unsaved.title = 'Nothing is written until you save · press to read the changes as a patch (R)';
 
+  const changed = mountSinceChip(pane, handle);
+
   function render(): void {
+    changed.render();
     reveal.hidden = !(pane.view.mode === 'rendered' && pane.path() !== null && (revealOn(pane) || pane.content.viewer()?.reveal?.on() === true));
     const path = pane.path();
     const sum = path === null ? null : changesSummary(path);
@@ -72,10 +57,12 @@ export function mountHeadChips(pane: FramePane, handle: AppHandle): HeadChips {
   const offDepths = onDepths(render);
   render();
   return {
+    changed: changed.el,
     reveal,
     unsaved,
     render,
     destroy() {
+      changed.destroy();
       offChanges();
       offDepths();
     },

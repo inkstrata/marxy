@@ -119,8 +119,10 @@ tables, links, noted parts, unsaved changes, odd characters, or a find. Esc ends
 **The pointer**: a click selects the block under it, Shift+click grows a run, a drag selects text with
 its byte range. A link click follows it: an anchor lands on its heading (named as GitHub names it, accents,
 digits and all, percent-encoded or not, in the case written or lowercased, with or without GitHub's `user-content-` prefix; `#L12`, `#L12-20` and `#L12-L20` land on that line), `http`, `https` and `mailto` open
-in the system browser, a relative link to a Markdown or text file opens in Marxy (Mod+click in the other
-pane); other schemes are refused.
+in the system browser, a relative link opens whatever file it names as Places would open it, and a folder in
+columns (Mod+click in the other pane). A program shows its card and never runs. A link that leads outside the
+folder or repository, by its spelling or through a symlink, is refused, and so are other schemes, drives, other machines and,
+on Windows, the names of devices.
 
 ## The Line
 
@@ -336,7 +338,7 @@ the limit it goes in as the text it is.
   ("Open this folder in columns"), Ctrl+click or `o` on a folder or a place in Places, or a crumb of the
   page's own head. *Show in columns* (Mod+Shift+O, or the Columns button in Places' head) opens it from
   anywhere: at the open file's folder with the cursor on the file, or at This computer from a page that is
-  no file. There is one column tab at a time: shown again from another file, it moves there. The Columns
+  no file. A hidden file or folder on the way turns hidden names on, so the cursor has its row. Turning them off moves a cursor on a hidden name to the nearest listed row. There is one column tab at a time: shown again from another file, it moves there. The Columns
   button is pressed while a column tab is open, and a press then brings that tab forward. In a folder inside a place where most entries are images, each image's row starts with
   a small picture (an image this system cannot draw shows its extension); pictures are drawn only for rows
   near the view, and none past 64 megapixels. **Space** on a file glances at it: the file opens read-only in the Side with the
@@ -453,10 +455,30 @@ follows a file through renames, and opening an older commit shows the file under
 repository's list says its older commits were never fetched. The list is read again when the panel is drawn and
 it is more than ten seconds old, so a commit made outside shows up. Without git on the computer the section says so.
 
+## What changed
+
+When another program rewrites the file you are reading, the page takes the new text and stays at your line, and the
+head says so in a word: "Changed · 3 places", or "Rewritten" when almost nothing is left of the file. The word goes
+once you have seen what is new.
+
+- **`w`**, or a press on the word, marks the changes where they stand, a bar beside each part that is new or changed and
+  a short rule where something was taken out, and goes to the first one from where you are. Again goes to the next,
+  round to the ones above, and after the last the marks go away; `Esc` puts them away at once. The spine shows them too.
+  The cursor is on the part, so its verbs work there.
+- **`W`**, or *Both sides* beside the word, opens the same comparison as a page of its own, both sides in one diff.
+- Both compare the file with what you last saw of it, however many rewrites ago that was. Your own save starts it
+  afresh. Nothing is written, and what is held to compare with is in memory only and goes with the tab: no file over
+  8 MB, and 32 MB in all for the tabs behind; past that the word is "Changed", and `w` says why it cannot show where.
+- A log or a file of JSON lines that grows says nothing. Neither does a change of line endings or blank lines alone.
+- A change in text the page does not draw, such as a comment, has no bar, and `w` says so. With more than 600 places the
+  ones round you are marked. "About" before the number means the comparison was cut short, and one place may hold several changes.
+- In Source the word does the same and moves the caret; the marks are Read's. A page Marxy does not set itself (HTML)
+  opens both sides at once.
+
 ## Compare
 
 Compare pages are scratch pages beside the document holding a summary and one diff, with changed words
-marked: what changed on disk at the last reload, the unsaved changes, the file in the other pane, or an
+marked, in a long paragraph too: what other programs changed since you last saw the file, the unsaved changes, the file in the other pane, or an
 earlier copy. The Line's `~`, the tab menu, Places and Versions start them. Nothing is written.
 
 ## Find and replace

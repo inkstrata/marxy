@@ -1,6 +1,6 @@
 // Follow a link into the neighbour pane: Cmd-click (Ctrl-click off a Mac) on a relative link opens
 // the target in the other pane, made when there is one pane and two columns fit, while the pane clicked
-// in keeps its document, its place and its focus. A source file opens beside in Source; a plain click
+// in keeps its document, its place and its focus. Any file opens so; a plain click
 // still replaces the document in its own pane, and Back walks the history of the pane it is pressed in.
 // Booted on the shipped skeleton over the memory shell (test/support/two-pane.mjs).
 import { strict as assert } from 'node:assert';
@@ -174,7 +174,7 @@ test('Back is per pane: a link followed in the right pane is not undone by Mod+[
   });
 });
 
-test('Cmd-click on a source file opens it beside, landing in Read as its code as any open does; one whose bytes are not text says so and opens nothing', async () => {
+test('Cmd-click on a source file opens it beside, landing in Read as its code as any open does; one whose bytes are not text opens too, as Places opens it', async () => {
   await withPage(1470, async (page) => {
     await bootTwoPanes(page, { files, open: ['/r/plan.md', '/r/readme.md'] });
     await cmdClick(page, 0, './src/lib.rs');
@@ -184,31 +184,29 @@ test('Cmd-click on a source file opens it beside, landing in Read as its code as
     assert.equal(await page.evaluate(() => window.__marxyHandle.panes().panes[1].host.getAttribute('data-marxy-mode')), 'rendered');
     assert.equal(await focusedSlot(page), 0);
     await cmdClick(page, 0, './src/garbled.rs');
-    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((n) => n.textContent === 'That file is not text · nothing was opened.'));
-    assert.deepEqual(await paths(page), ['/r/plan.md', '/r/src/lib.rs'], 'the neighbour keeps what it had');
+    await page.waitForFunction(() => window.__marxyHandle.panes().panes[1].path() === '/r/src/garbled.rs');
+    await page.waitForFunction(() => window.__marxyHandle.panes().panes[1].host.querySelector('pre code')?.textContent.includes('IHDR'));
+    assert.deepEqual(await noticeTexts(page), []);
   });
 });
 
-// Images have a page of their own, so a .png is not taken for a source file and read for text: the
-// link's own refusal answers first. Either way nothing opens beside.
-test('Cmd-click on an image link is refused and opens nothing beside', async () => {
+test('Cmd-click on an image link opens it beside', async () => {
   await withPage(1470, async (page) => {
     await bootTwoPanes(page, { files, open: ['/r/plan.md', '/r/readme.md'] });
     await cmdClick(page, 0, './logo.png');
-    await page.waitForFunction(() => document.querySelector('.marxy-notice[data-notice-kind="refused"] .marxy-notice-text') !== null);
-    await idle(page);
-    assert.deepEqual(await paths(page), ['/r/plan.md', '/r/readme.md'], 'the neighbour keeps what it had');
-    assert.equal(await page.evaluate(() => window.__marxyHandle.shell.calls.some((c) => /^(readFile|peekFile)$/.test(c.method) && c.args[0] === '/r/logo.png')), false, 'the image was not read');
+    await page.waitForFunction(() => window.__marxyHandle.panes().panes[1].path() === '/r/logo.png');
+    assert.deepEqual(await paths(page), ['/r/plan.md', '/r/logo.png']);
+    assert.equal(await focusedSlot(page), 0);
   });
 });
 
-test('a plain click on a source file keeps the old refusal', async () => {
+test('a plain click on a source file opens it in the pane clicked', async () => {
   await withPage(1470, async (page) => {
     await bootTwoPanes(page, { files, open: ['/r/plan.md', '/r/readme.md'] });
     await reveal(page, 0, './src/lib.rs');
     await link(page, 0, './src/lib.rs').click();
-    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((n) => n.textContent === 'Only markdown documents open inside Marxy.'));
-    assert.deepEqual(await paths(page), ['/r/plan.md', '/r/readme.md']);
+    await page.waitForFunction(() => window.__marxyHandle.panes().panes[0].path() === '/r/src/lib.rs');
+    assert.deepEqual(await paths(page), ['/r/src/lib.rs', '/r/readme.md']);
   });
 });
 

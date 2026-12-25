@@ -701,9 +701,11 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
     model.focus(panes().focused.slot);
     const list = model.tabs;
     // A closed tab's warm store goes with it: its encoding, read record and watch are forgotten as the store closes.
-    panes().stores.retain(list.map((t) => t.path));
+    const files = list.map((t) => t.path);
+    panes().stores.retain(files);
+    panes().since.retain(files);
     namesDrawn = namesNow();
-    for (const t of list) if (!isTransient(t.path)) handle.index.askTitle(t.path);
+    for (const path of files) if (!isTransient(path)) handle.index.askTitle(path);
     const state = JSON.stringify([
       namesDrawn,
       list.map((t) => [t.id, t.path, t.glance, t.pair, t === model.current, panes().panes.some((p) => p.path() === t.path), dirtyPath(t.path)]),

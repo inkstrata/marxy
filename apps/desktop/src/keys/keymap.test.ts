@@ -35,6 +35,8 @@ const keymap = keymapOf(registered, true);
 const LINE_IDS = ['line.go', 'line.commands', 'line.transforms'];
 /** The menu key and Shift+F10 were read by four listeners of their own; they are one command's now, and new to the table. */
 const MENU_IDS = ['menu.open'];
+/** What another program changed: its key, and both sides one step further on. New since, each on a chord nothing had. */
+const CHANGED: Readonly<Record<string, string>> = { 'changed.next': 'w', 'compare.since-reload': 'Shift+W' };
 
 /** A press of one step of a spec, as the window gives it. */
 function eventOf(step: string, mac: boolean): ChordEvent {
@@ -74,9 +76,14 @@ test('the rail is the table\'s own, as it was when the chords of today were writ
 });
 
 test('the golden table: every chord of today runs the command it ran, by the keymap and by the dispatchers', () => {
-  // Each command has the chords it had, in the same order, shown the same; only the Line's own commands and the menu's are new.
+  // Each command has the chords it had, in the same order, shown the same; only the Line's own commands, the menu's and those
+  // of what changed are new.
   const keyed = registered.filter((c) => chordsOf(c).length > 0);
-  assert.deepEqual(keyed.map((c) => c.id).filter((id) => !LINE_IDS.includes(id) && !MENU_IDS.includes(id)), today.commands.map((c) => c.id));
+  assert.deepEqual(keyed.map((c) => c.id).filter((id) => !LINE_IDS.includes(id) && !MENU_IDS.includes(id) && !(id in CHANGED)), today.commands.map((c) => c.id));
+  for (const [id, chord] of Object.entries(CHANGED)) {
+    assert.deepEqual(keymap.chords(id), [chord], `${id}'s chord`);
+    assert.deepEqual(keymap.commandsOn(chord), [id], `nothing else is on ${chord}`);
+  }
   for (const c of today.commands) {
     assert.deepEqual(keymap.chords(c.id), c.chords, `${c.id}'s chords`);
     assert.equal(keymap.shown(c.id), c.shown ?? undefined, `${c.id}'s shown chord`);
