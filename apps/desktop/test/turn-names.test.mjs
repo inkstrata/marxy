@@ -268,13 +268,15 @@ test('a path in a log line is one name whatever colours cut it, and what is copi
     await matched.click();
     await opened(app, [log, '/r/src/app.ts']);
     await nearLine(page, app, 212);
-    await page.locator(NAMES).first().focus();
-    await page.keyboard.press('Enter');
-    await opened(app, [log, '/r/src/other/app.ts']);
     await page.locator(NAMES).first().click({ button: 'right' });
     await app.present('.marxy-verb-menu');
     assert.equal((await menu(page)).head, 'src/other/app.ts');
     await page.keyboard.press('Escape');
+    await app.absent('.marxy-verb-menu');
+    await page.locator(NAMES).first().focus();
+    await page.keyboard.press('Enter');
+    await opened(app, [log, '/r/src/other/app.ts']);
+    await app.scrollSettled();
     await page.keyboard.press(`${app.mod}+f`);
     await app.present('.marxy-find input');
     await page.keyboard.type('open src/');
