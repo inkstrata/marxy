@@ -2,6 +2,7 @@
 // the cursor put on the part that holds it. Rendered text has the selection's cursor; a kind's page has the parts cursor
 // put on the unit by its id; Source puts its caret on the line.
 import { appHandle } from '../commands/app-handle.ts';
+import { asTyped } from '../commands/edits.ts';
 import { partsGoTo, partsHere, partsMove } from '../parts/cursor.ts';
 import type { PartTree, PartUnit } from '../viewers/types.ts';
 import { byteOfLine, lineStarts } from './refs.ts';
@@ -19,6 +20,17 @@ export function paneText(pane: LinePane | null): { readonly path: string; readon
   const path = pane?.path() ?? null;
   const store = pane?.content.store() ?? null;
   return path === null || store === null ? null : { path, bytes: store.snapshot().buffer.bytes };
+}
+
+/**
+ * Source text typed in the focused pane goes into its store, then `then` runs: once when the Line opens, so its rows count
+ * and read the lines the editor has without a fold for each key. Nothing happens when there is none.
+ */
+export function settleTyped(then: () => void): void {
+  const pane = focusedPane();
+  const store = pane?.content.store();
+  if (!pane || !store || pane.view.mode !== 'source' || !pane.view.sourceHasUnfoldedEdits()) return;
+  void asTyped(store).then(then);
 }
 
 /** The units from the top down to `unit`. */
@@ -108,7 +120,10 @@ export async function landAt(byte: number, length?: number, line?: number): Prom
 
 /** Line `from` (1-based), or the range to `to`, of the focused pane's document: the cursor on the part holding it. */
 export async function landAtLine(from: number, to: number | null): Promise<boolean> {
-  const text = paneText(focusedPane());
+  const pane = focusedPane();
+  const store = pane?.content.store();
+  if (store) await asTyped(store);
+  const text = paneText(pane);
   if (!text) return false;
   const at = byteOfLine(text.bytes, from);
   if (at === null) return false;

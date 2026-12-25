@@ -10,7 +10,7 @@ import { kindToolCommands } from './kind-tools.ts';
 test('Copy release notes on a lazy store: offered without a parse, run on the store\'s one parse', async () => {
   const text = '# Changelog\n\n## 2.0.0\n\n- new\n\n## 1.0.0\n\n- old\n';
   const store = openDocumentStore({ writeFileAtomic: async () => {} }, '/t/CHANGELOG.md', new TextEncoder().encode(text), undefined, { lazy: true });
-  setAppHandle({ panes: () => ({ focused: { kind: () => 'changelog', view: { store: () => store } } }) } as never);
+  setAppHandle({ panes: () => ({ focused: { kind: () => 'changelog', view: { store: () => store } } }), foldSourceOf: async () => {} } as never);
   const command = kindToolCommands().find((c) => c.id === 'changelog.copy-release-notes')!;
   const at = parseCount();
   assert.equal(command.when!({} as never), true);
