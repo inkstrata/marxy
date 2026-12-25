@@ -8,8 +8,10 @@ import type { AppHandle } from '../app-types.ts';
 import { commands, type AppContext } from '../commands/index.ts';
 import type { ContextMenu, MenuProvider } from '../menu/context.ts';
 import { buildAppContext, menuAnchorFor, openPalette } from './bind.ts';
-import { isAllActionsRow, verbMenuLabel, verbMenuRows, type MenuAnchor, type VerbMenuRow } from './verb-menu.ts';
-import { linkKind, selectedLinkUrl } from './link-address.ts';
+import { ALL_ACTIONS_TITLE, isAllActionsRow, verbMenuLabel, verbMenuRows, type MenuAnchor, type VerbMenuRow } from './verb-menu.ts';
+import { linkKind, linkName, selectedLinkUrl } from './link-address.ts';
+import { VERB_ROWS } from './verbs.ts';
+import { writeCopy } from '../commands/copy-write.ts';
 import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu } from '../files/menu.ts';
 import { fileTypeOf } from '@marxy/core';
@@ -53,8 +55,7 @@ function fileRows(handle: AppHandle, target: string, folder: boolean, taken: rea
  * address its link). None for any other selection, a link Marxy would refuse, or one that could be several files: Go
  * gives the list.
  */
-function linkFileRows(handle: AppHandle, ctx: AppContext, taken: readonly VerbMenuRow[]): VerbMenuRow[] {
-  const url = selectedLinkUrl(ctx.selection);
+function linkFileRows(handle: AppHandle, url: string | null, taken: readonly VerbMenuRow[]): VerbMenuRow[] {
   const from = handle.currentPath();
   if (url === null || from === null || linkKind(url) !== 'file') return [];
   const { names } = handle;
@@ -99,8 +100,46 @@ function menuOf(handle: AppHandle, ctx: AppContext, at: MenuAnchor): ContextMenu
   // "All actions…" stays last: the file's rows go before it.
   const all = own.filter((r) => isAllActionsRow(r));
   const rest = own.filter((r) => !isAllActionsRow(r));
-  const rows = [...rest, ...linkFileRows(handle, ctx, rest), ...all];
+  const rows = [...rest, ...linkFileRows(handle, selectedLinkUrl(ctx.selection), rest), ...all];
   return rows.length === 0 ? undefined : { label: verbMenuLabel(ctx), rows, at, context: ctx, allActions: () => openPalette('>') };
+}
+
+/**
+ * The link of the page at `target`, whoever drew it. None in a derived view, which follows no link, nor for `[words]()`,
+ * which has no address.
+ */
+function linkAt(handle: AppHandle, target: Element): HTMLAnchorElement | null {
+  const a = target.closest('a[href]');
+  if (!(a instanceof HTMLAnchorElement) || a.closest('[data-marxy-derived]') !== null) return null;
+  return handle.selection.runtime()?.article.contains(a) === true && addressOf(a) !== '' ? a : null;
+}
+
+const addressOf = (a: HTMLAnchorElement): string => (a.getAttribute('href') ?? '').trim();
+
+/** What a link with no node is called in its menu's head: a footnote's by the note's number, for its address is the page's own. */
+function headOf(a: HTMLAnchorElement): string {
+  if (a.parentElement?.classList.contains('marxy-footnote-ref')) return `Note ${a.textContent ?? ''}`;
+  return a.classList.contains('marxy-footnote-back') ? 'Back to the text' : linkName(addressOf(a));
+}
+
+/**
+ * The menu of the link `a`, which was just asked to be selected. One written in Markdown is a part, and is selected: its
+ * menu is the selection's. The others have no node, so no bytes a verb could act on (HTML's `<a>`, a footnote's number and
+ * its way back, a margin note's copy, a notebook's page): they give what a link has by its address alone, in the same words.
+ */
+function linkMenuOf(handle: AppHandle, a: HTMLAnchorElement, at: MenuAnchor): ContextMenu | undefined {
+  const ctx = buildAppContext(handle);
+  if (ctx.selection.kind === 'node' && ctx.selection.el === a && selectedLinkUrl(ctx.selection) !== null) return menuOf(handle, ctx, at);
+  const url = addressOf(a);
+  const kind = linkKind(url);
+  const row = (id: string, run: () => void | Promise<void>): VerbMenuRow => ({ command: null, title: VERB_ROWS[id]!.words!, key: id, group: VERB_ROWS[id]!.group, run });
+  const follow = (id: string): VerbMenuRow => row(id, () => handle.selection.selectAt(a, { link: 'go' }));
+  const rows: VerbMenuRow[] = [];
+  if (kind === 'inside' || kind === 'file') rows.push(follow('link.go'));
+  else if (kind === 'web' && typeof handle.shell.openExternal === 'function') rows.push(follow('link.open-external'));
+  rows.push(row('link.copy-address', async () => void (await writeCopy(ctx, { text: url }, 'Copied the address'))));
+  rows.push(...linkFileRows(handle, url, rows), { command: null, title: ALL_ACTIONS_TITLE });
+  return { label: headOf(a), rows, at, context: ctx, allActions: () => openPalette('>') };
 }
 
 /** The name written in the text at `target` that a menu can be asked for. */
@@ -119,6 +158,13 @@ export function pageMenu(handle: AppHandle): MenuProvider {
         void handle.selection.selectAt(name, { link: 'select' });
         const box = name.getBoundingClientRect();
         return nameMenuOf(handle, buildAppContext(handle), name, { x: box.left, y: box.bottom, top: box.top });
+      }
+      // So is a link, but for a drag, which is the reader's.
+      const link = handle.selection.state().selection.kind === 'text' ? null : linkAt(handle, target);
+      if (link !== null) {
+        void handle.selection.selectAt(link, { link: 'select' });
+        const box = link.getBoundingClientRect();
+        return linkMenuOf(handle, link, { x: box.left, y: box.bottom, top: box.top });
       }
       const ctx = buildAppContext(handle);
       if (ctx.selection.kind === 'none') return undefined;
@@ -147,6 +193,8 @@ export function pageMenu(handle: AppHandle): MenuProvider {
     } else {
       window.getSelection()?.removeAllRanges();
       void handle.selection.selectAt(target, { link: 'select' });
+      const link = linkAt(handle, target);
+      if (link !== null) return linkMenuOf(handle, link, point);
       const name = nameAt(target);
       if (name !== null) return nameMenuOf(handle, buildAppContext(handle), name, point);
     }
