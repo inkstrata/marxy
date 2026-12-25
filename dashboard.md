@@ -1,10 +1,10 @@
 # Marxy dashboard
-Updated Dec 24, 19:01 PT. Week of 2026-12-11.
+Updated Dec 24, 19:20 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
 - day: day-20261224-0848: 1 opened, 1 repaired, stopped: budget fine, pieces exhausted (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-day.md))
-- now: now-20261224-0317: 2 opened, 1 repaired, stopped: queue done for now (F51 waits on F50 merge) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-23-now.md))
+- now: now-20261224-1916: 0 opened, 0 repaired, stopped: nothing safe to start (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
 - plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
 - cloud: no run yet
@@ -55,6 +55,7 @@ none
 
 ## Changelog
 **2026-12-24**
+- #1130 docs(work): how a report is set, a design with its pictures
 - #1123 feat(menu): nothing dead in the frame: every part of the window has its right-click menu
 - #1121 fix(files): a tab Marxy no longer holds follows its renamed file
 - #1117 test(shell): one suite of promises that every shell keeps, and a first look of your own is saved
@@ -154,14 +155,12 @@ none
 ## Waiting for you
 - Decisions to tick in the plan: #1112
 - PR #1135 refactor(keys): one owner says who has the keyboard: waits for the owner: CODEOWNERS paths .claude/rules/app.md
-- PR #1133 fix(files): one file keeps one line, one pin and its notes...: waits for the owner: CODEOWNERS paths scripts/check.mjs
-- PR #1118 fix(shell): answer a command only for the app's own page: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json
 - PR #1112 plan(week): 2026-12-25: plan has no intake
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 1m ago
+- main CI: pending, 18m ago
 - windows: ok, verify ok, 13h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -169,6 +168,6 @@ none
 - last cleanup macos: 10d ago
 
 ## Budget
-- last usage reading: 5h ago
+- last usage reading: 6h ago
 - automation this week: 44% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
