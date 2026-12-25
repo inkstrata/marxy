@@ -255,6 +255,24 @@ for (const [name, dark] of [['the theme', {}], ['a look', { '/look.toml': NIGHT(
   });
 }
 
+for (const [name, dark] of [['the theme', {}], ['a look', { '/look.toml': NIGHT('black') }]]) {
+  test(`printed plain with More contrast from the dark page of ${name}, quiet text and lines keep the stronger colours`, async () => {
+    await withFrame({ files: { ...FILES, ...dark, [PRINTED]: CODE }, open: [PRINTED] }, async (page) => {
+      if (dark['/look.toml']) await page.waitForSelector('[data-marxy-pane="0"][data-marxy-look="black"]');
+      await page.emulateMedia({ contrast: 'more' });
+      await page.waitForSelector(':root[data-marxy-contrast="more"]', { state: 'attached' });
+      await onPaper(page, 'Plain');
+      const roles = await page.evaluate(() => {
+        const at = getComputedStyle(document.querySelector('.marxy-article'));
+        const is = (n) => at.getPropertyValue(`--marxy-color-${n}`).trim();
+        return { quiet: ['text-secondary', 'text-faint'].map(is), text: is('text'), lines: ['rule', 'rule-strong', 'quote-rule', 'divider'].map(is), edge: is('edge') };
+      });
+      assert.deepEqual(roles, { quiet: ['#1d2023', '#1d2023'], text: '#1d2023', lines: ['#74797e', '#74797e', '#74797e', '#74797e'], edge: '#74797e' });
+      assert.deepEqual(pale(await inks(page)), []);
+    });
+  });
+}
+
 test('printed in the look worn, the page keeps its own colours', async () => {
   await withFrame({ files: { ...FILES, '/look.toml': NIGHT('black'), [PRINTED]: CODE }, open: [PRINTED] }, async (page) => {
     await page.waitForSelector('[data-marxy-pane="0"][data-marxy-look="black"]');

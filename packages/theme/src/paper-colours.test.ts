@@ -18,6 +18,8 @@ const paper = new Map([...rule[2]!.matchAll(/(--marxy-[\w-]+)\s*:\s*([^;]+);/g)]
 const hex = (name: string): string => paper.get(name)!.replace(/\s*!important$/, '');
 
 const COLOUR = /^--marxy-(?:color|tok)-|^--marxy-lang$/;
+/** A name a sheet gives a colour to that COLOUR does not know: a new kind of colour, which paper would miss. */
+const others = (text: string): string[] => [...text.matchAll(/(--marxy-[\w-]+)\s*:\s*[^;]*(?:#[0-9a-f]{3,8}\b|(?:rgb|hsl|oklch|oklab|color-mix)a?\()/gi)].map((m) => m[1]!).filter((n) => !COLOUR.test(n));
 const declared = (text: string): string[] => [...text.matchAll(/(--marxy-[\w-]+)\s*:/g)].map((m) => m[1]!);
 
 /** Where a colour can come from: the contract, each theme's sheet, each look in both schemes, and colour by language. */
@@ -51,6 +53,9 @@ const ON_A_FILL = new Map([['--marxy-color-bg', '--marxy-color-text-strong'], ['
 test('on paper no colour of a theme, a look or a language is left as the screen has it', () => {
   const left = [...given()].filter(([n]) => !paper.has(n)).map(([n, from]) => `${n} (${from})`);
   assert.deepEqual(left, []);
+  // A shadow is no ink. Any other name here is a colour the pattern above does not know: add it there and to frame.css.
+  const unknown = ['./tokens.css', '../default/theme.css'].flatMap((f) => others(css(f)));
+  assert.deepEqual([...new Set(unknown)], ['--marxy-shadow-surface']);
 });
 
 test('the paper colours win where a look writes its own: on the window, on what a look paints, and in each language scope', () => {
@@ -58,6 +63,22 @@ test('the paper colours win where a look writes its own: on the window, on what 
   assert.deepEqual(selectors, [root, `${root} :is([data-marxy-look], [data-marxy-lang])`]);
   // A look's colours are inline styles: only an important rule is over them.
   assert.deepEqual([...paper].filter(([, v]) => !/^#[0-9a-f]{6} !important$/.test(v)), []);
+});
+
+test('More contrast holds on paper: the same roles as on screen, over the paper colours, and lines are 3 : 1 or more', () => {
+  const points = (text: string): string[] => [...text.matchAll(/(--marxy-[\w-]+)\s*:\s*(var\([^)]*\))/g)].map((m) => `${m[1]} ${m[2]}`).sort();
+  const screen = points(/html:root\[data-marxy-contrast="more"\]\s*\{([^}]*)\}/.exec(base)![1]!);
+  assert.ok(screen.length >= 6, String(screen.length));
+  const inner = ':is([data-marxy-look], [data-marxy-lang])';
+  for (const root of [':root[data-marxy-print="paper"][data-marxy-contrast="more"]', ':root[data-marxy-print="paper"]:not([data-marxy-contrast="normal"])']) {
+    const at = frame.indexOf(`${root},`);
+    assert.ok(at > frame.indexOf(rule[0]), `${root} comes after the paper colours`);
+    const [selector, body] = frame.slice(at, frame.indexOf('}', at)).split('{') as [string, string];
+    assert.deepEqual(selector.split(/,(?![^(]*\))/).map((x) => x.trim()), [root, `${root} ${inner}`]);
+    assert.deepEqual(points(body), screen);
+    assert.equal(body.match(/!important/g)?.length, screen.length);
+  }
+  for (const on of ['--marxy-color-bg', '--marxy-color-code-bg', '--marxy-color-surface']) assert.ok(hexRatio(hex('--marxy-color-edge'), hex(on)) >= 3, on);
 });
 
 test('code on paper wears the default light theme\'s colours', () => {

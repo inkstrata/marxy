@@ -612,6 +612,21 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
     --marxy-tok-operator: #234951 !important; --marxy-tok-punctuation: #1f2124 !important; --marxy-tok-heading: #0f1113 !important;
     --marxy-tok-link: #2357a0 !important; --marxy-tok-marker: #4a4f55 !important; --marxy-tok-mark: #495766 !important;
   }
+  /* More contrast holds on paper too: base.css's rule for it, over the colours above. */
+  :root[data-marxy-print="paper"][data-marxy-contrast="more"],
+  :root[data-marxy-print="paper"][data-marxy-contrast="more"] :is([data-marxy-look], [data-marxy-lang]) {
+    --marxy-color-text-secondary: var(--marxy-color-text) !important; --marxy-color-text-faint: var(--marxy-color-text) !important;
+    --marxy-color-rule: var(--marxy-color-edge) !important; --marxy-color-rule-strong: var(--marxy-color-edge) !important;
+    --marxy-color-divider: var(--marxy-color-edge) !important; --marxy-color-quote-rule: var(--marxy-color-edge) !important;
+  }
+  @media (prefers-contrast: more) {
+    :root[data-marxy-print="paper"]:not([data-marxy-contrast="normal"]),
+    :root[data-marxy-print="paper"]:not([data-marxy-contrast="normal"]) :is([data-marxy-look], [data-marxy-lang]) {
+      --marxy-color-text-secondary: var(--marxy-color-text) !important; --marxy-color-text-faint: var(--marxy-color-text) !important;
+      --marxy-color-rule: var(--marxy-color-edge) !important; --marxy-color-rule-strong: var(--marxy-color-edge) !important;
+      --marxy-color-divider: var(--marxy-color-edge) !important; --marxy-color-quote-rule: var(--marxy-color-edge) !important;
+    }
+  }
 }
 
 /* An app page (frame/app-page.ts): what is no file, over the page area between the drawer and the panel. */
