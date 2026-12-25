@@ -118,6 +118,14 @@ export const STORED_FILES: readonly FileKind[] = [
     // One manifest per file that has versions; its slots hold the copies.
     family: { item: (n) => n.endsWith('.json'), say: (n) => `of ${n} ${n === 1 ? 'file' : 'files'}` },
   },
+  {
+    id: 'drafts',
+    name: 'draft-01 to draft-99',
+    folder: 'data',
+    holds: 'What you typed into a file and have not saved, so that a crash does not take it: the changed places, a few words around each and the file’s path. Emptied when you save, undo the changes or close without saving. Not yet kept: new documents never saved, and files a replace changed that no pane shows. Never sent anywhere.',
+    matches: (n) => /^draft-(?!00)\d\d$/.test(n),
+    family: { item: () => true, say: (n) => `${n} numbered ${n === 1 ? 'file' : 'files'}, used again` },
+  },
 ];
 
 export interface StoredFile {

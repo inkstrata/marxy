@@ -48,6 +48,7 @@ export function followSinceMarks(pane: SincePane, since: SinceTracker): () => vo
     }
     // Before the notices region, which stays the pane's last child to pin to its foot (pane/dom.ts).
     if (layer.parentElement !== host) host.insertBefore(layer, host.querySelector(':scope > [role="status"]'));
+    // unfolded: the marks stand beside the page as it is drawn, which is made from these bytes
     const bytes = store.snapshot().buffer.bytes;
     const origin = layer.getBoundingClientRect();
     const paneBox = host.getBoundingClientRect();

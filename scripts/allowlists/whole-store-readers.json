@@ -1,5 +1,5 @@
 {
-  "_note": "How many times each file reads a store's snapshot for its text or parse without going through asTyped: redraws on a store event, Read-only tools, and code that folds first itself. check-whole-store fails a file over its count; lower one that reads less, and never raise one.",
+  "_note": "How many times each file reads a store's snapshot for its text or parse without going through asTyped: redraws on a store event, Read-only tools, and code that folds first itself. check-whole-store fails a file over its count; lower one that reads less, and never raise one. A new read goes through asTyped, or says at its place why what is typed must not be folded in (`// unfolded: <why>`), and is then not counted here.",
   "counts": {
     "apps/desktop/src/app.ts": 1,
     "apps/desktop/src/changes/page.ts": 2,
@@ -48,7 +48,7 @@
     "apps/desktop/src/left/one-step.ts": 2,
     "apps/desktop/src/left/panels/export.ts": 7,
     "apps/desktop/src/left/panels/links.ts": 7,
-    "apps/desktop/src/left/panels/metadata.ts": 8,
+    "apps/desktop/src/left/panels/metadata.ts": 6,
     "apps/desktop/src/left/panels/notes.ts": 1,
     "apps/desktop/src/left/panels/outline.ts": 12,
     "apps/desktop/src/left/panels/places.ts": 1,
@@ -70,8 +70,6 @@
     "apps/desktop/src/read-as/show-rendered.ts": 2,
     "apps/desktop/src/render/tasks.ts": 1,
     "apps/desktop/src/save.ts": 1,
-    "apps/desktop/src/since/marks.ts": 1,
-    "apps/desktop/src/since/since.ts": 2,
     "apps/desktop/src/selection/view.ts": 22,
     "apps/desktop/src/transform/chain.ts": 4,
     "apps/desktop/src/versions/recorder.ts": 1,

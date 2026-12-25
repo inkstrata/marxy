@@ -25,6 +25,8 @@ export interface BlockEditor {
 /** What the editor asks of its owner: leave (keep what was typed). Escape and Mod-Enter both mean it. */
 export interface BlockEditorKeys {
   leave(): void;
+  /** Called with every change to the text. */
+  typed?(): void;
   /** Where the caret starts, as an offset in the editor's text; the end of it when not given. */
   caret?: number;
 }
@@ -86,6 +88,9 @@ export async function openBlockEditor(
       keymap.of(structureKeymap(buffer.path)),
       EditorView.contentAttributes.of({ 'aria-label': 'One block, edited in place. Escape leaves and keeps the text.' }),
       ...extensions,
+      EditorView.updateListener.of((update) => {
+        if (update.docChanged) keys.typed?.();
+      }),
     ],
   });
   const view = new EditorView({ state, parent: host });

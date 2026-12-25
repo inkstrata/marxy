@@ -20,6 +20,7 @@ import { lineEndingGuard, stepOverCrlf } from './line-ending-guard.ts';
 import { sourceEditChords } from '../commands/source-edit.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 import { isMac } from '../platform.ts';
+import type { TypedText } from '../drafts/patch.ts';
 
 export interface SourceEditorOptions {
   readonly parent: HTMLElement;
@@ -35,6 +36,8 @@ export interface SourceEditorOptions {
   readonly beforeMount?: () => void;
   /** Why a change the reader types is refused now (a read-only store's words), or null when the document takes it: asked at each change. */
   readonly refusal?: () => string | null;
+  /** Called with every change to the text. */
+  readonly onTyped?: () => void;
 }
 
 export interface SourceEditor {
@@ -44,6 +47,8 @@ export interface SourceEditor {
   replaceBuffer(buffer: Buffer): void;
   scrollToByte(byteOffset: number): void;
   docText(): string;
+  /** What was typed and not folded into the buffer; with `of`, what was typed over those bytes (`TypingRecord.typed`). */
+  typed(of?: Uint8Array): TypedText | null;
   setLineNumbers(on: boolean): void;
   /** The notes about the file, in order; empty for an editor with no frame. */
   notes(): readonly { readonly from: number; readonly words: string }[];
