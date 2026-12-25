@@ -128,6 +128,7 @@ export async function startApp(
       keymap,
       contextMenus: () => contextMenus,
       markNames: (article, file) => nameMarks.mark(article, file),
+      nearNames: (root, file, near) => nameMarks.near(root, file, near),
     },
     open: { persistence, index, trust, measure, config, pieces: opts?.pieces ?? null, kit: () => kitRef },
     selection: () => selection,

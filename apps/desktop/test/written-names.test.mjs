@@ -406,3 +406,99 @@ test('Find open while names are told late goes on finding every match, in a name
     const found = await page.evaluate(() => (CSS.highlights ? [...(CSS.highlights.get('marxy-find-current') ?? [])].map((r) => r.toString().replace(/\s+/g, ' ')) : null));
     if (found !== null) assert.deepEqual(found, ['what docs/plan.md says']);
   }));
+
+test('a report’s tables have their names told before they are cut into pieces, however far away', () =>
+  withApp({ files, open: [DOC] }, async (page) => {
+    const got = await page.evaluate(async () => {
+      const { createPageMarks } = await import('/src/view/page-marks.ts');
+      const host = document.createElement('div');
+      let kind = 'report';
+      let sets = 0;
+      const marks = createPageMarks(host, () => kind, () => true, async () => void sets++, () => undefined);
+      const put = (html) => {
+        const alone = document.createDocumentFragment();
+        alone.append(document.createRange().createContextualFragment(html));
+        marks.entering(alone, true);
+        host.append(alone);
+      };
+      const table = '<table><tr><td>src/app-one.ts:12</td></tr></table>';
+      const names = () => [...host.querySelectorAll('[data-marxy-name]')].map((e) => `${e.textContent} ${e.querySelectorAll('.marxy-name').length}`);
+      put(table);
+      put('<p>In docs/plan.md.</p>');
+      const out = { first: names() };
+      await marks.late.told();
+      out.then = names();
+      // A page that turns out to be a report while a table of it is still to be told.
+      host.replaceChildren();
+      kind = null;
+      put(table);
+      out.none = names();
+      kind = 'report';
+      await marks.kindChanged();
+      out.changed = names();
+      return { ...out, sets };
+    });
+    assert.deepEqual(got, { first: ['src/app-one.ts:12 2'], then: ['src/app-one.ts:12 2', 'docs/plan.md 0'], none: [], changed: ['src/app-one.ts:12 2'], sets: 1 });
+  }));
+
+// Rows and lines are made again each time they come back to the screen. Each is a file of more than the screens it draws.
+const LOG_LINES = 70_000;
+const LINES = Array.from({ length: LOG_LINES }, (_, i) => `2026-12-24T09:00:00Z ERROR src/app.ts:${(i % 300) + 1} failed, see docs/plan.md and src/lost${i}.ts`);
+const WINDOWED = {
+  '/r/build.log': { text: `${LINES.join('\n')}\n`, row: '.marxy-lines-row' },
+  '/r/runs.csv': { text: `run,where,also\n${Array.from({ length: 9000 }, (_, i) => `${i},src/app.ts:${(i % 300) + 1},docs/plan.md and src/lost${i}.ts`).join('\n')}\n`, row: '.marxy-reading-table tbody tr[data-marxy-s]' },
+};
+for (const [path, { text, row }] of Object.entries(WINDOWED)) {
+  test(`a path in a row that scrolled away is a link each time it is back: ${path}`, () =>
+    withApp({ files: { ...files, [path]: text }, open: [path] }, async (page, app) => {
+      const first = row === '.marxy-lines-row' ? `${row}[data-marxy-s="0"]` : `${row}:has(td:first-child)[data-marxy-s="${'run,where,also\n'.length}"]`;
+      const isMarked = (s) => [...document.querySelectorAll(`${s} [data-marxy-name]`)].map((e) => `${e.textContent} ${e.getAttribute('data-marxy-name')}`).join() === 'src/app.ts:1 one,docs/plan.md one,src/lost0.ts ';
+      await app.until(isMarked, first);
+      const scroll = (to) => page.evaluate((y) => { window.__marxyHandle.panes().panes[0].view.scroller.scrollTop = y; }, to);
+      for (let back = 0; back < 3; back++) {
+        await scroll(90_000 + back * 9_000);
+        await app.absent(first);
+        await app.until((s) => document.querySelector(`${s} [data-marxy-name="one"]`), row);
+        await page.evaluate(([s, body]) => {
+          window.__drawn = null;
+          new MutationObserver((_, self) => {
+            const el = document.querySelector(s);
+            if (el === null) return;
+            self.disconnect();
+            window.__drawn = el.querySelectorAll('[data-marxy-name="one"][role="link"]').length;
+          }).observe(document.querySelector(body), { childList: true });
+        }, [first, row === '.marxy-lines-row' ? '[data-marxy-lines]' : '.marxy-reading-table tbody']);
+        await scroll(0);
+        await app.until(() => window.__drawn !== null);
+        assert.equal(await page.evaluate(() => window.__drawn), 2, 'marked in the task that draws it');
+      }
+      const held = await page.evaluate(() => document.querySelectorAll('#doc [data-marxy-name]').length);
+      assert.ok(held < 900, `${held} names on the page, of ${text.split('\n').length} rows`);
+      // A file that comes is a link in the rows on the page, and in those drawn again.
+      await page.evaluate(async () => {
+        await window.__marxyHandle.shell.writeFileAtomic('/r/src/lost0.ts', new TextEncoder().encode('x\n'));
+        window.__marxyHandle.index.applyEvents([{ kind: 'created', path: '/r/src/lost0.ts' }]);
+      });
+      await app.until((s) => document.querySelectorAll(`${s} [data-marxy-name="one"]`).length === 3, first);
+      await page.locator(`${first} [data-marxy-name="one"]`).first().click();
+      await opened(app, [path, '/r/src/app.ts']);
+      await page.locator(`${first} [data-marxy-name="one"]`).nth(1).click({ button: 'right' });
+      await app.present('.marxy-verb-menu');
+      assert.equal((await menu(page)).head, 'docs/plan.md');
+    }));
+}
+
+test('a table drawn whole and then sorted keeps its names, and asks only for those near the screen', () => {
+  const rows = Array.from({ length: 1500 }, (_, i) => `${i},src/app.ts:${(i % 300) + 1}`);
+  return withApp({ files: { ...files, '/r/some.csv': `run,where\n${rows.join('\n')}\n` }, open: ['/r/some.csv'] }, async (page, app) => {
+    const at = (n) => app.until((n) => { const tr = [...document.querySelectorAll('.marxy-reading-table tbody tr[data-marxy-s]')].at(n); return tr?.querySelector('[data-marxy-name="one"]')?.textContent; }, n).then(() => page.evaluate((n) => [...document.querySelectorAll('.marxy-reading-table tbody tr[data-marxy-s]')].at(n).cells[0].textContent, n));
+    assert.equal(await at(0), '0');
+    await page.locator('.marxy-reading-table thead th').first().click();
+    await app.until(() => document.querySelector('.marxy-reading-table tbody tr[data-marxy-s]').cells[0].textContent === '1499');
+    assert.equal(await at(0), '1499');
+    const count = await page.evaluate(() => [document.querySelectorAll('#doc [data-marxy-name]').length, document.querySelectorAll('#doc [data-marxy-name="one"]').length]);
+    assert.ok(count[0] === 1500 && count[1] < 400, count.join());
+    await page.evaluate(() => { const { scroller } = window.__marxyHandle.panes().panes[0].view; scroller.scrollTop = scroller.scrollHeight; });
+    assert.equal(await at(-1), '0');
+  });
+});

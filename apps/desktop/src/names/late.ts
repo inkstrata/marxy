@@ -5,7 +5,7 @@
 // What telling late may not do is change text someone has a hold of. A paragraph is told before the typesetter breaks its
 // lines (`before`), since a name cut by a line break is no name; the reader's selection and a highlight keep the characters
 // they were on; and whoever walked the page's text (find) is told once that it changed.
-import { runSliced } from '../scheduler/index.ts';
+import { runSliced, type Slice } from '../scheduler/index.ts';
 import { whenIdle } from '../startup/idle-work.ts';
 import { tellNames, type Cutting } from './written.ts';
 
@@ -54,18 +54,13 @@ export function createLateNames(page: HTMLElement, changed: () => void): LateNam
 
   const run = async (): Promise<void> => {
     await whenIdle(() => undefined);
-    await runSliced(
-      (slice) => {
-        const cutting = cutter();
-        while (!slice.expired()) {
-          const unit = owed.values().next().value;
-          if (unit === undefined) return 'done';
-          tell(unit, cutting);
-        }
-        return owed.size > 0 ? 'more' : 'done';
-      },
-      { lane: 'background' },
-    );
+    const step = (slice: Slice): 'more' | 'done' => {
+      const cutting = cutter();
+      while (owed.size > 0 && !slice.expired()) tell(owed.values().next().value!, cutting);
+      return owed.size > 0 ? 'more' : 'done';
+    };
+    // Asked again with nothing awaited between: a block owed as the last slice resolves is not left behind.
+    while (owed.size > 0) await runSliced(step, { lane: 'background' });
     running = null;
     if (!wrote) return;
     wrote = false;
