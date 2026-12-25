@@ -122,7 +122,6 @@ several, then by severity, then in the order they stand here.
 
 | # | What | Why | Size | Branch |
 | --- | --- | --- | --- | --- |
-| F90 | Nothing dead in the frame: the window's menu (section 6), the tab row's end and `+` (its *All tabs…* a second menu in place, as the menu now opens one), the chips, the spine, the verb bar, notices, the divider, the foot, sheets and dialogs; a browser test that right-clicks a grid of points over the demo window and fails on one that opens nothing | Built on 2026-12-19 and never pushed (found 2026-12-24): the branch `menu-frame` on the Windows machine, seven commits with their tests and docs. Left: bring it up to `main` (it conflicts in `apps/desktop/src/pane/divider.ts` and `scripts/verify-map.json`), its checks and a review. `reports/2026-12-17-context-menu/`, sections 4 and 6; ruled R32 | S | `menu-frame` |
 | B249 | A file picked in columns in another case than its name on disk (`README.md` for `readme.md`) has only been tried over the memory shell, never in the real Windows window | S3 unchecked; under `check:tauri` on Windows, or by hand in the built app: open a file by a path spelt in another case, then Show in columns (Mod+Shift+O). The cursor is on the file, and every folder on the way is listed (folders are still matched by exact case, `explorer/page.ts`) | S | |
 
 ## Structure
