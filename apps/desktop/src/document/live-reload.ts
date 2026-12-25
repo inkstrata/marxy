@@ -14,23 +14,25 @@ import { classify } from '@marxy/core/src/index-model/kinds.ts';
 import type { ReadingPosition } from '@marxy/core/src/contracts/position.ts';
 import type { WatchEvent } from '@marxy/shell-api';
 import type { AppShell } from '../app.ts';
-import { clearDiskChangedChooseNotices, diskChangedChooseNotice, fileOnDiskNotice, fileRefusedNotice, fileRefusedText, fileRemovedNotice, fileUnreadableText } from '../notices/disk.ts';
+import { clearDiskChangedChooseNotices, diskChangedChooseNotice, fileOnDiskNotice, fileRefusedNotice, fileRefusedText, fileRemovedNotice, fileUnreadableText, movedWhileSavedNotice } from '../notices/disk.ts';
 import { paneOf, type NoticeTarget } from '../notices/index.ts';
+import { sameFolder, whereIs, type Where } from './where.ts';
 import type { RenderedView } from '../view/rendered-view.ts';
 import { encodingChoiceOf, heldEncoding, lookForStore } from './encoding.ts';
 import { reparsedAst, type DocumentStore } from './store.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 
 export interface LiveReloadDeps {
-  readonly shell: Pick<AppShell, 'watch' | 'readFile' | 'peekFile' | 'mark' | 'allowAssetScope' | 'markOpened' | 'decodeText'> &
-    /** Without them a grown log is read whole, as every other change is. */
-    Partial<Pick<AppShell, 'stat' | 'readRange'>>;
+  readonly shell: Pick<AppShell, 'watch' | 'readFile' | 'peekFile' | 'mark' | 'allowAssetScope' | 'markOpened' | 'decodeText' | 'stat' | 'realPath'> &
+    /** Without it a grown log is read whole, as every other change is. */
+    Partial<Pick<AppShell, 'readRange'>>;
   /**
    * Opens `path` with `at` on the reading line, replacing this store, in `view` (every view of the store in
    * turn, each at its own place; `view` is unset for a caller with one). Called from inside `serially`
-   * (a rename with nothing unsaved), so it must not queue: the open would wait on the task waiting for it.
+   * (a rename with nothing unsaved), so it must not queue: the open would wait on the task waiting for it. False when it stopped
+   * with nothing replaced: typing came while `path` was read, or `path` had no file by then.
    */
-  open(path: string, at: number, view?: RenderedView): Promise<void>;
+  open(path: string, at: number, view?: RenderedView): Promise<boolean | void>;
   /** The queue opens, mode switches and watch events run on, one at a time: every view's of the store. */
   serially<T>(fn: () => Promise<T>): Promise<T>;
   /** Source text typed, in any view, and not yet in the store goes into it, before a rename follow reads the buffer. */
@@ -75,6 +77,12 @@ export interface DocumentWatch {
    * write right after it is seen.
    */
   moved(): Promise<void>;
+  /**
+   * The file is now at `to`, another folder, which this watch cannot hear: another of the window's watches did (`files/heard.ts`).
+   * Followed as a rename within the folder is; nothing (`moved`) when the store has left `from` by then. Answers where the file
+   * was found: the page is on the new name only when it was there.
+   */
+  renamed(from: string, to: string): Promise<Where>;
   /** Whether the folder is being watched now: false when it could not be watched, so nothing tells the page of a change. */
   live(): boolean;
   /**
@@ -341,7 +349,7 @@ export async function watchDocument(
     const path = store.snapshot().path;
     const effect = effectForOpenDocument(events, path);
     if (!first?.document()) {
-      if (effect.action === 'follow') return followUnseen(path, effect.path, events);
+      if (effect.action === 'follow') return void (await followUnseen(path, effect.path, events));
       if (effect.action === 'ignore') return;
       deps.unseen?.();
       deps.adrift?.();
@@ -360,35 +368,7 @@ export async function watchDocument(
       say(fileRemovedNotice);
       return;
     }
-    if (effect.action === 'follow') {
-      refreshIndexForWatch(events, path, null);
-      // First, so the open under the new name finds its place, and the earlier copies are not met by the new name's own.
-      await deps.pathMoved?.(path, effect.path);
-      try {
-        // Already inside `serially`: queuing the open would put it behind the task waiting for it, and
-        // every open, mode switch and reload after it would wait forever. Any view's unfolded Source text
-        // counts: the store follows the rename once, under every pane, rather than each pane opening the new
-        // path on a store of its own.
-        if (hasUnsavedChanges()) {
-          await retarget(effect.path);
-          return;
-        }
-        const places = views().map((view) => [view, view.position()] as const);
-        for (const [view, place] of places) {
-          await deps.open(effect.path, followPath(place, effect.path).byteOffset, view);
-          // Typing arrived while the new path was read, so the open stopped before replacing anything (open.ts): this view still shows
-          // the store, now unsaved. It follows the rename under the new name with the typing, as it does when the typing came first.
-          if (!closed && views().includes(view) && hasUnsavedChanges()) {
-            await retarget(effect.path);
-            return;
-          }
-        }
-      } finally {
-        // And once the views are on the new path: the place the old one noted as it went is the new one's, and the old name keeps none.
-        await deps.pathMoved?.(path, effect.path, true);
-      }
-      return;
-    }
+    if (effect.action === 'follow') return void (await follow(path, effect.path, events));
     if (await followAppend(path, events, start)) return;
     // Taken before the read: a save of ours that writes while it runs makes these bytes older than the file (`reload`'s `readAt`).
     const readAt = store.writes();
@@ -449,6 +429,70 @@ export async function watchDocument(
   }
 
   /**
+   * The page stays on `from`. The reader is told when the file is at neither name, or when a save of Marxy's made it again;
+   * written there by another program, it is read as any change is.
+   */
+  async function sayStayed(where: Where, from: string, to: string): Promise<void> {
+    if (where === 'lost') {
+      deps.adrift?.();
+      say(fileRemovedNotice);
+      return;
+    }
+    // The save made the old name again when that has the text it wrote and the file that moved has another.
+    const saved = (read: unknown): boolean => read instanceof Uint8Array && store.snapshot().disk !== null && sameBytes(read, store.snapshot().disk!);
+    const there = store.writes() > 0 ? await readOpenFileWithRetry(from) : null;
+    const other = saved(there) ? await readOpenFileWithRetry(to) : null;
+    if (other !== null && !saved(other)) {
+      const short = sameFolder(from, to) ? basename(to) : `${basename(dirname(to))}/${basename(to)}`;
+      say((target) => movedWhileSavedNotice(basename(from), short, target));
+    }
+    await handleDocumentWatch([{ kind: 'modified', path: from }]);
+  }
+
+  /**
+   * The open file was renamed `from` to `to`: every view goes there, with what is typed. Only when the file is there: a save
+   * that was writing it makes the old name again, and then the page's text is in that file, which it stays on.
+   */
+  async function follow(from: string, to: string, events: readonly WatchEvent[]): Promise<Where> {
+    refreshIndexForWatch(events, from, null);
+    // Once a save under way has ended.
+    let where = await store.serially(() => whereIs(shell, from, to));
+    if (closed) return 'moved';
+    if (where !== 'moved') {
+      await sayStayed(where, from, to);
+      return where;
+    }
+    // Its folder's watch may have said it was gone before another said where to.
+    say(fileOnDiskNotice);
+    // First, so the open under the new name finds its place, and the earlier copies are not met by the new name's own.
+    await deps.pathMoved?.(from, to);
+    // Already inside `serially`: queuing the open would put it behind the task waiting for it, and
+    // every open, mode switch and reload after it would wait forever. Any view's unfolded Source text
+    // counts: the store follows the rename once, under every pane, rather than each pane opening the new
+    // path on a store of its own.
+    let opened = 0;
+    try {
+      const places = hasUnsavedChanges() ? null : views().map((view) => [view, view.position()] as const);
+      for (const [view, place] of places ?? []) {
+        // Typing arrived while the new path was read (and may be saved already), or the file had gone on: the open stopped before
+        // replacing anything (open.ts), and this view still shows the store. The file is looked for again, as when the typing came first.
+        if ((await deps.open(to, followPath(place, to).byteOffset, view)) === false) break;
+        opened++;
+        // Typed in a view not opened yet: its own open would take that for text already asked about.
+        if (hasUnsavedChanges()) break;
+      }
+      if (places === null || opened < places.length) where = await retarget(from, to);
+    } finally {
+      // Once the views are on the new path: the place the old one noted as it went is the new one's, and the old name keeps none. A
+      // page that stayed after all keeps what is kept for it.
+      if (where === 'moved' || opened > 0) await deps.pathMoved?.(from, to, true);
+      else await deps.pathMoved?.(to, from, true);
+    }
+    if (where !== 'moved') await sayStayed(where, from, to);
+    return where;
+  }
+
+  /**
    * Whether `path` is read as a log (the log page, or Lines for a log) and is the file's own bytes. Plain text and code in
    * Lines are big files that are edited and rewritten (a CSV, a dump), so they are read whole.
    */
@@ -479,7 +523,7 @@ export async function watchDocument(
    * in Marxy), and the caller reads and reloads the whole file as it does for every change.
    */
   async function followAppend(path: string, events: readonly WatchEvent[], start: number): Promise<boolean> {
-    if (!shell.stat || !shell.readRange || hasUnsavedChanges() || store.conflict() !== null) return false;
+    if (!shell.readRange || hasUnsavedChanges() || store.conflict() !== null) return false;
     const held = store.snapshot().buffer.bytes;
     if (!followsTail(path)) return false;
     const readAt = store.writes();
@@ -526,38 +570,62 @@ export async function watchDocument(
    * new name, still unsaved against the file it came from, rather than being reloaded over them. The
    * history follows too: it is the store's, not a hash's.
    */
-  async function retarget(newPath: string): Promise<void> {
+  async function retarget(from: string, to: string): Promise<Where> {
     await deps.foldSource();
-    if (closed || !views()[0]?.document()) return;
-    // The file the reader has open now has this name: it is theirs to save there.
-    await shell.markOpened?.(newPath).catch(() => undefined);
+    if (closed || !views()[0]?.document()) return 'moved';
+    let where: Where = 'moved';
     // The store's subscription sets the page again under the new name, at the reader's position, and
-    // moves this watch to the new folder.
-    await store.rename(newPath);
+    // moves this watch to the new folder. Looked for at the store's own turn, so no save is between the look and the name.
+    await store.rename(to, { if: async () => (where = await whereIs(shell, from, to)) === 'moved' });
+    if (where !== 'moved') return where;
     for (const view of views()) await view.settled();
-    await shell.allowAssetScope(dirname(newPath));
+    await shell.allowAssetScope(dirname(to));
     await moving;
-    await deps.renamed(newPath);
+    await deps.renamed(to);
+    // What happened to it before its new folder was watched: gone on again, it is said to be gone, before a save makes the name afresh.
+    if (!closed && store.snapshot().path === to) await handleDocumentWatch([{ kind: 'modified', path: to }]);
+    return 'moved';
   }
+
+  /** The renames followed with no view to queue them: this watch and another can hear one at once. */
+  let unseenFollows: Promise<unknown> = Promise.resolve();
 
   /**
    * The file was renamed while no view shows it: its tab is behind another, or a staged edit holds it. What Marxy kept for it
    * follows as it does for a page in front. The store goes, or, held with changes not yet saved, takes the new name with them.
    */
-  async function followUnseen(path: string, to: string, events: readonly WatchEvent[]): Promise<void> {
-    refreshIndexForWatch(events, path, null);
-    await deps.pathMoved?.(path, to);
-    try {
-      if (closed || deps.dropKept?.() === true) return;
-      // The file the reader has open now has this name: it is theirs to save there.
-      await shell.markOpened?.(to).catch(() => undefined);
-      if (closed) return;
-      await store.rename(to);
-      await moving;
-      deps.unseen?.();
-    } finally {
-      await deps.pathMoved?.(path, to, true);
-    }
+  function followUnseen(from: string, to: string, events: readonly WatchEvent[]): Promise<Where> {
+    const run = async (): Promise<Where> => {
+      if (closed || store.snapshot().path !== from) return 'moved';
+      refreshIndexForWatch(events, from, null);
+      const where = await store.serially(() => whereIs(shell, from, to));
+      if (closed) return 'moved';
+      const stay = (): void => {
+        // Read when it is next shown.
+        deps.unseen?.();
+        deps.adrift?.();
+      };
+      if (where !== 'moved') {
+        stay();
+        return where;
+      }
+      await deps.pathMoved?.(from, to);
+      let now: Where = 'moved';
+      try {
+        if (closed || deps.dropKept?.() === true) return now;
+        await store.rename(to, { if: async () => (now = await whereIs(shell, from, to)) === 'moved' });
+        await moving;
+        if (now === 'moved') deps.unseen?.();
+        else stay();
+        return now;
+      } finally {
+        if (now === 'moved') await deps.pathMoved?.(from, to, true);
+        else await deps.pathMoved?.(to, from, true);
+      }
+    };
+    const done = unseenFollows.then(run);
+    unseenFollows = done.catch(() => undefined);
+    return done;
   }
 
   async function watchFolderOf(file: string): Promise<void> {
@@ -618,6 +686,12 @@ export async function watchDocument(
   return {
     close,
     moved: () => moving,
+    renamed: (from, to) =>
+      deps.serially(async () => {
+        if (closed || store.snapshot().path !== from) return 'moved';
+        const events = [{ kind: 'renamed' as const, path: from, to }];
+        return views()[0]?.document() ? follow(from, to, events) : followUnseen(from, to, events);
+      }),
     live: () => current !== null,
     // Run directly, never queued: the caller is on the view's queue already (an open that has just started this watch).
     catchUp: () => handleDocumentWatch([{ kind: 'modified', path: store.snapshot().path }]),

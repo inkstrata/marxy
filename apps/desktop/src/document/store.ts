@@ -212,9 +212,11 @@ export interface DocumentStore {
   save(opts?: { to?: string }): Promise<{ result: 'saved' | 'unchanged' | 'failed'; error?: unknown }>;
   /**
    * The file now answers to `to`. History is kept; its entries keep the `range.file` they were made
-   * under, and undo/redo splice the current path regardless.
+   * under, and undo/redo splice the current path regardless. `opts.if` is asked at the rename's own turn, once a save under
+   * way has ended and before one asked for later begins, so what it learns of the disk is true of what the store has written:
+   * false, and nothing changes.
    */
-  rename(to: string): Promise<void>;
+  rename(to: string, opts?: { readonly if?: () => Promise<boolean> }): Promise<boolean>;
   /**
    * The kind the file is read as is now `chosen`: one the reader chose (Show as, a rule), or a log, a session or a patch
    * found from a plain-text file's shape. Show as is the file's, not a pane's: a store shared by two panes is parsed again
@@ -825,9 +827,11 @@ export function openDocumentStore(
       });
     },
 
-    rename(to) {
-      return transition(() => {
+    rename(to, opts) {
+      return transition(async () => {
+        if (opts?.if && !(await opts.if())) return false;
         renameNow(to);
+        return true;
       });
     },
 
