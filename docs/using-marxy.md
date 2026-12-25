@@ -32,7 +32,13 @@ What happens on open (`document/open.ts`):
    if it was renamed, the page follows it, and what Marxy kept for the file goes with it: its tab, its reading place, its line
    in Recent and its pin, the kind chosen for it, how the reader chose to read it (its encoding, as bytes, in Source), its margin
    notes, the trust given it and its earlier copies (a rename onto a name that has earlier copies of its own leaves the file's
-   copies under the old name, and says so in the console). A file renamed over another keeps the margin notes of both. A file
+   copies under the old name, and says so in the console). A file renamed over another keeps the margin notes of both. A page
+   shown is followed to another folder too, renamed on the way or not, when that folder is in the project of the open document or
+   in a watched folder; text typed and not saved goes along, still unsaved, and Save writes to the new place. A page says its file
+   was removed, and stays with its text, when the file left the project or went to another volume, was copied and then
+   removed, was moved onto a name that already had a file, or had gone on from its new name to where no watch hears. A file
+   moved while Marxy was saving it is not followed: the save made the old name again, the page stays there, and a notice says
+   the moved file has the text from before. A file
    whose tab is behind another follows the same way when Marxy hears of the rename: in the folder of a page it still holds (the
    pages shown and the last three tabs left), and anywhere in the project of the open document or in a watched folder. A tab
    renamed elsewhere, moved out of what is watched, or renamed while Marxy was closed is not followed: the tab says nothing is

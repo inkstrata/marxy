@@ -17,9 +17,10 @@ import { createKeeper, type Keeper, type ScratchNames } from '../drafts/keeper.t
 import { offerDrafts, type Offer } from '../drafts/offer.ts';
 import { heldStores, onHeld, settle, storeToStage } from '../left/held.ts';
 import { createSince, growsByNature, type SinceTracker } from '../since/since.ts';
-import { createMoved, sameFolder, type Moved } from '../files/moved.ts';
+import { createMoved, type Moved } from '../files/moved.ts';
 import { createRenamesHeard, type RenamesHeard } from '../files/heard.ts';
 import { createSpelling, type Spelling } from '../files/spelling.ts';
+import { stillThere, type Where } from '../files/where.ts';
 import { kindsMoved } from '../commands/kind.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import type { RenderedSelection } from '../selection/view.ts';
@@ -66,7 +67,7 @@ function hostFor(parts: PaneParts, slot: Slot): ViewHost {
 export type AppPanes = PaneSet<AppPane> & {
   /** What follows a path when a file or folder is renamed or moved (`files/moved.ts`): the watcher and the file verbs say so once, each holder registers its own. */
   readonly moved: Moved;
-  /** Renames every watch of the window hears, for the tabs no pane or store holds (`files/heard.ts`). */
+  /** Renames every watch of the window hears, for its pages and tabs (`files/heard.ts`). */
   readonly renames: RenamesHeard;
   /** One spelling for each file, as the disk writes it (`files/spelling.ts`). */
   readonly spelling: Spelling;
@@ -146,21 +147,18 @@ export function createPanes(deps: PanesDeps): AppPanes {
   const renames = createRenamesHeard({
     shell,
     known: () => moved.known(),
-    // Shown by a pane, kept warm for its tab, or held with a watch: that follows it within its folder, the one it watches; a file
-    // moved to another is only gone to it, and a project's watch says where. One a replace opened, which no page has shown, has no watch.
-    held: (path, to) => {
-      const store = stores.held(path) ?? stores.warm().find((s) => s.snapshot().path === path);
-      return sameFolder(path, to) && ((store !== undefined && watches.of(store) !== null) || (set?.panes ?? []).some((pane) => pane.path() === path));
-    },
-    front(path) {
-      const store = stores.held(path);
-      const read = store !== null && showing(store).length > 0 ? store : null;
+    // Shown by a pane, kept warm for its tab, or held with a change not yet saved: its own watch and this one follow it the same
+    // way, once. One a replace opened, which no page has shown, has no watch.
+    own(path) {
+      const store = stores.held(path) ?? stores.warm().find((s) => s.snapshot().path === path) ?? null;
+      const watched = store !== null && (showing(store).length > 0 || watches.of(store) !== null) ? store : null;
       const viewed = (set?.panes ?? []).filter((pane) => pane.content.store() === null && pane.path() === path);
-      if (read === null && viewed.length === 0) return null;
+      if (watched === null && viewed.length === 0) return null;
       return async (to) => {
         // The store's own watch, started now for a page still being made: it follows once that is in.
-        if (read) await (await watches.watch(read)).renamed(path, to);
-        for (const pane of viewed) await pane.content.viewerRenamed(path, to);
+        let where: Where = watched ? await (await watches.watch(watched)).renamed(path, to) : 'moved';
+        for (const pane of viewed) where = await pane.content.viewerRenamed(path, to);
+        return where;
       };
     },
     async move(from, to) {
@@ -168,8 +166,8 @@ export function createPanes(deps: PanesDeps): AppPanes {
       await moved.move(from, to);
       // Kept warm under the old name: its tab opens the new one afresh.
       stores.drop(from);
-      // Its change not yet saved goes to the new name with it.
-      if (staged && staged.snapshot().path !== to) await staged.rename(to);
+      // Its change not yet saved goes to the new name with it, unless a save has made the old one again.
+      if (staged && staged.snapshot().path !== to) await staged.rename(to, { if: async () => !(await stillThere(shell, from, to)) });
     },
   });
 

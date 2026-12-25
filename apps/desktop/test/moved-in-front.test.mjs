@@ -145,3 +145,124 @@ test('a file moved aside and written afresh, or gone from the project, is not fo
     assert.equal((await texts(page, 1)).filter((t) => REMOVED.test(t)).length, 1);
   });
 });
+
+/** Holds the next write of a document until `window.__letWrite()`, as a slow disk would. */
+const holdWrite = (page) =>
+  page.evaluate(() => {
+    const { shell } = window.__marxyHandle;
+    const write = shell.writeFileAtomic.bind(shell);
+    const go = new Promise((resolve) => (window.__letWrite = resolve));
+    window.__writing = false;
+    shell.writeFileAtomic = async (path, ...rest) => {
+      if (path.startsWith('/r/')) {
+        window.__writing = true;
+        await go;
+      }
+      return write(path, ...rest);
+    };
+  });
+const askedAbout = (page, path, times) =>
+  page.waitForFunction(({ path, times }) => window.__marxyHandle.shell.calls.filter((c) => c.method === 'stat' && c.args[0] === path).length >= times, { path, times });
+const statsOf = (page, path) => page.evaluate((p) => window.__marxyHandle.shell.calls.filter((c) => c.method === 'stat' && c.args[0] === p).length, path);
+/** Every rename heard so far is followed or left. */
+const heardOut = (page) => page.evaluate(() => window.__marxyHandle.panes().renames.hear([]));
+const saveFront = (page) => page.evaluate(() => window.__marxyHandle.panes().focused.content.save());
+const unsaved = (page) => page.evaluate(() => window.__marxyHandle.panes().focused.content.hasUnsavedChanges());
+
+for (const [where, to] of [['to another folder', '/r/sub/A.md'], ['within its folder', '/r/A2.md']]) {
+  test(`a file moved ${where} while it is being saved: the page stays on the name that holds the text, and says so`, async () => {
+    await inProject(['/r/A.md'], async (page) => {
+      await toSource(page, 0);
+      await typeAtLineEnd(page, 0, 1, 'Qz');
+      await holdWrite(page);
+      const before = await statsOf(page, '/r/A.md');
+      const saving = page.evaluate(() => window.__marxyHandle.panes().focused.content.save().then((r) => (window.__saved = r)));
+      await page.waitForFunction(() => window.__writing);
+      await move(page, [['/r/A.md', to]]);
+      // Until the rename is about to be followed; the write is finished after it, and makes the old name again.
+      if (to.includes('sub')) await askedAbout(page, '/r/A.md', before + 3);
+      await idle(page);
+      await page.evaluate(() => window.__letWrite());
+      await saving;
+      await heardOut(page);
+      await idle(page);
+      const [at] = await paths(page);
+      assert.match(await page.evaluate((p) => window.__disk(p), at), /^# Alpha.*Qz/, `the page is on ${at}, and that is the file with the text`);
+      assert.equal(await unsaved(page), false);
+      assert.deepEqual([at, await tabs(page)], ['/r/A.md', ['/r/A.md']]);
+      assert.deepEqual(await gone(page), [false]);
+      assert.equal((await texts(page, 0)).filter((t) => t.startsWith('A.md was moved to ') && t.includes('the text you saved')).length, 1, String(await texts(page, 0)));
+    });
+  });
+}
+
+/** `A.md` moved to `sub/x.md` and, `when` something is asked of the shell, on to `sub/y.md`; `said` whether a watch hears the second. */
+const moveTwice = (page, when, said = true) =>
+  page.evaluate(async ({ when, said }) => {
+    const { shell } = window.__marxyHandle;
+    const go = async (from, to, say) => {
+      const bytes = await shell.peekFile(from);
+      shell.remove(from);
+      shell.plant(to, bytes);
+      if (say) shell.emit([{ kind: 'renamed', path: from, to }]);
+    };
+    let moved = false;
+    const on = async () => {
+      if (moved) return;
+      moved = true;
+      await go('/r/sub/x.md', '/r/sub/y.md', said);
+    };
+    if (when === 'the old name is asked about') {
+      const stat = shell.stat.bind(shell);
+      shell.stat = async (path) => {
+        const found = await stat(path);
+        if (path === '/r/A.md') await on();
+        return found;
+      };
+    } else {
+      const watch = shell.watch.bind(shell);
+      shell.watch = async (dir, ...rest) => {
+        if (dir === '/r/sub') await on();
+        return watch(dir, ...rest);
+      };
+    }
+    await go('/r/A.md', '/r/sub/x.md', true);
+  }, { when, said });
+
+for (const when of ['the old name is asked about', 'the new folder is not watched yet']) {
+  for (const typed of [true, false]) {
+    test(`renamed again while ${when}, a file ${typed ? 'with unsaved text' : 'only read'} is followed to its last name`, async () => {
+      await inProject(['/r/A.md'], async (page) => {
+        if (typed) {
+          await toSource(page, 0);
+          await typeAtLineEnd(page, 0, 1, 'Qz');
+        }
+        await moveTwice(page, when);
+        await allAt(page, ['/r/sub/y.md']);
+        await heardOut(page);
+        await idle(page);
+        assert.deepEqual([await gone(page), await tabs(page)], [[false], ['/r/sub/y.md']]);
+        assert.deepEqual(await texts(page, 0), []);
+        assert.match(await storeText(page, 0), typed ? /Alpha.*Qz/ : /Alpha/);
+        assert.equal(await unsaved(page), typed);
+        assert.equal(await saveFront(page), typed ? 'saved' : 'unchanged');
+        assert.deepEqual([await exists(page, '/r/A.md'), await exists(page, '/r/sub/x.md')], [false, false], 'no name is made again');
+      });
+    });
+  }
+  test(`moved on while ${when}, to where no watch hears: the page keeps its text and says the file is gone`, async () => {
+    await inProject(['/r/A.md'], async (page) => {
+      await toSource(page, 0);
+      await typeAtLineEnd(page, 0, 1, 'Qz');
+      await moveTwice(page, when, false);
+      await page.waitForFunction(() => window.__marxyHandle.panes().panes[0].host.hasAttribute('data-marxy-gone'));
+      await heardOut(page);
+      await idle(page);
+      assert.deepEqual(await gone(page), [true]);
+      assert.equal((await texts(page, 0)).filter((t) => REMOVED.test(t)).length, 1);
+      assert.match(await editorText(page, 0), /Alpha.*Qz/);
+      assert.equal(await unsaved(page), true);
+      assert.deepEqual(await appWrites(page), []);
+    });
+  });
+}

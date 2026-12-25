@@ -27,6 +27,7 @@ import { type DocumentSnapshot, type DocumentStore } from './store.ts';
 import { isUntitled } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
 import type { GlanceOpen } from './open-glance.ts';
+import type { Where } from '../files/where.ts';
 import { isArchiveEntry } from './entries.ts';
 import type { OpenRun } from './open-run.ts';
 import { createOpenState, gate, sourceHeld, TypedDuringOpen, type OpenCtx } from './open-state.ts';
@@ -133,9 +134,9 @@ export interface OpenPath {
    * `replace` for a caller already on this view's queue, so it does not queue (a watch following a rename
    * on disk): `at` is the byte held at the reading line.
    */
-  follow(path: string, at: number): Promise<void>;
+  follow(path: string, at: number): Promise<boolean>;
   /** The file a viewer shows here (`store()` is null) was moved from `from` to `to`, another folder than the one it is watched in. */
-  viewerRenamed(from: string, to: string): Promise<void>;
+  viewerRenamed(from: string, to: string): Promise<Where>;
   /** Show this pane's path again through the store the registry now holds for it, at the place it was. */
   rejoin(): Promise<void>;
   currentPath(): string | null;
@@ -239,7 +240,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     s.keepLeaving = keep;
     // What the document on screen holds now: the entry's ask (or its Discard, or the answer to typing during an earlier read)
     // covered exactly this; typing after it is new, and is asked about again.
-    s.typedBase = s.current ? { store: s.current, version: s.current.snapshot().version, views: new Map(c.viewsOf(s.current).map((v) => [v, sourceHeld(v)])) } : null;
+    s.typedBase = s.current ? { store: s.current, version: s.current.snapshot().version, writes: s.current.writes(), views: new Map(c.viewsOf(s.current).map((v) => [v, sourceHeld(v)])) } : null;
     const openPath = currentPath();
     s.marked = null;
     if (deps.spelling && file !== openPath && !s.glance && !isUntitled(file) && !isArchiveEntry(file) && !isAppPage(file)) {
@@ -298,7 +299,9 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       // The pane was closed under the open: nothing is shown, written or torn down for a page that is gone.
       if (s.closed) return false;
       // Typed in while this was read: nothing was replaced, and the typing is kept.
-      if (e instanceof TypedDuringOpen) {
+      // Or its file had gone on by then, for a page that follows a rename: it stays, and the watch says what is so.
+      const goneOn = !keep && s.current === before.current && s.viewing === before.viewing && (e as { code?: unknown } | null)?.code === 'not-found';
+      if (e instanceof TypedDuringOpen || goneOn) {
         if (s.claimedOpen && s.claimedOpen !== s.current) c.store.release(s.claimedOpen);
         s.claimedOpen = null;
         return true;
@@ -549,7 +552,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     refreshTitle: c.save.refreshTitle,
     // A follow that stopped over typing resolves with nothing replaced: the watch sees the document still unsaved and keeps the
     // typing under the new name (`retarget`), where an open would ask.
-    follow: async (file, at) => void (await openReplacing(file, at, undefined, false, false)),
+    follow: async (file, at) => !(await openReplacing(file, at, undefined, false, false)),
     viewerRenamed: c.viewer.viewerRenamed,
     rejoin: () =>
       serially(async () => {
