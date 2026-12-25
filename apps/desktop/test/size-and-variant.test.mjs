@@ -164,7 +164,9 @@ test('Settings under a look: the rows it sets say what it has and whose it is, w
     for (const key of KEYS) assert.ok((await page.locator(`${row(key)} :is(input, select)`).count()) > 0, `${key} can be set`);
     await page.locator(`${row('size')} input[type="range"]`).fill('32');
     await becomes(page, { size: 32 }, 'Text size');
-    await page.locator(`${row('variant')} input[value="light"]`).check({ force: true });
+    // Each write draws the rows again: the click waits for the one before, and is judged by the page, not by the control it was on.
+    await page.waitForFunction(async () => new TextDecoder().decode(await window.__marxyHandle.shell.readFile('/config')).includes('size = 32'));
+    await page.locator(`${row('variant')} input[value="light"]`).click({ force: true });
     await becomes(page, { light: true }, 'Variant');
     // A theme drawn for the dark only takes Variant's control with it.
     await page.locator(`${row('theme')} select`).selectOption('fjord');
