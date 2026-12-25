@@ -308,6 +308,97 @@ test('typed in while the answer is saved, with a newer open asking by then: the 
   assert.deepEqual(pane.shown, [FRONT, '/r/c.md']);
 });
 
+test('the file in front clicked after another one while the answer is saved, or while a later file is read: it stays', async (t) => {
+  let land = (): void => undefined;
+  let read = (): void => undefined;
+  const pane = await unsaved((moment, file) => {
+    if (moment === 'writeFile') return new Promise((go) => (land = go));
+    if (moment === 'readFile' && file === '/r/e.md') return new Promise((go) => (read = go));
+    return undefined;
+  });
+  void pane.path.open('/r/b.md');
+  await pane.asked();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  pane.answer('Save and open');
+  await turns();
+  void pane.path.open('/r/e.md');
+  void pane.path.open(FRONT);
+  await turns();
+  assert.deepEqual(pane.shown, [FRONT]);
+  // The save hangs: the reader leaves it, and does the same on the next file.
+  void pane.path.open('/r/c.md');
+  await turns();
+  t.mock.timers.tick(2000);
+  t.mock.timers.reset();
+  await pane.asked();
+  pane.answer('Open without saving');
+  await until(() => pane.path.currentPath() === '/r/c.md', 'c.md never opened');
+  void pane.path.open('/r/e.md');
+  await turns();
+  const back = pane.path.open('/r/c.md');
+  read();
+  await back;
+  for (let i = 0; i < 20; i++) await turns();
+  assert.equal(pane.path.currentPath(), '/r/c.md');
+  land();
+  for (let i = 0; i < 20; i++) await turns();
+  assert.equal(pane.path.currentPath(), '/r/c.md');
+  assert.ok(!pane.shown.includes('/r/b.md') && !pane.shown.includes('/r/e.md'), pane.shown.join(' '));
+});
+
+test('typed in while a file is read, and again while the answer is saved with a newer open asking: the newer question stays', async (t) => {
+  let land = (): void => undefined;
+  let pane!: OpenPane;
+  let typed = false;
+  pane = openPane(async (moment, file) => {
+    if (moment === 'writeFile') return new Promise((go) => (land = go));
+    if (moment === 'readFile' && file === '/r/b.md' && !typed) {
+      typed = true;
+      await pane.type('typed ');
+    }
+  });
+  await pane.path.open(FRONT);
+  void pane.path.open('/r/b.md');
+  await pane.asked();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  pane.answer('Save and open');
+  await turns();
+  void pane.path.open('/r/c.md');
+  await turns();
+  t.mock.timers.tick(2000);
+  t.mock.timers.reset();
+  await pane.asked();
+  const more = pane.type('more ');
+  land();
+  await more;
+  for (let i = 0; i < 20; i++) await turns();
+  pane.answer('Open without saving');
+  await until(() => pane.path.currentPath() === '/r/c.md', 'c.md never opened');
+  for (let i = 0; i < 20; i++) await turns();
+  assert.deepEqual(pane.shown, [FRONT, '/r/c.md']);
+});
+
+test('a scratch document asked past, with typing while its answer is saved: one press of "Open without saving" opens it', async (t) => {
+  let land = (): void => undefined;
+  const pane = await unsaved((moment) => (moment === 'writeFile' ? new Promise((go) => (land = go)) : undefined));
+  void pane.path.open('untitled', { scratch: { bytes: new TextEncoder().encode('# New\n') } });
+  await pane.asked();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  pane.answer('Save and open');
+  await turns();
+  void pane.path.open('/r/c.md');
+  await turns();
+  t.mock.timers.tick(2000);
+  t.mock.timers.reset();
+  await pane.asked();
+  const more = pane.type('more ');
+  land();
+  await more;
+  for (let i = 0; i < 20; i++) await turns();
+  pane.answer('Open without saving');
+  await until(() => pane.path.currentPath() === 'untitled', 'the new document never opened');
+});
+
 test('a scratch document whose save lands late asks over what was typed in a file opened since', async (t) => {
   let land = (): void => undefined;
   const pane = await unsaved((moment) => (moment === 'writeFile' ? new Promise((go) => (land = go)) : undefined));
