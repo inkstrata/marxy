@@ -16,7 +16,7 @@ import { invalidateByMtime, type IndexSnapshot } from '@marxy/core/src/index-mod
 import { isDeniedName } from '@marxy/core/src/index-model/deny.ts';
 import { isIgnored } from '@marxy/core/src/index-model/ignore.ts';
 import { noteContent, wantsContent, type ContentSignals } from '@marxy/core/src/kind/registry.ts';
-import { derivesTranscript } from '@marxy/core/src/derive/session-title.ts';
+import { derivesTranscript } from '@marxy/core/src/index-model/session-title.ts';
 import { textOfHead } from '../document/encoding.ts';
 import { basename, dirname, joinPath, normalizePath, relativePath } from '@marxy/core/src/index-model/paths.ts';
 

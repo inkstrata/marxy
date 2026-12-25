@@ -36,7 +36,7 @@ import { whenIdle, type MarkShell } from '../startup/idle-work.ts';
 import { textOfHead } from '../document/encoding.ts';
 import { createSessionTitles, type FileVersion } from './session-titles.ts';
 import { rootFor as detectRoot, walkRoot, type IndexLoadShell } from './walk.ts';
-import { derivesTranscript, sessionTitleOf } from '@marxy/core/src/derive/session-title.ts';
+import { derivesTranscript, sessionTitleOf } from '@marxy/core/src/index-model/session-title.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 
 /**

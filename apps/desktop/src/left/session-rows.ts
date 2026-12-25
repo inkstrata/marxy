@@ -1,6 +1,6 @@
 // Asks for a session's title when the row that names it comes into view, and only then: Places keeps thousands of rows in
 // the page and the columns up to 300, and a session nobody has scrolled to is never read.
-import { derivesTranscript } from '@marxy/core/src/derive/session-title.ts';
+import { derivesTranscript } from '@marxy/core/src/index-model/session-title.ts';
 
 export interface SessionRows {
   /** `ask` runs once, when `row` (a file's row, for `path`) is first in view; nothing for a file that holds no session. */

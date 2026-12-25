@@ -1009,7 +1009,7 @@ export function deriveTranscript(bytes: Uint8Array, file: string): DerivedTransc
   return d.tree;
 }
 
-export { derivesTranscript } from './session-title.ts';
+export { derivesTranscript } from '../index-model/session-title.ts';
 
 /** The 1-based line holding byte `at` (the last line for `at` past the end). */
 export function lineOfByte(tree: DerivedTranscript, at: number): number {

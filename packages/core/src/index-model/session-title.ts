@@ -4,7 +4,7 @@
 // Three lines say one: `custom-title` (what the reader named it), `ai-title` (what the tool named it) and `summary`. The
 // reader's own comes first however old it is, then the newest of the others. Each carries the id its tool writes with it,
 // and a line without one is some other file's data, not a session's title.
-import { basename } from '../index-model/paths.ts';
+import { basename } from './paths.ts';
 
 /** Whether `path` names a file that can hold a session (a `.jsonl`); it is read as one when its kind is `transcript` too. */
 export const derivesTranscript = (path: string | null | undefined): boolean => path != null && /\.jsonl$/i.test(path);

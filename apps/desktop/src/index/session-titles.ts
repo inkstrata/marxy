@@ -3,7 +3,7 @@
 // nothing until it is looked at, and a walk never reads one. The service (./service.ts) keeps what is learned with the
 // file's entry, so the next launch has it without a read.
 import type { IndexEntry } from '@marxy/core';
-import { SESSION_TITLE_BYTES, sessionTitleIn, sessionTitleOf } from '@marxy/core/src/derive/session-title.ts';
+import { SESSION_TITLE_BYTES, sessionTitleIn, sessionTitleOf } from '@marxy/core/src/index-model/session-title.ts';
 import { whenIdle } from '../startup/idle-work.ts';
 
 /** Which version of a file a title was read from. */

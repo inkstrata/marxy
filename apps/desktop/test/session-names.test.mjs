@@ -72,7 +72,7 @@ test('a session shows its title in its tab, Places, the Line and the columns, it
     await p.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.macLaptop);
     await p.evaluate((dir) => window.__marxyHandle.open(`marxy:files:${dir}`), HOME);
     await waitText(p, `[data-marxy-ex-col="${HOME}"] .marxy-l-nm`, 'Repair the clock');
-    const rows = await p.evaluate((dir) => [...document.querySelectorAll(`[data-marxy-ex-col="${dir}"] .marxy-ex-row`)].map((r) => [r.querySelector('.marxy-l-nm').firstChild.textContent, r.querySelector('.marxy-l-nm small')?.textContent ?? null]), HOME);
+    const rows = await p.evaluate((dir) => [...document.querySelectorAll(`[data-marxy-ex-col="${dir}"] .marxy-l-prow.marxy-ex-row`)].map((r) => [r.querySelector('.marxy-l-nm').firstChild.textContent, r.querySelector('.marxy-l-nm small')?.textContent ?? null]), HOME);
     assert.deepEqual(rows, [['Plan the move', name(A)], [name(NONE), null], ['Repair the clock', name(B)], ['notes.md', null]], 'in the order of their file names');
 
     // Each was read once, though every one of the four asked.
@@ -97,11 +97,17 @@ test('a title written later is shown by every name on the page, and a column row
     await waitText(p, `[data-marxy-ex-col="${HOME}"] .marxy-l-nm`, 'Named at last');
   }));
 
-test('nothing is read at launch or for a row out of view', () => {
+test('no session is read before the index is done, nor one whose row is not in view', () => {
   const many = Object.fromEntries(Array.from({ length: 200 }, (_, i) => [`${HOME}/many/s${String(i).padStart(3, '0')}.jsonl`, titled(`Session ${i}`)]));
   return withFrame({ files: { ...files, ...many, '/Users/ada/loose.jsonl': titled('Not asked for') }, open: [NOTES] }, async (p) => {
     await settled(p);
-    assert.deepEqual(await tails(p), [], 'at launch');
+    // The window opens on Places, whose rows for the three sessions beside the notes are in view.
+    const atLaunch = await p.evaluate(() => {
+      const { calls } = window.__marxyHandle.shell;
+      return { read: calls.filter((c) => c.method === 'readTail').map((c) => c.args[0]).sort(), first: calls.findIndex((c) => c.method === 'readTail'), indexed: calls.findIndex((c) => c.method === 'mark' && c.args[0] === 'index_loaded') };
+    });
+    assert.deepEqual(atLaunch.read, [A, B, NONE].sort());
+    assert.ok(atLaunch.indexed >= 0 && atLaunch.first > atLaunch.indexed, `read at call ${atLaunch.first}, indexed at ${atLaunch.indexed}`);
     await p.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.macLaptop);
     await p.evaluate((dir) => window.__marxyHandle.open(`marxy:files:${dir}`), `${HOME}/many`);
     await waitText(p, `[data-marxy-ex-col="${HOME}/many"] .marxy-l-nm`, 'Session 0');

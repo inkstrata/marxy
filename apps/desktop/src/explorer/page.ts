@@ -6,7 +6,7 @@
 // whose row is in view (`names`); it opens a file or another address through `open`.
 import { composing, mayAct } from '../keys/event.ts';
 import { carryHold } from '../keys/held.ts';
-import { derivesTranscript } from '@marxy/core/src/derive/session-title.ts';
+import { derivesTranscript } from '@marxy/core/src/index-model/session-title.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { filesPageOf, filesSubjectOf } from '../document/page-address.ts';
 import type { BrowseListing, Computer } from '@marxy/shell-api';
