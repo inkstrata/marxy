@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 22:30 PT. Week of 2026-12-11.
+Updated Dec 24, 23:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
@@ -55,6 +55,7 @@ none
 
 ## Changelog
 **2026-12-24**
+- #1139 feat(shell): a shell says what it can do, and the app reads Marxy's own folder from that
 - #1146 feat(drafts): what is kept of unsaved changes is seen, counted and thrown away, and off throws it away
 - #1144 feat(names): a name written in a page can be followed
 - #1133 fix(files): one file keeps one line, one pin and its notes however its path is spelled
@@ -153,17 +154,16 @@ none
 - #1050 feat(kits): a kit's panel in the Side
 **2026-12-17**
 - #1049 feat(explorer): Metadata follows the explorer's cursor
-- #1039 feat(typeset): set the nearest paragraph first, set a jump's target on demand, bound work on dense pages
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
-- PR #1139 feat(shell): a shell says what it can do, and the app reads...: waits for the owner: CODEOWNERS paths scripts/check.mjs
+- PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; labe...
 - PR #1112 plan(week): 2026-12-25: plan has no intake
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 13m ago
+- main CI: pending, 20m ago
 - windows: ok, verify ok, 17h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
