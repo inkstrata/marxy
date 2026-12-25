@@ -4,6 +4,5 @@ const SCOPE = ['@tauri', 'apps'].join('-');
 
 export async function resolve(specifier, context, next) {
   if (specifier === `${SCOPE}/api/core`) return { url: new URL('./tauri-core-stub.mjs', import.meta.url).href, shortCircuit: true };
-  if (specifier === `${SCOPE}/api/event`) return { url: new URL('./tauri-event-stub.mjs', import.meta.url).href, shortCircuit: true };
   return next(specifier, context);
 }

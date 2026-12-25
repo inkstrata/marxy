@@ -1,12 +1,12 @@
 {
   "identifier": "main",
-  "description": "The main window: the app's own commands, and listening for the events Rust sends it. No plugin is called from the page: the dialogs and the clipboard are reached through the app's commands.",
+  "description": "The main window: the app's own commands and nothing else. No plugin is called from the page: the shell's events, the dialogs and the clipboard are reached through the app's commands, which answer only a page at the app's own address (src/own_address.rs).",
   "windows": [
     "main"
   ],
   "permissions": [
-    "core:event:allow-listen",
-    "core:event:allow-unlisten",
+    "allow-listen-event",
+    "allow-unlisten-event",
     "allow-args",
     "allow-read-file",
     "allow-write-file-atomic",
