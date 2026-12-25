@@ -89,17 +89,15 @@ export function drawnShare(el: Element, share: number): number {
   const box = el.getBoundingClientRect();
   let left = Math.floor(share * (el.textContent?.length ?? 0));
   const text = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  for (let node = text.nextNode() as Text | null; node && box.height > 0; node = text.nextNode() as Text | null) {
-    if (left >= node.length) {
-      left -= node.length;
-      continue;
-    }
-    const at = el.ownerDocument.createRange();
-    at.setStart(node, left);
-    at.setEnd(node, node.length);
-    const line = at.getClientRects()[0];
-    if (line) return Math.min(1, Math.max(0, (line.top + line.height / 2 - box.top) / box.height));
-    break;
+  let node = text.nextNode() as Text | null;
+  while (node && left >= node.length) {
+    left -= node.length;
+    node = text.nextNode() as Text | null;
   }
-  return share;
+  if (!node || box.height === 0) return share;
+  const at = el.ownerDocument.createRange();
+  at.setStart(node, left);
+  at.setEnd(node, node.length);
+  const line = at.getClientRects()[0];
+  return line ? Math.min(1, Math.max(0, (line.top + line.height / 2 - box.top) / box.height)) : share;
 }
