@@ -66,7 +66,7 @@ export interface OpenState {
   asking: number;
   running: number;
   /** The document's save under way: an open asked for meanwhile waits for it, and asks only if edits are still unsaved after. */
-  saving: Promise<unknown> | null;
+  saving: Promise<void> | null;
   /** Ends the hold on mode presses (`beginOpen`): run as the page of the open in hand goes in, and when that open ends. */
   pageIn: (() => void) | null;
   /**

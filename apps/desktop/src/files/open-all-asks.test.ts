@@ -121,14 +121,16 @@ test('another file clicked while the answer is being saved: only it opens, and t
   await pane.asked();
   pane.answer('Save and open');
   await saveBegan;
-  await pane.path.open('/r/y.md');
+  const clicked = pane.path.open('/r/y.md');
+  await new Promise((next) => setImmediate(next));
+  assert.deepEqual(pane.shown, [FRONT], 'the click waits for the save');
   release();
   await run.ended();
+  await clicked;
   assert.deepEqual(run.asked, ['/r/b.md']);
   assert.equal(pane.written.length, 1);
-  assert.deepEqual(pane.question()?.answers, ANSWERS, 'the click was made over a change not written yet, so it asked');
-  pane.answer('Save and open');
-  await until(() => pane.path.currentPath() === '/r/y.md', 'y.md never opened');
+  assert.equal(pane.question(), null, 'the save wrote the change, so the click has nothing to ask about');
+  assert.equal(pane.path.currentPath(), '/r/y.md');
   assert.deepEqual(pane.shown, [FRONT, '/r/y.md']);
 });
 
@@ -167,6 +169,22 @@ test('a save that fails: nothing opens, the reader is told, and the change is st
   assert.deepEqual(pane.shown, [FRONT]);
   assert.equal(pane.path.hasUnsavedChanges(), true);
   assert.match(pane.said(), /Could not save z\.md: the disk is full\./);
+});
+
+test('a file opened while a save is writing, and typed in meanwhile: asked about what the save left out', async () => {
+  let typed = false;
+  const pane: OpenPane = await unsaved((moment) => {
+    if (moment !== 'writeFile' || typed) return;
+    typed = true;
+    void pane.type('more ');
+  });
+  const saved = pane.path.save();
+  const clicked = pane.path.open('/r/y.md');
+  await saved;
+  await clicked;
+  assert.deepEqual((await pane.asked()).answers, ANSWERS);
+  assert.deepEqual(pane.written, [[FRONT, 'typed # A\n']]);
+  assert.deepEqual(pane.shown, [FRONT]);
 });
 
 test('typed again while the answer is being saved: asked again, and the run goes on after that answer', async () => {

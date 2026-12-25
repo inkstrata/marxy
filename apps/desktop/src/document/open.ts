@@ -463,7 +463,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       });
     };
     // Edits a save is just now writing are asked about only if it leaves them unsaved.
-    return s.saving && file !== currentPath() ? s.saving.then(leave, leave) : leave();
+    return s.saving && file !== currentPath() ? s.saving.then(leave) : leave();
   }
 
   /**
@@ -546,10 +546,16 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       const open = s.current;
       if (!open) return 'failed';
       const saving = save(c.save.saveDeps(open), opts);
-      s.saving = saving;
-      const result = await saving.finally(() => {
-        if (s.saving === saving) s.saving = null;
+      // Over once the store has settled too: what is typed during the write goes in behind it, and is unsaved.
+      const over = saving.then(
+        () => new Promise<void>((go) => open.whenSettled(go)),
+        () => undefined,
+      );
+      s.saving = over;
+      void over.then(() => {
+        if (s.saving === over) s.saving = null;
       });
+      const result = await saving;
       // The store's subscription refreshes the title on a save; resolve once it has.
       await view.settled();
       return result;
