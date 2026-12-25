@@ -81,6 +81,8 @@ push needs a new override, and any later comment by the owner takes one back.
 `auto.mjs status` answers with `next.steps`, from `lib/next.mjs`: open pull requests that need a builder; the owner's
 asks; unstarted pieces of the week; up to two ready tracker rows when the queue is short; a bug hunt; or `stop`, with the
 reason. Ready rows come in this order: losses of the reader's work, causes that cover several rows, then severity.
+A row that says "after", "with" or "waits for" another row is ready once every row it names has left the tracker, and a
+piece of the week whose rows have all left it has landed, whatever its branch was called.
 
 **No hunt while forty or more bug rows are open** (`HUNT_BACKLOG`). In ten days of December four hunts added 104 rows, and
 the tracker went from 26 rows to 188.

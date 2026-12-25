@@ -10,8 +10,10 @@ const TOP_UP_ROWS = 2;
 // In ten days of December four hunts added 104 rows, and the tracker went from 26 to 188: past this many open bug rows,
 // finding more is not fixing more.
 export const HUNT_BACKLOG = 40;
-// A row waits only when it names the row it waits on; the bare word "after" in prose means nothing.
-const WAITS = /\b(?:[Aa]fter|[Ww]aits for|[Ww]ith) [A-Z]{1,3}\d+\b/;
+const ID = /\b[A-Z]{1,3}\d+\b/g;
+// A row waits only when it names the row it waits on; the bare word "after" in prose means nothing. The name may be a
+// list ("after E22, L22 and L33"), and every row in it counts.
+const WAITS = /\b(?:[Aa]fter|[Ww]aits for|[Ww]ith) ([A-Z]{1,3}\d+\b(?:(?:, and |, | and )[A-Z]{1,3}\d+\b)*)/g;
 const NEEDS_BUILDER = /^changes requested|^failed checks|merge state is (BEHIND|DIRTY|CONFLICTING)/;
 const TUESDAY = 2;
 
@@ -46,16 +48,25 @@ export function nextSteps(f) {
   return steps;
 }
 
-// A queue piece is unstarted when nothing in git or GitHub shows anyone began it.
-export function unstartedPieces(queueRows, openPRs, mergedPRs, branches) {
+/** The ids of every row still in the tracker, whatever its section: a row leaves the file when it lands or is dropped. */
+export const openIds = (todoMd) => new Set([...String(todoMd).matchAll(/^\|\s*([A-Z]{1,3}\d+)\s*\|/gm)].map((m) => m[1]));
+
+// A queue piece is unstarted when nothing in git or GitHub shows anyone began it. Its pull request may have used another
+// branch name, so with the tracker's ids (`open`) a piece whose rows have all left the tracker has landed too. A piece
+// that names no row, and an empty or unreadable tracker, are judged by the branch alone.
+export function unstartedPieces(queueRows, openPRs, mergedPRs, branches, open = new Set()) {
+  const landed = (rows) => { const ids = String(rows || '').match(ID) || []; return open.size > 0 && ids.length > 0 && !ids.some((id) => open.has(id)); };
   const head = (b) => { const s = String(b || '').replace(/`/g, '').trim(); return s.startsWith('agent/') ? s : `agent/${s}`; };
   return queueRows.filter((r) => r[4]).map((r) => ({ n: r[0], rows: r[1], branch: head(r[4]) }))
+    .filter((p) => !landed(p.rows))
     .filter((p) => !openPRs.some((x) => x.headRefName === p.branch) && !mergedPRs.some((x) => x.headRefName === p.branch) && !branches.includes(p.branch));
 }
 
-// Rows in Next, Structure and Big files with an empty Branch cell that do not say they wait on something.
+// Rows in Next, Structure and Big files with an empty Branch cell that do not wait on a row still in the tracker.
 export function readyRows(todoMd, sections = ['Next', 'Structure', 'Big files']) {
   const lines = String(todoMd).split(/\r?\n/);
+  const open = openIds(todoMd);
+  const waits = (text) => [...text.matchAll(WAITS)].some((m) => m[1].match(ID).some((id) => open.has(id)));
   const out = [];
   for (const name of sections) {
     const at = lines.findIndex((l) => l.trim().toLowerCase() === `## ${name}`.toLowerCase());
@@ -65,7 +76,7 @@ export function readyRows(todoMd, sections = ['Next', 'Structure', 'Big files'])
       if (!l.trim().startsWith('|')) continue;
       const cells = l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
       if (cells.length < 5 || /^(#|:?-+:?)$/.test(cells[0])) continue;
-      if (cells[cells.length - 1] === '' && !WAITS.test(cells.slice(1).join(' '))) out.push({ id: cells[0], section: name, what: cells[1].slice(0, 120), why: cells[2] });
+      if (cells[cells.length - 1] === '' && !waits(cells.slice(1).join(' '))) out.push({ id: cells[0], section: name, what: cells[1].slice(0, 120), why: cells[2] });
     }
   }
   // The README's "Order of work": data loss, then cause rows (most ids covered first), then S1 to S3; Array.sort is stable, so tracker order breaks ties.
@@ -134,7 +145,7 @@ export function gatherFacts(collected, { root, now = new Date(), runId } = {}) {
   const finalSweep = l.weekday === POLICY.finalSweep.weekday && l.hour >= POLICY.finalSweep.from && l.hour < POLICY.finalSweep.until;
   return {
     prsNeedingBuilder: collected.prs.filter(needsBuilder).map((p) => ({ number: p.number, reason: p.reasons.find((r) => NEEDS_BUILDER.test(r)) })),
-    queueUnstarted: unstartedPieces(collected.queue?.rows || [], collected.prs, collected.merged, branches),
+    queueUnstarted: unstartedPieces(collected.queue?.rows || [], collected.prs, collected.merged, branches, openIds(todo)),
     // An ask is a one-piece queue: issue #n builds on agent/ask-n; a held one waits for the owner.
     asksUnstarted: unstartedPieces((collected.asks || []).filter((a) => !a.held).map((a) => [`#${a.number}`, a.title, '', '', `ask-${a.number}`]), collected.prs, collected.merged, branches),
     // A row the week's queue already names is that piece's, not spare work.
