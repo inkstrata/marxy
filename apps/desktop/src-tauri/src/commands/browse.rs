@@ -380,7 +380,8 @@ pub(crate) fn stamp_on(
 }
 
 /// Whether a folder's time of change moves with the names in it on the file system the system calls `name`. Not on FAT or
-/// exFAT: Windows never moves it there, and Linux not for the top folder of a FAT disk. macOS calls FAT `msdos`.
+/// exFAT: Windows never moves it there, macOS not that of an exFAT disk's top folder, Linux not that of a FAT disk's.
+/// `msdos` is what macOS calls FAT.
 pub(crate) fn keeps_folder_times(name: &str) -> bool {
     !["FAT", "FAT32", "exFAT", "msdos"]
         .iter()

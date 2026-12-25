@@ -337,9 +337,9 @@ safe enough, measured by the threat the scope is there for:
   only (`explorer/again.ts`), with the folder's `stamp`: its own time of change, given only once the folder has been still
   for 2 s, since two changes in one tick of the disk's clock leave the same time. While the stamp holds, the folder is open for
   one look at its facts, not for a listing. A folder on a FAT or exFAT disk has no stamp: Windows never moves a folder's time
-  there, and Linux not that of a FAT disk's top folder. The system says which file system the open folder is on (about a
-  microsecond, so it is asked each time and not kept). The page lists a folder with no stamp whole at every look. A listing
-  says `network` for a folder on a network volume, which is not asked again by the page.
+  there, macOS not that of an exFAT disk's top folder and Linux not that of a FAT disk's. The system says which file system
+  the open folder is on; that costs a few microseconds, less than opening the folder, so it is asked each time and not kept.
+  The page lists a folder with no stamp whole at every look. A listing says `network` for a folder on a network volume, which is not asked again by the page.
 - **A compromised page** could browse any folder. It can already open any file, so this adds nothing of a new kind.
 
 `browse_dir` lists what `read_dir` leaves out on purpose (that listing serves places, search and the index): links and
