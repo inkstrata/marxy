@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 12:31 PT. Week of 2026-12-11.
+Updated Dec 25, 13:07 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,8 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1202 perf(names): a page opened far down waits for no names above it, and a log's paths stay links as it scrolls
+- #1198 fix(open): an open waits for a save under way, and a mode key as a page comes in is kept
 - #1204 fix(settings): text size and light or dark change the page in front, whichever paints it
 - #1205 fix(mail): a mark before the headers loses none of them, and Export gives a UTF-16 message as the file it is
 - #1207 fix: a PDF zooms with the keys in a field, and three small ends the reviews left
@@ -209,12 +211,12 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 6m ago
+- main CI: in_progress, 19m ago
 - windows: ok, verify ok, 7h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 5d ago
-- last cleanup macos: 10d ago
+- last cleanup macos: 11d ago
 
 ## Budget
 - last usage reading: 23h ago
