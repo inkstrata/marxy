@@ -100,8 +100,7 @@ function bytesDecide(file: ViewedFile): boolean {
 export function verdictWords(file: ViewedFile, facts: ImageFacts | null): string {
   if (file.magic && bytesDecide(file)) return bytesVerdict(file);
   if (facts) return `${formatName(facts.format)} image`;
-  if (file.row.id === 'binary' || file.row.kind !== 'binary') return file.magic ? bytesVerdict(file) : 'Unknown kind';
-  return rowVerdict(file.row.id) ?? (file.magic ? bytesVerdict(file) : 'Unknown kind');
+  return rowVerdict(file.row.id) ?? bytesVerdict(file);
 }
 
 /**
@@ -112,6 +111,11 @@ export function sourceWords(file: ViewedFile, on: 'card' | 'reading' = 'reading'
   if (file.guessed) return 'from its first bytes (its name did not say)';
   if (nameDisagrees(file)) return `its name says .${extensionOf(file.path)}, its bytes say ${bytesNoun(file)}`;
   if (file.magic && bytesDecide(file)) return 'from its first bytes';
+  // The name says a text kind, and the bytes are not text: neither names the file.
+  if (file.named && file.row.id === 'binary' && !file.magic) {
+    const ext = extensionOf(file.path);
+    return `${ext ? `its name says .${ext}, ` : ''}its bytes are not text`;
+  }
   if (file.named) return 'from its name';
   if (file.magic) return 'from its first bytes';
   return on === 'card' ? 'not text, and nothing in its name or first bytes says more' : 'not text, and no format Marxy knows';
@@ -154,7 +158,7 @@ export function whyLines(file: ViewedFile, facts: ImageFacts | null): string[] {
   if (!facts && (!file.magic || file.magic.len === 0) && file.magic?.format !== 'a GPT disk') {
     const t = textTest(file.head);
     if (t.nul > 0) lines.push(`It is not text: its first ${sizeWords(t.n)} hold bytes that text never does.`);
-    else lines.push(`It is not text: ${Math.round(t.odd * 100)} % of its first ${sizeWords(t.n)} is not printable.`);
+    else if (Math.round(t.odd * 100) > 0) lines.push(`It is not text: ${Math.round(t.odd * 100)} % of its first ${sizeWords(t.n)} is not printable.`);
   }
   if (facts?.show === 'none' && facts.why) lines.push(facts.why);
   return lines;
