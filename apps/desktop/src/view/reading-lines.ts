@@ -25,7 +25,8 @@ import { scanHeadings, type ScannedHeadings } from '@marxy/core/src/reading/head
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import type { ViewerFind } from '../viewers/types.ts';
 import type { EveryRow } from './every-row.ts';
-import { onPaper } from './paper-rows.ts';
+import type { NearNames } from '../names/marks.ts';
+import { tellLineNames } from '../names/written.ts';
 
 /** A slice of finding or ranking holds the main thread about this long. */
 const SLICE_MS = 8;
@@ -125,10 +126,14 @@ export interface LinesOptions {
   readonly body: HTMLElement;
   /** The element the page scrolls in now (it changes when panes are split). */
   readonly scroller: () => HTMLElement;
+  /** Whether the page is laid out for paper, where the window's rows are not drawn or measured: `work` is done after (paper-place.ts). */
+  readonly onPaper: (work: () => void) => boolean;
   /** After rows were drawn again: the page's block list is made again from them. */
   readonly onDrawn: () => void;
   /** Scrolls the page to `top` as the reader's own move: whatever the page was holding (the end, a place) lets go. */
   readonly scrollTo: (top: number) => void;
+  /** Has the names in the rows marked, as `near` gives the rows on the page (names/marks.ts). */
+  readonly names?: (body: HTMLElement, near: () => readonly Element[]) => NearNames | undefined;
   /**
    * The level a view of the same file kept before this one was made (a reload): nothing is drawn until the lines it keeps
    * are known, so no frame shows a line the level hides.
@@ -152,6 +157,8 @@ export function mountLines(o: LinesOptions): LinesView {
   /** A carried level is being put back: nothing is drawn, and a place asked for meanwhile is gone to once it is. */
   let held = (o.level ?? 0) > 0;
   let heldByte: number | null = null;
+
+  const names = o.names?.(body, () => [...body.children]);
 
   const viewCount = (): number => (order ? order.length : lines.count);
   const lineAtView = (k: number): number => (order ? order[k]! : k);
@@ -200,6 +207,9 @@ export function mountLines(o: LinesOptions): LinesView {
     const parts: string[] = [];
     for (let k = first; k < last; k++) parts.push(lineHtml(lines, lineAtView(k)));
     template.innerHTML = parts.join('');
+    // Rows are made again whenever they come back, so their names are told, and marked, with them.
+    // scale: the rows drawn, a screen and what is kept either side
+    for (const text of template.content.querySelectorAll('.marxy-lines-text')) tellLineNames(text);
     top.style.height = `${topPx}px`;
     bottom.style.height = `${bottomPx}px`;
     body.replaceChildren(top, template.content, bottom);
@@ -251,9 +261,12 @@ export function mountLines(o: LinesOptions): LinesView {
     bottom.style.height = `${Math.max(0, heights.total() * rowPx - parseFloat(top.style.height || '0') - drawnPx)}px`;
   }
 
+  const drawAgain = (): void => draw();
+  const drawAllAgain = (): void => draw(true);
+
   /** The rows on the page made right for the scroll now (or as if at `y`). `force` draws them again whatever. */
   function draw(force = false, at?: number): void {
-    if (destroyed || held || !body.isConnected || onPaper(body)) return;
+    if (destroyed || held || !body.isConnected || o.onPaper(force ? drawAllAgain : drawAgain)) return;
     if (!heights) {
       if (!measure()) return;
       force = true;
@@ -272,10 +285,13 @@ export function mountLines(o: LinesOptions): LinesView {
       if (covered) return;
     }
     const w = lineWindow(h, want, vh, rowPx, OVERSCAN);
+    const refocus = names?.focus();
     put(w.first, w.last, w.topPx, w.bottomPx);
     correct();
     // A reader at the end stays at the end: the last lines drawn may wrap to more rows than their length said.
     if (atEnd && at === undefined) sc.scrollTop = sc.scrollHeight;
+    names?.look();
+    refocus?.();
     o.onDrawn();
     paintFind();
   }
@@ -297,7 +313,7 @@ export function mountLines(o: LinesOptions): LinesView {
   let resizeFrame = 0;
   function rewidth(): void {
     resizeFrame = 0;
-    if (onPaper(body)) return;
+    if (o.onPaper(rewidth)) return;
     const width = body.clientWidth;
     if (width === seenWidth || width === 0) return;
     const first = seenWidth < 0;
@@ -317,7 +333,7 @@ export function mountLines(o: LinesOptions): LinesView {
     sc.scrollTop = rowsTop(sc) + ny;
   }
   const resize = new ResizeObserver(() => {
-    if (!onPaper(body) && resizeFrame === 0 && body.clientWidth !== seenWidth) resizeFrame = requestAnimationFrame(rewidth);
+    if (!o.onPaper(rewidth) && resizeFrame === 0 && body.clientWidth !== seenWidth) resizeFrame = requestAnimationFrame(rewidth);
   });
   resize.observe(body);
   // A taller or shorter window needs only the window of rows drawn for it.
@@ -601,6 +617,7 @@ export function mountLines(o: LinesOptions): LinesView {
         if (left === 0 && !lines.headings) scans.delete(lines);
       }
       destroyed = true;
+      names?.stop();
       generation++;
       findGen++;
       staleHeard.clear();

@@ -71,3 +71,4 @@ export { UNCUT_SLICE_BYTES } from './reading/lines.ts';
 export { firstOf } from './reading/rows.ts';
 export { renderDocumentSafeHtml, renderDocumentSafeHtmlInSlices, type RenderResult } from './render/pipeline.ts';
 export type { Policy } from './sanitize/policy.ts';
+export { ANSI_ESC_CLASS } from './log/ansi.ts';

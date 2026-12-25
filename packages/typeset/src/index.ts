@@ -65,8 +65,9 @@ export interface TypesetOptions {
    */
   readonly ownScroll?: () => boolean;
   /**
-   * True while the article is not on screen (the page is hidden behind another view of the file). The background
-   * batches wait while it is, and go on when it is not: a hidden element has no style kept for it, so every
+   * True while the article is not on screen as the reader has it (the page is hidden behind another view of the file, or
+   * laid out for paper). The background batches wait while it is, nothing that scrolls into view is set, and they go on
+   * when it is not: paper has another width, and a hidden element has no style kept for it, so every
    * paragraph a batch reads is resolved from nothing, and on a long page that is most of a minute of the main thread.
    * Polled; a scheduler without `after` ignores it.
    */
@@ -76,6 +77,8 @@ export interface TypesetOptions {
    * matches are Ranges placed from a walk of the text nodes): every paragraph is then set in place. Polled per batch.
    */
   readonly inPlace?: () => boolean;
+  /** Called with the paragraphs a pass is about to read and set: the last moment to write what must be in their text while it is whole. */
+  readonly beforeSet?: (paragraphs: readonly HTMLElement[]) => void;
 }
 
 export interface TypesetStats {
@@ -655,6 +658,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     // Changes made by someone else before this batch are handled first; this batch's own writes
     // (breaks, hang, reverts) are dropped from the change watcher below once it is done.
     resetChanged(changes?.takeRecords() ?? []);
+    opts.beforeSet?.(paragraphs);
     const candidates = paragraphs.map(candidate).filter((x): x is Candidate => x !== null);
     // Read in the native layout the candidates were just measured in: no layout of its own.
     // scale: the batch's candidates, reads only, so one layout
@@ -947,7 +951,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
       observer?.disconnect();
       observer = new IntersectionObserver(
         (entries) => {
-          if (mine !== generation || abortIfKilled()) return;
+          if (mine !== generation || opts.hold?.() === true || abortIfKilled()) return;
           const queued = new Set(pending.items);
           const near = entries.filter((e) => e.isIntersecting && queued.has(e.target as HTMLElement));
           if (near.length === 0) return;
@@ -983,7 +987,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
       for (const p of pending.items) observer.observe(p);
       onScreen?.disconnect();
       onScreen = new IntersectionObserver((entries) => {
-        if (mine !== generation || abortIfKilled()) return;
+        if (mine !== generation || opts.hold?.() === true || abortIfKilled()) return;
         const queued = new Set(pending.items);
         const now = entries.filter((e) => e.isIntersecting && queued.has(e.target as HTMLElement)).map((e) => e.target as HTMLElement);
         if (now.length === 0) return;

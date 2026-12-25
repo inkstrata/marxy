@@ -61,7 +61,7 @@ export class WindowTabs {
   private closed: ClosedTab[] = [];
   private readonly cap: number;
 
-  /** A path the cap must not close: one with unsaved changes (Close spares it too). */
+  /** A path whose tab must not go unasked: one with unsaved changes (Close spares it too). */
   spare: (path: string) => boolean = () => false;
 
   constructor(cap: number = WINDOW_TAB_CAP) {
@@ -253,9 +253,13 @@ export class WindowTabs {
     this.closed = [tab, ...this.closed.filter((c) => c.path !== tab.path)].slice(0, CLOSED_CAP);
   }
 
-  /** Puts `paths` in the row after its last tab, in order, each one not there yet: tabs no pane shows yet (a set). */
+  /**
+   * Puts `paths` in the row after its last tab, in order, each one not there yet: tabs no pane shows yet (a set). A document with
+   * no file has one there only while it holds changes nothing else does (`spare`).
+   */
   adopt(paths: readonly string[]): void {
-    for (const path of paths) if (!this.byPath(path) && !isTransient(path)) this.list.push({ id: nextId++, path, glance: false, pair: null });
+    this.dropUnshownTransients();
+    for (const path of paths) if (!this.byPath(path) && (!isTransient(path) || this.spare(path))) this.list.push({ id: nextId++, path, glance: false, pair: null });
     this.trim();
   }
 
@@ -347,7 +351,7 @@ export class WindowTabs {
 
   private dropUnshownTransients(): void {
     const shown = this.shownPaths();
-    this.list = this.list.filter((t) => shown.has(t.path) || !isTransient(t.path));
+    this.list = this.list.filter((t) => shown.has(t.path) || !isTransient(t.path) || this.spare(t.path));
   }
 
   private trim(): void {

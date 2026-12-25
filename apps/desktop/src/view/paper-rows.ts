@@ -11,20 +11,6 @@ export const ON_SCREEN = 'data-marxy-paper-part';
 /** On the box of rows drawn for the paper, and the line under them: the paper shows them, the screen does not. */
 export const FOR_PAPER = 'data-marxy-paper-whole';
 
-/** Puts the window back where the reader had it once the page has been laid out for paper, for each box with rows standing in its place. */
-const backs = new WeakMap<Element, () => void>();
-
-/**
- * Whether the system is laying the page out for paper now, with others standing for the rows drawn in `stand`: the window's
- * rows are out of the layout, and where it says they are and how wide is not the reader's place. Asked before anything is
- * drawn for the window, so the first to ask once the page is the window's again finds it where the reader had it.
- */
-export function onPaper(stand: Element): boolean {
-  if (!stand.hasAttribute(ON_SCREEN)) return false;
-  backs.get(stand)?.();
-  return matchMedia('print').matches;
-}
-
 /**
  * The most rows or lines drawn for paper: 320 sheets of a narrow table. Chromium's print of a table grows faster than the
  * table, and its page crashed at 20,000 rows of four columns.
@@ -46,11 +32,8 @@ export function markupFor(count: number, at: (k: number) => string): { readonly 
   return { html: parts.join(''), drawn: parts.length };
 }
 
-/**
- * Puts the rows of a page beside its drawn ones, to stand in their place on paper; the function returned takes them away.
- * `back` puts the window back after paper (`onPaper`).
- */
-export function standForPaper(every: EveryRow, back: () => void): () => void {
+/** Puts the rows of a page beside its drawn ones, to stand in their place on paper; the function returned takes them away. */
+export function standForPaper(every: EveryRow): () => void {
   const { stand } = every;
   const { html, drawn } = markupFor(every.count, every.html);
   const made = document.createElement('template');
@@ -78,7 +61,6 @@ export function standForPaper(every: EveryRow, back: () => void): () => void {
   }
   stand.after(whole);
   stand.setAttribute(ON_SCREEN, '');
-  backs.set(stand, back);
   return () => {
     for (const el of added) el.remove();
     stand.removeAttribute(ON_SCREEN);

@@ -19,7 +19,7 @@ import { textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { beginWorking, LARGE_OPEN_BYTES, paintThenGo, readingWords } from '../render/working.ts';
 import { encodedIo, textForGlance, textForStore } from './encoding.ts';
 import { openDocumentStore, openUntitledStore, parserOfPath, type DocumentStore, type Preparsed } from './store.ts';
-import { documentName, isUntitled } from './untitled.ts';
+import { documentName, isUntitled, versionOf } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
 import { editsOnlyInSource, entryGone, entrySignals, heldEntry, isArchiveEntry, LINES_READ_ONLY_WORDS, readOnlyStore } from './entries.ts';
 import type { OpenOptions } from './open.ts';
@@ -193,7 +193,7 @@ export function createReading(c: OpenCtx) {
     // something asks (Source, the outline, a transform). One decode per kind asked about.
     const plainAsked = new Map<string | null, boolean>();
     const plainRead = (asKind: string | null): boolean => {
-      if (untitled) return false;
+      if (untitled && versionOf(file) === null) return false;
       if (!plainAsked.has(asKind)) plainAsked.set(asKind, setsPlainReading(file, bytes, asKind));
       return plainAsked.get(asKind)!;
     };
@@ -286,7 +286,10 @@ export function createReading(c: OpenCtx) {
       return asLines && bytes.length >= LINES_READ_ONLY_FROM ? editsOnlyInSource(made, () => notify({ kind: 'refused', text: LINES_READ_ONLY_WORDS, transient: true }, { pane: paneOf(doc) })) : made;
     };
     // A glance's store is never the registry's: a pane asking for the whole file must not be handed a cut one.
-    const opened = claimed ?? (deps.stores && !glance ? deps.stores.acquire(file, make) : make());
+    // The store taken for this open lost the name to another document while the page was made ready: that one is shown.
+    const lost = claimed !== null && deps.stores?.held(file) !== claimed;
+    const opened = claimed && !lost ? claimed : deps.stores && !glance ? deps.stores.acquire(file, make) : make();
+    if (lost) c.store.release(claimed);
     // A store another pane holds was parsed under the choice it was opened with: Show as is the file's, so it follows.
     if (!parsedHere && !untitled) await opened.rechoose(chosen);
     s.current = opened;
@@ -327,6 +330,7 @@ export function createReading(c: OpenCtx) {
       viewer: textViewer,
       first,
       onMounted: () => {
+        s.pageIn?.();
         const tell = (): void => {
           for (const follow of [...s.followers]) follow(opened);
         };

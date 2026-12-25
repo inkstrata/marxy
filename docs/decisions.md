@@ -16,6 +16,8 @@ came to be and bind nobody.
 - A save replaces the file in one step, and is refused when the file changed on disk since it was read.
 - Typed text lost without a word is the most serious kind of bug, whatever caused it. (18 Dec 2026)
 - A document is held once per window: two panes on one file share its unsaved changes.
+- An open file moved onto the path of another open one is that path's document. The one before it is let go, or, when it was
+  typed in, kept as a new document with no file; neither is written over the other. (25 Dec 2026)
 - What is typed and not saved is kept in Marxy's own folder until it is saved, undone or let go, and offered at the next
   start. It is never put over bytes it was not typed on, and nothing about it writes to the reader's file. (24 Dec 2026)
 - An earlier copy is kept before Marxy saves over a file and before an outside change replaces it, and at no
@@ -50,6 +52,8 @@ came to be and bind nobody.
   only digits after the colon. It goes into the page as `./plan.md:68`, never as written. (25 Dec 2026)
 - A name in a page's text that leads somewhere has dots under it, in the text's own colour, and opens beside; a link has a
   line and the link's colour, and opens in its place. A name that leads nowhere is not marked. (24 Dec 2026)
+- A name in an agent's session is read from the folder the session says it was in, not from beside its file. That folder is a
+  claim: it counts only inside one of the reader's places, and gives no look at a file the index leaves out. (25 Dec 2026)
 - A middle click on a link is Mod+click: the other pane, as a browser's other tab. (25 Dec 2026)
 - What the app says about a file leads with what it is. "No reading" and "Unknown kind" are the phrases, and
   "probably" comes after the noun. (18 Dec 2026)
@@ -98,6 +102,9 @@ came to be and bind nobody.
 - Raw HTML and remote images are granted per file, and an image's host by name.
 - One piece of code reaches the network: the fetch of a remote image the reader allowed.
 - Marxy calls no model. AI reaches Marxy through files. (17 Dec 2026)
+- On Linux a player plays from a file the shell hands to a file input of the page's own, since WebKitGTK's player reads no
+  scheme of ours before 2.54.5. No local web server, which every program on the machine could reach, and no `file:`
+  address, which would open the disk to a page. (25 Dec 2026)
 - Marxy adds no way in of its own to a release for a test: what the window check needs inside the app is behind a cargo
   feature that a release does not compile with. The web views' own stay as their makers ship them (WebView2's debugging
   port, WebKitGTK's automation): each is off until an environment variable is set before Marxy starts. (25 Dec 2026)

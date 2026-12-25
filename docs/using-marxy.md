@@ -38,7 +38,9 @@ What happens on open (`document/open.ts`):
    was removed, and stays with its text, when the file left the project or went to another volume, was copied and then
    removed, was moved onto a name that already had a file, or had gone on from its new name to where no watch hears. A file
    moved while Marxy was saving it is not followed: the save made the old name again, the page stays there, and a notice says
-   the moved file has the text from before. A file
+   the moved file has the text from before. When an open file is moved onto the path of another open one, the page and the tab
+   there are the moved file's; what you had typed in the other and not saved stays on screen as a new document, *Your version of*
+   that file, with a notice, read as the file was; it keeps a tab until it is saved or let go, and Save asks where it goes. A file
    whose tab is behind another follows the same way when Marxy hears of the rename: in the folder of a page it still holds (the
    pages shown and the last three tabs left), and anywhere in the project of the open document or in a watched folder. A tab
    renamed elsewhere, moved out of what is watched, or renamed while Marxy was closed is not followed: the tab says nothing is
@@ -160,6 +162,14 @@ sight; where two columns do not fit it opens in this pane, with Back to the page
 leads nowhere has no dots and is text like any other: *Go* in its menu looks once more, on the disk as well, and says so
 when nothing is there. A right-click gives the file's menu; Alt+click selects a code span without following it. The names inside a
 block of code are left alone, and so is a word that is neither a path nor a file's name (`docs`).
+The lines of a big log or text and the rows of a big table do the same, however often they scroll by; a path that a log's
+colours cut in pieces is one path.
+
+The turns of an agent's session do the same, except that a session needs a wider window to have a file beside it, for the names
+at the left of its turns: about 1,630 px with the left panel open. In a narrower one the file opens in this pane, with Back to
+the session. A session's names are read from the folder it
+says it was working in, when that folder is in one of your places. A session from a folder that is not has its names read from beside
+its own file, so most stay text until you add the folder.
 
 ## The Line
 
@@ -254,7 +264,8 @@ spine stands in for the page's. On macOS and Linux, and with forced colours, the
   and keeps its undo history, so Mod+Z still undoes an edit made before you left. The last three documents
   left clean are kept this way (not scratch documents, archive entries or files over 16 MB); a file that
   changed on disk meanwhile is read once on return and shown as it is now, and a closed tab's document is let
-  go. A document with unsaved changes is never left behind: leaving it asks first.
+  go. A document with unsaved changes is never left behind: leaving it asks first. A file opened while Mod+S
+  is still writing waits for it, for two seconds at most, and asks only if changes are still unsaved then.
 - `g t` and `g T` move through tabs (also Ctrl+Tab and Ctrl+Shift+Tab on macOS). The + button and a
   double-click on the empty row open the finder. Split shows the current document beside, or closes the other pane.
 - Right-click (or Shift+F10) opens the tab's file menu (below, *Menus and notices*): Show (a tab not in front) and

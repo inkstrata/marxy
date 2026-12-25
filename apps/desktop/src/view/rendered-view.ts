@@ -33,6 +33,9 @@ import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
 import { createPageMarks } from './page-marks.ts';
+import { createEndPin } from './end-pin.ts';
+import type { NameMarks } from '../names/marks.ts';
+import { createPaperPlace } from './paper-place.ts';
 import { markArticleDirection } from '../render/direction.ts';
 import { installWideTables } from '../render/wide-tables.ts';
 import { DEFAULT_THRESHOLD, mountProgressively, parseInertInSlices, type ProgressiveMount } from '../render/progressive.ts';
@@ -130,8 +133,9 @@ export interface RenderedViewDeps {
   keymap?(): Keymap;
   /** The right-click's owner: a derived page gives its menu there (a transcript's turns). */
   contextMenus?(): ContextMenus;
-  /** The names written in the page that lead somewhere are marked as they come near the screen (names/marks.ts). */
-  markNames?(article: HTMLElement, file: string): void;
+  /** The names written in the page that lead somewhere are marked as they come near the screen; `nearNames` is for a page that knows itself what is near. */
+  markNames?: NameMarks['mark'];
+  nearNames?: NameMarks['near'];
   /** The title, after a change settled or Source text was folded in. */
   refreshTitle?(): Promise<void>;
   /** The reader switched this view's document to `mode` (a key, a button, Jump to source): not an open's landing. */
@@ -188,9 +192,9 @@ export interface RenderedView {
   /** The page of the app's own the pane shows, or null. */
   viewer(): PaneViewer | null;
   /**
-   * An open of a document begins in this view: until the returned function is called a mode press is
-   * dropped, as is one already queued behind it. A press means the document the reader was looking at; the
-   * one opening is not that, and a toggle applied after it opened would undo the mode it opened in.
+   * An open of a document begins in this view: until the returned function is called, as the new page goes in, a mode
+   * press is dropped, as is one already queued behind it. A press means the document the reader was looking at; the one
+   * opening is not that, and a toggle applied after it opened would undo the mode it opened in.
    */
   beginOpen(): () => void;
   /** Starts loading Source's code for `path`, so an open that ends in Source does not wait for it after the file is read. */
@@ -358,9 +362,6 @@ function topLevelOf(article: HTMLElement, elements: readonly Element[]): HTMLEle
 const SNAP_INTERVAL_MS = 250;
 /** Blocks in a window of the whole-article grid pass made when a long document is wholly in. */
 const SLICE_BLOCKS = 128;
-/** How long after the reader's own input a scroll up is theirs, and how long after landing at the end the engine may move the page. */
-const PIN_INPUT_MS = 600;
-const PIN_SETTLE_MS = 3000;
 
 const ISLANDS = 'pre, table, img, .marxy-math-block, .marxy-math';
 
@@ -449,6 +450,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   let seenOffset = contentOffset();
   const scrollListeners = new Set<() => void>();
   const noteScroll = (): void => {
+    if (paper.up()) return;
+    paper.at(scroller.scrollTop);
     seen = { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight, scrollHeight: scroller.scrollHeight };
     seenOffset = contentOffset();
     // The table keeps the blocks around the reading line as the reader sees them now: a hold made after the page moves
@@ -470,6 +473,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    */
   const placeNow = (path: string, mode: ReadingPosition['mode']): HeldPosition => {
     if (landsLater && path === openPathNow()) return awaited(path);
+    // On paper the scroller shows no place of the reader's: theirs is the last one asked for, or seen in the window.
+    if (paper.up()) return afterPaper?.path === path ? afterPaper : placeSeen(path);
     const offset = contentOffset();
     const near = scroller.scrollTop > 0 ? mounted.near(scroller.scrollTop - offset + readingLine(scroller.clientHeight)) : null;
     // At the top the place is the file's start, whatever the list says: it is not built for that.
@@ -486,12 +491,29 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * where it has none: a reading, a derived view).
    */
   const putBack = (p: HeldPosition, offset?: number): void => restoreTo(mounted.nearByte(p.byteOffset) ?? blockList(), p, offset);
-  /** Whether the system lays the page out for paper now. */
-  const paper = matchMedia('print');
+  /** The place asked for while the page was on paper, put there once it is the window's again. */
+  let afterPaper: HeldPosition | null = null;
+  let setOnPaper = false;
+  const paper = createPaperPlace({
+    scroller: () => scroller,
+    back() {
+      const place = afterPaper;
+      afterPaper = null;
+      if (setOnPaper) {
+        // A page that came in while on paper (a reload) has lines broken to paper's width.
+        setOnPaper = false;
+        void relayoutKeepingReader('resize', place);
+        return;
+      }
+      if (place) {
+        mountThrough(place.byteOffset);
+        putBack(place);
+      } else if (end.held()) scroller.scrollTop = scroller.scrollHeight;
+    },
+    signal,
+  });
   const onScrollerScroll = (): void => {
-    // On paper the page is shorter, and the engine may take the window to its end: no place the reader went to, and the
-    // print puts back the one they had (export/page.ts).
-    if (paper.matches) return;
+    if (paper.up()) return;
     // A scroll nobody here made (every restore notes its own, and the event finds nothing moved) is the
     // reader's or a script's, and releases whatever this view is holding the place with, as the reader's
     // input does: a hold put back after it would undo it (a scroll made just
@@ -499,53 +521,28 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     const own = scroller.scrollTop === seen.scrollTop;
     if (scroller !== document.documentElement && !own) releaseAnchor();
     noteScroll();
-    notePinned(own);
+    end.scrolled(own);
     for (const cb of [...scrollListeners]) cb();
   };
-  const distanceToEnd = (): number => scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
-  /**
-   * Whether this scroll is the reader at the end of the whole page, or away from it. A scroll up the reader did not
-   * make, soon after they landed at the end, is the engine's (laying out a piece that has just come near the screen can
-   * move the offset with the height unchanged): the end is put back. A scroll up after the reader's own input, or
-   * after the settling time, is theirs and ends the pin. A scroll this view made (`own`, a restore) never pins: one
-   * clamped on a page still short of its height would otherwise follow the end as the page grows (the relaunch fault).
-   */
-  const notePinned = (own: boolean): void => {
-    const top = scroller.scrollTop;
-    if (!own && top > 0 && distanceToEnd() <= 2 && viewMode === 'rendered' && (mount === null || mount.isComplete())) {
-      endPinned = true;
-      pinnedTop = top;
-      pinnedAt = performance.now();
-      return;
-    }
-    if (!endPinned || top >= pinnedTop - 1) return;
-    const now = performance.now();
-    // The reader's wheel is not listened for (a wheel listener makes WebKit repaint the whole page after every layout):
-    // a wheel or a key moves the page a little, and what the engine did moved it by more than three screens.
-    if (now - lastReaderInputAt < PIN_INPUT_MS || now - pinnedAt > PIN_SETTLE_MS || pinnedTop - top < scroller.clientHeight * 3) {
-      endPinned = false;
-      return;
-    }
-    scroller.scrollTop = scroller.scrollHeight;
-  };
-  /** Input that is the reader's, except the ones that take them to the end (those are what pins it). */
-  const onPinInput = (event: Event): void => {
-    if (event.type === 'keydown') {
-      const key = event as KeyboardEvent;
-      if (key.key === 'End' || (key.key === 'ArrowDown' && (key.metaKey || key.ctrlKey))) return;
-    }
-    if (isOwnInput(event)) lastReaderInputAt = performance.now();
-  };
-  const PIN_INPUT_TYPES = ['touchstart', 'pointerdown', 'mousedown', 'keydown'] as const;
-  for (const type of PIN_INPUT_TYPES) window.addEventListener(type, onPinInput, { capture: true, passive: true, signal });
+  const end = createEndPin({
+    scroller: () => scroller,
+    read: () => viewMode === 'rendered',
+    whole: () => mount === null || mount.isComplete(),
+    isOwnInput,
+    signal,
+  });
   /** WebKit fires the viewport's scroll at the Document, not at documentElement. */
   const scrollTarget = (el: HTMLElement): EventTarget => (el === document.documentElement ? document : el);
   scrollTarget(scroller).addEventListener('scroll', onScrollerScroll, { passive: true, signal });
 
   let restored: { readonly place: HeldPosition; readonly scroller: HTMLElement; readonly top: number } | null = null;
   /** Puts `p` on the reading line of this view's scroller, and notes where that left it. */
-  function restoreTo(blocks: BlockList, p: HeldPosition, offset: number = contentOffset()): void {
-    restoreScrollToPosition(scroller, blocks, p, offset);
+  function restoreTo(blocks: BlockList, p: HeldPosition, offset?: number): void {
+    if (paper.up()) {
+      afterPaper = p;
+      return;
+    }
+    restoreScrollToPosition(scroller, blocks, p, offset ?? contentOffset());
     noteScroll();
     restored = { place: p, scroller, top: scroller.scrollTop };
   }
@@ -739,16 +736,6 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   let completePass: Promise<void> = Promise.resolve();
   /** A resize burst's relayout and the place it holds until the page is set again: `contentComplete` waits for it too. */
   let resizeSettled: Promise<void> = Promise.resolve();
-  /**
-   * True from a scroll that lands at the very end of a wholly mounted page until the reader scrolls up: the
-   * end then follows the page as pieces change height under it (they are split into lines and, being laid out only
-   * when near, take their real height as they arrive), so a jump to the end stays at the end.
-   */
-  let endPinned = false;
-  let pinnedTop = 0;
-  let pinnedAt = 0;
-  let lastReaderInputAt = Number.NEGATIVE_INFINITY;
-  let endObserver: ResizeObserver | null = null;
   let snapTimer = 0;
   let snapFrame = 0;
   /** The blocks whose own height changed since the last pass, for the next. */
@@ -886,13 +873,15 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         rows,
         root,
         table,
+        names: (root, near) => deps.nearNames?.(root, openPathNow() ?? '', late.nearing(near)),
         scroller: () => scroller,
+        onPaper: paper.later,
         onDrawn: () => {
           if (!pageHidden()) refreshList(doc);
         },
         scrollTo: (top) => {
           releaseAnchor();
-          endPinned = false;
+          end.release();
           scroller.scrollTop = top;
           noteScroll();
         },
@@ -919,13 +908,15 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         lines,
         body,
         level,
+        names: (root, near) => deps.nearNames?.(root, openPathNow() ?? '', late.nearing(near)),
         scroller: () => scroller,
+        onPaper: paper.later,
         onDrawn: () => {
           if (!pageHidden()) refreshList(doc);
         },
         scrollTo: (top) => {
           releaseAnchor();
-          endPinned = false;
+          end.release();
           scroller.scrollTop = top;
           noteScroll();
         },
@@ -1459,7 +1450,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       rootFor: (path) => deps.rootFor(path),
       imageCtx: { shell, scopedRoots: deps.assetRoots },
       bytes: () => bufferNow()?.bytes ?? null,
-      markNames: deps.markNames,
+      markNames: (article, path) => deps.markNames?.(article, path, late),
       onLayoutChanged: (changed) => {
         if (changed && changed.length > 0) snapChanged(doc, changed);
         else if (doc.childElementCount > SLICE_BLOCKS && mount !== null) completePass = snapWhole(mount, doc);
@@ -1558,7 +1549,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     putBack({ ...pos, path: openPath, mode: 'rendered' }, offset);
   }
 
-  const { entering, kindChanged } = createPageMarks(doc, kindNow, () => Boolean(shown) && !derived && !reading, () => { wideTables.measure(); return relayoutForTheme(); });
+  const { entering, kindChanged, late } = createPageMarks(doc, kindNow, () => Boolean(shown) && !derived && !reading, () => { wideTables.measure(); return relayoutForTheme(); });
 
   /**
    * Whether the page is behind Source. A hidden element keeps no computed style, so a grid pass over a hidden article
@@ -1569,18 +1560,21 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   function pageHidden(): boolean {
     return doc.hidden;
   }
+  /** Whether a grid pass waits: the page is behind Source, or on paper, whose layout is not the window's. */
+  const passWaits = (): boolean => pageHidden() || paper.later(passAfterPaper);
+  const passAfterPaper = (): void => scheduleSnap(doc);
 
   function snap(article: HTMLElement, from?: HTMLElement): void {
     cancelScheduledSnap();
     // The derived view is set by its own rules, not the grid pass: its block list is read, and the held place put back.
     if (derived) {
-      if (pageHidden()) return;
+      if (passWaits()) return;
       lastSnapAt = performance.now();
       if (shown) shown.blocks = derived.blocks();
       holdAnchor();
       return;
     }
-    if (pageHidden()) {
+    if (passWaits()) {
       changedBlocks = null;
       wholeGeneration += 1;
       return;
@@ -1601,7 +1595,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * of every block of the article.
    */
   function snapChanged(article: HTMLElement, changed: readonly HTMLElement[]): void {
-    if (pageHidden()) return;
+    if (passWaits()) return;
     holdingScroll(() => snapBlocks(article, parseFloat(getComputedStyle(article).lineHeight), changed));
     refreshList(article);
     holdAnchor();
@@ -1621,16 +1615,16 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   /** The whole-article pass for a document that has just become whole, in windows when it is long. */
   async function snapWhole(current: ProgressiveMount, article: HTMLElement): Promise<void> {
     cancelScheduledSnap();
-    if (pageHidden()) return;
+    if (passWaits()) return;
     const generation = (wholeGeneration += 1);
     lastSnapAt = performance.now();
     await snapInSlices(article, parseFloat(getComputedStyle(article).lineHeight), {
       size: SLICE_BLOCKS,
       around: holdingScroll,
       yieldNow: yieldToEventLoop,
-      aborted: () => generation !== wholeGeneration || mount !== current || pageHidden(),
+      aborted: () => generation !== wholeGeneration || mount !== current || passWaits(),
     });
-    if (generation !== wholeGeneration || mount !== current || pageHidden()) return;
+    if (generation !== wholeGeneration || mount !== current || passWaits()) return;
     refreshList(article);
     holdAnchor();
   }
@@ -1766,9 +1760,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     landsLater = coming(byte) !== null;
     if (!landsLater) mountThrough(byte);
     listenForReaderScroll();
-    // A landing is the newest place asked for: a place held from before it (the launch's, a resize's) gives way.
+    // A landing is the newest place asked for: a place held from before it (the launch's, a resize's, the end) gives way.
     releaseResizeHold();
     heldPosition = null;
+    end.release();
     anchor = (opts?.from ? (mounted.nearByte(byte) ?? blockList()).find((block) => block.start >= byte)?.start : undefined) ?? byte;
     const path = openPathNow();
     landedAt = typeof at === 'number' && path ? { path, byte, top: scroller.scrollTop } : null;
@@ -1787,7 +1782,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   /** Runs the pending snap now, over what it would have covered. */
   function snapPending(article: HTMLElement): void {
-    if (pageHidden()) {
+    if (passWaits()) {
       cancelScheduledSnap();
       changedBlocks = null;
       return;
@@ -1822,7 +1817,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   }
 
   function armSnap(article: HTMLElement): void {
-    if (snapTimer !== 0 || snapFrame !== 0 || pageHidden()) return;
+    if (snapTimer !== 0 || snapFrame !== 0 || passWaits()) return;
     const wait = Math.max(0, lastSnapAt + SNAP_INTERVAL_MS - performance.now());
     snapTimer = window.setTimeout(() => {
       snapTimer = 0;
@@ -1874,8 +1869,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     fontsLoaded = null;
     islandObserver?.disconnect();
     islandObserver = null;
-    endObserver?.disconnect();
-    endObserver = null;
+    end.unwatch();
   }
 
   function keepOnGrid(article: HTMLElement): void {
@@ -1907,6 +1901,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       settleResize = null;
     };
     resizeObserver = new ResizeObserver(() => {
+      // Paper's width is no resize: back in the window the page has the width it had.
+      if (paper.up()) return;
       // Hidden (Source mode) the article's blocks are not laid out: measuring now would zero every block position. The page
       // behind Source keeps its own box (skipped, not removed). Chromium and WebKit report a width it takes there only
       // once it shows, and the burst below re-breaks it then; an engine that reports it now would not report it again,
@@ -1952,6 +1948,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     });
     /** The burst's end: put the place back, or relayout and hold it until the page is set again. */
     async function afterBurst(): Promise<void> {
+      if (paper.up()) await new Promise<void>((resolve) => paper.later(resolve));
       // A pane scrolled during the burst, its scroll event not come yet (it waits for a frame, and this runs first):
       // released now, as that event would, so the relayout does not put back the place read before it.
       if (scroller !== document.documentElement && scroller.scrollTop !== seen.scrollTop) releaseAnchor();
@@ -1985,11 +1982,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     }
     resizeObserver.observe(article);
     // The page changes height under a reader who jumped to the end: the end stays where they put it.
-    endObserver = new ResizeObserver(() => {
-      if (!endPinned || article.hidden || viewMode !== 'rendered') return;
-      if (distanceToEnd() > 2) scroller.scrollTop = scroller.scrollHeight;
-    });
-    endObserver.observe(article);
+    end.watch(article);
   }
 
   /**
@@ -2517,11 +2510,15 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       onPlaceKept: noteScroll,
       // Every restore here notes where it put the scroller (`onScrollerScroll` tells its own scrolls the same way).
       ownScroll: () => scroller.scrollTop === seen.scrollTop,
-      hold: pageHidden,
+      hold: () => pageHidden() || paper.up(),
       // Where the engine has no idle callback, a chunk starts in the background lane's task, not a nested timer.
       scheduler: idleScheduler({ yieldTask: () => yieldToMain('background') }),
       // An open find holds Ranges placed from its walk of the text nodes; set in new nodes, those would leave the page.
       inPlace: () => article.ownerDocument.querySelector('.marxy-find') !== null,
+      beforeSet: (paragraphs) => {
+        if (paper.up()) setOnPaper = true;
+        late.before(paragraphs);
+      },
       onPass: (kind, set) => {
         if (kind === 'background') scheduleSnap(article);
         // A visible pass is announced only when lines moved, and names the paragraphs it set: the grid pass is over the
@@ -2676,6 +2673,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       openSource: () => requestSwitchTo('source'),
       keymap: deps.keymap,
       contextMenus: deps.contextMenus,
+      names: (root, near) => deps.nearNames?.(root, path, near),
     });
     if (!pageHidden()) shown.blocks = derived.blocks();
   }
@@ -2746,7 +2744,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     mount?.cancel();
     join = null;
     cancelScheduledSnap();
-    endPinned = false;
+    end.release();
     // The repository root the images and links resolve against: asked once, never waited on.
     void resolveImageRoot(file, (path) => deps.rootFor(path));
     const t0 = performance.now();
@@ -2758,7 +2756,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       arriving,
       prepare: (parsed) => prepareParsed(parsed, file, page),
       entering,
-      hold: pageHidden,
+      hold: () => pageHidden() || paper.up(),
       onChunk: (added) => {
         if (mount !== current) return;
         chunks += 1;
@@ -3148,15 +3146,13 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     expectReloadAt(p) {
       reloadAt = p;
     },
-    atEnd: () => viewMode === 'rendered' && !doc.hidden && (endPinned || ((mount === null || mount.isComplete()) && distanceToEnd() <= 2)),
+    atEnd: () => viewMode === 'rendered' && !doc.hidden && (end.held() || ((mount === null || mount.isComplete()) && (paper.up() ? seen.scrollHeight - seen.clientHeight - seen.scrollTop : end.distance()) <= 2)),
     followEnd() {
       if (viewMode !== 'rendered' || doc.hidden) return;
       releaseAnchor();
       scroller.scrollTop = scroller.scrollHeight;
       noteScroll();
-      endPinned = true;
-      pinnedTop = scroller.scrollTop;
-      pinnedAt = performance.now();
+      end.hold();
     },
     position,
     sourcePosition: () => sourcePosition(openPathNow() ?? ''),

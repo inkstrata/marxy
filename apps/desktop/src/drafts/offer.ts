@@ -11,7 +11,7 @@ import { parseConfig } from '@marxy/theme/src/config.ts';
 import { dayWords } from '../commands/compare.ts';
 import { pageText, textOfClosedBytes, type EncodingShell } from '../document/encoding.ts';
 import type { DocumentStore } from '../document/store.ts';
-import { documentName } from '../document/untitled.ts';
+import { documentName, versionLabel, versionOf } from '../document/untitled.ts';
 import { remap, type PathMove } from '../files/moved.ts';
 import { ensureNoticesRegion, noticeLine, notify, placeNotice, removeNotice, type NoticeAction } from '../notices/index.ts';
 import { plainReason } from '../theme/reader-config.ts';
@@ -359,7 +359,8 @@ export function offerDrafts(deps: OfferDeps): Offer {
   async function openWhole(w: Waiting, draft: Draft, text: Uint8Array): Promise<void> {
     if (w.goingBack) return;
     w.goingBack = true;
-    const names: ScratchNames = draft.over === null ? { label: draft.label, saveIn: draft.saveIn } : { label: `Your version of ${nameOf(draft)}`, saveIn: dirname(draft.path) };
+    const version = versionOf(draft.path);
+    const names: ScratchNames = draft.over === null ? { label: draft.label, saveIn: draft.saveIn, ...(version === null ? {} : { file: version }) } : { label: versionLabel(nameOf(draft)), saveIn: dirname(draft.path) };
     let landed = false;
     const land = (store: DocumentStore): void => {
       landed = true;

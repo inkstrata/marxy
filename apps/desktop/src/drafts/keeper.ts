@@ -17,7 +17,7 @@ import { createBuffer, fileTypeFor, foldText } from '@marxy/core';
 import { storeUnder } from '../document/entries.ts';
 import { isGlanceStore } from '../document/open-glance.ts';
 import type { DocumentSnapshot, DocumentStore, Transition } from '../document/store.ts';
-import { documentName, isUntitled } from '../document/untitled.ts';
+import { documentName, isUntitled, versionOf } from '../document/untitled.ts';
 import { notify } from '../notices/index.ts';
 import { plainReason } from '../theme/reader-config.ts';
 import { onWritten } from '../theme/written.ts';
@@ -77,6 +77,8 @@ export interface KeeperDeps {
 export interface ScratchNames {
   readonly label?: string;
   readonly saveIn?: string;
+  /** The name of the file it is the reader's version of (`versionOf`, document/untitled.ts). */
+  readonly file?: string;
 }
 
 /** Why a document's changes are not kept. */
@@ -272,12 +274,17 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     });
 
   /** Why the changes `look` saw are not kept, from the files as they are now: an edit to either counts at the next write. */
-  async function notKept({ path, scratch }: Look): Promise<'off' | 'secret' | 'denied' | null> {
+  async function notKept(look: Look): Promise<'off' | 'secret' | 'denied' | null> {
+    const { scratch } = look;
     const { config, denyGlobs } = await readKeepSettings(shell);
     if (config?.keepUnsaved === false) return 'off';
     // The list that keeps them out of search: a password typed there is not written in a second place. A document made from
     // such a file (an earlier copy, a comparison) is called after it.
-    if (scratch !== null) return (scratch.label ?? '').split(/[\s,]+/).some((word) => fileTypeFor(word).secret) ? 'secret' : null; // scale: a title
+    if (scratch !== null && (scratch.label ?? '').split(/[\s,]+/).some((word) => fileTypeFor(word).secret)) return 'secret'; // scale: a title
+    // The reader's version of a file is held to what holds for the file it was typed in.
+    const version = versionOf(look.path);
+    if (scratch !== null && version === null) return null;
+    const path = version === null ? look.path : `${(scratch?.saveIn ?? '').replace(/\/+$/, '')}/${version}`;
     if (fileTypeFor(path).secret) return 'secret';
     if (denyGlobs.length === 0) return null;
     const root = deps.rootFor ? await deps.rootFor(path).catch(() => null) : null;
@@ -511,7 +518,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     // In the file now, or let go for the version on disk.
     if (before.dirty && (change.kind === 'save' || change.kind === 'reload')) doc.main.back = false;
     const { main } = doc;
-    if (main.back && change.kind === 'rename') void step(doc, () => carry(main, change.to));
+    if (main.back && change.kind === 'rename' && !isUntitled(change.to)) void step(doc, () => carry(main, change.to));
     // The file is what the store holds as `disk` again.
     if (change.kind === 'save' || change.kind === 'reload') doc.adrift = false;
     // Nothing unsaved any more, the file under it another, or its name: said at once. A change waits for the pause.

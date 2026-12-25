@@ -37,6 +37,8 @@ export interface EmbedOptions {
   readonly path: string;
   /** False: only its beginning is held, and the embed says how far it read. */
   readonly whole: boolean;
+  /** False: the archive does not say how long the entry is, so nothing is said of what is left. */
+  readonly sizeSaid?: boolean;
   readonly host: HTMLElement;
   /** `mini`: inert, no parts, for a tile. */
   readonly size: 'page' | 'mini';
@@ -49,7 +51,8 @@ const MINI_BYTES = 8 * 1024;
 
 
 /** The sentence over an entry held only in part: how far it was read, and why no further. */
-export function farWords(read: number, size: number): string {
+export function farWords(read: number, size: number | null): string {
+  if (size === null) return `The first ${sizeWords(read)} of it, whose size is not said: o opens all of it in a tab when it is ${sizeWords(ENTRY_OPEN_CAP)} or less.`;
   const first = `The first ${sizeWords(read)} of ${sizeWords(size)}`;
   return size > ENTRY_OPEN_CAP
     ? `${first}. It is over ${sizeWords(ENTRY_OPEN_CAP)}, so it does not open in a tab: this is how far it is read.`
@@ -98,7 +101,7 @@ export async function createEmbed(o: EmbedOptions): Promise<Embed> {
   }
   const name = held.name;
   const all = held.bytes;
-  if (!o.whole && o.size === 'page') root.append(el('p', 'marxy-embed-note', farWords(all.length, held.size ?? all.length)));
+  if (!o.whole && o.size === 'page') root.append(el('p', 'marxy-embed-note', farWords(all.length, o.sizeSaid === false ? null : (held.size ?? all.length))));
   const binary = isBinary(all);
   // What its head says corrects its name, as it does when it opens in a tab; an empty one says nothing.
   if (all.length > 0) noteContent(o.path, entrySignals(o.path));
