@@ -22,7 +22,7 @@ test('a chord is one key on a US keyboard, with the character it makes and what 
 test('every key the cases type or press is one macOS can be asked for', () => {
   const source = read('window-check.mjs');
   const pressed = [...source.matchAll(/\.press\('([^']+)'\)/g)].map((m) => m[1].replaceAll('\\\\', '\\'));
-  const typed = [...source.matchAll(/\.type\('([^']+)'\)/g)].flatMap((m) => [...m[1]]);
+  const typed = [...source.matchAll(/\.(?:type|write)\('([^']+)'/g)].flatMap((m) => [...m[1]]);
   assert.ok(pressed.length > 8 && typed.length > 20);
   for (const key of [...pressed, ...typed]) assert.doesNotThrow(() => keyOf(key), key);
   assert.equal(new Set(CASES.map(([name]) => name)).size, CASES.length, 'two cases have one name');
