@@ -20,6 +20,7 @@ import { notify } from '../notices/index.ts';
 import { treeParts } from '../parts/moves.ts';
 import { guardLongRuns } from '../render/long-runs.ts';
 import { fillOfficePage } from '../render/office-page.ts';
+import { lookAt } from '../names/there.ts';
 import { LINK_MALFORMED, localLinkTarget } from '../selection/link-target.ts';
 import { byteCard, factsCard } from './cards.ts';
 import { fileCardElement } from './card.ts';
@@ -238,9 +239,10 @@ export function createOfficeViewer(o: OfficeOptions): PaneViewer {
     // A relative link: the Markdown page's rule decides where it leads, and whether it may be followed at all.
     const handle = appHandle();
     if (!handle) return;
-    const local = localLinkTarget(path, href, handle.imageRoot(path));
+    const root = handle.imageRoot(path);
+    const local = localLinkTarget(path, href, root);
     if ('refused' in local) return refuse(local.refused);
-    void handle.open(local.target);
+    void lookAt(shell, local.target, root).then((there) => ('refused' in there ? refuse(there.refused) : handle.open(there.open)));
   }
 
   // ---- the page ----------------------------------------------------------------------------------------------------------

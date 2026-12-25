@@ -61,9 +61,10 @@ export interface WarmPolicy {
 /**
  * `onClosed`: a store closed, under the path it had then (the shell's stale-write record for it goes). What it hands back
  * runs once a save the store had under way is done: that save is still checked against the record.
+ * `onSaved`: a store wrote its file, shown by a pane or not: what was on disk before, and what is now.
  * `warm`: unset keeps nothing, and a released store closes as it always did.
  */
-export function createStoreRegistry(opts: { readonly onClosed?: (path: string) => (() => void) | void; readonly warm?: WarmPolicy } = {}): StoreRegistry {
+export function createStoreRegistry(opts: { readonly onClosed?: (path: string) => (() => void) | void; readonly onSaved?: (path: string, was: Uint8Array | null, now: Uint8Array) => void; readonly warm?: WarmPolicy } = {}): StoreRegistry {
   /** Each open store and the number of views holding it. */
   const holders = new Map<DocumentStore, number>();
   /** Stores kept with no view, oldest first. Each is still open: its watch and its history stay. */
@@ -110,7 +111,11 @@ export function createStoreRegistry(opts: { readonly onClosed?: (path: string) =
       const store = open();
       holders.set(store, 1);
       // A store closed by anything else (an app going) is no longer anyone's to share.
+      let disk = store.snapshot().disk;
       store.subscribe((snap, change) => {
+        const was = disk;
+        disk = change.kind === 'close' ? null : snap.disk;
+        if (change.kind === 'save' && snap.disk) opts.onSaved?.(snap.path, was, snap.disk);
         if (change.kind === 'rename' || (change.kind === 'save' && change.renamedFrom !== undefined)) {
           // This store now answers to a path a warm store was kept for: two stores for one file would each save it.
           const clash = warmAt(snap.path);

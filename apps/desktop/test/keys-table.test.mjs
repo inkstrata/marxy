@@ -139,6 +139,8 @@ const NOT_IN_MENU = [
   [/^read\.as$/, "Read as: the page's own r, said on the verb bar and the pane head's chip"],
   [/^look\./, "the look's single keys: a, A, + - 0, N, B; the page's own, said in the pop-over and in Look"],
   [/^reading\.toggle-rendered$/, "Show rendered's g r, the page's own as g ] and g [ are, said in its notice and the Metadata panel's Reading line"],
+  [/^changed\.next$/, "w, what another program changed: the page's own key, said on the word in the pane's head; no accelerator is a bare letter"],
+  [/^compare\.since-reload$/, "W, both sides of the same: the page's own key, said on the button beside that word; no accelerator is a bare letter"],
   [/^menu\.open$/, 'the menu key and Shift+F10: the menu of what has the focus, a key with no item of its own'],
   [/^line\./, "the Line's scope keys: @ / # : ! % ~ & open it in a scope; the page's own, said in the Line's help (?). Its own chords: Open Quickly is the menu's Own item, and Mod+Shift+P and Mod+/ are not on the card"],
 ];
