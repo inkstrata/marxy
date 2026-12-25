@@ -481,7 +481,9 @@ for (const [path, { text, row }] of Object.entries(WINDOWED)) {
       await app.until((s) => document.querySelectorAll(`${s} [data-marxy-name="one"]`).length === 3, first);
       await page.locator(`${first} [data-marxy-name="one"]`).first().click();
       await opened(app, [path, '/r/src/app.ts']);
-      // The page is half as wide now and draws its rows again: a click on one that goes meanwhile lands on nothing.
+      // The page is half as wide now and draws its rows again. Its top is brought back here and not by the click: a scroll
+      // seen after the menu is up closes it.
+      await scroll(0);
       await app.until((s) => {
         const row = document.querySelector(s);
         window.__frames = row !== null && row === window.__row ? window.__frames + 1 : 0;
