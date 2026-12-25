@@ -44,7 +44,7 @@ test('words only taken out are a place in the line that lost them, never on its 
   const at_ = (after: string): string[] => said(doc, after);
   assert.deepEqual(at_(doc.replace('One is here.', 'One is')), ['changed s'], 'cut from the end');
   assert.deepEqual(at_(doc.replace('One is here.', 'is here.')), ['changed i'], 'from the start');
-  assert.deepEqual(at_(doc.replace('One is here.', 'One here.')), ['changed h'], 'from the middle');
+  assert.deepEqual(at_(doc.replace('One is here.', 'One here.')), ['changed e'], 'from the middle: the character they followed');
   assert.deepEqual(said('Caf\u00e9 noir\n\nEnd\n', 'Caf\u00e9\n\nEnd\n'), ['changed \u00e9'], 'a whole character');
   assert.deepEqual(said('One two', 'One'), ['changed e'], 'with no ending');
 });

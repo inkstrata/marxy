@@ -231,11 +231,11 @@ test('words cut from the end of a line, and a note written in the middle of the 
     page.evaluate(() => {
       const y = document.querySelector('.marxy-since-mark[data-marxy-since-at]').getBoundingClientRect();
       const el = [...document.querySelectorAll('.marxy-article :is(h1, p, li)')].find((e) => Math.abs(e.getBoundingClientRect().top - y.top) < 2 && Math.abs(e.getBoundingClientRect().bottom - y.bottom) < 2);
-      return el ? `${el.localName} ${el.textContent.trim().slice(0, 10)}` : null;
+      return el ? `${el.localName} ${el.textContent.trim().slice(0, 11)}` : null;
     });
   return withApp({ [PLAN]: page_() }, async (page) => {
     let now = {};
-    for (const [change, want] of [[{ para: 'Keep this.' }, 'p Keep this.'], [{ item: 'one' }, 'li one'], [{ head: 'A long' }, 'h1 A long'], [{ last: 'Three new.' }, 'p Three new.'], [{ note: 'As it is.' }, 'li As it is.']]) {
+    for (const [change, want] of [[{ para: 'Keep this.' }, 'p Keep this.'], [{ item: 'one' }, 'li one'], [{ head: 'A long' }, 'h1 A long'], [{ last: 'Three new.' }, 'p Three new.'], [{ note: 'As it is.' }, 'li As it is.↩']]) {
       now = { ...now, ...change };
       await rewrite(page, PLAN, page_(now));
       await chipSays(page, 'Changed · 1 place');
