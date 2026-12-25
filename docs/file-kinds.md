@@ -497,6 +497,15 @@ range in the page's Markdown, as the office page's do; the book is only read, so
   XHTML's named entities are decoded from a fixed table. The contents are cut at 5,000 entries and 8 levels of
   nesting, a heading without a link counting as a level though the Outline draws its entries no further in.
 
+### The message
+
+A message (`.eml`) is read from the file's own bytes (`ownBytesOf`), not from the text its store holds, since each part
+names its own charset. Text that names none, or one nothing knows, is UTF-8 where it reads as it, else the encoding the
+file was found or chosen to be in, else Windows-1252; an HTML part that names none is read in the one its own `<meta>`
+gives. Headers that are not UTF-8 are read the same way. A file with no header at all is shown as a body, and one with no
+empty line under its headers has its body from the first line that is not a header. A comment beside an address is no part
+of it, and names an address that has no name of its own.
+
 ### The Outlook message
 
 An Outlook message (`.msg`, the `outlook-message` row) is a compound file of MAPI properties, readable only by the

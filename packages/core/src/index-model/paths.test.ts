@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { basename, dirname, dotExtensionOf, extensionOf, isUnderRoot, joinPath, normalizePath, pathUnder, relativePath, fileKey, otherSpellings, respelled, sameFilePath } from './paths.ts';
+import { basename, dirname, dotExtensionOf, extensionOf, isUnderRoot, joinPath, normalizePath, pathUnder, relativePath, fileKey, otherSpellings, respelled, sameFilePath, spelledAsAsked } from './paths.ts';
 
 test('normalizePath strips trailing slashes except the filesystem root', () => {
   assert.equal(normalizePath('/a/b/'), '/a/b');
@@ -183,4 +183,21 @@ test('respelled takes the disk\'s names from the end, as far as only the spellin
   assert.deepEqual(respelled('//srv/share/a.md', '//?/UNC/srv/share/A.md'), { path: '//srv/share/A.md', whole: true });
   assert.equal(respelled('/r/x/../a.md', '/r/A.md').path, '/r/x/../a.md');
   assert.equal(respelled('untitled:1', '/r/A.md').path, 'untitled:1');
+});
+
+test('a watched file is named from the folder as it was asked for: a link, a share, the drive\'s own case, a root', () => {
+  const linked = spelledAsAsked('/home/ada/.config/marxy', '/home/ada/dotfiles/marxy');
+  assert.equal(linked('/home/ada/dotfiles/marxy/config.toml'), '/home/ada/.config/marxy/config.toml');
+  assert.equal(linked('/home/ada/dotfiles/marxy-old/config.toml'), '/home/ada/dotfiles/marxy-old/config.toml', 'a folder beside it');
+  assert.equal(linked('/srv/shared/config.toml'), '/srv/shared/config.toml', 'where a document linked in it is');
+
+  const share = spelledAsAsked('//files/ada/marxy', '\\\\?\\UNC\\files\\ada\\marxy');
+  assert.equal(share('\\\\?\\UNC\\files\\ada\\marxy\\config.toml'), '//files/ada/marxy/config.toml');
+
+  const drive = spelledAsAsked('C:\\Users\\ada\\marxy', 'C:\\Users\\Ada\\Marxy');
+  assert.equal(drive('C:\\Users\\Ada\\Marxy\\config.toml'), 'C:/Users/ada/marxy/config.toml');
+  assert.equal(drive('D:\\linked\\a.md'), 'D:/linked/a.md');
+
+  assert.equal(spelledAsAsked('/', '/')('/config'), '/config');
+  assert.equal(spelledAsAsked('C:/', 'C:\\')('C:\\a.md'), 'C:/a.md');
 });

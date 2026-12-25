@@ -481,6 +481,19 @@ export function bufferOffset(path: string | null, text: Uint8Array, f: number): 
   return h ? bufferOffsetOf(h.found, h.map, text, f) : f;
 }
 
+/**
+ * The bytes a reader of its own reads `path` from, where parts of the file say their own encoding (an RTF's code page, a
+ * mail part's charset): the file's own, which the store holds as they are for a UTF-8 file and decodes for any other,
+ * with the store's byte for each of them. `label` is how the store's text was made of them, null for a UTF-8 file. Text
+ * edited since it was read is no longer the file's: it comes as it stands, `storeText`.
+ */
+export function ownBytesOf(path: string | null, text: Uint8Array): { readonly bytes: Uint8Array; readonly toBuffer?: (f: number) => number; readonly storeText: boolean; readonly label: string | null } {
+  const h = heldEncoding(path);
+  if (!h) return { bytes: text, storeText: true, label: null };
+  if (!sameBytes(h.text, text)) return { bytes: text, storeText: true, label: h.found.label };
+  return { bytes: h.raw, toBuffer: (f) => bufferOffset(path, text, f), storeText: false, label: h.found.label };
+}
+
 /** The file's size on disk, for a file held here; null for a UTF-8 file (its buffer is its bytes). */
 export function fileBytesOf(path: string | null): number | null {
   return heldEncoding(path)?.found.fileBytes ?? null;
