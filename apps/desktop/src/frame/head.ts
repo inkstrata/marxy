@@ -307,7 +307,7 @@ export function mountHead(pane: FramePane, frame: Frame, opts: { readonly sayGue
   // A heading on the spine opens its section's menu; elsewhere on the spine, the document's (the head's).
   const offSpineMenu = menus.provideMenu(spine.el, ({ point }) => {
     const at = point === null ? null : spine.headingAt(point.y);
-    return (at ? headingMenu(handle, pane, at) : paneFileMenu('head')) ?? undefined;
+    return (at ? headingMenu(handle, pane, pane.view.document()?.ast, at) : paneFileMenu('head')) ?? undefined;
   });
   // A notice in the pane: its buttons, its words, Dismiss.
   const offNoticeMenu = menus.provideMenu(ensureNoticesRegion(pane.host), ({ target }) =>

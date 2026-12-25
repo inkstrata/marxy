@@ -83,3 +83,26 @@ test('close names the watch it opened, and swallows only "not watching"', async 
     { root: '/tree', recursive: true, id: 42 },
   ]);
 });
+
+test('the config folder is given with `/`, and a hand edit in it is named as `dirname(config)` watched asked: on a share, and through a link', async () => {
+  for (const [given, config, folder] of [
+    ['\\\\files\\ada\\marxy\\config.toml', '//files/ada/marxy/config.toml', '\\\\?\\UNC\\files\\ada\\marxy'],
+    ['C:\\Users\\ada\\marxy\\config.toml', 'C:/Users/ada/marxy/config.toml', 'D:\\Redirected\\marxy'],
+    ['/home/ada/.config/marxy/config.toml', '/home/ada/.config/marxy/config.toml', '/home/ada/dotfiles/marxy'],
+  ]) {
+    const cut = given.includes('\\') ? '\\' : '/';
+    hooks.configPaths = { config: given, data: given.slice(0, given.lastIndexOf(cut)) };
+    const paths = await shell.configPaths();
+    assert.deepEqual(paths, { config, data: config.slice(0, config.lastIndexOf('/')) });
+    // One edit is seen before `watch_root` has answered, and one after.
+    hooks.watchRoot = async () => {
+      emit('fs-watch', { key: folder, events: [{ kind: 'modified', path: `${folder}${cut}config.toml` }] });
+      return { key: folder, folder };
+    };
+    const heard = [];
+    const handle = await shell.watch(paths.data, (events) => heard.push(...events));
+    emit('fs-watch', { key: folder, events: [{ kind: 'renamed', path: `${folder}${cut}config.toml.tmp`, to: `${folder}${cut}config.toml` }] });
+    await handle.close();
+    assert.deepEqual(heard, [{ kind: 'modified', path: config }, { kind: 'renamed', path: `${config}.tmp`, to: config }]);
+  }
+});

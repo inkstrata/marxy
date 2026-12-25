@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseMarkdown } from '../parse/parse.ts';
-import { addressesIn, addressesInPlain } from './addresses.ts';
+import { addressesIn, addressesInPlain, linksIn } from './addresses.ts';
 
 const of = (text: string) => addressesIn(parseMarkdown(new TextEncoder().encode(text)));
 
@@ -25,4 +25,21 @@ test('written paths: a folder and an extension, in words, code and front matter,
 test('a text with no mark a link opens with is not parsed, and one with a mark is', () => {
   assert.deepEqual(addressesInPlain('see a/b.md and `a/b.md` ]('), { links: [], pictures: [], written: ['a/b.md'] });
   for (const text of ['[a](b.md)', '<a href="b.md">']) assert.equal(addressesInPlain(text), null, text);
+});
+
+test('each link is told where it is written: its node, and its line in a block of the page’s own HTML', () => {
+  const text = [
+    '[a](a.md) and <a href="b.md">b</a>', '',
+    '> <ul>', '> <li><a href="c.md">c</a></li>', '> <!-- <a href="no.md">no</a> -->', '> <li><a title="t"', '> href="d.md">d</a> <A/HREF=e.md>e</a></li>', '> </ul>', '',
+    '<p title="<a href=no.md>"><a href="javascript:x()">no</a> <a name="x">no</a>', '<a href="f.md?q=<a href">f</a></p>', '', '[a](a.md)', '',
+  ];
+  for (const eol of ['\n', '\r\n', '\r']) {
+    const src = text.join(eol);
+    const lineOf = (start: number, below: number): number => new TextDecoder().decode(new TextEncoder().encode(src).subarray(0, start)).split(eol).length + below;
+    assert.deepEqual(
+      linksIn(parseMarkdown(new TextEncoder().encode(src))).map((l) => [l.url, lineOf(l.node.src.start, l.below)]),
+      [['a.md', 1], ['b.md', 1], ['c.md', 4], ['d.md', 6], ['e.md', 7], ['f.md?q=<a href', 11], ['a.md', 13]],
+      JSON.stringify(eol),
+    );
+  }
 });

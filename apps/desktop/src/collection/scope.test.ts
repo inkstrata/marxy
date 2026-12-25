@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { IndexEntry } from '@marxy/core';
-import { rootRank, scopedEntries, scopeRoots } from './scope.ts';
+import { createIndexFeed } from '../palette/index-feed.ts';
+import { inScope, rootRank, scopedEntries, scopeRoots } from './scope.ts';
 
 const entry = (path: string, root: string): IndexEntry => ({
   path,
@@ -39,6 +40,30 @@ test('a declared folder inside the current repository yields each path once, und
     entries.map((e) => `${e.root} ${e.path}`),
     ['/c /c/README.md', '/c /c/notes/x.md', '/c /c/notes/y.md'],
   );
+});
+
+test('a file the index gives to a folder inside the current repository is the repository\'s here, and the reverse is not so', () => {
+  // The index gives each file once, under the nearest folder it holds.
+  const all = [entry('/c/logs/x.md', '/c/logs'), entry('/c/README.md', '/c')];
+  const named = (scope: readonly string[]) => scopedEntries(all, scope).entries.map((e) => `${e.root} ${e.path}`).sort();
+  assert.deepEqual(named(['/c', '/c/logs']), ['/c /c/README.md', '/c /c/logs/x.md']);
+  assert.deepEqual(named(['/c/logs', '/c']), ['/c /c/README.md', '/c/logs /c/logs/x.md'], 'reading in the inner folder');
+  assert.deepEqual(named(['/', '/c/logs']), ['/c /c/README.md', '/c/logs /c/logs/x.md'], 'a folder the index does not hold names nothing');
+  const as = inScope(all, ['/c', '/c/logs']);
+  assert.equal(as(all[0]!), as(all[0]!), 'made once, so a rebuild prepares nothing twice');
+  assert.equal(as(all[1]!), all[1]);
+});
+
+test('a changed file in a folder inside the current repository keeps its row, under the repository', () => {
+  const feed = createIndexFeed({ currentRoot: () => '/c', recentRoots: () => ['/c', '/c/logs'], readAt: () => ({}) });
+  const x = entry('/c/logs/x.md', '/c/logs');
+  const readme = entry('/c/README.md', '/c');
+  feed.setEntries([x, readme]);
+  const next = { ...x, title: 'New title' };
+  feed.applyPatch([next, readme], { root: '/c/logs', upserted: [next], removed: [] });
+  assert.deepEqual(feed.entries().map((e) => `${e.root} ${e.path} ${e.title}`).sort(), ['/c /c/README.md README.md', '/c /c/logs/x.md New title']);
+  feed.applyPatch([readme], { root: '/c/logs', upserted: [], removed: [x.path] });
+  assert.deepEqual(feed.entries().map((e) => e.path), ['/c/README.md']);
 });
 
 test('the cap keeps the head of the scope, drops from its end, and returns a notice', () => {
