@@ -2,6 +2,8 @@
 // and return to a tab leaves to see, and what is kept in memory for it.
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
+import { setFlagsFromString } from 'node:v8';
+import { runInNewContext } from 'node:vm';
 import { openDocumentStore, type DocumentStore } from '../document/store.ts';
 import { createSince, type SinceDeps, type SinceTracker } from './since.ts';
 
@@ -265,4 +267,28 @@ test('what is kept has a limit: a file too big is not kept, and the tabs looked 
   w.show({ store: big });
   w.show({ store: open('A'.repeat(700), '/r/a.md') });
   assert.equal(w.since.step('/r/a.md', 0).kind, 'memory');
+});
+
+test('a document no pane shows any more is let go, though what is kept of its file stays', async () => {
+  setFlagsFromString('--expose-gc');
+  const gc = runInNewContext('gc') as () => void;
+  const w = world();
+  const follower = async (path: string, rewrite: boolean): Promise<WeakRef<object>> => {
+    const store = open(doc(4), path);
+    // What follows a document is reached through it, as its view is.
+    const view = { path };
+    store.subscribe(() => void view.path);
+    w.show({ store });
+    if (rewrite) await store.reload(enc.encode(doc(4, { 1: 'x' })));
+    return new WeakRef(view);
+  };
+  const left = [await follower('/r/one.md', false), await follower('/r/two.md', true)];
+  w.settle();
+  w.show();
+  for (let i = 0; i < 10 && left.some((ref) => ref.deref() !== undefined); i++) {
+    await new Promise((resolve) => setImmediate(resolve));
+    gc();
+  }
+  assert.deepEqual(left.map((ref) => ref.deref()), [undefined, undefined], 'still held');
+  assert.ok(w.since.keptBytes() > 0, 'the bytes to compare with are kept for the tab');
 });

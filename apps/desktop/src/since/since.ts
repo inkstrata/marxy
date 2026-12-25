@@ -128,6 +128,8 @@ function startsWith(whole: Uint8Array, start: Uint8Array): boolean {
   return true;
 }
 
+const NOT_FOLLOWING = (): void => {};
+
 const byTimer = (fn: () => void, ms: number): (() => void) => {
   const t = setTimeout(fn, ms);
   return () => clearTimeout(t);
@@ -316,7 +318,9 @@ export function createSince(deps: SinceDeps): SinceTracker {
     const touched: string[] = [];
     for (const r of records.values()) {
       if (!r.store || now.has(r.store)) continue;
+      // The record stays with its tab and the store does not: its way out holds the store, so that goes too.
       r.offStore();
+      r.offStore = NOT_FOLLOWING;
       r.store = null;
       r.page = null;
       r.walk = null;
@@ -333,7 +337,7 @@ export function createSince(deps: SinceDeps): SinceTracker {
         continue;
       }
       if (!r) {
-        r = { path, held: null, size: 0, hash: null, base: null, lost: null, unseen: false, places: null, found: null, stale: false, walk: null, store: null, offStore: () => {}, grows, page: null, waiting: null, waitingSince: 0 };
+        r = { path, held: null, size: 0, hash: null, base: null, lost: null, unseen: false, places: null, found: null, stale: false, walk: null, store: null, offStore: NOT_FOLLOWING, grows, page: null, waiting: null, waitingSince: 0 };
         hold(r, disk);
       } else {
         r.offStore();
