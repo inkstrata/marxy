@@ -76,6 +76,16 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
    a click and the Links panel both find a heading through `headingStartsById`, so what Links says leads nowhere is
    what a click cannot land on. A click lands through the view's `landOn`, as an open lands on a place: held while the
    page is set, and newer than a place an open still under way was asked to land on, which then gives way to it.
+   A big page's first screen does not wait for the whole. The worker answers first with the document's first part
+   (`parseFirstPart`: some 64 KB, cut where a block begins that no later line can join), which is rendered, sanitised and
+   mounted alone; the store is made without a parse and takes the whole one when it comes (`takeParse`). The whole is then
+   rendered in slices as ever, and `view/first-screen.ts` joins it to the page: a block equal to the one there leaves it in
+   place, one that differs (a reference defined below the cut) takes its place, and the rest go behind. So the finished
+   page is the whole render's, node for node, and where it cannot be made in pieces the page is set whole. Until then
+   `RenderedView.coming` says what is not here yet: a cursor key, a click on a block, a link to a heading and a landing
+   further down wait for it and are made in order when it comes, the panels say Reading, find counts so far, a copy of the
+   whole page is refused in words, export and the file watch start after it. A file with a place to land on past its
+   middle, and one with no safe cut, is shown whole.
 7. **Mount.** `apps/desktop/src/view/rendered-view.ts` puts the page into the pane: two screens from the
    landing place at once, the rest in idle slices (`render/progressive.ts`), one a frame, each cut by the elements it
    brings (3,000) and put in with one insertion, with no layout read inside it; find and a copy of the whole page also read the blocks not yet appended

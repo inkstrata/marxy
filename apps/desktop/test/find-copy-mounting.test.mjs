@@ -38,6 +38,12 @@ async function withPage(fn) {
     // held part-mounted, on screen, until `window.__holdMount` is cleared. Blocks asked for (a find landing) still come.
     await holdMount(page);
     await bootTwoPanes(page, { files, open: ['/r/long.md'] });
+    // Its first part is shown before the rest is made (first-screen.test.mjs has that moment): here every block is made.
+    await page.evaluate(async () => {
+      const { pendingBlocks, stillArriving } = await import('/src/render/progressive.ts');
+      const doc = document.getElementById('doc');
+      while (pendingBlocks(doc) === null || stillArriving(doc)) await new Promise((r) => setTimeout(r, 20));
+    });
     const mod = (await page.evaluate(() => navigator.platform)) === 'MacIntel' ? 'Meta' : 'Control';
     await fn(page, mod);
   } finally {

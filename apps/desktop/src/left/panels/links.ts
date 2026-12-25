@@ -166,7 +166,7 @@ const panel: PanelDef<LinksState> = {
       body.append(emptyFor(ctx, 'links'));
       return;
     }
-    if (!mayRead(path, pane.content.store()?.snapshot().buffer.bytes.length ?? 0)) {
+    if (!mayRead(path, pane.content.store()?.snapshot().buffer.bytes.length ?? 0) || pane.view.coming()) {
       body.append(empty('Reading…'));
       return;
     }

@@ -217,7 +217,7 @@ test('a large document opened beside another is parsed in the worker and is the 
       const parsedAs = await marks(page, 'parsed');
       assert.equal(parsedAs.length, 2, `${name}: each document was parsed once`);
       assert.equal(parsedAs[0], '', `${name}: the first pane's small document was parsed whole`);
-      assert.equal(parsedAs[1], 'worker', `${name}: the parse was made in the worker`);
+      assert.match(parsedAs[1] ?? '', /^worker/, `${name}: the parse was made in the worker`);
       assert.deepEqual(beside, alone, `${name}: beside is the page alone`);
       // The small pane's page was not touched by the large one's open.
       const left = await page.evaluate(`(${signatureOf})(window.__marxyHandle.panes().panes[0].article)`);

@@ -60,16 +60,17 @@ export function buildAppContext(handle: AppHandle | null = appHandle()): AppCont
   const hidden = runtime?.article?.closest('[hidden]') != null;
   const selection: AppContext['selection'] =
     runtime && handle && !hidden ? handle.selection.state().selection : { kind: 'none' };
+  const whole = (): AppContext['selection'] => handle?.selection.settled?.(selection) ?? selection;
   return {
     // AppShell narrows the real shell; clipboardWrite is on every real one.
     shell: runtime?.shell ?? (handle?.shell as AppContext['shell'] | undefined) ?? NO_SHELL,
     selection,
     document: store,
     operationInput() {
-      return runtime ? operationInputFor(selection, runtime.document, runtime.buffer) : null;
+      return runtime ? operationInputFor(whole(), runtime.document, runtime.buffer) : null;
     },
     operationInputs() {
-      return runtime ? operationInputsFor(selection, runtime.document, runtime.buffer) : [];
+      return runtime ? operationInputsFor(whole(), runtime.document, runtime.buffer) : [];
     },
     renderedPage() {
       return runtime ? { article: runtime.article, buffer: runtime.buffer, version: runtime.version } : null;

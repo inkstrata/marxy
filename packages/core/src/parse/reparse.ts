@@ -199,7 +199,7 @@ function indexAfter(index: DefinitionIndex, restart: number, oldEnd: number, rep
  * a definition renders no block, so it stands between two blocks, and a blank line closes it as it closes a
  * paragraph. The line is fresh when only blanks, with a blank line among them, follow the last of them.
  */
-function freshAmong(bytes: Uint8Array, entries: readonly DefinitionEntry[], prior: Block, at: number): boolean {
+export function freshAmong(bytes: Uint8Array, entries: readonly DefinitionEntry[], prior: Block, at: number): boolean {
   const between = entriesIn(entries, prior.src.end, at);
   if (between.length === 0) return fresh(bytes, prior, at);
   if (prior.type === 'codeBlock' && !fenced(bytes, prior)) return false;
@@ -236,7 +236,7 @@ export function lineEndAfter(bytes: Uint8Array, at: number): number {
 }
 
 /** A document over `bytes` with these children and the file's definitions, its line starts registered as `parseMarkdown` does. */
-export function documentOf(file: string, bytes: Uint8Array, children: readonly Block[], index: DefinitionIndex): Document {
+export function documentOf(file: string, bytes: Uint8Array, children: readonly Block[], index: DefinitionIndex | 'unknown'): Document {
   const document: Document = { type: 'document', src: { file, start: 0, end: bytes.length }, path: file, children };
   registerLineStarts(document, () => lineStarts(bytes));
   setDefinitionIndex(document, index);
