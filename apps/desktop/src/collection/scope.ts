@@ -2,7 +2,7 @@
 // collection.toml in file order, then the twelve recent roots. One entry per path; the earliest root
 // in scope wins, so a folder nested in a repository is listed as part of it.
 import type { IndexEntry } from '@marxy/core';
-import { isUnderRoot } from '@marxy/core/src/index-model/paths.ts';
+import { isUnderRoot } from '@marxy/core';
 import type { RootRank } from '../palette/search.ts';
 
 /**

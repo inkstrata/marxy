@@ -2,9 +2,8 @@
 // in them. Each stays a root of its own and keeps every file under it, so that letting go of either loses none of the
 // other's. What both hold is published once, under the nearer of the two, whichever was opened first; and what one of
 // them has listed is lent to the other, so the folder they share is not walked again.
-import type { IndexEntry } from '@marxy/core';
-import { fileKey } from '@marxy/core';
-import { dirname, isUnderRoot, normalizePath, pathUnder, type IgnoreRule } from '@marxy/core/src/index-model/index.ts';
+import type { IgnoreRule, IndexEntry } from '@marxy/core';
+import { dirname, fileKey, isUnderRoot, normalizePath, pathUnder } from '@marxy/core';
 import type { IndexLoadShell } from './walk.ts';
 
 type Listing = Awaited<ReturnType<IndexLoadShell['readDir']>>;
