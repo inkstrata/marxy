@@ -333,7 +333,7 @@ async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | 
     if (st.opt.pages) for (const p of J.ticked) pages.push({ path: `pages/${stemOf(basename(p))}.html`, bytes: enc.encode(htmlDocument({ title: basename(p), html: await pageHtmlOf(handle, p, { ...st, folds: 'open', notes: false }), colours: article ? lookColours(article) : PAPER })) });
     const ents = bundleEntries(files, st.opt, { pointed: pointed.entries, pages });
     const man = await manifestOf(J.name, ents, leftOut(files, st.opt, pointed.entries.length, pointed.unread), st.opt.manifest, peek);
-    if (peek) return man;
+    if (peek) return gone() ? null : man;
     const all = st.opt.manifest ? [...ents, { path: MANIFEST, bytes: enc.encode(man) }] : ents;
     const [one, ...more] = st.opt.pointed ? pointed.unread : [];
     const missing = one === undefined ? undefined : `the links of ${more.length ? `${more.length + 1} files` : one} could not be read, so files ${more.length ? 'they point' : 'it points'} to may be missing`;
