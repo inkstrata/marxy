@@ -167,8 +167,11 @@ asked. The rule reads the first 64 characters of a block, across its inline elem
 
 - **An id** is one to three groups of one to eight capitals joined by hyphens, then a number of up to four digits, with an
   optional hyphen before it and an optional small letter after it: `MT-02`, `B174`, `REL-WIN-12b`.
+- **The line's own id ends where the author ended it:** a space, a tag, a separator or the end of the line stands next. A line
+  whose text runs straight on (`REL-04.1`, `R10, R11:`, `MT-01/MT-02`, `TYP-04's`), or that opens with a range or a list of ids
+  (`F63 – F70`, `B174 and B185`: a sign or a word of up to three letters between two), is no finding and stays ordinary text.
 - **A tag** is a square bracket of 1 to 24 characters straight after the id, never a link: `[SHOULD]`.
-- **A separator** after the id is `·`, `:`, `.`, a dash or a hyphen, with a space after it.
+- **A separator** after the id is `·`, `:`, `.`, a dash or a hyphen, with a space or the end of the line after it.
 
 | Where | It is a finding when |
 | --- | --- |

@@ -10,7 +10,7 @@
 //
 // Classes, spans and `<wbr>`s only: no character is added or taken away, so `textContent`, a copy, find and every byte offset
 // are what they were. Marking a page twice marks it once.
-import { headingIsFinding, LEAD_CHARS, type Lead, leadOf, listHasFindings } from '@marxy/core';
+import { headingIsFinding, LEAD_CHARS, type Lead, leadOf, listHasFindings, NOT_TEXT } from '@marxy/core';
 
 const NAME_CLASS = 'marxy-name';
 /** The longest piece kept whole: a longer one would hold its column open, so its whole run is left to the engine. */
@@ -77,35 +77,31 @@ const PARTS = '.marxy-hung, .marxy-id, .marxy-tag';
 const ID_CHARS = '--marxy-id-chars';
 /** A list with an id longer than this has its ids at the head of their lines: in the margin they would stand far out. */
 const HANG_CHARS = 12;
-/** What stands in a line and is no text of it: a line's end, a box, a note's number. */
-const IN_LINE = 'br, img, input, svg, video, sup, .marxy-math-inline';
-/** What ends the text a block opens with: one of those, or a block inside it. */
-const ENDS = `${IN_LINE}, ul, ol, dl, pre, table, blockquote, div, details, hr, h1, h2, h3, h4, h5, h6, .marxy-math`;
+/** What stands in a line and is no text of it: a box, a formula, a note's number. */
+const IN_LINE = 'img, input, svg, video, sup, .marxy-math-inline';
+/** What ends the text a block opens with: one of those, a line's end, or a block inside it. */
+const ENDS = `${IN_LINE}, br, ul, ol, dl, pre, table, blockquote, div, details, hr, h1, h2, h3, h4, h5, h6, .marxy-math`;
 
 interface Opening {
   readonly nodes: readonly Text[];
   readonly lead: Lead | null;
-  /** The id is all there is on its line: what follows is a block, or nothing. */
-  readonly alone: boolean;
 }
 
 /** The text `block` opens with, over the inline elements it stands in, no further than the rule reads, and what the rule says. */
 function openingOf(block: Element): Opening {
   const nodes: Text[] = [];
   let text = '';
-  let inLine = false;
   const walker = block.ownerDocument.createTreeWalker(block, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node !== null && text.length < LEAD_CHARS; node = walker.nextNode()) {
     if (node.nodeType === Node.TEXT_NODE) {
       nodes.push(node as Text);
       text += (node as Text).data.slice(0, LEAD_CHARS);
     } else if ((node as Element).matches(ENDS) || (node.nodeName === 'P' && text.trim() !== '')) {
-      inLine = (node as Element).matches(IN_LINE);
+      if ((node as Element).matches(IN_LINE)) text += NOT_TEXT;
       break;
     }
   }
-  const lead = leadOf(text);
-  return { nodes, lead, alone: lead?.alone === true && !inLine };
+  return { nodes, lead: leadOf(text) };
 }
 
 /** The text from `from` to `to` of `nodes` as a node of its own, or null when it does not stand in one of them. */
@@ -139,7 +135,7 @@ function wrap(node: Text, ...classes: readonly string[]): HTMLElement {
 }
 
 /** Marks the parts `block` opens with, last first, since each cut leaves the text before it where it was. False: the id stands in no one place. */
-function markLead(block: HTMLElement, { nodes, lead, alone }: Opening, hang: boolean): boolean {
+function markLead(block: HTMLElement, { nodes, lead }: Opening, hang: boolean): boolean {
   if (lead === null) return false;
   const tag = lead.tag === '' ? null : cut(nodes, lead.tagStart, lead.tagStart + lead.tag.length);
   // A bracket that is the words of a link goes somewhere: it is no tag.
@@ -148,7 +144,7 @@ function markLead(block: HTMLElement, { nodes, lead, alone }: Opening, hang: boo
   const id = cut(nodes, lead.idStart, lead.idEnd);
   if (id === null) return false;
   // A float gives its line no height: an id with nothing after it is in the line, which it then holds open (base.css).
-  const hung = alone ? 'marxy-hung marxy-alone' : 'marxy-hung';
+  const hung = lead.alone ? 'marxy-hung marxy-alone' : 'marxy-hung';
   if (separator !== null) wrap(separator, `${hung} marxy-separator`, 'marxy-id');
   if (hang) wrap(id, separator === null ? hung : `${hung} marxy-joined`, 'marxy-id');
   else wrap(id, 'marxy-id');

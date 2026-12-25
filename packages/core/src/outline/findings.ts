@@ -12,8 +12,19 @@ export const LEAD_CHARS = 64;
 const ID = '[A-Z]{1,8}(?:-[A-Z]{1,8}){0,2}-?\\d{1,4}[a-z]?';
 const OPENS = new RegExp(`^${ID}(?!\\w)`);
 const WHOLE = new RegExp(`^${ID}$`);
-const TAG = /^\s*(\[[^\][\n]{1,24}\])/;
-const SEPARATOR = /^\s?[\u00b7:.\u2013\u2014-](?=\s)/;
+const TAG = /^\s*(\[[^\][\n]{1,24}\])(?!\.?\w)/;
+const SEPARATOR = /^\s?[\u00b7:.\u2013\u2014-](?=\s|$)/;
+/**
+ * A second id after the first: joined by a sign or a short word (`R10 / R11`, `B174 and B185`) the two are a list. By a dash or
+ * a dot they are one (`F63 – F70`) only when they share their letters: `EDS-05 · CM6 on a phone` is an id and its sentence.
+ */
+const SECOND = new RegExp(`^(?:\\s*[,;/&+~\\u2192\\u2194]|\\s+\\p{Ll}{1,3}\\s|\\s*([\\u00b7\\u2010-\\u2015-]))\\s*(${ID})(?!\\w)`, 'u');
+/** The end of a range that is a number alone: `F63 – 70: the rows left`. */
+const TO_NUMBER = /^\s*[\u2010-\u2015-]\s*\d{1,4}[a-z]?\s*(?::|$)/;
+/** Stands in a block's text for what is in its line and is no text: a picture, a formula, a note's number. */
+export const NOT_TEXT = '\ufffc';
+
+const stemOf = (id: string): string => id.replace(/\d+[a-z]?$/, '');
 
 /** Where the parts a finding opens with stand in the text they were read from; a part that is not there is empty. */
 export interface Lead {
@@ -32,18 +43,30 @@ export interface Lead {
   readonly alone: boolean;
 }
 
-/** The id `text` opens with and the tag or separator after it, or null when it opens with none. */
+/**
+ * The id `text` opens with and the tag or separator after it, or null when it opens with none. It is the line's own id only
+ * where it ends there: a space, a tag, a separator with a space after it, or the end of the block stands next. Text that runs
+ * straight on (`REL-04.1`, `F63\u2013F70`, `R10, R11:`, `TYP-04's`) belongs with it, and such a line has no id: none is cut.
+ */
 export function leadOf(text: string): Lead | null {
   const head = text.slice(0, LEAD_CHARS);
   const idStart = head.length - head.trimStart().length;
   const id = OPENS.exec(head.slice(idStart))?.[0];
   if (id === undefined) return null;
   const idEnd = idStart + id.length;
+  // A block read no further than here does not say what stands next.
+  if (text.length >= LEAD_CHARS && idEnd + 2 >= LEAD_CHARS) return null;
   const rest = head.slice(idEnd);
   const tag = TAG.exec(rest);
-  const separatorEnd = idEnd + (tag === null ? (SEPARATOR.exec(rest)?.[0].length ?? 0) : 0);
+  const separator = tag === null ? (SEPARATOR.exec(rest)?.[0].length ?? 0) : 0;
+  if (tag === null && separator === 0 && /^\S/.test(rest)) return null;
+  if (TO_NUMBER.test(rest)) return null;
+  const stem = stemOf(id);
+  const second = SECOND.exec(rest);
+  if (second !== null && (second[1] === undefined || stemOf(second[2]!) === stem)) return null;
+  const separatorEnd = idEnd + separator;
   const end = tag === null ? separatorEnd : idEnd + tag[0].length;
-  return { id, stem: id.replace(/\d+[a-z]?$/, ''), tag: tag?.[1] ?? '', idStart, idEnd, separatorEnd, tagStart: end - (tag?.[1]?.length ?? 0), end, alone: tag === null && text.length < LEAD_CHARS && text.slice(end).trim() === '' };
+  return { id, stem, tag: tag?.[1] ?? '', idStart, idEnd, separatorEnd, tagStart: end - (tag?.[1]?.length ?? 0), end, alone: tag === null && text.length < LEAD_CHARS && text.slice(end).trim() === '' };
 }
 
 /** Whether `text` is an id and nothing else, as the first cell of a finding's row is. */
@@ -163,6 +186,7 @@ function runsOf(inlines: readonly Inline[], most: number): Run[] {
         case 'html':
           break;
         default:
+          if (node.type !== 'hardBreak') out.push({ text: NOT_TEXT, strong });
           return false;
       }
     }
@@ -173,7 +197,7 @@ function runsOf(inlines: readonly Inline[], most: number): Run[] {
 }
 
 const textOf = (runs: readonly Run[]): string => runs.map((run) => run.text).join('');
-const clean = (text: string): string => text.replace(/\s+/g, ' ').trim();
+const clean = (text: string): string => text.replaceAll(NOT_TEXT, '').replace(/\s+/g, ' ').trim();
 
 /** The strong run that stands first after the lead, else the text to its first full stop. */
 function sentenceOf(runs: readonly Run[], lead: Lead): string {
