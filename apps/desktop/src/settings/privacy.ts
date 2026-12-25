@@ -7,6 +7,7 @@
 // holds every other member of the `Shell` interface in `LOCAL_ONLY_CALLS`, so a call added to the shell without a row here fails the
 // test. "Nothing else leaves this Mac" is `NOTHING_ELSE`, and is drawn only beside that table.
 import type { AppShell } from '../app.ts';
+import type { OwnFolderShell } from '../app-types.ts';
 
 /** The sentence the page ends the list with. It is true while `privacy.test.ts` passes. */
 export const NOTHING_ELSE = 'Nothing else leaves this Mac.';
@@ -66,7 +67,7 @@ export const LEAVES_THIS_MAC: readonly LeaveRow[] = [
  * `revealInExternalEditor` runs the program you named as `external_editor` on a file path: what that program does is its own.
  */
 export const LOCAL_ONLY_CALLS: readonly string[] = [
-  'readFile', 'writeFileAtomic', 'writeFileNew', 'stat', 'fileOrigin', 'readHead', 'readTail', 'readRange', 'imageFacts', 'listArchive', 'readArchiveEntry', 'readArchiveHeads', 'tablesOpen', 'tablesRows', 'tablesBlob', 'watch', 'openDialog',
+  'can', 'readFile', 'writeFileAtomic', 'writeFileNew', 'stat', 'fileOrigin', 'readHead', 'readTail', 'readRange', 'imageFacts', 'listArchive', 'readArchiveEntry', 'readArchiveHeads', 'tablesOpen', 'tablesRows', 'tablesBlob', 'watch', 'openDialog',
   'revealInExternalEditor', 'clipboardTypes', 'clipboardRead', 'assetUrl', 'onOpenFiles', 'platform', 'startupMarks', 'args', 'mark',
   'quit', 'readDir', 'markBrowsed', 'browseDir', 'browseAgain', 'computer', 'readRest', 'realPath', 'setTitle', 'setFullscreen', 'isFullscreen', 'imageSize', 'configPaths', 'allowAssetScope',
   'saveDialog', 'onCloseRequested', 'confirmClose', 'searchContent',
@@ -81,7 +82,7 @@ export interface FileKind {
   /** Whether a file name in the folder belongs to this row. */
   readonly matches: (name: string) => boolean;
   /** For a family of files: which of them stands for one item (a snapshot, a file's manifest), and how many items are said. */
-  readonly family?: { readonly item: (name: string) => boolean; readonly say: (items: number) => string };
+  readonly family?: { readonly item: (name: string, size: number) => boolean; readonly say: (items: number) => string };
 }
 
 /** Marxy's own files, in the order the page lists them. Documents are never among them. */
@@ -122,9 +123,10 @@ export const STORED_FILES: readonly FileKind[] = [
     id: 'drafts',
     name: 'draft-01 to draft-99',
     folder: 'data',
-    holds: 'What you typed and have not saved, so that a crash does not take it: the changed places of a file, a few words around each and the file’s path; the whole text of a new document, or of a file another program changed meanwhile. Emptied when you save, undo the changes or close without saving. Never sent anywhere.',
+    holds: 'What you typed and have not saved, so that a crash does not take it: the changed places of a file, a few words around each and the file’s path; the whole text of a new document, or of a file another program changed meanwhile. Emptied when you save, undo the changes, close without saving or throw them away, and all of them when you turn off Keep unsaved changes here. Never sent anywhere.',
     matches: (n) => /^draft-(?!00)\d\d$/.test(n),
-    family: { item: () => true, say: (n) => `${n} numbered ${n === 1 ? 'file' : 'files'}, used again` },
+    // The files are used again and never deleted: one with nothing in it keeps nothing.
+    family: { item: (_, size) => size > 0, say: (n) => (n === 0 ? 'nothing kept now' : `${n} ${n === 1 ? 'file holds' : 'files hold'} something`) },
   },
 ];
 
@@ -139,7 +141,7 @@ export interface StoredFile {
   readonly items: number;
 }
 
-type StoredShell = Pick<AppShell, 'readDir' | 'configPaths'>;
+type StoredShell = Pick<AppShell, 'readDir'> & OwnFolderShell;
 
 const trimDir = (p: string): string => (p.length > 1 ? p.replace(/[\\/]+$/, '') : p);
 const dirname = (p: string): string => {
@@ -152,7 +154,7 @@ const dirname = (p: string): string => {
  * that cannot be listed reports its files as not written; the page says so.
  */
 export async function storedOnThisMac(shell: StoredShell): Promise<readonly StoredFile[]> {
-  const paths = shell.configPaths === undefined ? null : await shell.configPaths().catch(() => null);
+  const paths = shell.can.ownFolder ? await shell.configPaths().catch(() => null) : null;
   if (paths === null) return [];
   const folders = { config: dirname(paths.config), data: trimDir(paths.data) };
   // config.toml is whatever the shell says the config file is called; the rest are Marxy's own names.
@@ -164,7 +166,7 @@ export async function storedOnThisMac(shell: StoredShell): Promise<readonly Stor
   return STORED_FILES.map((listed) => {
     const kind = listed.id === 'config' ? { ...listed, name: configName, matches: (n: string) => n === configName } : listed;
     const found = within(kind.folder).filter((f) => !f.isDir && kind.matches(f.path.split(/[\\/]/).pop() ?? ''));
-    const items = kind.family ? found.filter((f) => kind.family!.item(f.path.split(/[\\/]/).pop() ?? '')).length : found.length;
+    const items = kind.family ? found.filter((f) => kind.family!.item(f.path.split(/[\\/]/).pop() ?? '', f.size)).length : found.length;
     return { kind, folder: folders[kind.folder], count: found.length, bytes: found.reduce((n, f) => n + f.size, 0), items };
   });
 }

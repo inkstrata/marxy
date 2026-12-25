@@ -1,6 +1,6 @@
 // Command registry: palette and keyboard share one list.
 import type { Buffer, Operation, OperationInput } from '@marxy/core';
-import type { Shell } from '@marxy/shell-api';
+import type { Shell, ShellNeed } from '@marxy/shell-api';
 import type { Selection } from '../selection/selection.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { attachDocumentEdits } from './edits.ts';
@@ -10,11 +10,11 @@ import type { NoticeKind } from '../notices/index.ts';
 export interface AppContext {
   /**
    * `clipboardWrite` is the fallback where the shell has no native pasteboard; `writeCopy` writes through
-   * `clipboardWriteItem`. `readFile` and `configPaths` let Copy as read `copy_format`. `clipboardTypes` and
+   * `clipboardWriteItem`. `readFile` and `configPaths` let Copy as read `copy_format`, and `can` says what a command may be offered for. `clipboardTypes` and
    * `clipboardRead` are for a paste, and only a paste.
    */
-  readonly shell: Pick<Shell, 'clipboardWrite'> &
-    Partial<Pick<Shell, 'clipboardWriteItem' | 'clipboardTypes' | 'clipboardRead' | 'readFile' | 'configPaths'>>;
+  readonly shell: Pick<Shell, 'can' | 'clipboardWrite' | 'readFile' | 'configPaths'> &
+    Partial<Pick<Shell, 'clipboardWriteItem' | 'clipboardTypes' | 'clipboardRead'>>;
   readonly selection: Selection;
   /** The open document's store, or null: operations, undo and save are its transitions. */
   readonly document: DocumentStore | null;
@@ -58,6 +58,11 @@ export interface Command {
   readonly group: 'document' | 'selection' | 'view' | 'app' | 'transform';
   /** `false`: a door with a row of its own elsewhere (the toolbar's Transform button), so the palette does not list it. */
   readonly listed?: false;
+  /**
+   * What it needs of the shell. Where the shell cannot, the command is absent: never offered, by a key, a menu or its name
+   * (`offeredWhere`), so its `when` need not ask.
+   */
+  readonly needs?: readonly ShellNeed[];
   when(ctx: AppContext): boolean;
   /** Why the command is not offered now, when that is worth saying where its button is drawn (the strip's title); null when it is offered or there is nothing to say. */
   unavailable?(ctx: AppContext): string | null;
@@ -66,6 +71,18 @@ export interface Command {
   /** Quiet words at the end of its row in the verb menu, where a chord goes: what the selection is now ("terminal session"). */
   detail?(ctx: AppContext): string | null;
   run(ctx: AppContext): Promise<void>;
+}
+
+/** `cmd` as every caller has it: with nothing the shell cannot do among what it says it can run now, nor a reason for it. */
+export function offeredWhere(cmd: Command): Command {
+  const { needs } = cmd;
+  if (needs === undefined) return cmd;
+  const able = (ctx: AppContext): boolean => needs.every((need) => ctx.shell.can[need]);
+  return {
+    ...cmd,
+    when: (ctx) => able(ctx) && cmd.when(ctx),
+    unavailable: (ctx) => (able(ctx) ? (cmd.unavailable?.(ctx) ?? null) : null),
+  };
 }
 
 /** The first of the context's inputs the operation accepts: its own node first, then the widened ones. */

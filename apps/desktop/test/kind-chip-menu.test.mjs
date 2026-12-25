@@ -44,7 +44,8 @@ for (const width of [800, 1400]) {
       await bootTwoPanes(page, { files: { [PATH]: BODY }, open: [PATH] });
       await page.evaluate(async () => {
         const { commands } = await import('/src/commands/index.ts');
-        await commands().find((c) => c.id === 'kind.chip').run({});
+        const { buildAppContext } = await import('/src/selection/bind.ts');
+        await commands().find((c) => c.id === 'kind.chip').run(buildAppContext());
       });
       await page.waitForSelector('.marxy-verb-menu');
       const rows = await measure(page);

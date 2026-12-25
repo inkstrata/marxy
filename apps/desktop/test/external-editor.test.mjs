@@ -68,6 +68,8 @@ async function withPage(fn) {
     await page.waitForFunction(() => typeof window.marxyPaletteBoot?.start === 'function');
     await page.evaluate(async ({ files, argv }) => {
       window.__boot = await window.marxyPaletteBoot.start(files, argv, []);
+      // The browser build starts no programs; this shell takes the call, as the desktop's does.
+      window.__boot.handle.shell.allow({ runPrograms: true });
     }, { files: { [DOC]: Buffer.from(TEXT).toString('base64') }, argv: [DOC] });
     await page.waitForFunction(() => document.body.dataset.marxyMode === 'rendered' && document.querySelector('#doc h2'));
     // The command keys are installed right after the rendered selection, which names itself last.
@@ -115,6 +117,17 @@ test('Mod+Alt+E in Source, with focus in the editor, opens the cursor line', () 
     await pressOpenInEditor(page, () => window.__boot.handle.shell.calls.some((c) => c.method === 'revealInExternalEditor'));
     assert.deepEqual(await revealCalls(page), [[DOC, 7]]);
     assert.equal(await page.evaluate(() => document.body.dataset.marxyMode), 'source');
+  }));
+
+test('a shell that starts no programs has no such command, and the chord does nothing', () =>
+  withPage(async (page) => {
+    await page.evaluate(() => window.__boot.handle.shell.allow({ runPrograms: false }));
+    await page.keyboard.press(`${await modOf(page)}+Alt+KeyE`);
+    // The next press is heard after it, by the same dispatcher: once Source is up, the first has had its turn.
+    await page.keyboard.press(`${await modOf(page)}+e`);
+    await page.waitForFunction(() => document.body.dataset.marxyMode === 'source');
+    assert.deepEqual(await revealCalls(page), []);
+    assert.deepEqual(await notices(page), []);
   }));
 
 test('a refused open shows exactly one notice with the reason', () =>

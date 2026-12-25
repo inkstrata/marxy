@@ -16,6 +16,7 @@ function memoryShell(files: Record<string, string> = {}) {
   return {
     disk,
     shell: {
+      can: { ownFolder: true },
       configPaths: async () => ({ config: '/cfg/config.toml', data: '/data' }),
       readFile: async (path: string) => {
         const f = disk.get(path);

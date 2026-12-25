@@ -27,7 +27,8 @@ test('a link in a page leads to any file or folder under it, whatever its kind',
 test('tab width: a Markdown page keeps the default and reads no .editorconfig; any other file looks for one', async () => {
   for (const [path, reads] of [['/r/q/report.qmd', false], ['/r/m/a.md', false], ['/r/t/main.ts', true], ['/r/n/NOTICE', true]] as const) {
     const asked: string[] = [];
-    const shell = { readFile: async (p: string): Promise<Uint8Array> => { asked.push(p); throw new Error('none'); } };
+    const read = async (p: string): Promise<Uint8Array> => { asked.push(p); throw new Error('none'); };
+    const shell = { readFile: read, readHead: read, readDir: async () => [], markOpened: async () => undefined };
     // A folder each: the walk is kept per folder. The editor's own module needs a window; what matters here happened
     // before it is reached.
     await updateTabWidthResolver(path, shell).catch(() => undefined);

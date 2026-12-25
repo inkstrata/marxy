@@ -9,10 +9,11 @@ import { shownChord } from '../keys/keymap.ts';
 import { setAppHandle } from '../commands/app-handle.ts';
 import type { AppHandle } from '../app.ts';
 import { DISK_CHANGED_CHOOSE } from '../notices/disk.ts';
+import { createMemoryShell } from '../shell/memory.ts';
 import { openDocumentStore, type DocumentStore } from '../document/store.ts';
 
 const ctx = {
-  shell: { clipboardWrite: async () => {} },
+  shell: createMemoryShell({}),
   selection: { kind: 'none' },
   document: null,
   operationInput: () => null,

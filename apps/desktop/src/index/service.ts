@@ -11,6 +11,7 @@
 // A home-sized root (`home-sized.ts`) is walked under a directory budget with one notice when it is hit,
 // never lists the home folders macOS guards, and a recent one is served from its snapshot only.
 import type { IndexEntry } from '@marxy/core';
+import type { OwnFolderShell } from '../app-types.ts';
 import { INDEX_LIMITS } from '@marxy/core/src/contracts/index-entry.ts';
 import { KINDS as KIND_NAMES } from '@marxy/core/src/contracts/kinds.ts';
 import { planEvents, type FileEvent } from '@marxy/core/src/index-model/apply-events.ts';
@@ -194,17 +195,17 @@ const HEAD_BYTES = 256 * 1024;
 /** `path` is `root` or lies under it: strict and lexical (`pathUnder`), whatever the root's name looks like. */
 const isUnder = isUnderRoot;
 
-/** `configPaths` and `writeFileAtomic` are optional: a shell without them keeps no snapshot. */
+/** A shell with no folder of Marxy's own, or without `writeFileAtomic`, keeps no snapshot. */
 export type IndexServiceShell = IndexLoadShell &
-  MarkShell & {
+  MarkShell &
+  OwnFolderShell & {
     /** The patch path's two narrow reads: one file's stat, and at most the head of a markdown file. */
     stat(path: string): Promise<{ path: string; size: number; mtimeMs: number; isDir: boolean } | null>;
     readHead(path: string, maxBytes: number): Promise<Uint8Array>;
-    /** The end of a session, for its title (./session-titles.ts); with a shell that lacks it, each goes by its file's name. */
-    readTail?(path: string, maxBytes: number): Promise<Uint8Array>;
+    /** The end of a session, for its title (./session-titles.ts). */
+    readTail(path: string, maxBytes: number): Promise<Uint8Array>;
     /** A path with every symlink and `..` resolved by the OS; a shell without it keeps the spelling it was given. */
     realPath?(path: string): Promise<string>;
-    configPaths?(): Promise<{ config: string; data: string }>;
     writeFileAtomic?(path: string, bytes: Uint8Array): Promise<void>;
     /** Tells the shell a folder is one the reader chose for the index, so its commands read it (`AppShell.markOpened`). */
     markOpened?(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<unknown>;
@@ -218,7 +219,7 @@ export type IndexServiceShell = IndexLoadShell &
  * sits flat in the data directory instead.
  */
 async function snapshotPath(shell: IndexServiceShell, root: string): Promise<string | undefined> {
-  if (!shell.configPaths || !shell.writeFileAtomic) return undefined;
+  if (!shell.can.ownFolder || !shell.writeFileAtomic) return undefined;
   try {
     const { data } = await shell.configPaths();
     const digest = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(root));
@@ -418,7 +419,7 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
   const homeDir = (): Promise<string | undefined> => {
     homeRead ??= (async () => {
       try {
-        if (!shell.configPaths) return undefined;
+        if (!shell.can.ownFolder) return undefined;
         const home = inferHomeFromConfig((await shell.configPaths()).config);
         homeKnown = home === '/' ? undefined : normalizePath(home);
         return home === '/' ? undefined : home;

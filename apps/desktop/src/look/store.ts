@@ -21,11 +21,11 @@ import {
 } from '@marxy/theme';
 import { dirname, joinPath } from '@marxy/core/src/index-model/paths.ts';
 import { failureText, readOrMissing } from '@marxy/core/src/util/read-or-missing.ts';
-import type { AppShell } from '../app-types.ts';
+import type { AppShell, OwnFolderShell } from '../app-types.ts';
 import { notify, type NoticeInput } from '../notices/index.ts';
 import { noteWritten } from '../theme/written.ts';
 
-type Shell = Pick<AppShell, 'readFile' | 'writeFileAtomic' | 'readDir'> & Partial<Pick<AppShell, 'configPaths'>>;
+type Shell = Pick<AppShell, 'readFile' | 'writeFileAtomic' | 'readDir'> & OwnFolderShell;
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -175,8 +175,7 @@ export async function loadLooks(from: Shell, say: (n: NoticeInput) => unknown = 
   shell = from;
   tell = say;
   try {
-    const paths = from.configPaths ? await from.configPaths() : null;
-    dir = paths ? dirname(paths.config) : '';
+    dir = from.can.ownFolder ? dirname((await from.configPaths()).config) : '';
   } catch {
     dir = '';
   }

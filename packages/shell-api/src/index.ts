@@ -436,11 +436,57 @@ export type ShellError = {
 };
 
 /**
+ * What a shell can do, said once by each shell. A feature, a command or a kit that needs one of these reads it here and is
+ * not offered without it; nobody looks whether a call is there. What the record says no to, the call refuses as well
+ * (`unsupported`), so a page that never asked gets no further than one that did (`shell-promises.ts` holds every shell to that).
+ *
+ * A shell has one record for its whole life, and an answer in it may turn to no while the app runs: read it when it is
+ * needed (`shell.can.watch`), and never keep a copy. Every answer is a yes the reader gains by, so a new one starts as no.
+ */
+export interface ShellCan {
+  /**
+   * Which files the reader's own can be. `disk`: any on this computer, once opened or in a folder they chose, and the
+   * computer can be browsed (`computer`, `markBrowsed`). `granted`: only what the system handed over, a file or a folder at a
+   * time; what lies beside it is not there to be asked for.
+   */
+  readonly files: 'disk' | 'granted';
+  /**
+   * Marxy has a config folder and a data folder of its own (`configPaths`): settings, places, notes, what was read last. A
+   * no that comes while the app runs refuses `configPaths` and whatever asks the record from then on. It does not stop what
+   * already has its file's path from before: a reading place, a file's trust or a choice to read it as bytes is still written there.
+   */
+  readonly ownFolder: boolean;
+  /** It hears of a change another program makes in a folder (`watch`). */
+  readonly watch: boolean;
+  /** It shows the system's own picker for a file or a folder to open (`openDialog`). */
+  readonly pick: boolean;
+  /** It hands a web or mail address to the program the system opens it in (`openExternal`). */
+  readonly openLinks: boolean;
+  /** It hands a file to the program the system opens it in (`openInSystem`, `open`). */
+  readonly openFiles: boolean;
+  /** It shows a file in the system's file manager (`openInSystem`, `reveal`). */
+  readonly reveal: boolean;
+  /** It starts programs the reader named in config.toml: a `[[command]]`, the external editor. */
+  readonly runPrograms: boolean;
+  /** It reads a file's past from the repository it lies in (`historyLog`, `historyRead`), which is git, started. */
+  readonly readHistory: boolean;
+  /** It reaches the network, for an image the reader asked for and nothing else (`fetchRemoteImage`). */
+  readonly fetchImages: boolean;
+  /** The system draws a menu bar for it, which the app's commands fill. */
+  readonly menuBar: boolean;
+}
+
+/** An answer of the record that is yes or no: what a feature can say it needs. */
+export type ShellNeed = { [K in keyof ShellCan]: ShellCan[K] extends boolean ? K : never }[keyof ShellCan];
+
+/**
  * Every privileged operation. `apps/desktop/test/support/shell-promises.ts` asks every shell for what these comments promise of
  * files (its head says what it leaves out): a promise that changes changes there too. A path is absolute, else `invalid`; one with a
  * `..` in it, or that the reader neither opened nor chose, is `outside`.
  */
 export interface Shell {
+  /** What this shell can do. The same object for the shell's whole life. */
+  readonly can: ShellCan;
   /** Raw bytes; the buffer layer decodes and keeps the original for byte-faithful saves. A link is followed; a folder is `refused`. */
   readFile(path: string): Promise<Uint8Array>;
   /**
@@ -641,7 +687,7 @@ export interface Shell {
   imageSize(path: string): Promise<{ width: number; height: number } | null>;
   /** Open an http, https, or mailto URL externally; other schemes reject with code unsupported. */
   openExternal(url: string): Promise<void>;
-  /** Resolved paths for app config and data directories. */
+  /** Resolved paths for app config and data directories. Refused (`unsupported`) without `can.ownFolder`. */
   configPaths(): Promise<{ config: string; data: string }>;
   /** Add a recursive asset-protocol scope for this session only. */
   allowAssetScope(dir: string): Promise<void>;
@@ -666,6 +712,10 @@ export interface Shell {
 /** No-op Shell used only for compile-time completeness checks. */
 function stubShellImpl(): Shell {
   return {
+    can: {
+      files: 'granted', ownFolder: false, watch: false, pick: false, openLinks: false, openFiles: false, reveal: false,
+      runPrograms: false, readHistory: false, fetchImages: false, menuBar: false,
+    },
     readFile: async () => new Uint8Array(),
     writeFileAtomic: async () => {},
     writeFileNew: async () => {},
@@ -730,6 +780,10 @@ void memoryShellLike;
 // @ts-expect-error fetchRemoteImage is required on Shell
 const _shellMissingFetchRemote: Shell = stubShellWithout('fetchRemoteImage');
 void _shellMissingFetchRemote;
+
+// @ts-expect-error can is required on Shell
+const _shellMissingCan: Shell = stubShellWithout('can');
+void _shellMissingCan;
 
 // @ts-expect-error confirmClose is required on Shell
 const _shellMissingConfirmClose: Shell = stubShellWithout('confirmClose');

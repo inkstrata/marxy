@@ -35,7 +35,7 @@ async function remember(ctx: AppContext, key: 'variant' | 'size' | 'theme', toml
 /** The theme folder a `theme` line of config.toml names (not a bundled name, not empty), or null. Never throws. */
 async function themeFolderNamed(): Promise<string | null> {
   const shell = appHandle()?.shell as AppShell | undefined;
-  if (!shell?.configPaths) return null;
+  if (!shell?.can.ownFolder) return null;
   try {
     const { config } = await shell.configPaths();
     const named = parseConfig(await shell.readFile(config)).config.theme?.trim() ?? '';

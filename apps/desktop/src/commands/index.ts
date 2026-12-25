@@ -31,7 +31,7 @@ import { paneFocusCommands } from './pane-focus.ts';
 import { paneCloseCommands } from './pane-close.ts';
 import { paneOpenCommands } from './pane-open.ts';
 import { paneSplitSameCommands } from './pane-split-same.ts';
-import { fromOperation, type Command } from './registry.ts';
+import { fromOperation, offeredWhere, type Command } from './registry.ts';
 import { selectionNavigationCommands } from './selection-nav.ts';
 import { cursorCommands } from './cursor.ts';
 import { linkCommands } from './link.ts';
@@ -103,5 +103,5 @@ export function commands(): readonly Command[] {
     ...menuCommands(),
     ...lineCommands(),
     ...OPERATIONS.map(fromOperation),
-  ]);
+  ].map(offeredWhere));
 }

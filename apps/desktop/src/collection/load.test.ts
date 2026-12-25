@@ -370,7 +370,7 @@ test('a file that cannot be read stops the save before a name is asked for; no c
   const failing = { ...h.shell, readFile: async () => { throw Object.assign(new Error('denied'), { code: 'permission' }); } };
   assert.equal(await beginSaveQuery(failing, { notify: h.notify }), null);
   assert.deepEqual(h.seen.map((n) => n.kind), ['error']);
-  const bare = { readFile: h.shell.readFile, mark: h.shell.mark };
+  const bare = { can: { ownFolder: false }, configPaths: h.shell.configPaths, readFile: h.shell.readFile, mark: h.shell.mark };
   const none = writerHarness(undefined);
   assert.equal(await beginSaveQuery(bare, { notify: none.notify }), null);
   assert.deepEqual(none.seen.map((n) => n.kind), ['refused']);
@@ -444,6 +444,7 @@ test('an edit made while the save is under way is refused, file unchanged: in th
     ...early.shell,
     readFile: early.shell.readFile,
     writeFileAtomic: early.shell.writeFileAtomic,
+    can: { ownFolder: true },
     configPaths: async () => {
       await early.shell.writeFileAtomic('/collection.toml', enc(theirs));
       return early.shell.configPaths();

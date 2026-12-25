@@ -11,6 +11,7 @@ function fakeShell(files: Record<string, string | Error>) {
   const writes: string[] = [];
   const said: string[] = [];
   const shell = {
+    can: { ownFolder: true },
     configPaths: async () => ({ config: '/cfg/config.toml', data: '/data' }),
     readDir: async (dir: string) =>
       Object.keys(files)

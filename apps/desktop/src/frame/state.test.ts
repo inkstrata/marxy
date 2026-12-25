@@ -34,6 +34,7 @@ test('frame.json read late: the frame is told, and a change made before it lande
   const written: string[] = [];
   const saved = serializeFrameFile({ ...DEFAULT_FRAME, folded: true, leftMode: 'rail' });
   const store = createFrameStore({
+    can: { ownFolder: true },
     configPaths: async () => ({ config: '/c', data: '/d' }) as never,
     readHead: async () => {
       await gate;
@@ -69,6 +70,7 @@ test('a first window opens the drawer only where the page keeps its measure besi
 
 const shellWith = (head: () => Promise<Uint8Array>, written: string[] = []) =>
   ({
+    can: { ownFolder: true },
     configPaths: async () => ({ config: '/c', data: '/d' }) as never,
     readHead: head,
     writeFileAtomic: async (_p: string, b: Uint8Array) => { written.push(new TextDecoder().decode(b)); },

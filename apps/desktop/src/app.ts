@@ -41,7 +41,7 @@ import { flushingOnExit } from './startup/exit-flush.ts';
 import { sayingWrites } from './files/written.ts';
 import { flushNotesAtExit } from './notes/margin.ts';
 import { flushLooks } from './look/store.ts';
-import type { AppHandle, AppShell } from './app-types.ts';
+import type { AppHandle, AppShell, RunningShell } from './app-types.ts';
 import { kitContextOf, type KitContext } from './kits/context.ts';
 import { createNames } from './names/here.ts';
 import { createNameMarks } from './names/marks.ts';
@@ -76,17 +76,17 @@ export async function startApp(
   const argv = opts?.argv ? [...opts.argv] : [];
   // The mounted palette's session, once main.ts has said where it is.
   let paletteSession: (() => PaletteSession) | null = null;
-  const shell: AppShell = {
+  const shell: RunningShell = {
     ...injected,
-    configPaths: pathsOnce(injected.configPaths?.bind(injected)),
+    configPaths: pathsOnce(injected),
     ...sayingWrites(injected),
     ...flushingOnExit(injected, () => [persistence, frameStore, readings, { flush: flushNotesAtExit }, { flush: flushLooks }, { flush: async () => panes.drafts?.flush() }]),
   };
   const persistence = createReadingPersistence(shell, () => paletteSession?.());
   // Read beside config.toml; the frame waits for both (so it is never drawn in Night first), for this one briefly.
-  const frameStore = createFrameStore(shell.configPaths ? shell : null);
+  const frameStore = createFrameStore(shell.can.ownFolder ? shell : null);
   const frameLoaded = Promise.race([frameStore.load(), new Promise((r) => setTimeout(r, 80))]);
-  const readings = keepPartChoices(shell.configPaths ? shell : null);
+  const readings = keepPartChoices(shell.can.ownFolder ? shell : null);
   const index = createIndexService(indexShellFor(shell), {
     readerKinds: launchReaderKinds({ launchKindInputs: () => config.launchKindInputs() }),
     // Panes and tabs: Places lists every open tab under its root.
@@ -162,7 +162,7 @@ export async function startApp(
     scroller: view.host.scroller,
     store: () => openPath.store(),
     // AppShell narrows the real shell; clipboardWrite (and openExternal, where there is one) is on it.
-    shell: shell as SelectionShell,
+    shell: shell as RunningShell & SelectionShell,
     open: (path, o) => openPath.open(path, o),
     currentPath: openPath.currentPath,
     mountThrough: (byteOffset) => view.mountThrough(byteOffset),

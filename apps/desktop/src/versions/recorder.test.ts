@@ -49,6 +49,7 @@ function harness(files: Record<string, string> = {}, hold = false, keepTimeoutMs
     async readDir(dir) {
       return [...disk.entries()].filter(([p]) => p.startsWith(`${dir}/`) && !p.slice(dir.length + 1).includes('/')).map(([path, b]) => ({ path, size: b.length, isDir: false }));
     },
+    can: { ownFolder: true },
     configPaths: async () => ({ config: '/config', data: '/data' }),
   };
   // One pane, as the app's first: its store, and the listeners its open path calls on every change.

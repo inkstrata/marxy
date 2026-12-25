@@ -33,7 +33,7 @@ import type { Command } from './registry.ts';
 import { rereadPanes } from '../read-as/reread.ts';
 import { refusedOverUnsaved } from '../read-as/reopen.ts';
 import { remapRecord, type MovedHolder, type PathMove } from '../files/moved.ts';
-import type { AppShell } from '../app-types.ts';
+import type { AppShell, OwnFolderShell } from '../app-types.ts';
 import type { IndexService } from '../index/service.ts';
 
 const say = (said: Said | string): void => {
@@ -74,7 +74,7 @@ async function showAs(kind: Kind | undefined): Promise<void> {
   if (isUntitled(path)) return say(NO_FOLDER_YET);
   if (await refusedOverUnsaved(handle, path)) return;
   const shell = handle.shell;
-  if (!shell.configPaths) {
+  if (!shell.can.ownFolder) {
     say(KIND_SAYS.noDataFolder());
     return;
   }
@@ -138,7 +138,7 @@ async function alwaysOpenFolderAs(kind: Kind): Promise<void> {
   if (isUntitled(path)) return say(NO_FOLDER_YET);
   if (await refusedOverUnsaved(handle, path)) return;
   const shell = handle.shell;
-  if (!shell.configPaths) {
+  if (!shell.can.ownFolder) {
     say(KIND_SAYS.noConfigFolder());
     return;
   }
@@ -195,6 +195,7 @@ export function kindCommands(): readonly Command[] {
       id: `kind.show-as.${kind}`,
       title: `Read this file as ${kind}`,
       group: 'document',
+      needs: ['ownFolder'],
       when: hasDocument,
       run: async (ctx) => {
         ctx.closePalette();
@@ -205,6 +206,7 @@ export function kindCommands(): readonly Command[] {
       id: 'kind.show-as.detected',
       title: 'Read this file as Marxy would',
       group: 'document',
+      needs: ['ownFolder'],
       when: hasDocument,
       run: async (ctx) => {
         ctx.closePalette();
@@ -215,6 +217,7 @@ export function kindCommands(): readonly Command[] {
       id: `kind.folder.${kind}`,
       title: `Always open this folder as ${kind}`,
       group: 'app',
+      needs: ['ownFolder'],
       when: hasDocument,
       run: async (ctx) => {
         ctx.closePalette();
@@ -241,9 +244,9 @@ export function moveKinds(envelope: KindsEnvelope, move: PathMove): KindsEnvelop
  * path, a choice still under the folded key an earlier Marxy wrote with the rest. The file is
  * read and written only when it holds a choice that moves; a newer Marxy's file is left alone, and the index is told.
  */
-export function kindsMoved(shell: Pick<AppShell, 'readFile' | 'writeFileAtomic' | 'configPaths'>, index: Pick<IndexService, 'setKinds'>): MovedHolder {
+export function kindsMoved(shell: Pick<AppShell, 'readFile' | 'writeFileAtomic'> & OwnFolderShell, index: Pick<IndexService, 'setKinds'>): MovedHolder {
   return async (move: PathMove) => {
-    if (!shell.configPaths) return;
+    if (!shell.can.ownFolder) return;
     const { data } = await shell.configPaths();
     if (data === '') return;
     const file = joinPath(data, 'kinds.json');

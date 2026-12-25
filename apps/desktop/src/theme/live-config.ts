@@ -9,10 +9,9 @@ import { resetReaderKey, writeReaderKey, type ReaderKey } from './reader-config.
 import { applyBundledTheme } from './user-theme.ts';
 
 export async function readConfigNow(handle: AppHandle): Promise<ReturnType<typeof parseConfig>['config'] | null> {
-  const { configPaths } = handle.shell;
-  if (!configPaths) return null;
+  if (!handle.shell.can.ownFolder) return null;
   try {
-    const { config } = await configPaths();
+    const { config } = await handle.shell.configPaths();
     return parseConfig(await (handle.shell.peekFile ?? handle.shell.readFile)(config)).config;
   } catch {
     return parseConfig(new Uint8Array()).config;

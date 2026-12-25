@@ -282,6 +282,7 @@ Test size knobs and measurement variables are listed in [testing.md](testing.md)
 | A `data-marxy-*` attribute, a `marxy:` event, a startup mark or a private `--marxy-*` property | list it in `scripts/registry.json`; `pnpm check` fails otherwise |
 | Markup from a string (`innerHTML` and the like) | only in a file listed in `innerHtmlAllowedIn` in `scripts/registry.json`, and only sanitised output |
 | A Tauri command | the Rust function, `COMMANDS` in `src-tauri/build.rs`, `generate_handler!` in `main.rs`, the capability in `capabilities/main.json`, the method on `Shell` (`packages/shell-api/src/index.ts`) or on the app's own `AppShell` (`apps/desktop/src/app-types.ts`), its call in `src/shell/tauri.ts`, and its in-memory version in `src/shell/memory.ts`; what it promises about files, a case in `test/support/shell-promises.ts` |
+| Something only some shells can do | an answer in `ShellCan` (`packages/shell-api/src/index.ts`), filled in by `shell/tauri.ts` and `shell/memory.ts`, and the calls it speaks for in `SPOKEN_FOR` (`test/support/shell-promises.ts`), refused with `unsupported` where it says no; a command that needs it lists it in `needs` |
 | A bundled theme | a look in `packages/theme/src/looks/`, then the sheet writer ([themes-and-type.md](themes-and-type.md#writing-theme-sheets-from-looks)) |
 | A file type | its row in the kind registry ([file-kinds.md](file-kinds.md#adding-a-file-type)) |
 | A demo file | a file under `fixtures/demo/`, then touch `apps/desktop/src/harness/web.ts` |

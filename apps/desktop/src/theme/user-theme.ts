@@ -3,19 +3,19 @@ import { joinPath, normalizePath, dirname } from '@marxy/core/src/index-model/pa
 import { applyTheme, avgCharWarnings, loadTheme } from '@marxy/theme';
 import { FIRST_THEME_ID } from '@marxy/theme/src/loader.ts';
 import type { WatchEvent } from '@marxy/shell-api';
+import type { OwnFolderShell } from '../app-types.ts';
 import { notify } from '../notices/index.ts';
 import type { RenderedView } from '../view/rendered-view.ts';
 import { DEFAULT_THEME, bundledThemeCss, themeMeant, type BundledThemeName } from './bundled-themes.ts';
 import { afterFirstPaint, measureAverageAdvance } from './measure-face.ts';
 
-export interface UserThemeShell {
+export interface UserThemeShell extends OwnFolderShell {
   readFile(path: string): Promise<Uint8Array>;
   writeFileAtomic(path: string, bytes: Uint8Array): Promise<void>;
   watch(root: string, onEvents: (events: readonly WatchEvent[]) => void): Promise<{ close(): void }>;
   allowAssetScope(dir: string): Promise<void>;
   assetUrl(path: string): string;
   mark(name: string, t: number, data?: string): Promise<void>;
-  configPaths?(): Promise<{ config: string; data: string }>;
   markOpened?(path: string, as?: 'file' | 'root'): Promise<unknown>;
 }
 

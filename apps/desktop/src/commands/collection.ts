@@ -39,7 +39,7 @@ export async function addRoot(folder: string): Promise<void> {
   if (!handle) return;
   const shell = handle.shell;
   const file = await collectionFile(shell);
-  if (file === undefined || !shell.configPaths) {
+  if (file === undefined) {
     say(COLLECTION_SAYS.noConfigAdd());
     return;
   }
@@ -122,6 +122,7 @@ export function collectionCommands(): readonly Command[] {
       id: 'collection.add-folder',
       title: 'Add this folder to the collection',
       group: 'app',
+      needs: ['ownFolder'],
       // A document is open; whether its folder is already declared is answered when it runs.
       when: () => appHandle()?.currentPath() != null,
       run: async (ctx) => {
@@ -133,6 +134,7 @@ export function collectionCommands(): readonly Command[] {
       id: 'collection.add-place',
       title: 'Add a folder to the Library…',
       group: 'app',
+      needs: ['ownFolder'],
       when: () => appHandle()?.shell.openDialog !== undefined,
       unavailable: () => (appHandle()?.shell.openDialog === undefined ? 'This window has no folder picker: add the folder in collection.toml' : null),
       run: async (ctx) => {
@@ -144,6 +146,7 @@ export function collectionCommands(): readonly Command[] {
       id: 'collection.edit',
       title: 'Edit collection',
       group: 'app',
+      needs: ['ownFolder'],
       when: () => appHandle() !== null,
       run: async (ctx) => {
         ctx.closePalette();

@@ -14,7 +14,7 @@ import { isArchiveEntry } from '../document/entries.ts';
 import { onEncodingChoice } from '../document/encoding.ts';
 import { installVersionRecorder } from '../versions/recorder.ts';
 import { createKeeper, type Keeper, type ScratchNames } from '../drafts/keeper.ts';
-import { offerDrafts } from '../drafts/offer.ts';
+import { offerDrafts, type Offer } from '../drafts/offer.ts';
 import { heldStores, onHeld, settle, storeToStage } from '../left/held.ts';
 import { createSince, growsByNature, type SinceTracker } from '../since/since.ts';
 import { createMoved, sameFolder, type Moved } from '../files/moved.ts';
@@ -88,6 +88,8 @@ export type AppPanes = PaneSet<AppPane> & {
   readonly stores: StoreRegistry;
   /** Keeps the changes that are not saved, for the start after a crash (drafts/keeper.ts); null where Marxy has no folder of its own. */
   readonly drafts: Keeper | null;
+  /** What earlier starts kept and nobody has answered yet (drafts/offer.ts). */
+  left(): Offer | null;
   /** What other programs changed in each open file since the reader last saw it (`since/since.ts`). */
   readonly since: SinceTracker;
 };
@@ -282,11 +284,9 @@ export function createPanes(deps: PanesDeps): AppPanes {
   // Local versions: each store the panes open is followed, and a copy kept before each save and before each
   // outside change, after first text; none at its open. Here and not in app.ts, which the composition-root gate holds under 300 lines.
   const versions = installVersionRecorder({ shell, panes, rootFor: (path) => deps.open.index.rootFor(path), ready: deps.view.measure.ready });
-  const { configPaths } = shell;
-  const peekFile = (path: string): Promise<Uint8Array> => (shell.peekFile ?? shell.readFile)(path);
-  if (configPaths) {
+  if (shell.can.ownFolder) {
     drafts = createKeeper({
-      shell: { ...shell, configPaths, peekFile },
+      shell,
       panes,
       rootFor: (path) => deps.open.index.rootFor(path),
       held: { stores: heldStores, onChange: onHeld },
@@ -328,6 +328,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
     if (path !== null) document.title = `${documentName(path)} — Marxy`;
     void panes.focused.content.refreshTitle();
   });
+  let offer: Offer | null = null;
   const app: AppPanes = Object.assign(panes, {
     moved,
     renames,
@@ -354,6 +355,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
     },
     stores,
     drafts,
+    left: () => offer,
     since,
     foldStore,
     onAnyDocumentChange: (cb: () => void) => followAnyDocument(panes, cb),
@@ -369,11 +371,11 @@ export function createPanes(deps: PanesDeps): AppPanes {
     },
   });
   // What an earlier start left unsaved is asked about once the first text is on the page.
-  const offer =
+  offer =
     drafts &&
     offerDrafts({
       keeper: drafts,
-      shell: { ...shell, peekFile },
+      shell,
       panes,
       storeAt: (path) => stores.held(path),
       openFile: (path, landed) => panes.openIn('focused', path, { onLanded: landed }),

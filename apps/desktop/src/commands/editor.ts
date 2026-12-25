@@ -1,11 +1,12 @@
 // Open the document in the reader's external editor at the current line.
 import { lineOf } from '@marxy/core';
 import type { AppShell } from '../app.ts';
+import type { Shell } from '@marxy/shell-api';
 import { appHandle } from './app-handle.ts';
 import type { Command } from './registry.ts';
 import { isAppPage } from '../document/page-address.ts';
 
-type EditorShell = AppShell & { revealInExternalEditor?(path: string, line?: number): Promise<void> };
+type EditorShell = AppShell & Pick<Shell, 'revealInExternalEditor'>;
 
 /** A file on disk: not the bundled pieces and About, which live at `marxy:` paths. */
 function editablePath(): string | null {
@@ -49,6 +50,7 @@ export function editorCommands(): readonly Command[] {
       key: 'Mod+Alt+E',
       global: true,
       group: 'document',
+      needs: ['runPrograms'],
       when: () => editablePath() !== null,
       run: async (ctx) => {
         const path = editablePath();
@@ -56,7 +58,6 @@ export function editorCommands(): readonly Command[] {
         if (!path || !shell) return;
         const line = await currentLine();
         try {
-          if (typeof shell.revealInExternalEditor !== 'function') throw new Error('this build has no external editor');
           // Only the path and the line leave the webview; the program is Rust's to choose.
           await shell.revealInExternalEditor(path, line);
         } catch (err) {

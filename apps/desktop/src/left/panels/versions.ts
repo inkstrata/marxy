@@ -1,4 +1,5 @@
-// Versions (the eighth panel): the file through time. Now (what is not yet saved, with Read the patch, Save and
+// Versions (the eighth panel): the file through time. Not saved last time (what an earlier start kept and nobody has
+// answered yet, of any file: drawn with no file open too, drafts/offer.ts), Now (what is not yet saved, with Read the patch, Save and
 // Discard), Earlier copies (each with its time, why it was made and its size: compare with now on the comparison page,
 // restore as a staged change, keep for good, open, delete), and Backup (how many copies are kept, where, export all as a
 // zip, clear older). Copies are made only before a save or before an outside replacement (versions/recorder.ts), never
@@ -19,11 +20,14 @@ import { saveExport } from '../../export/write.ts';
 import { zipStore, uniquePaths, ZipTooLarge, type ZipEntry } from '../../export/zip.ts';
 import { commandChordText } from '../../frame/branch-info.ts';
 import { anchorBelow, openMenu } from '../../frame/menu.ts';
-import { failureWords, listingNote, messageOf, notKeptWords } from '../../frame/model/versions.ts';
+import type { NotKept as DraftNotKept } from '../../drafts/keeper.ts';
+import type { Left } from '../../drafts/offer.ts';
+import { draftNotKeptWords, failureWords, listingNote, messageOf, notKeptWords } from '../../frame/model/versions.ts';
 import { notify } from '../../notices/index.ts';
 import { onHeld, saveHeld, unseenHeld } from '../held.ts';
 import { buildAppContext } from '../../selection/bind.ts';
 import { resetReaderKey, writeReaderKey } from '../../theme/reader-config.ts';
+import { onWritten } from '../../theme/written.ts';
 import { versionRecorder } from '../../versions/recorder.ts';
 import { asTyped } from '../../commands/edits.ts';
 import { hourMinute, stageCopy } from '../../versions/restore.ts';
@@ -41,6 +45,11 @@ export interface VersionsState {
   gen: number;
   list: { readonly key: string; readonly listing: Listing; readonly no: NotKept | null } | null;
   all: { readonly gen: number; readonly files: readonly { readonly path: string; readonly versions: readonly VersionEntry[] }[]; readonly bytes: number } | null;
+  /** What earlier starts left, and the `leftGen` it was read at. */
+  left: { readonly gen: number; readonly rows: readonly Left[] } | null;
+  leftGen: number;
+  /** Why what is unsaved now in `path` is not kept, as last read. */
+  noDraft: { readonly path: string; readonly no: DraftNotKept | null } | null;
   copies: number | null;
   data: string | null;
   reading: Set<string>;
@@ -63,9 +72,16 @@ function wire(ctx: Ctx): void {
   versionRecorder()?.onChange(() => again(ctx));
   onChangesSummary(() => ctx.redraw());
   onHeld(() => ctx.redraw());
+  // The settings that decide whether what is unsaved is kept, and the room there is for it.
+  onWritten(() => ctx.redraw());
+  ctx.handle.panes().drafts?.onRoom(() => ctx.redraw());
+  ctx.handle.panes().left()?.onLeft(() => {
+    ctx.st.leftGen++;
+    ctx.redraw();
+  });
   void (async () => {
     const shell = ctx.handle.shell;
-    if (!shell.configPaths) return;
+    if (!shell.can.ownFolder) return;
     const { config, data } = await shell.configPaths();
     ctx.st.data = data;
     try {
@@ -109,6 +125,66 @@ function loadAll(ctx: Ctx): void {
     st.all = { gen, files, bytes };
     ctx.redraw();
   })();
+}
+
+/** Reads what earlier starts left, off the draw: each file it is of is looked at. */
+function loadLeft(ctx: Ctx): void {
+  const { st } = ctx;
+  const offer = ctx.handle.panes().left();
+  const gen = st.leftGen;
+  const key = `left#${gen}`;
+  if (!offer || st.reading.has(key) || st.left?.gen === gen) return;
+  st.reading.add(key);
+  void offer
+    .left()
+    .catch(() => [])
+    .then((rows) => {
+      st.reading.delete(key);
+      st.left = { gen, rows };
+      ctx.redraw();
+    });
+}
+
+function renderLeft(ctx: Ctx, body: HTMLElement): void {
+  loadLeft(ctx);
+  const rows = ctx.st.left?.rows ?? [];
+  if (rows.length === 0) return;
+  body.append(sec('Not saved last time', 'kept until you answer'));
+  for (const { key, name, path, facts, when, answer, throwAway } of rows) {
+    body.append(
+      row({
+        k: `left:${key}`,
+        tw: '●',
+        nm: name,
+        small: facts,
+        title: path === null ? `${name} · ${facts}` : `${path} · ${facts}`,
+        ...(when === '' ? {} : { as: when }),
+        what: name,
+        ...(answer ? { go: answer.label, run: answer.run } : {}),
+        verbs: (): Verb[] => [...(answer ? [['o', answer.label, answer.run] as const] : []), ...(throwAway ? [['x', 'throw away', throwAway] as const] : [])],
+      }),
+    );
+  }
+}
+
+/** Reads whether what is unsaved in `store` is kept, at every draw: the settings may be others by now. Drawn again only when the answer is another. */
+function loadNoDraft(ctx: Ctx, store: DocumentStore, path: string): void {
+  const { st } = ctx;
+  const { drafts } = ctx.handle.panes();
+  const key = `no#${path}`;
+  if (!drafts) return;
+  // One at a time: a draw meanwhile has it read once more.
+  if (st.reading.has(key)) return void st.reading.add(`${key}#again`);
+  st.reading.add(key);
+  void drafts
+    .whyNot(store)
+    .catch(() => null)
+    .then((no) => {
+      st.reading.delete(key);
+      const drawn = st.noDraft?.path === path ? st.noDraft.no : null;
+      st.noDraft = { path, no };
+      if (st.reading.delete(`${key}#again`) || no !== drawn) ctx.redraw();
+    });
 }
 
 async function bytesOf(path: string, v: VersionEntry): Promise<Uint8Array | null> {
@@ -198,8 +274,9 @@ function render(ctx: Ctx, body: HTMLElement): void {
   // A file a viewer shows as bytes has no store: its path is the pane's, and its copies are listed all the same.
   const shown = doc?.path ?? pane?.path() ?? null;
   const path = shown !== null && !isAppPage(shown) ? shown : null;
+  renderLeft(ctx, body);
   if (path === null) {
-    body.append(emptyFor(ctx, 'versions'));
+    if ((ctx.st.left?.rows.length ?? 0) === 0) body.append(emptyFor(ctx, 'versions'));
     return;
   }
   const store = doc?.store ?? null;
@@ -220,6 +297,8 @@ function render(ctx: Ctx, body: HTMLElement): void {
       row({ k: 'now', tw: '●', nm: h('b', '', places), ...(c ? { as: `+${c.added} −${c.removed}` } : {}), what: places, go: 'read the patch', run: read, verbs: (): Verb[] => [['o', 'read the patch', read], ['s', 'save', save], ['x', 'discard', discard]] }),
       btns({ label: 'Read the patch', run: read }, { label: 'Save', pri: true, run: save }, snap.disk !== null ? { label: 'Discard', run: discard } : null),
     );
+    loadNoDraft(ctx, store, path);
+    if (st.noDraft?.path === path && st.noDraft.no !== null) body.append(row({ tw: '', nm: draftNotKeptWords(st.noDraft.no), cls: 'dim' }));
   } else body.append(row({ tw: '', nm: 'Nothing unsaved.', cls: 'dim' }));
   // Files a replace staged changes in that no pane shows (left/held.ts): named here, as the tab row and the quit name them.
   for (const s of unseenHeld(handle).filter((x) => x.snapshot().path !== path)) {
@@ -331,7 +410,7 @@ function copyRow(ctx: Ctx, store: DocumentStore | null, path: string, v: ListedV
 const panel: PanelDef<VersionsState> = {
   id: 'versions',
   rest: ABOUT,
-  init: () => ({ gen: 0, list: null, all: null, copies: null, data: null, reading: new Set(), history: newHistoryState() }),
+  init: () => ({ gen: 0, list: null, all: null, left: null, leftGen: 0, noDraft: null, copies: null, data: null, reading: new Set(), history: newHistoryState() }),
   subject: (ctx) => {
     const path = ctx.doc()?.path;
     return path ? basename(path) : '';
