@@ -529,6 +529,30 @@ test('rename changes the path and keeps history and dirty', async () => {
   assert.equal(store.snapshot().dirty, false);
 });
 
+test('a rename asked to look first looks once a save under way has ended, and before the next; told no, it changes nothing', async () => {
+  const said: string[] = [];
+  let release = (): void => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const io = recordingIo(() => gate);
+  const store = openDocumentStore(io, PATH, enc.encode('alpha\n'));
+  await store.apply({ range: range(0, 5), replacement: 'beta', label: 'edit' });
+  const saving = store.save().then(() => said.push('saved'));
+  const look = (answer: boolean) => ({
+    if: async () => {
+      said.push(`looked, unsaved ${store.snapshot().dirty}`);
+      return answer;
+    },
+  });
+  const stays = store.rename('/repo/b.md', look(false));
+  const goes = store.rename('/repo/c.md', look(true));
+  const next = store.apply({ range: range(0, 4), replacement: 'gamma', label: 'edit' }).then(() => store.save());
+  release();
+  assert.deepEqual([await stays, await goes], [false, true]);
+  await Promise.all([saving, next]);
+  assert.deepEqual(said, ['saved', 'looked, unsaved false', 'looked, unsaved false']);
+  assert.deepEqual(io.writes.map((w) => w.path), [PATH, '/repo/c.md'], 'the later save goes to the new name');
+});
+
 test('rename arms the stale-write guard on the new name with the bytes last read', async () => {
   const io = recordingIo();
   const store = openDocumentStore(io, PATH, enc.encode('# A\n\nbody\n'));

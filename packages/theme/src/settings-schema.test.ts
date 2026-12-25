@@ -3,6 +3,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { KNOWN_KEYS, parseConfig, setTopLevelKey } from './config.ts';
+import { LOOKS } from './looks.ts';
 import {
   CATEGORIES,
   SETTINGS,
@@ -69,6 +70,14 @@ test('Measure is disabled while Typeset is off, and says why', () => {
   const off = readSettings(enc('typeset = false\n')).states.find((s) => s.row.key === 'measure')!;
   assert.match(off.disabled ?? '', /Needs Typeset/);
   assert.equal(rowFor('column_guide')!.coupling?.note?.includes('.editorconfig'), true);
+});
+
+test('Variant is disabled under a theme drawn for one variant only, which is Fjord alone', () => {
+  const variant = (toml: string) => readSettings(enc(toml)).states.find((s) => s.row.key === 'variant')!;
+  assert.equal(variant('').disabled, null);
+  assert.equal(variant('theme = "ink"\n').disabled, null);
+  assert.match(variant('theme = "fjord"\nvariant = "light"\n').disabled ?? '', /Fjord is drawn dark only/);
+  assert.deepEqual(LOOKS.filter((l) => l.theme && l.only).map((l) => l.theme), ['fjord'], 'another would need its own reason on the row');
 });
 
 test('an unparseable file reads as the defaults and says so; unknown keys are listed', () => {

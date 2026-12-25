@@ -1,7 +1,7 @@
 // An archive's entries held in memory: let go once no pane shows them, and what was made of old bytes goes with them.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { entryAddress, entryWhere, heldEntry, holdEntry, holdPreview, holdTile, isPreviewHeld, onEntryDropped, promotePreview, releaseEntriesNotShown, releasePreviews, releaseTiles, tilesHeld } from './entries.ts';
+import { entryAddress, entrySignals, entryWhere, heldEntry, holdEntry, holdPreview, holdTile, isPreviewHeld, onEntryDropped, promotePreview, releaseEntriesNotShown, releasePreviews, releaseTiles, tilesHeld } from './entries.ts';
 
 const dropped: string[] = [];
 onEntryDropped((path) => dropped.push(path));
@@ -102,4 +102,15 @@ test('tiles have a pool of their own: a sheet scrolled through pushes out neithe
   releaseTiles({ archive: '/z/f.zip' });
   assert.equal(tilesHeld(), 0);
   assert.ok(heldEntry(tab.path) && heldEntry(preview.path));
+});
+
+test('an entry is what its head says, as the shell says it of a file: a picture in numbers, RTF, a form feed before it', () => {
+  const says = (name: string, text: string) => entrySignals(holdEntry({ archive: '/z/h.zip', name, index: 0, bytes: bytes(text), mtimeMs: null }).path);
+  assert.deepEqual(says('p3.ppm', 'P3 2 2 255\n255 0 0'), { class: 'binary', format: 'pnm' });
+  assert.deepEqual(says('p3.txt', 'P3 2 2 255\n255 0 0'), { class: 'text' });
+  assert.deepEqual(says('notes.pgm', 'P2x'), { class: 'text' });
+  assert.deepEqual(says('a.doc', ' \r\n{\\rtf1 x}'), { class: 'text', lang: 'rtf' });
+  assert.deepEqual(says('a.doc', '\f{\\rtf1 x}'), { class: 'text' });
+  assert.deepEqual(says('a.doc', '{\\rtf1 \0}'), { class: 'binary', format: 'rtf' });
+  assert.deepEqual(says('a.png', ''), { class: 'empty' });
 });

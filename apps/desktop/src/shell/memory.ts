@@ -6,6 +6,7 @@ import { searchContent, searchablePaths } from '@marxy/core/src/index-model/cont
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { imageFactsFromBytes, imageFormatOf } from '@marxy/core/src/viewer/image-facts.ts';
 import { looksLikeMessage } from '@marxy/core/src/mail/sniff.ts';
+import { startsAsRtf } from '@marxy/core';
 import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { decodedFrame, parseDecodedFrame, type DecodedText, type EncodingReadings } from '@marxy/core/src/encoding/byte-map.ts';
 import { decodeBytes, encodeTextBytes, headEncoding, readingsOf } from '@marxy/core/src/encoding/decode.ts';
@@ -853,7 +854,9 @@ export function createMemoryShell(
         if (encoding?.startsWith('utf-16') || encoding?.startsWith('utf-32')) return { class: 'text', encoding } as const;
         // As detect.rs: a PNM header under a PNM name is the picture, though P1 to P3 are text throughout.
         if (/\.(pbm|pgm|ppm|pnm|pam)$/i.test(path) && head[0] === 0x50 && head[1] >= 0x31 && head[1] <= 0x37 && [0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x20].includes(head[2])) return { class: 'binary', format: 'pnm' } as const;
-        if ((magic && FORMAT_WORDS[magic.format]) || t.nul > 0) return { class: 'binary', format: magic ? FORMAT_WORDS[magic.format] : undefined } as const;
+        if ((magic && FORMAT_WORDS[magic.format]) || t.nul > 0) return { class: 'binary', format: startsAsRtf(head) ? 'rtf' : magic ? FORMAT_WORDS[magic.format] : undefined } as const;
+        // As detect.rs: RTF is RTF whatever its name.
+        if (startsAsRtf(head)) return { class: 'text', ...(encoding ? { encoding } : {}), lang: 'rtf' } as const;
         // As detect.rs's heuristic: a file with no extension whose head is a message's headers is mail.
         if (!/\.[^./]+$/.test(path.slice(path.lastIndexOf('/') + 1)) && looksLikeMessage(head)) return { class: 'text', lang: 'eml' } as const;
         return encoding === '8-bit' ? ({ class: 'text', encoding } as const) : ({ class: 'text' } as const);

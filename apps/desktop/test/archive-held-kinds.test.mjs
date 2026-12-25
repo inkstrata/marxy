@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
 import { rowOf, skip, withFrame } from './support/frame.mjs';
+import { storedZip } from './support/stored-zip.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 after(() => closeHarness());
@@ -105,5 +106,23 @@ test('a recording inside the archive opens as the media page: a player on a type
     assert.deepEqual(made?.slice(1), ['audio/wav', 220672], 'the entry’s own bytes, typed for the player');
     const at = { index: 3, name: 'media/bell-buoy.wav' };
     assert.deepEqual(await callFor(page, 'mediaFacts', at.name), [ZIP, at]);
+  });
+});
+
+test('RTF with raw bytes under a Word name, and a picture written as numbers, are the document and the picture in the preview and the tab', async () => {
+  const bin = Buffer.concat([Buffer.from('{\\rtf1\\ansi Before {\\pict\\pngblip\\bin4 ', 'latin1'), Buffer.from([0, 0x7d, 0, 0x7b]), Buffer.from('} after\\par}', 'latin1')]);
+  const MIXED = '/r/archives/mixed.zip';
+  // The memory shell decodes no PPM: the page of a picture is there as its card.
+  const zip = storedZip([['p3.ppm', 'P3 2 2 255\n255 0 0  0 255 0\n0 0 255  9 9 9\n'], ['scan.doc', bin]]);
+  await withFrame({ files: { '/r/README.md': '# Here\n', [MIXED]: zip }, open: [MIXED] }, async (page) => {
+    await page.waitForSelector('.marxy-atree');
+    for (const [name, drawn] of [['p3.ppm', '.marxy-fcard-verdict:has-text("PPM image")'], ['scan.doc', '.marxy-office .marxy-article > p']]) {
+      await page.click(`.marxy-arow:has(.marxy-arch-name:text-is("${name}"))`);
+      await page.waitForSelector(`.marxy-embed ${drawn}`);
+      assert.equal(await page.$('.marxy-embed pre'), null, `${name} as its characters`);
+    }
+    await openEntry(page, 'scan.doc');
+    await page.waitForSelector('.marxy-office .marxy-article > p');
+    assert.match((await page.textContent('.marxy-office .marxy-article > p')).replace(/\s+/g, ' '), /^Before Picture, not drawn: PNG, 4 bytes after$/);
   });
 });

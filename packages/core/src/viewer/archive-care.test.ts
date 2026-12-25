@@ -121,6 +121,10 @@ test('a reading by name before the head arrives, and readings that disagree with
   assert.equal(readingOfHead('x/report.txt', new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34])).label, 'a PDF');
   assert.equal(readingOfHead('x/report.txt', new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34])).disagrees, true);
   assert.equal(readingOfHead('x/book.xlsx', new Uint8Array([0x50, 0x4b, 3, 4, 0, 0])).disagrees, false, 'a workbook is a zip');
+  for (const body of ['{\\rtf1 Hello}', '{\\rtf1 {\\pict\\bin1 \0}}']) {
+    const letter = readingOfHead('x/letter.doc', new TextEncoder().encode(body));
+    assert.deepEqual([letter.row, letter.disagrees, letter.label], ['rtf', true, readingOfHead('x/letter.rtf', new TextEncoder().encode(body)).label], body);
+  }
   assert.equal(readingOfHead('x/report.pdf', new Uint8Array([0x50, 0x4b, 3, 4, 0, 0])).disagrees, true, 'a zip under a PDF name');
   const webp = new TextEncoder().encode('RIFF\0\0\0\0WEBPVP8 ');
   const asPng = readingOfHead('x/photo.png', webp);

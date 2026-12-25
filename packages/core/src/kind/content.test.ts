@@ -79,6 +79,17 @@ test('an RTF file detection calls binary (raw bytes after \\bin) is still read o
   assert.equal(contentTypeFor('/fx/a.rtf', { class: 'text', encoding: 'utf-8' })?.kind, 'text');
 });
 
+test('RTF is RTF under a Word name, an OpenDocument one or none; a .txt or a .md keeps what its name says', () => {
+  for (const name of ['letter.doc', 'letter.docx', 'letter.odt', 'letter']) {
+    const text = contentTypeFor(`/fx/${name}`, { class: 'text', encoding: 'utf-8', lang: 'rtf' });
+    assert.deepEqual([text?.id, text?.kind, text?.viewer], ['rtf', 'text', 'office'], name);
+    const bytes = contentTypeFor(`/fx/${name}`, { class: 'binary', format: 'rtf' });
+    assert.deepEqual([bytes?.id, bytes?.kind, bytes?.viewer], ['rtf', 'binary', 'office'], name);
+  }
+  assert.equal(contentTypeFor('/fx/a.txt', { class: 'text', lang: 'rtf' })?.id, 'text');
+  assert.equal(contentTypeFor('/fx/a.md', { class: 'text', lang: 'rtf' })?.id, 'markdown');
+});
+
 test('a shebang does not overrule a code extension; a heuristic speaks only for a shared or missing one', () => {
   assert.equal(contentTypeFor('/fx/a.rb', { class: 'text', shebang: 'python3' })?.id, 'ruby');
   assert.equal(contentTypeFor('/fx/a.rs', { class: 'text', lang: 'cpp' })?.id, 'rust');

@@ -107,11 +107,12 @@ async function bootWithState(page, a) {
   );
 }
 
-/** Renames the open file on disk, as another program would: the new name is written, and the watch says the old one went there. */
+/** Renames the open file on disk, as another program would: the file is at the new name, and the watch says the old one went there. */
 const renameOnDisk = (page, from, to, bytes) =>
   page.evaluate(async ({ from, to, bytes }) => {
     const shell = window.__marxyHandle.shell;
     await shell.writeFileAtomic(to, new Uint8Array(bytes));
+    shell.remove(from);
     shell.emit([{ kind: 'renamed', path: from, to }]);
   }, { from, to, bytes: [...bytes] });
 
