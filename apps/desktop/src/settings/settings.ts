@@ -280,6 +280,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     if (!root) return;
     const focusedKey = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-marxy-setting]')?.dataset.marxySetting;
     const focusedControl = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.marxyControl : undefined;
+    const focusedClear = document.activeElement instanceof HTMLElement ? document.activeElement.dataset.marxyClear : undefined;
     drawPane();
     const n = changedCount();
     countEl.textContent = n === 0 ? `${configName()} \u00b7 nothing changed` : `${configName()} \u00b7 ${plural(n, 'setting', 'settings')} changed`;
@@ -287,6 +288,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
       const target = paneEl.querySelector<HTMLElement>(`[data-marxy-setting="${focusedKey}"] ${focusedControl ? `[data-marxy-control="${focusedControl}"]` : '[data-marxy-control]'}`);
       target?.focus();
     }
+    if (focusedClear !== undefined && !paneEl.contains(document.activeElement)) clearButton(focusedClear)?.focus();
   }
 
   function unreadableWarning(): HTMLElement {
@@ -697,6 +699,16 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     return panel;
   }
 
+  /** Asks before something goes for good, with Cancel under the reader's hand. Only this puts the focus there: a later redraw leaves it where it is. */
+  function askFirst(of: '' | 'drafts-'): void {
+    if (of === '') confirmClear = true;
+    else confirmThrow = true;
+    render();
+    clearButton(`${of}cancel`)?.focus();
+  }
+
+  const clearButton = (name: string): HTMLElement | null => paneEl.querySelector<HTMLElement>(`[data-marxy-clear="${name}"]`);
+
   /** The question before something goes for good, Cancel first; `of` begins the name its buttons carry. */
   function asking(of: '' | 'drafts-', words: string, label: string, close: () => void, run: () => Promise<void>): HTMLElement {
     const box = el('div', 'marxy-settings-clear');
@@ -710,7 +722,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     cancel.addEventListener('click', () => {
       close();
       render();
-      paneEl.querySelector<HTMLElement>(`[data-marxy-clear="${of}ask"]`)?.focus();
+      clearButton(`${of}ask`)?.focus();
     });
     const go = marxyButton(label, { kind: 'danger', className: 'marxy-settings-button-danger' });
     go.type = 'button';
@@ -718,7 +730,6 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     go.addEventListener('click', () => void run());
     row.append(cancel, go);
     box.append(ask, row);
-    queueMicrotask(() => cancel.focus());
     return box;
   }
 
@@ -737,10 +748,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     button.dataset.marxyClear = 'drafts-ask';
     button.disabled = drafts === 0;
     if (drafts === 0) button.title = f.items === 0 ? 'Nothing is kept' : listed > 0 ? 'What waits was kept by a newer Marxy, and is left for it' : 'What is kept is of the documents open now: it goes when you save them, or turn off Keep unsaved changes';
-    button.addEventListener('click', () => {
-      confirmThrow = true;
-      render();
-    });
+    button.addEventListener('click', () => askFirst('drafts-'));
     box.append(button);
     return box;
   }
@@ -770,10 +778,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     button.disabled = recorder === null || f.count === 0;
     if (recorder === null) button.title = 'Versions are not running in this window';
     else if (f.count === 0) button.title = 'No versions are kept';
-    button.addEventListener('click', () => {
-      confirmClear = true;
-      render();
-    });
+    button.addEventListener('click', () => askFirst(''));
     box.append(button);
     return box;
   }

@@ -380,6 +380,31 @@ test('an edit made elsewhere leaves a field being typed in as it is, redraws eve
   });
 });
 
+test('while Marxy asks whether to clear the versions, an edit made elsewhere takes the focus from nothing: not from a field being typed in, nor from Cancel', async () => {
+  const sha = 'a'.repeat(64);
+  await withPage(async (page) => {
+    await openByKey(page);
+    await page.waitForSelector('[data-marxy-clear="ask"]:enabled');
+    const focused = () => page.evaluate(() => document.activeElement.dataset.marxyClear ?? document.activeElement.closest('[data-marxy-setting]')?.dataset.marxySetting);
+    await page.click('[data-marxy-clear="ask"]');
+    assert.equal(await focused(), 'cancel');
+    await elsewhere(page, 'external_editor = "vi"\nshow_whitespace = true\n', [{ kind: 'modified', path: '/config' }]);
+    await switchBecomes(page, true);
+    await settle(page);
+    assert.equal(await focused(), 'cancel', 'the question stands, and Enter still says no');
+    const field = page.locator(`${row('external_editor')} input[type="text"]`);
+    await field.focus();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' -x');
+    await elsewhere(page, 'external_editor = "vim"\n', [{ kind: 'modified', path: '/config' }]);
+    await switchBecomes(page, false);
+    await settle(page);
+    assert.deepEqual([await focused(), await field.inputValue()], ['external_editor', 'vi -x']);
+    assert.equal(await config(page), 'external_editor = "vim"\n', 'and what was half typed is not given to the file');
+    assert.equal(await page.locator('[data-marxy-clear="confirm"]').count(), 1);
+  }, { data: { [`/data/versions-${sha}.json`]: '{"version":1}', [`/data/versions-${sha}-01`]: 'hello' } });
+});
+
 test('the page\'s own write, heard before it has returned, is not taken for another program\'s; one save told in several events is said once', async () => {
   await withPage(async (page) => {
     await openByKey(page);
@@ -389,8 +414,8 @@ test('the page\'s own write, heard before it has returned, is not taken for anot
       shell.writeFileAtomic = async (...args) => {
         const done = await write(...args);
         shell.emit([{ kind: 'modified', path: args[0] }]);
-        // The write answers a turn after the watch has.
-        await new Promise((r) => setTimeout(r));
+        // The write answers two frames after the watch has: long enough for the page to have read the file.
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
         return done;
       };
       window.__said = [];
