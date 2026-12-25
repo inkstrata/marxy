@@ -1,9 +1,9 @@
 // A link to a line of the file beside the page (`plan.md:68`), followed from each place that shows one: a Markdown page, an
-// HTML page's links, an archive's page and the Links panel. To a browser such an address is a scheme called `plan.md`, so
+// HTML page's links, a Word document, an archive's page and the Links panel. To a browser such an address is a scheme called `plan.md`, so
 // the tests also read what the browser was given. Which addresses are refused is core's (sanitize/sanitize.test.ts).
 import { strict as assert } from 'node:assert';
-import { crc32 } from 'node:zlib';
 import { test as nodeTest } from 'node:test';
+import { storedZip, wordParts } from '../../../packages/core/src/office/testing/samples.ts';
 import { showCardPanel, showPanel, skip, withFrame } from './support/frame.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
@@ -15,50 +15,25 @@ const PLAN = '/r/docs/plan.md';
 const NOTE = '/r/docs/note.md';
 const PAGE = '/r/docs/page.html';
 const ZIP = '/r/docs/pack.zip';
+const WORD = '/r/docs/note.docx';
 const LINKS = '[to the line](plan.md:68), [its column](plan.md:68:3), [a range](plan.md:68-70), [with a dot](./plan.md:68)';
 const REFUSED = ['javascript:1', 'data:1', 'com.example.app:/1', 'plan.md:x', 'localhost:3000'];
+const REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+const word = () =>
+  storedZip({
+    ...wordParts(),
+    'word/document.xml': '<?xml version="1.0"?><w:document xmlns:w="w" xmlns:r="r"><w:body><w:p><w:hyperlink r:id="rL"><w:r><w:t>to the line</w:t></w:r></w:hyperlink></w:p></w:body></w:document>',
+    'word/_rels/document.xml.rels': `<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rL" Type="${REL}/hyperlink" Target="plan.md:68" TargetMode="External"/></Relationships>`,
+  });
 const FILES = {
   '/r/.git/HEAD': 'ref: refs/heads/main\n',
   '/r/docs/index.md': '# Index\n',
   [PLAN]: PLAN_TEXT,
   [NOTE]: `# Note\n\n${LINKS}.\n\n${REFUSED.map((href, i) => `[refused ${i}](${href})`).join(' ')}\n`,
   [PAGE]: `<!doctype html><title>Page</title><p><a href="plan.md:68">to the line</a> <a href="plan.md#the-last-part">to a heading</a> <a href="javascript:1">refused</a></p>\n`,
-  [ZIP]: storedZip([['pack/README.md', `# Pack\n\n${LINKS}.\n`], ['pack/plan.md', PLAN_TEXT]]),
+  [WORD]: word(),
+  [ZIP]: storedZip({ 'pack/README.md': `# Pack\n\n${LINKS}.\n`, 'pack/plan.md': PLAN_TEXT }),
 };
-
-/** A zip of `[name, text]` entries, stored. */
-function storedZip(entries) {
-  const locals = [];
-  const central = [];
-  let at = 0;
-  for (const [name, text] of entries) {
-    const data = Buffer.from(text);
-    const n = Buffer.from(name);
-    const head = Buffer.alloc(30);
-    head.writeUInt32LE(0x04034b50, 0);
-    head.writeUInt16LE(20, 4);
-    head.writeUInt32LE(crc32(data), 14);
-    head.writeUInt32LE(data.length, 18);
-    head.writeUInt32LE(data.length, 22);
-    head.writeUInt16LE(n.length, 26);
-    const cd = Buffer.alloc(46);
-    cd.writeUInt32LE(0x02014b50, 0);
-    cd.writeUInt16LE(20, 4);
-    head.copy(cd, 6, 4, 30);
-    cd.writeUInt32LE(at, 42);
-    locals.push(head, n, data);
-    central.push(cd, n);
-    at += 30 + n.length + data.length;
-  }
-  const dir = Buffer.concat(central);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(entries.length, 8);
-  end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(dir.length, 12);
-  end.writeUInt32LE(at, 16);
-  return new Uint8Array(Buffer.concat([...locals, dir, end]));
-}
 
 /** Waits for the plan in the pane with line 68 in view. */
 async function atLine68(page) {
@@ -118,6 +93,13 @@ test('an HTML page: its link to a line is in the Links card, and a press on it t
       const top = document.querySelector('article#doc h2')?.getBoundingClientRect().top;
       return top !== undefined && top > 0 && top < window.innerHeight;
     });
+  });
+});
+
+test('a Word document: a click on its link to a line opens the file at that line', async () => {
+  await withFrame({ files: FILES, open: [WORD] }, async (page) => {
+    await link(page, 'to the line', '.marxy-office').click();
+    await atLine68(page);
   });
 });
 
