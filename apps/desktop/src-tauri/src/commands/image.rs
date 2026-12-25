@@ -61,7 +61,7 @@ mod tests {
             "b.jpg".to_owned(),
         ] {
             let err = facts_in(&set, &refused).unwrap_err();
-            assert_eq!(err.code, "permission", "{refused}");
+            assert_eq!(err.code, "outside", "{refused}");
         }
         fs::write(inside.join("notes.txt"), b"text").unwrap();
         assert_eq!(

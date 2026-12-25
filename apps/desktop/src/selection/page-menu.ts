@@ -2,7 +2,8 @@
 // verb bar's, a link's own first on a link. A right-click inside the article selects what a click would (a link is
 // selected, never followed), unless it lands inside the reader's drag, which it keeps, and opens the menu at the pointer.
 // From the keyboard it opens under the selection, wherever the focus is short of a surface with a menu of its own. Enter
-// with something selected opens the same menu, from the key dispatcher (bind.ts).
+// with something selected opens the same menu, from the key dispatcher (bind.ts); so does a right-click on the verb bar,
+// which runs the bar's own "all" (`cursor.menu`).
 import type { AppHandle } from '../app-types.ts';
 import { commands, type AppContext } from '../commands/index.ts';
 import type { ContextMenu, MenuProvider } from '../menu/context.ts';
@@ -12,6 +13,9 @@ import { linkKind, selectedLinkUrl } from './link-address.ts';
 import { localLinkTarget } from './link-target.ts';
 import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu } from '../files/menu.ts';
+import { fileTypeOf } from '@marxy/core';
+import { lookAt } from '../names/there.ts';
+import { notify } from '../notices/index.ts';
 
 function rectHasPoint(rect: DOMRect, x: number, y: number): boolean {
   return x >= rect.left - 1 && x <= rect.right + 1 && y >= rect.top - 1 && y <= rect.bottom + 1;
@@ -35,17 +39,33 @@ function linkFileRows(handle: AppHandle, ctx: AppContext, taken: readonly VerbMe
   const local = localLinkTarget(from, url, handle.imageRoot(from));
   if ('refused' in local || local.target === from) return [];
   const titles = new Set(taken.map((r) => r.title));
-  return fileMenu({ path: local.target }, 'link', fileEnvOf(handle)).rows.filter((r) => !titles.has(r.title));
+  // A folder is told by the slash after it, or by the files the index holds under it: nothing asks the disk for a menu. A
+  // name that says neither (`../dist`, which no index lists) has no rows of its own; Go looks, and opens what it is.
+  const under = `${local.target}/`;
+  // scale: one pass over the index's paths, once per right-click on a link to a file
+  const folder = /\/(?:[?#]|$)/.test(url) || handle.index.entries().some((e) => e.path.startsWith(under));
+  if (!folder && fileTypeOf(local.target) === undefined && !handle.index.entries().some((e) => e.path === local.target)) return [];
+  const rows = fileMenu({ path: local.target, folder }, 'link', fileEnvOf(handle)).rows.filter((r) => !titles.has(r.title));
+  // What a row hands over is looked at first, as Go looks: a symlink takes no verb out of the repository either.
+  const looked = (run: () => void | Promise<void>) => async (): Promise<void> => {
+    const there = await lookAt(handle.shell, local.target, handle.imageRoot(from));
+    if ('refused' in there) notify({ kind: 'refused', text: there.refused });
+    else await run();
+  };
+  return rows.map((r) => (r.group === 'copy' || r.run === undefined ? r : { ...r, run: looked(r.run) }));
 }
 
-/** The same menu Enter opens: the selection's verbs, then the verb bar's, each with its chord from the app's keymap. */
-function menuOf(handle: AppHandle, ctx: AppContext, at: MenuAnchor): ContextMenu | null {
+/**
+ * The same menu Enter opens: the selection's verbs, then the verb bar's, each with its chord from the app's keymap. With
+ * none (a part that takes no verb, as a margin note), undefined: the window's menu opens instead.
+ */
+function menuOf(handle: AppHandle, ctx: AppContext, at: MenuAnchor): ContextMenu | undefined {
   const own = verbMenuRows(ctx, commands(), true, handle.keymap());
   // "All actions…" stays last: the file's rows go before it.
   const all = own.filter((r) => isAllActionsRow(r));
   const rest = own.filter((r) => !isAllActionsRow(r));
   const rows = [...rest, ...linkFileRows(handle, ctx, rest), ...all];
-  return rows.length === 0 ? null : { label: verbMenuLabel(ctx), rows, at, context: ctx, allActions: () => openPalette('>') };
+  return rows.length === 0 ? undefined : { label: verbMenuLabel(ctx), rows, at, context: ctx, allActions: () => openPalette('>') };
 }
 
 /** The page's menu for `handle`'s selection: given at the window's root, so the keyboard reaches it from anywhere. */
@@ -56,6 +76,13 @@ export function pageMenu(handle: AppHandle): MenuProvider {
       if (ctx.selection.kind === 'none') return undefined;
       const anchor = menuAnchorFor(ctx);
       return anchor ? menuOf(handle, ctx, anchor) : undefined;
+    }
+    if (target.closest('.marxy-verb-bar')) {
+      const ctx = buildAppContext(handle);
+      const all = commands().find((c) => c.id === 'cursor.menu');
+      if (!all?.when(ctx)) return undefined;
+      void all.run(ctx);
+      return null;
     }
     const runtime = handle.selection.runtime();
     if (!runtime) return undefined;

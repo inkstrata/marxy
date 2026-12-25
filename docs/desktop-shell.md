@@ -270,7 +270,8 @@ them by name (the journal is read from its judged handle on every system). A wri
 file's place by that handle and holds it through the write: on Windows without delete sharing, so neither that folder
 nor one above it can be renamed or swapped for a junction meanwhile; on Unix the handle is judged once, before staging.
 Paths compare with one separator, without the `\\?\` prefix, and in one case on Windows. A refusal is the shell error
-`outside`; a path in scope that is not there is `not-found` (`stat_file`: null).
+`outside`; a path in scope that is not there is `not-found` (`stat_file`: null). A write into a folder that is not there is
+`not-found` too, except inside Marxy's own folders, where the write makes the folder (`scope::make_own_folder`).
 
 | Command | Must be in |
 | --- | --- |
@@ -306,8 +307,11 @@ or a volume's root may be browsed, which lists `C:\` or `/` and reads the files 
 safe enough, measured by the threat the scope is there for:
 
 - **A document cannot browse a folder by itself.** The page marks a folder only for a gesture of the reader's: a key or a
-  click in the explorer, a crumb, a place, a restored tab. A link in a document opens a file, as before, and what a
-  document loads is judged by the served set, which a browsed folder is no part of.
+  click in the explorer, a crumb, a place, a restored tab, a link they follow. A link in a document goes only to a file
+  or a folder under the document's repository (its folder, when it is in none): its spelling is judged first
+  (`selection/link-target.ts`), then where it really leads (`names/there.ts`, by `real_path`), so a symlink or a junction
+  in the repository takes no link out of it. What a document loads is judged by the served set, which a browsed folder is
+  no part of.
 - **Names and the first bytes, never further.** A listing gives names and facts; the read on rest gives at most 2 MB of a
   file the reader is resting on, in a folder the reader went into. A link in the folder is judged where it leads, so one
   that leads out of the folder is refused, and a link to a share's name is never looked up, even to say what is there.
@@ -565,6 +569,9 @@ The page's own files are listed in [data-on-disk.md](data-on-disk.md).
   and `tests.rs` modules); `pnpm lint:rust` runs `cargo fmt --check` and `clippy -D warnings`.
 - Fixtures: `src-tauri/tests/fixtures/` (archives, images) and the repo's `fixtures/` (corpus, demo,
   detect, sheets, media, content-search cases).
+- `shell_suite.rs` runs the cases of `apps/desktop/test/support/shell-promises.ts` in Node through `shell/tauri.ts` over the
+  real commands and real files, on a window with no webview behind it. Dialogs, the clipboard, the window, the menu,
+  opening in another program and the network are not asked there: only a stand-in answers for them in tests.
 - `MARXY_BLESS=1 cargo test stand_in` rewrites `apps/desktop/src/harness/native-facts.ts`, the font and
   media facts the browser dev loop uses in place of the Rust readers; the test fails while they differ.
 - Ignored tests write `apps/desktop/src/harness/tables-demo.json` (`write_the_demo_tables`) and run

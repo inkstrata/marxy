@@ -2,7 +2,7 @@
 // document holding a summary line and one `diff` fence. Not a split, not a mode, not a mark: nothing is
 // drawn on the document, and the document itself is not touched (no write, no transition on its store).
 //
-// The "before" bytes are the ones Marxy held: `previousDisk` (what a reload replaced) or `disk` (what it last
+// The "before" bytes are the ones Marxy held: what the reader last saw (since/since.ts) or `disk` (what it last
 // loaded or wrote), never a fresh read of the file. Both sides are decoded for reading only.
 //
 // The local versions add *Clear versions of this file* and *Clear all versions*, and the diff from a stored version to the
@@ -24,7 +24,7 @@ import { hourMinute, stageCopy } from '../versions/restore.ts';
 import { versionRecorder } from '../versions/recorder.ts';
 import { hasUnsaved } from '../unsaved.ts';
 import { appHandle } from './app-handle.ts';
-import { foldWholeStore } from './edits.ts';
+import { asTyped, foldWholeStore } from './edits.ts';
 import type { AppContext, Command } from './registry.ts';
 
 export const NO_DIFFERENCE = 'No difference';
@@ -167,7 +167,7 @@ async function bytesOf(path: string): Promise<Side> {
   if (!handle) throw new Error('the app is not ready');
   // A glance holds a cut copy under the file's own path: the file is read from disk then.
   const open = wholeStoreFor(handle.panes().panes, path);
-  return sideOf(handle.shell, path, open ? open.snapshot() : null);
+  return sideOf(handle.shell, path, open ? await asTyped(open) : null);
 }
 
 /**
@@ -220,26 +220,33 @@ async function show(
   against: string,
   beside: boolean,
   card: Comparison,
-): Promise<void> {
+): Promise<boolean> {
   await yieldToUi();
   const name = isUntitled(snap.path) ? documentName(snap.path) : basename(snap.path);
   const result = changesDocument(name, before, after, against);
-  if (result.kind === 'too-large') return say(TOO_LARGE, { kind: 'refused' });
-  if (result.kind === 'none') return say(NO_DIFFERENCE, { kind: 'done' });
+  if (result.kind !== 'document') {
+    if (result.kind === 'too-large') say(TOO_LARGE, { kind: 'refused' });
+    else say(NO_DIFFERENCE, { kind: 'done' });
+    return false;
+  }
   if (beside) {
     // Over unsaved edits the diff must not replace the document (the reader would be asked to save or
     // discard just to look): it opens beside it, as the second pane the window can hold, or says why not.
     const panes = appHandle()?.panes();
     if (panes && panes.panes.length === 1) {
       const refusal = splitRefusal(panes);
-      if (refusal !== null) return say(refusal, { kind: 'refused' });
+      if (refusal !== null) {
+        say(refusal, { kind: 'refused' });
+        return false;
+      }
       const path = panes.focused.path();
-      if (path === null) return;
+      if (path === null) return false;
       await panes.openIn('other', path, { at: panes.focused.view.position().byteOffset });
       // Focus stays on the document: the diff is looked at, not worked in.
     }
   }
   await openComparison(result.text, name, card, false);
+  return true;
 }
 
 /** The local day of `time` in words, beside its hour: "today", "yesterday", or "on 12 Oct". */
@@ -268,7 +275,7 @@ export async function showVersionChanges(snap: DocumentSnapshot, copy: Uint8Arra
   const shell = handle?.shell ?? {};
   const before = await textOfFileBytes(shell, path, copy);
   const label = `${basename(path)}, the copy of ${hourMinute(time)}`;
-  return show(say, snap, before, snap.buffer.bytes, `the copy from ${dateWords(time)} (the − lines) against the file as it is now (the + lines)`, snap.dirty, {
+  await show(say, snap, before, snap.buffer.bytes, `the copy from ${dateWords(time)} (the − lines) against the file as it is now (the + lines)`, snap.dirty, {
     before: side('the copy', dateWords(time), before),
     after: side('the file', 'as it is now', snap.buffer.bytes),
     actions: [
@@ -292,22 +299,35 @@ const unsavedIn = (store: DocumentStore): boolean => {
   return handle ? hasUnsaved(handle, store) : store.snapshot().dirty;
 };
 
+/** The open file's bytes as the reader last had them in front of them, or null when no other program has changed it since. */
+const lastSeen = (ctx: AppContext): Uint8Array | null => {
+  const path = ctx.document?.snapshot().path;
+  return path === undefined ? null : (appHandle()?.panes?.().since?.of(path)?.base ?? null);
+};
+
+/** What other programs changed since the reader last saw the file, however many rewrites ago, as a page of two sides. */
+export async function showSinceLastSeen(ctx: AppContext): Promise<void> {
+  const snap = ctx.document?.snapshot();
+  const before = lastSeen(ctx);
+  if (!snap?.disk || !before) return;
+  const shown = await show(ctx.showNotice, snap, before, snap.disk, 'the file as you last saw it (the − lines) against the file on disk now (the + lines)', false, {
+    before: side('before', 'as you last saw it', before),
+    after: side('on disk', 'as it is now', snap.disk),
+    actions: [],
+  });
+  // A comparison refused as too large has shown nothing: the word stays.
+  if (shown) appHandle()?.panes().since.seen(snap.path);
+}
+
 export function compareCommands(): readonly Command[] {
   return [
     {
       id: 'compare.since-reload',
       title: 'Show what changed on disk',
       group: 'document',
-      when: (ctx) => (ctx.document?.snapshot().previousDisk ?? null) !== null,
-      async run(ctx) {
-        const snap = ctx.document?.snapshot();
-        if (!snap?.previousDisk || !snap.disk) return;
-        await show(ctx.showNotice, snap, snap.previousDisk, snap.disk, 'the file before it last changed on disk (the − lines) against the file on disk now (the + lines)', false, {
-          before: side('before', 'as Marxy had it', snap.previousDisk),
-          after: side('on disk', 'as it is now', snap.disk),
-          actions: [],
-        });
-      },
+      key: 'Shift+W',
+      when: (ctx) => lastSeen(ctx) !== null,
+      run: showSinceLastSeen,
     },
     {
       id: 'compare.unsaved',

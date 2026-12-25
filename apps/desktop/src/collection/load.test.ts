@@ -91,7 +91,7 @@ test('~/x resolves under the home inferred from the config directory', async () 
 
 test('declared folders are held in file order after the current root, then the recent roots; hits follow the scope', async () => {
   const h = harness('[[root]]\npath = "/b"\nwatch = false\n\n[[root]]\npath = "/a"\n', ['/c', '/r']);
-  await h.shell.writeFileAtomic('/r/notes.md', enc('# Notes in r\n'));
+  h.shell.plant('/r/notes.md', enc('# Notes in r\n'));
   const collection = await h.start();
   await collection.loaded;
   assert.deepEqual(h.index.roots().slice(0, 3), ['/c', '/b', '/a']);
@@ -255,7 +255,7 @@ test('collection.toml unreadable at launch holds no folders and says so', async 
 test('adding a glob to collection.toml mid-run hides a file through every root, with no restart', async () => {
   // No declared folder to wait on: the reload is applied the moment it is read, before any re-walk.
   const h = harness('');
-  await h.shell.writeFileAtomic('/c/drafts/plan.md', enc('# Plan notes\n'));
+  h.shell.plant('/c/drafts/plan.md', enc('# Plan notes\n'));
   const collection = await h.start();
   await collection.loaded;
   assert.ok(h.search('plan').includes('/c/drafts/plan.md'));

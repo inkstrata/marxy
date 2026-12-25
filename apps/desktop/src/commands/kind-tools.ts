@@ -9,14 +9,17 @@ import type { AppPane } from '../pane/index.ts';
 import type { Pane } from '../pane/pane-set.ts';
 import { appHandle } from './app-handle.ts';
 import { writeCopy } from './copy-write.ts';
+import { asTyped } from './edits.ts';
+import type { DocumentSnapshot, DocumentStore } from '../document/store.ts';
 import type { AppContext, Command } from './registry.ts';
 
-/** The focused pane when it is a terminal session; its text is the file's. */
-function focusedTerminal(): { readonly pane: Pane<AppPane>; readonly text: string } | null {
+/** The focused pane when it is a terminal session, with its store and the text the store has now. */
+function focusedTerminal(): { readonly pane: Pane<AppPane>; readonly store: DocumentStore; readonly text: string } | null {
   const pane = appHandle()?.panes().focused;
   if (!pane || pane.kind() !== 'terminal') return null;
-  const buffer = pane.view.store()?.snapshot().buffer;
-  return buffer === undefined ? null : { pane, text: buffer.text };
+  const store = pane.view.store();
+  const buffer = store?.snapshot().buffer;
+  return !store || buffer === undefined ? null : { pane, store, text: buffer.text };
 }
 
 /** Whether the open terminal has a command to group: a text the kind chip calls Terminal may have none. */
@@ -24,10 +27,10 @@ const hasGroups = (text: string): boolean => terminalGroups(textLines(text)).gro
 
 const NO_COMMANDS = 'No prompt line with a command in this file';
 
-/** The tools are offered for a terminal with at least one command. */
+/** The tools are offered for a terminal with at least one command, or with typing that may hold one. */
 const canCopy = (): boolean => {
   const found = focusedTerminal();
-  return found !== null && hasGroups(found.text);
+  return found !== null && (hasGroups(found.text) || found.pane.view.sourceHasUnfoldedEdits?.() === true);
 };
 
 /** Off, with its reason, for a terminal with no command (as the log's tools are for a log with no levels). */
@@ -38,7 +41,7 @@ const count = (n: number, one: string, many: string): string => `${n.toLocaleStr
 async function copyOf(ctx: AppContext, pick: (text: string) => string, what: string): Promise<void> {
   const found = focusedTerminal();
   if (found === null) return;
-  const text = pick(found.text);
+  const text = pick((await asTyped(found.store)).buffer.text);
   if (text === '') {
     ctx.showNotice(`No ${what} in this session · nothing was copied · the file is unchanged`, { kind: 'info', fades: true });
     return;
@@ -47,15 +50,20 @@ async function copyOf(ctx: AppContext, pick: (text: string) => string, what: str
   await writeCopy(ctx, { text }, `Copied ${count(lines, 'line', 'lines')} of ${what}`);
 }
 
-/** The focused pane when it is a changelog, with its buffer. */
-function focusedChangelog(): Changelog | null {
+/** The focused pane's store, when the pane is a changelog. */
+function changelogStore(): DocumentStore | null {
   const pane = appHandle()?.panes().focused;
-  if (!pane || pane.kind() !== 'changelog') return null;
-  const store = pane.view.store();
-  const snap = store?.snapshot();
-  if (!store || snap === undefined) return null;
-  // The store's parse of this version. `parsed` says whether it exists yet: a lazy store parses when `ast` is first read.
+  return pane && pane.kind() === 'changelog' ? (pane.view.store() ?? null) : null;
+}
+
+/** A changelog's buffer and the store's parse of that version. `parsed` says whether it exists yet: a lazy store parses when `ast` is first read. */
+function changelogOf(store: DocumentStore, snap: DocumentSnapshot): Changelog {
   return { buffer: snap.buffer, parsed: store.parsed(), ast: () => snap.ast };
+}
+
+function focusedChangelog(): Changelog | null {
+  const store = changelogStore();
+  return store === null ? null : changelogOf(store, store.snapshot());
 }
 
 interface Changelog {
@@ -80,7 +88,9 @@ const NO_VERSION = 'No version heading in this file';
 // reads the parse (once) and says if there is no version.
 const hasRelease = (): boolean => {
   const found = focusedChangelog();
-  return found !== null && (!found.parsed || releaseOf(found) !== null);
+  if (found === null) return false;
+  // Typing not yet folded may hold the heading: offered, and running it reads the typed text.
+  return !found.parsed || releaseOf(found) !== null || appHandle()?.panes().focused.view.sourceHasUnfoldedEdits?.() === true;
 };
 
 /**
@@ -88,9 +98,14 @@ const hasRelease = (): boolean => {
  * version heading. A derived copy: it takes one section, so the notice says which and how much, and the file is unchanged.
  */
 async function copyReleaseNotes(ctx: AppContext): Promise<void> {
-  const found = focusedChangelog();
-  const release = found === null ? null : releaseOf(found);
-  if (found === null || release === null) return;
+  const store = changelogStore();
+  if (store === null) return;
+  const found = changelogOf(store, await asTyped(store));
+  const release = releaseOf(found);
+  if (release === null) {
+    ctx.showNotice(`${NO_VERSION} · nothing was copied · the file is unchanged`, { kind: 'info', fades: true });
+    return;
+  }
   const text = textOf(found.buffer, release.range);
   const lines = text.replace(/(?:\r\n|\r|\n)$/, '').split(/\r\n|\r|\n/).length;
   await writeCopy(ctx, { text }, `Copied the notes for ${release.label}, ${count(lines, 'line', 'lines')}, the newest version`);

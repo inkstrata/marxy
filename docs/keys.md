@@ -20,13 +20,13 @@ sheet or a modal has the keyboard while it is up, and the handlers of what is un
 
 The menu key and Shift+F10 are a command's like any other (`menu.open`): outside a field and under no dialog, they open
 the menu of what has the focus, asked of its surface by the right-click's owner (`apps/desktop/src/menu/context.ts`): a
-tab's, a table lens cell's, a transcript's turn's, a panel's cursor row's, a Kits row's, a rail button's, and anywhere
-else the page's selection's.
+tab's, a table lens cell's, a transcript's turn's, a panel's cursor row's, a Kits row's, a rail button's, the divider's,
+and anywhere else the page's selection's; where nothing answers (no selection, a part with no verbs), the window's menu.
 
 Single-character keys and two-key sequences (`g g`) are **page keys**: they act only when the page or
 nothing has focus, the `verbs` setting is on, and no field, editor, menu, dialog or list has focus. A
 sequence's second key must come within 900 ms. Inside a field or the Source editor only global chords
-act. A held key runs its command once, so `d` held removes one part; the same holds for the keys the pages and menus hear themselves (a tab's Delete, the column page's `.`, Fit's answers, the verb menu's Enter, the Line's chords), which ask `mayAct` in `apps/desktop/src/keys/event.ts` before they act. Only what is reversible or only moves repeats: the cursor (`j` `k` `h` `l`, `Shift+J` `Shift+K`, `[` `]`, `g g`, `Shift+G`), Alt+arrows (select, or move the part), undo and redo (`u`, `Shift+U`, Mod+Z), text size (`=` `+` `-`, Mod+= Mod+-) and tab cycling. Back and forward run once per press. A few Source chords are written with `Ctrl` and exist on macOS only; off a Mac the Line, menus and palette show no chord for them (`shownChord`).
+act. A held key runs its command once, so `d` held removes one part; the same holds for the keys the pages and menus hear themselves (a tab's Delete, the column page's `.`, Fit's answers, the verb menu's Enter, the Line's chords), which ask `mayAct` in `apps/desktop/src/keys/event.ts` before they act. Only what is reversible or only moves repeats: the cursor (`j` `k` `h` `l`, `Shift+J` `Shift+K`, `[` `]`, `g g`, `Shift+G`), Alt+arrows (select, or move the part), undo and redo (`u`, `Shift+U`, Mod+Z), text size (`=` `+` `-`, Mod+= Mod+-) and tab cycling. Back and forward run once per press. A few Source chords are written with `Ctrl` and exist on macOS only; off a Mac the Line, menus and palette show no chord for them (`shownChord`). A held key that opens a file (Enter from the Line or the column page, `Shift+O` there) or unfolds a fold in Source takes its hold with it: the repeats are swallowed wherever focus goes next, until the key is released (`carryHold` in `apps/desktop/src/keys/held.ts`), so they never type into the text that took focus.
 
 A key that belongs to an input method's composition (Japanese, Chinese, Korean and other IMEs) is the input method's,
 never Marxy's: the Enter that confirms a candidate and the Escape that cancels one do nothing else. A margin note being
@@ -46,7 +46,7 @@ a test of `isComposing` alone.
 | `]` / `[` | next / previous top-level heading |
 | `g g` / `G` | first / last part |
 | `Enter` | the verb menu for the part (or for any selection), the one a right-click opens; it names every verb the verb bar does |
-| `Esc` | leave "only this" or a lens, then clear the cursor |
+| `Esc` | leave "only this" or a lens, then put the marks of what changed away, then clear the cursor |
 | Alt+Shift+↓ / Alt+Shift+↑ | extend to the next block / select the parent block |
 
 ## Verbs on the part under the cursor
@@ -70,6 +70,7 @@ a test of `isComposing` alone.
 | `y` / `T` | collect into the tray / open the tray |
 | `n` / `Y` | write a margin note / open the reply page of the file's notes |
 | `R` | read the unsaved changes as a patch |
+| `w` / `W` | what another program changed in this file since you last saw it: mark it and go to the first change from here, then the next, and after the last put the marks away / both sides on a page of their own |
 
 ## The Line and its scopes
 
@@ -198,9 +199,11 @@ opens the row's menu: these keys as rows, each with its key. Kits has no chord o
 
 The menu key or Shift+F10 opens the menu of what has the focus, under it: a tab's, the table lens's selected cell's, a
 transcript's turn's; a panel's cursor row's, a Kits row's, a rail button's, the columns page's cursor row's; elsewhere
-the verbs of the page's selection, under the selection, the same menu Enter opens. A right-click opens the same menus at
-the pointer, and those of the Drawer's heads, empty bodies and feet, Clip's and Settings' rows, the rail's empty
-stretch, a crumb of a folder or the file, the page's head and the file card. Each row shows its key from the keymap, or
+the verbs of the page's selection, under the selection, the same menu Enter opens; where nothing answers, the window's
+menu. A right-click opens the same menus at the pointer, and those of the Drawer's heads, empty bodies and feet, Clip's
+and Settings' rows, the rail's empty stretch, a crumb of a folder or the file, the page's head and the file card, the
+tab row's end, the unsaved chip, a heading in the address, the spine, the verb bar, a notice, the divider, the foot, and a sheet's or a dialog's
+buttons (the menu drawn over it). Each row shows its key from the keymap, or
 a panel row's letter as its foot shows it. A file's menu is the same wherever the file is shown
 ([using-marxy.md](using-marxy.md#menus-and-notices)); its letters show only where they work: in Places (`o` open, `O`
 open beside, `r` read as, `c` copy path, `e` export, `~` compare, `i` its metadata, `m` pin, `d` take off the list,

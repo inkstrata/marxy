@@ -14,6 +14,7 @@ import { DEFAULT_KIND, KINDS } from '../contracts/kinds.ts';
 import type { Kind } from '../contracts/kinds.ts';
 import { basename, dirname, dotExtensionOf, normalizePath } from '../index-model/paths.ts';
 import { fileTypeFor } from './registry.ts';
+import { reportShape } from './report-shape.ts';
 import { atxHeading, lfLinesOf } from '../util/text.ts';
 import { logHead } from '../log/head.ts';
 
@@ -37,6 +38,8 @@ export const KIND_HEAD_BYTES = KIND_FRONT_MATTER_SCAN_BYTES + KIND_PREFIX_BYTES;
  *  - terminal: at least two prompt lines each followed directly by an output line, and the first non-blank
  *    line is itself a prompt (a session opens at its prompt; prose that merely quotes `$ ` lines does not), or the
  *    prompts name a user and a host (a login banner may come first).
+ *  - a report by shape is weak shape (tier 6): three of six signs, with the bounds in `report-shape.ts`. It comes after the
+ *    file's name, its byline and every other shape, and only the default comes after it.
  *  - book: a "Chapter" heading and three paragraphs of 600 characters or more, or a chapter-numbered file name.
  */
 export const THRESHOLDS = {
@@ -166,22 +169,28 @@ const present = (value: unknown): boolean => {
 
 interface Line { n: number; text: string }
 
-/** Non-blank lines outside code fences, with their 1-based line numbers. */
-function proseLines(body: string): Line[] {
+/** The lines outside code fences and HTML comments (neither is the page's own text), blank ones too, with their 1-based line numbers, and how many fences were left out. */
+function proseLines(body: string): { lines: Line[]; fences: number } {
   const out: Line[] = [];
+  let fences = 0;
   let fence: { ch: string; len: number } | null = null;
+  let comment = false;
   const lines = lfLinesOf(body);
   for (let i = 0; i < lines.length; i++) {
     const text = lines[i]!;
+    if (comment || (fence === null && /^ {0,3}<!--/.test(text))) {
+      comment = !text.includes('-->');
+      continue;
+    }
     const m = /^ {0,3}(`{3,}|~{3,})/.exec(text);
     if (fence) {
       if (m && m[1]![0] === fence.ch && m[1]!.length >= fence.len) fence = null;
       continue;
     }
-    if (m) { fence = { ch: m[1]![0]!, len: m[1]!.length }; continue; }
+    if (m) { fence = { ch: m[1]![0]!, len: m[1]!.length }; fences++; continue; }
     out.push({ n: i + 1, text });
   }
-  return out;
+  return { lines: out, fences };
 }
 
 const headingText = (line: string): string | null => {
@@ -217,10 +226,9 @@ const HOST_PROMPT = /^[\w.-]+@[\w.-]+[ :]/;
 
 interface Shape { kind: Kind; signal: string; at: string; strength: number }
 
-/** The shape signals of tier 4 that fired in `body`; markup-based ones only when `markup` is true. */
-function shapes(body: string, markup: boolean, path: string): Shape[] {
+/** The shape signals of tier 4 that fired in `body`, whose lines outside fences are `lines`; markup-based ones only when `markup` is true. */
+function shapes(body: string, lines: readonly Line[], markup: boolean, path: string): Shape[] {
   const out: Shape[] = [];
-  const lines = proseLines(body);
 
   const nonBlank = lines.filter((l) => l.text.trim() !== '');
   const logLines = nonBlank.filter((l) => logHead(l.text) !== null);
@@ -305,6 +313,8 @@ function jsonlShape(text: string): Shape | null {
   return { kind: 'transcript', signal: 'JSONL lines are objects with a role or message type', at: `line ${firstRoled}`, strength: roled };
 }
 
+const listed = (words: readonly string[]): string => `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]!}`;
+
 export function detectKind(input: DetectInput): DetectResult {
   const path = normalizePath(input.path);
   const name = basename(path);
@@ -348,6 +358,7 @@ export function detectKind(input: DetectInput): DetectResult {
     format = signals[signals.length - 1];
   }
 
+  const { lines, fences } = binary ? { lines: [], fences: 0 } : proseLines(body);
   // Tier 4: the shape of the prefix. Outside the text family only the JSONL row, and log or terminal for an
   // extension-less file, may decide; the rest are reasons.
   if (!binary) {
@@ -359,7 +370,7 @@ export function detectKind(input: DetectInput): DetectResult {
         if (format) format.applies = false;
       }
     }
-    for (const s of shapes(body, family, path)) {
+    for (const s of shapes(body, lines, family, path)) {
       const decides = family || (refinable && ext === '' && (s.kind === 'log' || s.kind === 'terminal'));
       add(4, s.signal, s.kind, s.at, s.strength, decides);
       if (decides && !family && format) format.applies = false;
@@ -373,13 +384,15 @@ export function detectKind(input: DetectInput): DetectResult {
       add(5, 'byline: author with published or source', 'article', 'front matter', 1);
     }
     // Tier 6: weak shape.
-    const lines = binary ? [] : proseLines(body);
     const tasks = lines.filter((l) => /^\s*[-*+][ \t]+\[[ xX]\][ \t]/.test(l.text));
     const working = lines.filter((l) => { const h = headingText(l.text); return h !== null && WORKING.has(singular(h)); });
     if (tasks.length > 0 && working.length === 0) add(6, 'task list without working headings', 'report', `line ${tasks[0]!.n}`, 1);
     if (/\d{4}-\d{2}-\d{2}/.test(name)) add(6, 'dated file name', 'notes', name, 1);
     const folder = dirname(path).split('/').find((part) => /^(?:notes|journal)$/i.test(part));
     if (folder !== undefined) add(6, 'folder name', 'notes', folder, 1);
+    // Strength 0: a dated name or a notes folder says more than the look of the text does.
+    const report = reportShape(lines, fences);
+    if (report !== null) add(6, `the shape of a report: ${listed(report.signs)}`, 'report', `line ${report.line}`, 0);
     // Tier 7: the default.
     add(7, 'nothing else fired', DEFAULT_KIND, name, 0);
   }

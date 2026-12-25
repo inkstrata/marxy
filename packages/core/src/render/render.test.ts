@@ -122,7 +122,7 @@ test('a local image keeps its source; a remote one keeps only its alt text', () 
 });
 
 test('right-to-left and CJK documents render without losing their direction attributes', () => {
-  assert.equal(html('<p dir="rtl" lang="he">שלום</p>\n'), '<p dir="rtl" lang="he">שלום</p>');
+  assert.equal(html('<p dir="rtl" lang="he">שלום</p>\n'), '<div><p dir="rtl" lang="he">שלום</p></div>');
 });
 
 const files = readdirSync(corpus).filter((file) => file.endsWith('.md'));
@@ -151,4 +151,19 @@ test('a footnote reference finds its definition whatever the case, and a duplica
   assert.match(out, /<sup class="marxy-footnote-ref" id="marxy-fnref-1"><a href="#marxy-fn-1">1<\/a><\/sup>/);
   assert.equal([...out.matchAll(/id="marxy-fn-1"/g)].length, 1);
   assert.ok(!out.includes('second'));
+});
+
+test('a raw HTML block is a part of the page: one wrapper carries its bytes', () => {
+  const source = 'before\n\n<summary>raw</summary>hidden html\n\nafter\n';
+  const out = renderSafeHtml(source, { file: 'test.md' }).html;
+  const bytes = new TextEncoder().encode(source);
+  const wrapper = /<div data-marxy-s="(\d+)" data-marxy-e="(\d+)">/.exec(out);
+  assert.ok(wrapper, out);
+  assert.equal(new TextDecoder().decode(bytes.slice(Number(wrapper[1]), Number(wrapper[2]))).trim(), '<summary>raw</summary>hidden html');
+});
+
+test('removing a block wrapper keeps the words either side of it apart, and an inline one does not', () => {
+  assert.match(renderSafeHtml('<summary>raw</summary>hidden html\n', { file: 'test.md' }).html, /raw hidden html/);
+  assert.match(renderSafeHtml('<div>b</div>c<nav>d</nav>e\n', { file: 'test.md' }).html, /b c d e/);
+  assert.match(renderSafeHtml('<span>x</span>y\n', { file: 'test.md' }).html, /xy/);
 });

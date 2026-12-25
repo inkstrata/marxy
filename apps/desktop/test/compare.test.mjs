@@ -41,8 +41,10 @@ const run = (page, id) =>
   }, id);
 const outside = (page, text) => page.evaluate((t) => window.__outside('/d/a.md', t), text);
 const store = (page, slot = 0) => `window.__marxyHandle.panes().panes[${slot}].content.store()`;
-const prev = (page) => page.evaluate(`${store(page)}.snapshot().previousDisk !== null`);
-const waitReloaded = (page) => page.waitForFunction(`${store(page)}.snapshot().previousDisk !== null`);
+/** Whether something is held to compare the first pane's file with: what the reader last saw of it. */
+const held = `(() => { const p = window.__marxyHandle.panes(); return (p.since.of(p.panes[0].path())?.base ?? null) !== null; })()`;
+const prev = (page) => page.evaluate(held);
+const waitReloaded = (page) => page.waitForFunction(held);
 const textOf = (page, slot) => page.evaluate(`new TextDecoder().decode(${store(page, slot)}.snapshot().buffer.bytes)`);
 const pathOf = (page, slot) => page.evaluate(`${store(page, slot)}.snapshot().path`);
 const docWrites = (page) =>
@@ -71,7 +73,7 @@ test('after the file is rewritten on disk, "Show what changed on disk" opens the
     await run(page, 'compare.since-reload');
     await page.waitForFunction(() => window.__marxyHandle.currentPath() === 'untitled');
     const doc = await textOf(page, 0);
-    assert.match(doc, /^# a\.md\n\nThe comparison you asked for: the file before it last changed on disk \(the − lines\) against the file on disk now \(the \+ lines\)\. 3 lines added, 1 removed\. It is made now and not kept\.\n\n```diff\n--- before\n\+\+\+ after\n@@ /);
+    assert.match(doc, /^# a\.md\n\nThe comparison you asked for: the file as you last saw it \(the − lines\) against the file on disk now \(the \+ lines\)\. 3 lines added, 1 removed\. It is made now and not kept\.\n\n```diff\n--- before\n\+\+\+ after\n@@ /);
     assert.ok(doc.includes('\n-line two\n+line TWO\n'), doc);
     assert.ok(doc.includes('\n+line four\n'), doc);
     assert.ok(doc.endsWith('```\n'));
@@ -159,13 +161,12 @@ test('the previous version is dropped when another document opens, and a kept ed
     await page.evaluate(() => { window.__old = window.__marxyHandle.panes().panes[0].content.store(); });
     await page.evaluate(() => window.__marxyHandle.open('/d/b.md'));
     await page.waitForFunction(() => window.__marxyHandle.currentPath() === '/d/b.md');
-    // B never offers A's previous version. A's store, left clean, is kept warm for its tab with its history, and the
-    // previous version is part of that history: it is A's alone, and goes when A's tab does.
+    // B never offers what A was compared with: that is A's alone, and goes when A's tab does.
     assert.equal(await prev(page), false);
     assert.deepEqual(await listed(page), []);
     assert.equal(await page.evaluate(() => window.__marxyHandle.panes().stores.warm().includes(window.__old)), true);
     await page.evaluate(() => window.__marxyHandle.panes().stores.retain(['/d/b.md']));
-    assert.equal(await page.evaluate(() => window.__old.snapshot().previousDisk), null, 'the closed store holds nothing');
+    assert.equal(await page.evaluate(() => { const { since } = window.__marxyHandle.panes(); since.retain(['/d/b.md']); return since.keptBytes(); }), 0, 'nothing of a closed tab is held');
 
   }, { files: { [A]: BODY, [B]: '# B\n\nbee\n' } }));
 

@@ -211,7 +211,7 @@ test('an ordered list that starts at 7 shows 7, 8, 9', async () => {
       ref.append(li);
     }
     document.getElementById('doc').append(ref);
-    const lists = [...document.querySelectorAll('#doc > ol')];
+    const lists = [...document.querySelectorAll('#doc > ol, #doc > div[data-marxy-s] > ol')];
     return lists.map((ol) => [...ol.children].map((li) => {
       const r = li.getBoundingClientRect();
       const w = parseFloat(getComputedStyle(li, '::before').width);
@@ -256,7 +256,7 @@ for (const size of [20, 28]) {
       document.getElementById('doc').append(probe);
       const half = probe.getBoundingClientRect().height;
       probe.remove();
-      return { half, heights: [...document.querySelectorAll('#doc > ol')].map((ol) => ol.getBoundingClientRect().height), unit };
+      return { half, heights: [...document.querySelectorAll('#doc > ol, #doc > div[data-marxy-s] > ol')].map((ol) => ol.getBoundingClientRect().height), unit };
     });
     await page.close();
     for (const h of r.heights) {
@@ -308,7 +308,7 @@ test('a sanitised <ol start="-3"> shows -3, -2, and a mid-list <li value="10"> s
     };
     make([-3, null]);
     make([null, 10, null]);
-    const lists = [...document.querySelectorAll('#doc > ol')];
+    const lists = [...document.querySelectorAll('#doc > ol, #doc > div[data-marxy-s] > ol')];
     return lists.map((ol) => [...ol.children].map((li) => {
       const r = li.getBoundingClientRect();
       const w = parseFloat(getComputedStyle(li, '::before').width);
@@ -327,4 +327,33 @@ test('a sanitised <ol start="-3"> shows -3, -2, and a mid-list <li value="10"> s
   negative.forEach((png, i) => assert.ok(png.equals(refNegative[i]), `marker ${i + 1} of <ol start="-3"> does not look like ${-3 + i}`));
   valued.forEach((png, i) => assert.ok(png.equals(refValued[i]), `marker ${i + 1} of the list with <li value="10"> does not look like ${[1, 10, 11][i]}`));
   assert.ok(!negative[0].equals(valued[0]), '-3 and 1 look the same');
+});
+
+// a raw HTML block sits in a wrapper that carries its bytes; the docs kind's callout rule still reaches a quote inside it.
+test('a raw blockquote callout in a docs file is drawn as a callout, as a Markdown one is', async () => {
+  const html = renderMarkdown('> **Note** native\n\n<blockquote><p><strong>Note</strong> raw</p></blockquote>\n');
+  const page = await openPage(browser, html, { width: 1280 });
+  const grounds = await page.evaluate(() => {
+    document.documentElement.dataset.marxyKind = 'docs';
+    return [...document.querySelectorAll('#doc blockquote')].map((q) => getComputedStyle(q).backgroundColor);
+  });
+  await page.close();
+  assert.equal(grounds.length, 2);
+  assert.notEqual(grounds[0], 'rgba(0, 0, 0, 0)', 'the native callout has a ground');
+  assert.equal(grounds[1], grounds[0], 'the raw one has the same ground');
+});
+
+// The base sheet's rules for the article's own blocks reach through that wrapper. They must not weigh more for it: a theme
+// is loaded after the base sheet and says `.marxy-article > ol`, and it has to win as it always did.
+test("a theme's own rule for the article's lists and paragraphs wins over the base sheet's", async () => {
+  const page = await openPage(browser, renderMarkdown('1. one\n2. two\n\nA paragraph.\n\nAnother.\n'), { width: 320 });
+  const drawn = await page.evaluate(() => {
+    const theme = document.createElement('style');
+    theme.textContent = '.marxy-article > ol { padding-inline-start: 7px; list-style: square; } .marxy-article > p + p { text-indent: 7px; }';
+    document.head.append(theme);
+    const list = getComputedStyle(document.querySelector('#doc > ol'));
+    return { start: list.paddingInlineStart, mark: list.listStyleType, indent: getComputedStyle(document.querySelector('#doc > p + p')).textIndent };
+  });
+  await page.close();
+  assert.deepEqual(drawn, { start: '7px', mark: 'square', indent: '7px' });
 });
