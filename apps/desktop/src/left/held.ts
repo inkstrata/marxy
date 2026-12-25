@@ -18,7 +18,10 @@ const tell = (): void => {
   for (const cb of [...listeners]) cb();
 };
 
-let handleRef: AppHandle | null = null;
+/** What holds stores: the running app, or its panes while they are being made. */
+type Holder = Pick<AppHandle, 'panes' | 'shell'>;
+
+let handleRef: Holder | null = null;
 
 function letGo(store: DocumentStore): void {
   const off = held.get(store);
@@ -29,7 +32,7 @@ function letGo(store: DocumentStore): void {
   tell();
 }
 
-function keep(handle: AppHandle, store: DocumentStore): void {
+function keep(handle: Holder, store: DocumentStore): void {
   if (held.has(store)) return;
   handleRef = handle;
   const off = store.subscribe((snap, change) => {
@@ -51,7 +54,7 @@ const fatal = new TextDecoder('utf-8', { fatal: true });
  * held until it is clean again; a store that comes back clean from the edit is let go at once. A file that is not UTF-8
  * text is refused with the reason: its reading is the pane's to decide.
  */
-export async function storeToStage(handle: AppHandle, path: string): Promise<DocumentStore | string> {
+export async function storeToStage(handle: Holder, path: string): Promise<DocumentStore | string> {
   const stores = handle.panes().stores;
   const shown = stores.held(path);
   if (shown) {
@@ -92,6 +95,7 @@ export async function storeToStage(handle: AppHandle, path: string): Promise<Doc
           recordRead: shell.recordRead ? (p, b) => shell.recordRead?.(p, b) : undefined,
           peekFile: shell.peekFile ? (p) => shell.peekFile!(p) : undefined,
           beforeOverwrite: (p, b) => keepBeforeOverwrite(p, b),
+          beforeSave: async (b) => handle.panes().drafts?.beforeSave(b),
           writeFileNew: (p, b) => shell.writeFileNew(p, b),
         },
         shell,

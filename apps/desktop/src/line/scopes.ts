@@ -65,7 +65,7 @@ export function footHints(scope: ScopeId): readonly (readonly [string, string])[
     case 'grep':
       return [['Enter', 'open at the line'], ['Mod+Enter', 'beside']];
     case 'tx':
-      return [['Enter', 'stage the change; nothing is written']];
+      return [['Enter', 'stage the change; the file is not changed yet']];
     case 'filter':
       return [['Enter', 'keep']];
     case 'pair':

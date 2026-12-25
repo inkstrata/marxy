@@ -32,8 +32,10 @@ import { inferHomeFromConfig } from '../../theme/user-theme.ts';
 import { KIND_GROUPS, census, kindCount, foldersTo, groupOf, isDot, nameOf, parseFilter, passes, relOf, sorter, treeOf, type KindGroup, type Order, type PlaceFile, type TreeDir } from '../places-model.ts';
 import { unsavedPaths } from '../../unsaved.ts';
 import type { PanelContext, PanelDef, RowEvent, RowOptions, Verb } from '../types.ts';
+import { sessionRows, type SessionRows } from '../session-rows.ts';
 import { ck, empty, fld, gh, h, mark, row, scrollWithin } from '../ui.ts';
 import { commandChordText } from '../../frame/branch-info.ts';
+import { spokenText } from '../../frame/model/metadata-marks.ts';
 
 /** The Columns button's title: its chord in brackets when Show in columns has one. */
 const showInColumnsTitle = (chord: string): string => (chord === '' ? 'Show in columns' : `Show in columns (${chord})`);
@@ -55,6 +57,8 @@ export interface PlacesState {
   reveal?: string;
   started?: boolean;
   offIndex?: () => void;
+  /** The rows drawn now that name a session: each asks for its title once it is in view. */
+  sessions?: SessionRows;
   /** A set being renamed (`r` on its row): its name now, and what the field holds. */
   renaming?: { readonly from: string; to: string };
 }
@@ -237,16 +241,24 @@ const panel: PanelDef<PlacesState> = {
     const { handle, st } = ctx;
     const frame = handle.frame();
     st.offIndex ??= handle.index.subscribe(() => requestAnimationFrame(() => ctx.redraw()));
+    st.sessions?.stop();
+    const sessions = (st.sessions = sessionRows());
+    const titleOf = (path: string): string | undefined => handle.index.sessionTitle(path);
+    /** A row's tip: its path, under its title when it has one. */
+    const titled = (path: string): string => {
+      const title = titleOf(path);
+      return title === undefined ? path : `${spokenText(title)}\n${path}`;
+    };
     const here = ctx.pane()?.path() ?? null;
     const tabs = openPaths(frame);
     const entries = handle.index.entries();
     const known = new Map<string, PlaceFile>();
-    for (const e of entries) if (!known.has(e.path)) known.set(e.path, { path: e.path, root: e.root, size: e.size, mtimeMs: e.mtimeMs });
+    for (const e of entries) if (!known.has(e.path)) known.set(e.path, { path: e.path, root: e.root, size: e.size, mtimeMs: e.mtimeMs, title: titleOf(e.path) });
     const loose: PlaceFile[] = [];
     for (const path of tabs) {
       if (known.has(path)) continue;
       const store = wholeStoreFor(handle.panes().panes, path);
-      loose.push({ path, root: null, size: store?.snapshot().buffer.bytes.length ?? 0, mtimeMs: 0 });
+      loose.push({ path, root: null, size: store?.snapshot().buffer.bytes.length ?? 0, mtimeMs: 0, title: titleOf(path) });
     }
     const all = [...known.values(), ...loose].filter((f) => st.dots || !isDot(f));
     const filter = parseFilter(st.q);
@@ -325,8 +337,8 @@ const panel: PanelDef<PlacesState> = {
         ...app,
         open: (p, o) => {
           if (!o?.run) return open(ctx, p);
-          // One of many: a tab of its own. Said once the open goes ahead: a refused one must not take the place of what the
-          // reader's own open said.
+          // One of many: each gets a kept tab, not the one Glance tabs would reuse. Said once the open goes ahead: a refused
+          // one must not take the place of what the reader's own open said.
           const { host } = handle.panes().focused;
           return app.open(p, { ...o, onCommitted: () => intend(host, p, 'new') });
         },
@@ -351,6 +363,10 @@ const panel: PanelDef<PlacesState> = {
         env(),
       );
     };
+    const asks = (el: HTMLElement, path: string): HTMLElement => {
+      sessions.watch(el, path, () => handle.index.askTitle(path));
+      return el;
+    };
     const fileRow = (f: PlaceFile, d: number, sub?: string): HTMLElement => {
       const note = readingNote(handle, f.path);
       const cls = [tabs.has(f.path) ? 'open' : '', f.path === here ? 'at' : '', dirty.has(f.path) ? 'dirty' : '', st.sel.has(f.path) ? 'sel' : '', isDot(f) ? 'dim' : ''].join(' ');
@@ -359,17 +375,18 @@ const panel: PanelDef<PlacesState> = {
         d,
         tw: ticking ? undefined : '',
         pre: ticking ? ck(st.sel.has(f.path)) : null,
-        nm: mark(nameOf(f.path), filter.words),
-        title: f.path + (dirty.has(f.path) ? '  (unsaved changes)' : ''),
+        nm: mark(f.title ?? nameOf(f.path), filter.words),
+        ...(f.title === undefined ? {} : { small: mark(nameOf(f.path), filter.words) }),
+        title: titled(f.path) + (dirty.has(f.path) ? '  (unsaved changes)' : ''),
         cls,
-        what: st.sel.size > 1 && st.sel.has(f.path) ? `${st.sel.size} files` : nameOf(f.path),
+        what: st.sel.size > 1 && st.sel.has(f.path) ? `${st.sel.size} files` : (f.title ?? nameOf(f.path)),
         run: (e) => open(ctx, f.path, e),
         tick: tick(f.path),
         verbs: () => verbsOf(menuOf(f), (e) => open(ctx, f.path, e as RowEvent | undefined)),
         menu: () => menuOf(f),
         ...(note ?? (sub ? { as: sub } : {})),
       };
-      return row(o);
+      return asks(row(o), f.path);
     };
     let rowsLeft = TREE_ROWS_MAX;
     const add = (el: HTMLElement): void => {
@@ -400,7 +417,7 @@ const panel: PanelDef<PlacesState> = {
     if (pins.length > 0)
       group('pinned', 'Pinned', '', pins.length, () => {
         for (const p of pins)
-          add(row({ k: `p:${p}`, d: 1, tw: '', nm: mark(nameOf(p), filter.words), small: `› ${basename(dirname(p))}`, title: p, cls: tabs.has(p) ? 'open' : '', go: 'go', run: (e) => open(ctx, p, e), verbs: () => verbsOf(fileMenu({ path: p }, 'places', env()), (e) => open(ctx, p, e as RowEvent | undefined)), menu: () => fileMenu({ path: p }, 'places', env()) }));
+          add(asks(row({ k: `p:${p}`, d: 1, tw: '', nm: mark(titleOf(p) ?? nameOf(p), filter.words), small: `${titleOf(p) === undefined ? '' : `${nameOf(p)} `}› ${basename(dirname(p))}`, title: titled(p), cls: tabs.has(p) ? 'open' : '', go: 'go', run: (e) => open(ctx, p, e), verbs: () => verbsOf(fileMenu({ path: p }, 'places', env()), (e) => open(ctx, p, e as RowEvent | undefined)), menu: () => fileMenu({ path: p }, 'places', env()) }), p));
       });
 
     const groupKeys = new Map<string, string>();

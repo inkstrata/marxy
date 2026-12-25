@@ -2,9 +2,11 @@
 // folder on the path, the one under the cursor opening in the next at once, and at the end a file's facts. Rows are the
 // drawer's, drawn a window at a time (left/row-window.ts), so a folder of 100,000 names keeps a few dozen rows in the page.
 // Each column is a listbox with its own keys. The page asks the shell only through the kit context's `files` (listing a
-// folder the reader went into; nothing is read from a file), and opens a file or another address through `open`.
+// folder the reader went into), and reads nothing from a file but, in a folder of a place, the title of an agent's session
+// whose row is in view (`names`); it opens a file or another address through `open`.
 import { composing, mayAct } from '../keys/event.ts';
 import { carryHold } from '../keys/held.ts';
+import { derivesTranscript } from '@marxy/core';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { filesPageOf, filesSubjectOf } from '../document/page-address.ts';
 import type { BrowseListing, Computer } from '@marxy/shell-api';
@@ -15,10 +17,12 @@ import { viewerGlyphOf } from '../kind-icons/viewer-glyphs.ts';
 import { inPlace, type KitContext } from '../kits/context.ts';
 import { describeRow } from '../left/aria.ts';
 import { windowRows, type RowWindow } from '../left/row-window.ts';
+import { sessionRows, type SessionRows } from '../left/session-rows.ts';
+import { markedNode, spokenText } from '../frame/model/metadata-marks.ts';
 import { row as drawRow } from '../left/ui.ts';
 import {
   chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, HEAD_BYTES, iconKindOf, listingRows, longestName,
-  jumpTo, opensColumn, plainPath, readsHead, REST_MS, volumeWords, type Row,
+  jumpTo, nearestListed, opensColumn, pickedEntry, plainPath, readsHead, REST_MS, volumeWords, type Row,
 } from './model.ts';
 import { viewerChanged } from '../viewers/signal.ts';
 import type { AppPageHandle } from '../viewers/app-pages.ts';
@@ -73,6 +77,8 @@ interface Col {
   manual: number | null;
   /** The small pictures of a folder of images; null for any other column. */
   pictures: ReturnType<typeof columnPictures> | null;
+  /** The rows drawn that name a session; null for a folder outside the places, where no file is read for its row. */
+  sessions: SessionRows | null;
   /** Whether this column is a folder of images: its image rows carry pictures, served inside a place and read on rest elsewhere. */
   pictured: PictureHow | null;
   /** Drawn as the table (the last column, in table view) rather than as a column. */
@@ -238,6 +244,22 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     if (why) c.body.append(el('p', 'marxy-ex-why', why));
   }
 
+  /** A row's words for a screen reader, as a list's option or a table's row. */
+  function describe(c: Col, node: HTMLElement, nests: boolean): void {
+    describeRow(node, nests);
+    if (c.tabular) node.setAttribute('role', 'row');
+  }
+
+  /** The title each row was drawn with, undefined for one that goes by its file's name. */
+  const drawnAs = new WeakMap<HTMLElement, string | undefined>();
+
+  /** What a row is called: a session by its own title with its file's name after it, faint, and any other by its name. */
+  function nameParts(c: Col, r: Row): { nm: Node | string; small?: string; title?: string } {
+    const title = r.kind === 'file' ? kit.names.titleOf(r.path) : undefined;
+    if (title !== undefined) return { nm: markedNode(title), small: r.name, title: `${spokenText(title)}\n${r.name}` };
+    return c.tabular ? { nm: r.name, title: r.name } : { nm: r.name };
+  }
+
   function rowEl(c: Col, r: Row): HTMLElement {
     const post = el('span', 'marxy-ex-post');
     if (r.entry?.link) {
@@ -252,8 +274,11 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       post.append(chev);
     }
     const pre = c.pictures && r.entry && isImage(r.entry) && !r.entry.onlineOnly ? c.pictures.box(r.entry) : iconOf(r);
-    const node = drawRow({ nm: r.name, pre, post, cls: r.dim ? 'dim' : '', ...(c.tabular ? { title: r.name } : {}) });
+    const node = drawRow({ ...nameParts(c, r), pre, post, cls: r.dim ? 'dim' : '' });
     node.classList.add('marxy-l-prow', 'marxy-ex-row');
+    drawnAs.set(node, kit.names.titleOf(r.path));
+    const { entry } = r;
+    if (c.sessions && entry && !entry.isDir && !entry.onlineOnly) c.sessions.watch(node, r.path, () => kit.names.ask(r.path, entry));
     if (c.tabular) {
       node.classList.add('marxy-ex-trow');
       node.querySelector('.marxy-l-nm')?.setAttribute('role', 'gridcell');
@@ -272,6 +297,22 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     });
     node.addEventListener('dblclick', () => activate(cols.indexOf(c), r));
     return node;
+  }
+
+  /** A session's title was learned: each row drawn that now goes by another name says it. */
+  function rename(c: Col): void {
+    for (const node of c.body.querySelectorAll<HTMLElement>('.marxy-ex-row[data-marxy-ex-row]')) {
+      if (!derivesTranscript(node.dataset.marxyExRow)) continue;
+      const r = c.rows[c.win?.indexOf(node.dataset.marxyExRow!) ?? -1];
+      if (!r || kit.names.titleOf(r.path) === drawnAs.get(node)) continue;
+      // The name alone changes: the row keeps its place in the list, its cursor and what is said of it.
+      const fresh = drawRow(nameParts(c, r));
+      // scale: one for each session among the rows drawn, and each query walks only that row
+      node.querySelector('.marxy-l-nm')?.replaceChildren(...fresh.querySelector('.marxy-l-nm')!.childNodes);
+      node.title = fresh.title;
+      describe(c, node, false);
+      drawnAs.set(node, kit.names.titleOf(r.path));
+    }
   }
 
   /** Whether `c` is drawn as the table: table view, and the column that lists the folder the page is on. */
@@ -320,6 +361,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     c.win = null;
     c.pictures?.dispose();
     c.pictures = null;
+    c.sessions?.stop();
+    c.sessions = c.dir !== null && inPlace(c.dir, kit.places()) ? sessionRows() : null;
     c.body.replaceChildren();
     c.body.removeAttribute('aria-activedescendant');
     c.el.dataset.marxyExState = c.state;
@@ -340,10 +383,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
         keys: rows.map((r) => r.key),
         depths: rows.map(() => 0),
         make: (i) => rowEl(c, rows[i]!),
-        describe: (node, nests) => {
-          describeRow(node, nests);
-          if (c.tabular) node.setAttribute('role', 'row');
-        },
+        describe: (node, nests) => describe(c, node, nests),
       });
       if (c.cursor !== null) c.win.mark('marxy-l-cur', c.cursor, true);
     }
@@ -385,6 +425,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     }
     noteOf(c);
     paint(c);
+    listCursors();
     if (landIn === c) landCursor(c);
     if (firstIn === c) {
       firstIn = null;
@@ -411,7 +452,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     div.setAttribute('aria-orientation', 'vertical');
     colEl.dataset.marxyExCol = dir ?? '';
     colEl.append(note, body, div);
-    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, base: [], rows: [], win: null, cursor: null, fit: COLUMN_MIN, manual: null, pictures: null, pictured: null, tabular: false, thead: null };
+    const c: Col = { dir, el: colEl, body, note, abort: new AbortController(), state: 'reading', listing: null, base: [], rows: [], win: null, cursor: null, fit: COLUMN_MIN, manual: null, pictures: null, sessions: null, pictured: null, tabular: false, thead: null };
     div.addEventListener('dblclick', () => {
       c.manual = null;
       setWidth(c);
@@ -446,6 +487,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       gone.abort.abort();
       gone.win?.stop();
       gone.pictures?.dispose();
+      gone.sessions?.stop();
       gone.el.remove();
     }
     if (firstIn && !cols.includes(firstIn)) firstIn = null;
@@ -486,7 +528,10 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   /** The cursor goes where the address says: the picked name, else the row the view was left on; a column not listed yet waits for `load`. */
   function landCursor(c: Col): void {
     landIn = null;
-    const r = pick ? c.rows.find((row) => basename(row.path) === pick) : saved?.cursor ? c.rows.find((row) => row.key === saved!.cursor) : undefined;
+    const want = pick ? pickedEntry(c.listing?.entries ?? [], pick)?.path : saved?.cursor;
+    if (!want) return;
+    if (!showHidden && hiddenIn(c, want)) applyHidden(true);
+    const r = c.rows.find((row) => row.key === want);
     if (!r) return;
     choose(cols.indexOf(c), r);
     focusCol(cols.indexOf(c));
@@ -537,16 +582,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       first.note.textContent = `${subject} is not a folder on this computer, so nothing is listed for it.`;
     }
     setCursor(first, to[0] ?? null);
-    if (hidden !== showHidden) {
-      showHidden = hidden;
-      hiddenTool.setAttribute('aria-pressed', String(showHidden));
-      for (const c of cols) {
-        if (c.state !== 'ready' || !c.listing) continue;
-        rebase(c);
-        c.rows = rowsOf(c);
-        paint(c);
-      }
-    }
+    if (hidden !== showHidden) applyHidden(hidden);
     table = saved?.table === true && to.length > 0;
     sync(to);
     addr = to.length;
@@ -558,6 +594,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       if (c.state === 'ready') landCursor(c);
       else landIn = c;
     }
+    listCursors();
     cols[active]!.body.focus({ preventScroll: true });
     drawFacts();
     reveal();
@@ -866,16 +903,54 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     else void kit.copy(text, 'Copied its path');
   }
 
-  function toggleHidden(): void {
-    showHidden = !showHidden;
+  /** Hidden names on or off: every column that has its listing is made again from it, its pictures still on the way or not. */
+  function applyHidden(on: boolean): void {
+    showHidden = on;
     hiddenTool.setAttribute('aria-pressed', String(showHidden));
-    remember();
     for (const c of cols) {
-      if (c.state !== 'ready' || !c.listing) continue;
+      if (!c.listing) continue;
       rebase(c);
       c.rows = rowsOf(c);
       paint(c);
+      bringCursor(c);
     }
+  }
+
+  /** Whether `path` is one of the hidden names of `c`'s listing. */
+  const hiddenIn = (c: Col, path: string | null): boolean => c.listing?.entries.some((e) => e.hidden === true && e.path === path) === true;
+
+  /** A cursor is never on a name that is not listed: a hidden one (a folder of the path, the row left on) turns hidden names on. */
+  function listCursors(): void {
+    if (showHidden || !cols.some((c) => hiddenIn(c, c.cursor))) return;
+    applyHidden(true);
+    remember();
+  }
+
+  /**
+   * Hidden names just went off: the first column whose cursor was on one gets the nearest listed row, and the columns past
+   * it follow from that row. The address moves there if its own column closed, and the keyboard if its own did. A folder
+   * unlisted for another reason (made since, past a cut, spelt otherwise) is not a hidden name and stays.
+   */
+  function leaveHidden(before: readonly (readonly Row[])[]): void {
+    const i = cols.findIndex((c) => c.state === 'ready' && hiddenIn(c, c.cursor));
+    const c = cols[i];
+    if (!c) return;
+    const to = nearestListed(before[i]!, c.rows, c.cursor!);
+    const keys = active > i;
+    // Before the columns close, so Back keeps the cursor of the address left.
+    if (addr > i) moveAddress(i);
+    // In the table nothing opens: this column becomes the table.
+    if (table || !to) sync(dirs.slice(0, i));
+    if (to) choose(i, to);
+    else setCursor(c, null);
+    if (keys) focusCol(i);
+  }
+
+  function toggleHidden(): void {
+    const before = cols.map((c) => c.rows);
+    applyHidden(!showHidden);
+    remember();
+    if (!showHidden) leaveHidden(before);
     drawFacts();
     reveal();
   }
@@ -1048,9 +1123,12 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   else cols[active]!.body.focus({ preventScroll: true });
   reveal();
 
+  const offNames = kit.names.onChange(() => cols.forEach(rename));
+
   const destroy = (): void => {
     destroyed = true;
     offMenu();
+    offNames();
     if (glanceWanted) void closeGlance();
     sizes.disconnect();
     dropRest();
@@ -1061,6 +1139,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       c.abort.abort();
       c.win?.stop();
       c.pictures?.dispose();
+      c.sessions?.stop();
     }
   };
   return {

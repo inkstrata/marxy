@@ -8,6 +8,7 @@ import { markdownPastLines } from '@marxy/core/src/reading/lines.ts';
 import { readingOf } from '@marxy/core/src/reading/index.ts';
 import { markdownHeadings } from '../view/reading-lines.ts';
 import { appHandle } from '../commands/app-handle.ts';
+import { asTyped } from '../commands/edits.ts';
 import { compareTwoFiles, showVersionChanges, keptWhen } from '../commands/compare.ts';
 import { findInPane } from '../commands/find.ts';
 import { logFilterChoices } from '../commands/log.ts';
@@ -346,7 +347,7 @@ function txPreview(id: string, name: string, ctx: AppContext, pane: LinePane | n
   const changes = changesOf(path, bytes, whole);
   if (!changes || changes.patch === '') return Promise.resolve({ type: 'lines', head: 'Would change nothing', lines: [], note: `On ${r.scope}.` });
   const lines = changes.patch.split('\n').slice(2, 60).map((t) => ({ no: '', text: t, at: /^[+-]/.test(t), ...(t.startsWith('+') ? { sign: '+' as const } : t.startsWith('-') ? { sign: '-' as const } : {}) }));
-  return Promise.resolve({ type: 'lines', head: `What it would change, on ${r.scope}`, lines, note: `${plural(changes.added, 'line')} added, ${plural(changes.removed, 'line')} removed. Enter stages it; nothing is written until you save.` });
+  return Promise.resolve({ type: 'lines', head: `What it would change, on ${r.scope}`, lines, note: `${plural(changes.added, 'line')} added, ${plural(changes.removed, 'line')} removed. Enter stages it; the file is not changed until you save.` });
 }
 
 function txRows(q: string, pane: LinePane | null, env: ScopeEnv): ScopeResult {
@@ -434,7 +435,7 @@ function pairRows(q: string, pane: LinePane | null, env: ScopeEnv): ScopeResult 
   const snap = store?.snapshot();
   const earlier: { title: string; detail: string; run: () => void }[] = [];
   if (store && handle && hasUnsaved(handle, store)) earlier.push({ title: 'The file on disk', detail: 'against your unsaved changes', run: run('compare.unsaved') });
-  if (snap?.previousDisk) earlier.push({ title: 'The file before it last changed on disk', detail: 'against the file on disk now', run: run('compare.since-reload') });
+  if (here !== null && handle?.panes().since.of(here)?.base) earlier.push({ title: 'The file as you last saw it', detail: 'against the file on disk now', run: run('compare.since-reload') });
   const versions = store ? versionsOf(here, env) : [];
   for (const v of versions ?? []) {
     earlier.push({
@@ -443,7 +444,8 @@ function pairRows(q: string, pane: LinePane | null, env: ScopeEnv): ScopeResult 
       run: () =>
         void (async () => {
           const read = await versionRecorder()?.store.read(here, v.id);
-          const now = pane?.content.store()?.snapshot();
+          const shown = pane?.content.store();
+          const now = shown ? await asTyped(shown) : undefined;
           if (read?.kind === 'bytes' && now) await showVersionChanges(now, read.bytes, v.time);
           else ctx.showNotice('That copy could not be read.', { kind: 'refused' });
         })(),

@@ -773,7 +773,8 @@ async function checkHanging(page) {
       if (marginPx <= 0) continue;
       const outside = contentLeft - rect.left;
       // `{` hangs by 40 % of its width, which is the floor itself, so that it could only meet it and never pass it. A mark
-      // asked to hang no further than the floor is judged as every other protrusion is, by the margin it was given.
+      // asked to hang no further than the floor, give or take the tolerance, is judged as every other protrusion is, by the
+      // margin it was given. The tolerance lets in a hyphen (50 %) too when it is narrower than 7.5 px.
       if (marginPx > 0.4 * rect.width + tol) {
         if (!(rect.left < contentLeft - 0.4 * rect.width)) {
           out.push(`hang ${el.textContent.slice(0, 12)} does not sit outside the edge`);

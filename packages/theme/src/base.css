@@ -309,7 +309,8 @@ html, body { margin: 0; background: var(--marxy-color-bg); color: var(--marxy-co
    and removed on close, so nothing here applies at rest. Existing tokens only. */
 .marxy-verb-menu {
   position: fixed;
-  z-index: 10;
+  /* Over every surface it can be opened from: a drawer or a page over the window, the look at hand, Export (frame.css, to 60). */
+  z-index: 70;
   min-width: 14em;
   max-width: min(24em, calc(100vw - 8px));
   padding-block: calc(var(--marxy-size-chrome) * 4 / 13);
@@ -1006,6 +1007,31 @@ table[data-marxy-more-cols]::after {
   color: var(--marxy-color-text-faint);
 }
 .marxy-reading-foot[data-marxy-more-cols]:not([data-marxy-more-cols=""])::after { content: " \00B7  " attr(data-marxy-more-cols); }
+
+/* A report's tables are looked up, not read through: smaller type on a tighter line, so a one-line row is 36 px at 20 on 30
+   where another kind's is 60, and a quiet header at the bottom of its row. A cell's line stops at 32 em, so one long
+   column does not take the room of the rest. The rows are off the half line and the table is not: snapToGrid pads its
+   whole height. Each rule weighs what the one above it does, so a theme's own still wins; a table read from data keeps its
+   own setting. An id, a date or a name in code is one piece and a path breaks after a slash (render/findings.ts). */
+table:where([data-marxy-kind="report"] .marxy-article *):where(:not(.marxy-reading-table, .marxy-tree-table)) {
+  --marxy-edge-fade: 1.4em;
+  --marxy-cell-pad: round(calc(var(--lb) * 0.23), 1px);
+  font-size: round(calc(var(--marxy-size-body) * 0.8), 1px);
+  line-height: round(calc(var(--lb) * 0.74), 1px);
+}
+:is(th, td):where([data-marxy-kind="report"] .marxy-article table:not(.marxy-reading-table, .marxy-tree-table) *) {
+  max-width: 32em;
+  padding-block: var(--marxy-cell-pad);
+  padding-inline-end: 1.4em;
+}
+th:where([data-marxy-kind="report"] .marxy-article table:not(.marxy-reading-table, .marxy-tree-table) *) {
+  --marxy-wght: calc(600 + var(--marxy-weight-offset));
+  font-size: round(calc(var(--marxy-size-body) * 0.7), 1px);
+  line-height: round(calc(var(--lb) * 0.6), 1px);
+  vertical-align: bottom;
+  color: var(--marxy-color-text-secondary);
+}
+.marxy-name { white-space: nowrap; }
 
 /* A scrolling table is reachable from the keyboard (the app gives it tabindex) and shows where focus is. */
 :is(pre, table):focus-visible { outline: 2px solid var(--marxy-color-accent); outline-offset: 2px; }

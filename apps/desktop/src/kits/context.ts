@@ -5,8 +5,10 @@
 // context instead of inventing its own. The composition root builds it once from the handle (`kitContextOf`); the
 // left frame spreads it into a panel's context (left/panel-context.ts), the open path hands it to a page.
 import type { AppHandle } from '../app-types.ts';
+import { pageText, textOfPath } from '../document/encoding.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { storeFor } from '../changes/state.ts';
+import { asTyped } from '../commands/edits.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import { writeCopy } from '../commands/copy-write.ts';
 import { canRun, runCommand } from '../frame/branches/run.ts';
@@ -17,6 +19,7 @@ import { basename, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import { folderOf, type KitFolder } from './context-folder.ts';
 import { glanceOf, type KitGlance } from './context-glance.ts';
 import { lookOf, type KitLook } from './context-look.ts';
+import { namesOf, type KitNames } from './context-names.ts';
 import { sidePanelOf, type KitSidePanel } from './context-side.ts';
 import type { BrowseListing, Computer, FileStat, ImageFacts } from '@marxy/shell-api';
 import { fileEnvOf } from '../files/env-of.ts';
@@ -73,7 +76,7 @@ export interface KitContext {
   places(): readonly string[];
   /** Puts `text` on the pasteboard and says `said` (the copy path every copy takes); false when the shell refused. */
   copy(text: string, said: string): Promise<boolean>;
-  /** The text of `path` as a pane holds it now (unsaved changes too), else its bytes on disk read as UTF-8 (other bytes come back as replacement characters); null when neither can be read. */
+  /** The text of `path` as a pane holds it now (unsaved changes too), else the file on disk in the encoding it is read in when opened; null when neither can be read. */
   textOf(path: string): Promise<string | null>;
   /**
    * Writes `text` as a new Markdown file `stem.md` in `dir` (`stem-2.md` and on when that is taken): never over a file, and
@@ -83,6 +86,8 @@ export interface KitContext {
   writeNew(dir: string, stem: string, text: string): Promise<string | null>;
   /** The explorer's listing and read on rest (`KitFiles`). */
   readonly files: KitFiles;
+  /** What a file goes by: a session's own title, for the rows on screen (`KitNames`). */
+  readonly names: KitNames;
   /** The explorer's glance in the Side (`KitGlance`): shown, followed and given back, with the Side as it was. */
   readonly glance: KitGlance;
   /** What the explorer does with the folder it is in: add it as a place, find in it, compare a file with the one beside (`KitFolder`). */
@@ -109,7 +114,7 @@ export interface KitFileAsk {
 }
 
 /** The context's members, all of them: a test holds the context to these, so a new one is a decision made here. */
-export const KIT_CONTEXT_KEYS = ['open', 'say', 'run', 'doc', 'places', 'copy', 'textOf', 'writeNew', 'files', 'glance', 'folder', 'side', 'look', 'fileMenu'] as const satisfies readonly (keyof KitContext)[];
+export const KIT_CONTEXT_KEYS = ['open', 'say', 'run', 'doc', 'places', 'copy', 'textOf', 'writeNew', 'files', 'names', 'glance', 'folder', 'side', 'look', 'fileMenu'] as const satisfies readonly (keyof KitContext)[];
 
 /** The byte line `line` (1-based) of `path` starts at, read from the pane that holds it; null when none does yet. */
 function byteAt(path: string, line: number): number | null {
@@ -177,6 +182,7 @@ function filesOf(handle: AppHandle): KitFiles {
 export function kitContextOf(handle: AppHandle): KitContext {
   const context: KitContext = Object.freeze({
     files: filesOf(handle),
+    names: namesOf(handle, (path) => inPlace(path, handle.index.roots())),
     glance: glanceOf(handle),
     folder: folderOf(handle, (folder) => inPlace(folder, handle.index.roots())),
     side: sidePanelOf(handle, () => context),
@@ -218,10 +224,10 @@ export function kitContextOf(handle: AppHandle): KitContext {
       }),
     copy: (text: string, said: string) => writeCopy(buildAppContext(handle), { text }, said),
     async textOf(path: string) {
-      const held = storeFor(path)?.snapshot().buffer.text;
-      if (held !== undefined) return held;
+      const store = storeFor(path);
+      if (store) return (await asTyped(store)).buffer.text;
       try {
-        return new TextDecoder().decode(await handle.shell.readFile(path));
+        return pageText(await textOfPath(handle.shell, path, null));
       } catch {
         return null;
       }

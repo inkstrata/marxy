@@ -7,7 +7,6 @@
  * view's business; `pnpm gate:fidelity` fails if this directory starts converting.
  */
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
 import { fileKey, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import { isInsideImageRoot } from '@marxy/core/src/render/images.ts';
 import { searchablePaths } from '@marxy/core/src/index-model/content-search.ts';
@@ -18,6 +17,7 @@ import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
 import { volumeRoot } from './computer-paths.ts';
 import type { ArchiveEntryRef, ArchiveHead, ArchiveListing, BrowseListing, Computer, ContentSearchResult, DbRowsPage, FileOrigin, FileStat, ImageFacts, SheetPage, Shell, ShellError, TablesSummary, WatchEvent } from '@marxy/shell-api';
 import { clipboard } from './clipboard.ts';
+import { listen } from './events.ts';
 import { createEarlyBuffer, eventsForWatch, isNotWatching, refusalForWatch } from './watch-filter.ts';
 import type { CommandRun } from '../app-types.ts';
 import type { HistoryLog } from '../versions/history.ts';
@@ -101,7 +101,7 @@ function subscribe(name: string): AbortSignal {
   return own.signal;
 }
 
-/** Who hears each Tauri event now: the newest boot's callback. */
+/** Who hears each of the shell's events now: the newest boot's callback. */
 const current = new Map<string, (payload: never) => void>();
 /** The one `listen` per event name, kept for the life of the shell so a reboot never leaves a gap or stacks a second. */
 const listening = new Map<string, Promise<void>>();
@@ -111,7 +111,7 @@ function hear<T>(event: string, cb: (payload: T) => void): Promise<void> {
   current.set(event, cb as (payload: never) => void);
   let live = listening.get(event);
   if (!live) {
-    live = listen<T>(event, (e) => arrived(event, e.payload)).then(() => undefined);
+    live = listen<T>(event, (payload) => arrived(event, payload)).then(() => undefined);
     listening.set(event, live);
     live.catch(() => listening.delete(event));
   }
@@ -274,10 +274,23 @@ export function headsFrame(body: Uint8Array): ArchiveHead[] {
   });
 }
 
+/** One end of a file: its first bytes, or with `tail` its last (`read_head`). */
+async function readEnd(path: string, maxBytes: number, tail: boolean): Promise<Uint8Array> {
+  onDiskOnly(path);
+  try {
+    return new Uint8Array(await invoke<ArrayBuffer>('read_head', { path, maxBytes, tail }));
+  } catch (err) {
+    const error = shellErrorFromInvoke(err) as ReturnType<typeof shellErrorFromInvoke> & { path?: string };
+    error.path = path;
+    throw error;
+  }
+}
+
 export const shell: Pick<
   Shell,
   | 'readFile'
   | 'readHead'
+  | 'readTail'
   | 'readRange'
   | 'imageFacts'
   | 'listArchive'
@@ -553,16 +566,8 @@ export const shell: Pick<
   },
   peekFile: (path) => readBytes(path),
   /** The head of a regular file; Rust refuses a symlink or anything that is not a regular file. */
-  readHead: async (path, maxBytes) => {
-    onDiskOnly(path);
-    try {
-      return new Uint8Array(await invoke<ArrayBuffer>('read_head', { path, maxBytes }));
-    } catch (err) {
-      const error = shellErrorFromInvoke(err) as ReturnType<typeof shellErrorFromInvoke> & { path?: string };
-      error.path = path;
-      throw error;
-    }
-  },
+  readHead: (path, maxBytes) => readEnd(path, maxBytes, false),
+  readTail: (path, maxBytes) => readEnd(path, maxBytes, true),
   // src-tauri/src/commands/browse.rs: the explorer's folder, its listing and the read on rest.
   markBrowsed: async (dir) => {
     onDiskOnly(dir);
@@ -741,7 +746,8 @@ export const shell: Pick<
         opts?.onRefused?.(refusal);
         return;
       }
-      const mine = eventsForWatch(payload, key);
+      // Spelled as `readDir` and `realPath` spell a path: Rust names a Windows file with backslashes.
+      const mine = eventsForWatch(payload, key).map((e) => (e.to === undefined ? { ...e, path: normalizePath(e.path) } : { ...e, path: normalizePath(e.path), to: normalizePath(e.to) }));
       if (mine.length === 0) return;
       pushAll(pending, mine);
       if (timer !== undefined) clearTimeout(timer);
@@ -752,9 +758,9 @@ export const shell: Pick<
     // function would have registered. What arrives before the key is known is kept, then replayed.
     let key: string | undefined;
     const early = createEarlyBuffer();
-    const stop = await listen<unknown>('fs-watch', (event) => {
-      if (key === undefined) early.add(event.payload);
-      else receive(event.payload, key);
+    const stop = await listen<unknown>('fs-watch', (payload) => {
+      if (key === undefined) early.add(payload);
+      else receive(payload, key);
     });
     let id: number;
     try {

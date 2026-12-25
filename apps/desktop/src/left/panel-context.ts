@@ -19,6 +19,7 @@ export function panelContext<S>(def: Pick<PanelDef<S>, 'kit'>, handle: AppHandle
     textOf: kit.textOf,
     writeNew: kit.writeNew,
     files: kit.files,
+    names: kit.names,
     glance: kit.glance,
     folder: kit.folder,
     side: kit.side,

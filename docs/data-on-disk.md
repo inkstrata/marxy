@@ -24,7 +24,7 @@ never touch a reader's own Marxy.
 
 | File | Contents | Written by |
 | --- | --- | --- |
-| `config.toml` | settings (see [using-marxy.md](using-marxy.md#settings)): theme, variant, sizes, typesetting, Source options, contrast, versions, proposals, the rail's order (`rail`), `[syntax]` colours, `[[kind]]` rules, `[[command]]` entries, `external_editor`. Applied before first paint. | `settings/settings.ts` and the commands that change one key (`commands/appearance.ts`, `commands/kind.ts`, `commands/source-view.ts`, `look/commands.ts`, `left/panels/versions.ts`, `frame/branches/look-by-language.ts`). A write changes one line over the bytes last read, and is refused if the file changed on disk or is not valid TOML. |
+| `config.toml` | settings (see [using-marxy.md](using-marxy.md#settings)): theme, variant, sizes, typesetting, Source options, contrast, versions, unsaved changes (`keep_unsaved`), proposals, the rail's order (`rail`), `[syntax]` colours, `[[kind]]` rules, `[[command]]` entries, `external_editor`. Applied before first paint. | `settings/settings.ts` and the commands that change one key (`commands/appearance.ts`, `commands/kind.ts`, `commands/source-view.ts`, `look/commands.ts`, `left/panels/versions.ts`, `frame/branches/look-by-language.ts`). A write changes one line over the bytes last read, and is refused if the file changed on disk or is not valid TOML. |
 | `collection.toml` | places (`[[root]]`) and saved searches | `collection/load.ts`, `commands/collection.ts`, the Places and Search panels |
 | `look.toml` | whether looks are on, the look in use, scheme mode, lean-back, rule switches, per-look tweaks, the reader's own rules | `look/store.ts` |
 | `looks/<id>.look.toml` | one look of the reader's own | `look/store.ts` |
@@ -44,8 +44,9 @@ Paths are relative to the data folder; modules are under `apps/desktop/src/` unl
 | `kinds.json` | "show as" choices by path | `commands/kind.ts` | each open |
 | `trust.json` | per-file grants for raw HTML and remote image hosts (up to 2,000) | `trust/trust.ts` | after first text |
 | `notes.json` | margin notes by path | `notes/store.ts` | first use |
-| `index-<sha1 of root>.json` | titles, headings and paths of a folder, for the Line | `index/service.ts` | when a folder is indexed; removed by the shell when its folder is gone |
+| `index-<sha1 of root>.json` | titles, headings and paths of a folder, for the Line; an agent's session has the title it gives itself once a row has shown it, and none of its text | `index/service.ts` | when a folder is indexed; removed by the shell when its folder is gone |
 | `versions-<key>.json`, `versions-<key>-NN` | a file's earlier copies and their manifest (20 per file by default, 30 days, 200 MB in all) | `versions/store.ts`, `versions/recorder.ts` | the Versions panel |
+| `draft-01` to `draft-99` | what is typed into a file and not saved: the file's path, the size and SHA-256 of the bytes it was typed on, and each changed place with what it replaced (at most 4 KB of it) and the 200 bytes before it; the whole text of a new document that has no file, with its name and the folder its Save as opens in, and of a file that changed on disk under the changes. An empty file is one that is free. 16 MB a draft, 64 MB in all | `drafts/keeper.ts`, `drafts/shelf.ts` | launch, after first text, to offer them back |
 | `<file>.bad-<ms>` | a state file that did not parse, set aside: the copy is made first, and only when it is made is a fresh file written (if it cannot be made, the file is left as it is and not written this session) | `notes/store.ts`, `palette/history.ts`, `position/persistence.ts`, `reading/part-choices.ts`, through `position/state-file.ts` | never |
 | `window.json` | window position, size and maximised state | Rust `window_state.rs` | before the window shows |
 | `decoded/<hash>.png` | decoded images (RAW previews, TIFF, EXR, HDR, QOI, JPEG XL, TGA), trimmed to 512 MB | Rust `file_scheme.rs` | when such an image is shown |
@@ -59,26 +60,44 @@ not taken for it.
 ## When a file is renamed or moved
 
 Marxy keys most of what it keeps by a file's path: the place in `positions.json`, the line and the pin in `history.json`,
-the kind chosen in `kinds.json`, the grant in `trust.json`, and the earlier copies (`versions-<sha1 of the path>.json` and its
-slots). `files/moved.ts` is the one owner of what follows: the watcher says once that the open file was renamed by another
-program, and each holder carries its own under the new path, a folder taking every path under it. The copies are written under the
+the kind chosen in `kinds.json`, the choices in `readings.json`, the notes in `notes.json`, the sets of tabs in `frame.json`, the
+grant in `trust.json`, and the earlier copies (`versions-<sha1 of the path>.json` and its slots). `files/moved.ts` is the one owner
+of what follows: the watcher says that an open file was renamed by another program, whether its page is in front or its tab is behind, and each holder carries its own under the new path, a folder taking every path under it. The copies are written under the
 new key first and the old record is emptied last, so a failure part way leaves them under the old name; a new path that already has
 earlier copies of its own is refused and nothing of either is changed. A path the move lands on loses what it kept (it was
-another file's). The notes and the encoding chosen follow through the document store, as they always did. A file renamed
-while Marxy is closed is a new file to it.
+another file's): its place, kind, trust and reading choices, but never its notes, which are the reader's own words. Notes that meet
+under one name are all kept, those of the name found by their line in the text that came. The same move said twice within a few seconds is one move, so nothing the first carried is dropped by the second. `notes.json` and `readings.json` are each written whole in one atomic write: one that is refused leaves
+the old names on disk, and the next write carries them. A Save As takes the notes along through the document store. A file renamed
+while Marxy is closed is a new file to it, and so is one whose tab is behind, no longer held open, when no folder or project Marxy
+watches is where it was renamed (`files/heard.ts`).
+
+## Unsaved changes
+
+One `draft-NN` holds one document's unsaved changes (two, when two panes hold different text of it): those of a file a pane
+shows, of a file a replace changed that no pane shows, and of a new document that was never saved. It holds the changes, not the
+file, but in two cases: a new document has no file, so its whole text is kept once it has changes; and when another program
+writes or removes the file under the changes, or it cannot be read any more, the bytes they were made on may be nowhere else, so
+the whole text as the reader has it is kept from then on. The changes alone stay kept when that is past 16 MB or there is no
+room, and for a file a replace changed that no pane has shown since: such a file is not watched, so nothing says it changed. It is emptied by a save, by undoing back to what is on disk, by "without saving", by taking the version on disk, by
+"Throw them away", and, for the documents that are open, by `keep_unsaved = false`; by nothing else: a store that closes in any other way leaves it, a write that fails leaves the one before it whole and is tried again, and a
+draft of a newer format or a damaged one is never written over. A save first writes into it the SHA-256 of what it is about
+to put in the file, so that a crash between the two is not asked about; a draft with typing newer than that save carries
+no such stamp. An open document renamed, by Marxy or by another program, carries its draft along. One still waiting for an answer, dismissed or not, is written again
+under the new name of its file, or of the folder it lies in. Nothing here writes to the reader's file. An archive's entry cannot be edited, so nothing of one is kept.
 
 ## Timing
 
 A state file set aside, or a write the folder refuses, is said once as an error notice in the app (`notices/state-files.ts`, set at boot) and the next change tries again; a refusal first said during the window's close flush is said as the window goes and kept in the page's own storage (the data folder is what refused) to be said again at the next launch; one already said earlier in the session is not said again at close and is not kept.
 
 `frame.json`, `notes.json`, `readings.json` and the looks are written 400 ms after a change;
+a `draft-NN` 1 s after the last key and at least every 5 s while typing goes on;
 `positions.json` and `layout.json` after 500 ms; `history.json` after 1 s. Everything is flushed when
 the window closes or the app quits (the close waits at most 1.5 s). Writes go through the shell's
 atomic write. A write the folder refuses is said once and tried again at the next change and when the window closes.
 
 ## Not kept
 
-The tray, panel filters, folds and ticks, what Look is only showing (a look tried, Before, a view of day or night), glance and pair marks on tabs, each pane's
+New documents never saved, unsaved changes to files no pane shows, the tray, panel filters, folds and ticks, what Look is only showing (a look tried, Before, a view of day or night), glance and pair marks on tabs, each pane's
 back and forward history, and closed tabs live only as long as the window.
 
 ## Clearing it

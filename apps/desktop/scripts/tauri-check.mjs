@@ -498,7 +498,7 @@ try {
   check('image_facts reads a rotated JPEG\'s size, orientation, EXIF and location', facts?.format === 'jpeg' && facts.width === 8 && facts.height === 4 && facts.orientation === 6 && facts.show === 'webview' && facts.exif?.camera === 'Marxy Test Camera' && facts.exif?.exposure === '1/250 s' && facts.colorProfile === 'sRGB built-in' && Math.abs((facts.location?.lat ?? 0) - 51.5006) < 0.001, JSON.stringify(facts));
   copyFileSync(join(images, 'rotated.jpg'), join(outside, 'rotated.jpg'));
   const outsideFacts = await ev((path) => window.__TAURI_INTERNALS__.invoke('image_facts', { path }).then(() => 'read', (e) => e?.code ?? String(e)), join(outside, 'rotated.jpg'));
-  check('image_facts refuses a file outside what the reader opened', outsideFacts === 'permission', outsideFacts);
+  check('image_facts refuses a file outside what the reader opened', outsideFacts === 'outside', outsideFacts);
 
   // A real MP4 past 2 GB, sparse, its frames after a 2.2 GB gap: the video element reads it by Range and seeks to a frame
   // without the file being read whole. The frames are encoded here in the page, VP9 by WebCodecs.
@@ -905,7 +905,7 @@ try {
   check('a `..` entry reads into memory and is never a path on disk', escaped === 'climbed out\n' && climbed.length === 0, `${JSON.stringify(escaped)}; on disk: ${climbed.join(', ') || 'none'}`);
   copyFileSync(join(dir, 'bundle.zip'), join(outside, 'bundle.zip'));
   const outsideList = await ev((path) => window.__TAURI_INTERNALS__.invoke('list_archive', { path }).then(() => 'listed', (e) => e?.code ?? String(e)), join(outside, 'bundle.zip'));
-  check('list_archive refuses an archive outside what the reader opened', outsideList === 'permission', outsideList);
+  check('list_archive refuses an archive outside what the reader opened', outsideList === 'outside', outsideList);
   // An image held in memory (an archive's entry, a message's attachment, a database's BLOB) is drawn from a blob: URL.
   const blobImage = await ev(() => new Promise((resolve) => {
     const c = document.createElement('canvas');
@@ -1847,6 +1847,60 @@ try {
     const share = drive ? `\\\\127.0.0.1\\${drive[1]}$\\${drive[2]}` : null;
     if (!share || !existsSync(share)) skip('a file on a network path opens', 'this account cannot read its own administrative share');
     else await opens('a network path (the loopback share)', share, 'share');
+  });
+  // After every case that reads the page as it was, since it reloads the app: a page at one of Marxy's own schemes, in a frame that keeps its origin. Tauri takes it for
+  // the app, and WebView2 runs Tauri's scripts in every frame, so only own_address.rs refuses it. Marxy serves no such page and
+  // the app's policy lets no such frame load; the page is made here and the policy lifted, to see the refusal by itself.
+  await caseOf('a command from another address', async () => {
+    const cdp = await page.context().newCDPSession(page);
+    // Without this the next line does nothing, and says nothing.
+    await cdp.send('Page.enable');
+    await cdp.send('Page.setBypassCSP', { enabled: true });
+    await page.route('http://marxy-file.localhost/marxy-check.html', (r) => r.fulfill({ contentType: 'text/html', body: '<!doctype html><p>a page of its own</p>' }));
+    try {
+      await page.reload({ waitUntil: 'load' });
+      await page.waitForSelector('.marxy-rail', { timeout: 20000 });
+      await ev(() => new Promise((loaded) => {
+        const frame = Object.assign(document.createElement('iframe'), { id: 'marxy-check-frame', src: 'http://marxy-file.localhost/marxy-check.html' });
+        frame.onload = loaded;
+        document.body.append(frame);
+      }));
+      const frame = await (await page.$('#marxy-check-frame')).contentFrame();
+      const asked = await frame.evaluate(async () => {
+        const ask = (cmd, args) => window.__TAURI_INTERNALS__.invoke(cmd, args).then(() => 'answered', (e) => String(e));
+        return { origin: location.origin, args: await ask('args'), events: await ask('plugin:event|listen', { event: 'fs-watch', target: { kind: 'Any' }, handler: 1 }) };
+      });
+      const own = await ev(() => window.__TAURI_INTERNALS__.invoke('args').then(() => 'answered', (e) => String(e)));
+      check('a page at one of Marxy\'s own schemes is refused a command the app\'s page is answered',
+        asked.origin === 'http://marxy-file.localhost' && /^refused: /.test(asked.args) && own === 'answered', JSON.stringify({ ...asked, own }));
+      check('and may not listen for events through Tauri\'s own command', /not allowed/.test(asked.events), asked.events.slice(0, 80));
+    } finally {
+      await page.unroute('http://marxy-file.localhost/marxy-check.html').catch(() => {});
+      await cdp.send('Page.setBypassCSP', { enabled: false }).catch(() => {});
+    }
+  });
+
+  // The app killed while there is typing nobody saved, as a crash or a dead battery ends it, and started again on the same data
+  // folder. The very last, after the case that reloads the app: it ends the window every other case drives, and with it all
+  // that one set on the old page.
+  await caseOf('typing outlives a killed app', async () => {
+    const f = real('killed.md');
+    const text = '# Killed\n\nfirst line\n';
+    writeFileSync(f, text);
+    await openReal(f);
+    await inSource();
+    await appendText('NEVER-SAVED');
+    const drafts = () => readdirSync(dataDir).filter((n) => /^draft-\d\d$/.test(n) && tryRead(join(dataDir, n))?.includes('NEVER-SAVED'));
+    const kept = await settle(drafts, (d) => d.length === 1);
+    stop();
+    await browser.close().catch(() => {});
+    await settle(() => app.exitCode ?? app.signalCode, (code) => code !== null, 10000);
+    check('what is typed is kept while the file stays as it was', kept.length === 1 && tryRead(f)?.toString() === text, `${kept.length} drafts; ${describeDifference(tryRead(f), Buffer.from(text))}`);
+    if (!(await start())) throw new Error('the app did not start again');
+    const asked = await noticeSaid(/Marxy closed before your changes to killed\.md were saved/, 20000);
+    if (asked) await page.locator('.marxy-notice-action', { hasText: 'Put them back' }).first().click({ timeout: 8000, noWaitAfter: true });
+    const back = asked && (await noticeSaid(/Your changes are back in killed\.md/, 20000));
+    check('started again, the app offers it back, and putting it back leaves the file alone', back && tryRead(f)?.toString() === text, `asked ${asked}, back ${back}; ${describeDifference(tryRead(f), Buffer.from(text))}`);
   });
 } catch (error) {
   check('the run', false, String(error?.message ?? error).split('\n')[0]);

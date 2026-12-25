@@ -12,6 +12,7 @@ import type { HistoryLog } from './versions/history.ts';
 import type { OpenOptions } from './document/open.ts';
 import type { DocumentStore } from './document/store.ts';
 import type { Keymap } from './keys/keymap.ts';
+import type { Names } from './names/follow.ts';
 import type { ContextMenus } from './menu/context.ts';
 import type { IndexService } from './index/service.ts';
 import type { AppPanes } from './pane/index.ts';
@@ -27,6 +28,7 @@ export type AppShell = Pick<
   Shell,
   | 'readFile'
   | 'readHead'
+  | 'readTail'
   | 'readRange'
   | 'imageFacts'
   | 'listArchive'
@@ -213,6 +215,8 @@ export type AppHandle = {
   currentPath(): string | null;
   /** The folder every image and link of the document at `path` must stay inside: its repository root, else its folder. */
   imageRoot(path: string): string;
+  /** Where the names in this window's pages lead (names/): the files here, asked by the Line, the Links panel and every followed link. */
+  readonly names: Names;
   /** Playwright harness: buffer fingerprint and reading position. */
   sourceHarness(): {
     readonly mode: 'rendered' | 'source';

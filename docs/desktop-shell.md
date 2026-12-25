@@ -10,8 +10,8 @@ which implements the `Shell` interface of `packages/shell-api`.
 - One binary, `src/main.rs`, package `marxy`. Release builds use `windows_subsystem = "windows"`
   (no console). Profiles: `release` (LTO, one codegen unit, stripped) and `ci` (thin LTO).
 - `build.rs` lists the commands (`COMMANDS`); tauri-build generates an `allow-<command>` permission
-  for each. `capabilities/main.json`, the only capability, grants those and event listen/unlisten,
-  nothing else: no plugin permission reaches the page. `apps/desktop/scripts/shell-boundary.test.mjs`
+  for each. `capabilities/main.json`, the only capability, grants those and
+  nothing else: no plugin permission, Tauri's own event plugin included, reaches the page. `apps/desktop/scripts/shell-boundary.test.mjs`
   holds the three lists (`build.rs`, `generate_handler!` in `main.rs`, the capability) equal.
 - `tauri.conf.json`: identifier `dev.marxy.app`; one window `main`, 960×760, minimum 564×480,
   created hidden and shown once placed; `withGlobalTauri: false`; Tauri's asset protocol off.
@@ -164,6 +164,18 @@ lines for the page's startup marks and exit after the first paint; a render with
 
 ## Commands
 
+**A command is answered only for the app's own page** (`own_address.rs`). Tauri takes a page at any scheme
+Marxy registers (`marxy-file:`, `marxy-remote:`) for the app itself, so every command first passes one check
+in Rust: the window must be at the app's address (`tauri://localhost`, on Windows `http://tauri.localhost`, and
+a local dev server in a debug build only), and so must the `Origin` the engine wrote on the request, which names
+the frame that asks. Anyone else is refused, and the refusal goes to stderr with the page's scheme and host
+(50 at most in a run). When Tauri falls back to a posted message there is no `Origin`: WebView2 passes on only
+the window's own messages, and on WebKit no frame is given the key every message needs, so there the window's
+address decides. One command of Tauri's is answered before the check: `plugin:__TAURI_CHANNEL__|fetch`, which hands
+whoever asks a message Tauri left waiting because it was long (8 KB). No event of Marxy's is left there: each is sent
+as a script whatever its length (`events::send_as_script`), and Tauri answers a command in the request itself or,
+for a posted message, with a script.
+
 All commands are registered in `generate_handler!` in `src/main.rs` and called only from
 `apps/desktop/src/shell/tauri.ts` (the pasteboard ones from `shell/clipboard.ts`). Byte payloads
 travel as raw IPC bodies, never JSON arrays; write paths ride percent-encoded in an `x-marxy-path`
@@ -177,13 +189,14 @@ header. Errors serialise as `{code, message, path?}` with codes `not-found`, `in
 | `set_fullscreen`, `is_fullscreen` | put the window in or out of full screen; whether it is | `main.rs` |
 | `close_confirmed`, `quit` | the page's answer to a close request; quit with a code | `main.rs` |
 | `mark_from_webview`, `startup_marks` | print a startup mark; whether this is a harness launch | `main.rs` |
+| `listen_event`, `unlisten_event` | send the page one of the shell's events (below) from now on, through a channel it gives; stop | `events.rs` |
 | `take_pending_opens` | files queued before the page listened | `main.rs` |
 | `config_paths` | the config file and data folder (created if missing) | `commands/app.rs` |
 | `save_dialog`, `open_dialog` | native pickers | `main.rs` |
 | `clipboard_write` | plain text, or HTML with a text alternative | `main.rs` |
 | `pasteboard_types`, `pasteboard_read`, `pasteboard_write` | typed pasteboard items (macOS and Windows) | `pasteboard/` |
 | `read_file` | a whole regular file, up to 256 MB, bytes as on disk | `commands/fs.rs` |
-| `read_head` | the first bytes of a regular file, up to 256 KB | `commands/fs.rs` |
+| `read_head` | the first bytes of a regular file, up to 256 KB; with `tail`, its last ones, where an agent's session keeps its title | `commands/fs.rs` |
 | `write_file_atomic`, `write_file_new` | replace a file atomically; create a file only if the name is free | `atomic_write.rs` |
 | `read_dir`, `stat_file`, `real_path` | one folder level; one entry; the canonical path | `commands/fs.rs` |
 | `file_origin` | where the system recorded a file as coming from, read only: Windows' Mark of the Web (the `Zone.Identifier` stream: `ZoneId`, `HostUrl`, `ReferrerUrl`) and macOS' `kMDItemWhereFroms` with the quarantine flag; at most 4 KB read, each address capped and stripped of control characters, nothing written to the file or its streams, nothing opened or fetched; null elsewhere and when nothing was recorded. The Metadata panel shows it as text in its From row, a signal and never proof | `commands/origin.rs` |
@@ -212,8 +225,9 @@ header. Errors serialise as `{code, message, path?}` with codes `not-found`, `in
 | `run_command` | run one of the reader's `[[command]]` entries from `config.toml` | `commands/run.rs` |
 | `fetch_remote_image` | fetch one https image into memory, served as `marxy-remote://` | `remote.rs` |
 
-Rust emits `fs-watch` (watch events), `marxy:open-files`, `marxy:close-requested` and, on macOS,
-`marxy:menu`.
+Rust tells the page of `fs-watch` (watch events), `marxy:open-files`, `marxy:close-requested` and, on
+macOS, `marxy:menu` (`events::tell`). The page hears them through `listen_event`, not Tauri's event plugin,
+whose commands Tauri would answer to any page it takes for the app.
 
 ## Files
 
@@ -270,7 +284,8 @@ them by name (the journal is read from its judged handle on every system). A wri
 file's place by that handle and holds it through the write: on Windows without delete sharing, so neither that folder
 nor one above it can be renamed or swapped for a junction meanwhile; on Unix the handle is judged once, before staging.
 Paths compare with one separator, without the `\\?\` prefix, and in one case on Windows. A refusal is the shell error
-`outside`; a path in scope that is not there is `not-found` (`stat_file`: null).
+`outside`; a path in scope that is not there is `not-found` (`stat_file`: null). A write into a folder that is not there is
+`not-found` too, except inside Marxy's own folders, where the write makes the folder (`scope::make_own_folder`).
 
 | Command | Must be in |
 | --- | --- |
@@ -306,8 +321,11 @@ or a volume's root may be browsed, which lists `C:\` or `/` and reads the files 
 safe enough, measured by the threat the scope is there for:
 
 - **A document cannot browse a folder by itself.** The page marks a folder only for a gesture of the reader's: a key or a
-  click in the explorer, a crumb, a place, a restored tab. A link in a document opens a file, as before, and what a
-  document loads is judged by the served set, which a browsed folder is no part of.
+  click in the explorer, a crumb, a place, a restored tab, a link they follow. A link in a document goes only to a file
+  or a folder under the document's repository (its folder, when it is in none): its spelling is judged first
+  (`names/link-target.ts`), then where it really leads (`names/there.ts`, by `real_path`), so a symlink or a junction
+  in the repository takes no link out of it. What a document loads is judged by the served set, which a browsed folder is
+  no part of.
 - **Names and the first bytes, never further.** A listing gives names and facts; the read on rest gives at most 2 MB of a
   file the reader is resting on, in a folder the reader went into. A link in the folder is judged where it leads, so one
   that leads out of the folder is refused, and a link to a share's name is never looked up, even to say what is there.
@@ -347,7 +365,9 @@ all (the sizes of the files in order, so a file a thread read ahead of the point
 
 `read_file` follows symlinks, refuses anything that is not a regular file or is over 256 MB, and
 refuses a file that grew during the read rather than cutting it. `read_head` refuses symlinks, FIFOs,
-devices and folders. `read_rest` reads at most 2 MB from the start of a regular file, following a link only to a file
+devices and folders. Asked for the end (`tail`; the page's `readTail`), it reads the last bytes from the same judged
+handle under the same rule, and refuses a file kept online with `online-only` without recalling it: a title is never worth a
+download. `read_rest` reads at most 2 MB from the start of a regular file, following a link only to a file
 the scope holds for `Rest`, and judges the handle it opened. A file kept online (Windows' offline and recall attributes,
 macOS's dataless flag; Linux has none) is flagged `onlineOnly` by `browse_dir` and refused by `read_rest` with `online-only`
 without recalling it (on Windows the open carries `FILE_FLAG_OPEN_NO_RECALL`), so resting on one never downloads it; callers go by the listing's flag; `read_file`, the ordinary open, still fetches it. None of them adds the file to the scope. Nothing is decoded on read; text decoding is a separate
@@ -565,6 +585,9 @@ The page's own files are listed in [data-on-disk.md](data-on-disk.md).
   and `tests.rs` modules); `pnpm lint:rust` runs `cargo fmt --check` and `clippy -D warnings`.
 - Fixtures: `src-tauri/tests/fixtures/` (archives, images) and the repo's `fixtures/` (corpus, demo,
   detect, sheets, media, content-search cases).
+- `shell_suite.rs` runs the cases of `apps/desktop/test/support/shell-promises.ts` in Node through `shell/tauri.ts` over the
+  real commands and real files, on a window with no webview behind it. Dialogs, the clipboard, the window, the menu,
+  opening in another program and the network are not asked there: only a stand-in answers for them in tests.
 - `MARXY_BLESS=1 cargo test stand_in` rewrites `apps/desktop/src/harness/native-facts.ts`, the font and
   media facts the browser dev loop uses in place of the Rust readers; the test fails while they differ.
 - Ignored tests write `apps/desktop/src/harness/tables-demo.json` (`write_the_demo_tables`) and run

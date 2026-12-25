@@ -277,6 +277,7 @@ test('Edit collection creates the template when absent and opens it in Source sh
     // Marxy's config folder lives inside the repository /c, as a reader's might.
     await page.evaluate(() => {
       window.__h.shell.configPaths = async () => ({ config: '/c/cfg/config.toml', data: '/c/data' });
+      window.__h.shell.plant('/c/cfg/config.toml', new Uint8Array());
       window.__tomlPath = '/c/cfg/collection.toml';
     });
     await runCommand(page, mod, 'Edit collection');
@@ -400,7 +401,7 @@ test('a file written temp-then-rename into a watched folder is listed after the 
     // A denied path never joins, though its folder is watched and the event names it.
     const denied = await page.evaluate(async () => {
       const h = window.__h;
-      await h.shell.writeFileAtomic('/n/drafts/secret.md', new TextEncoder().encode('# Secret draft\n'));
+      h.shell.plant('/n/drafts/secret.md', new TextEncoder().encode('# Secret draft\n'));
       await h.shell.writeFileAtomic('/n/after.md', new TextEncoder().encode('# After\n'));
       h.shell.emit([{ kind: 'created', path: '/n/drafts/secret.md' }]);
       h.shell.emit([{ kind: 'created', path: '/n/after.md' }]);

@@ -28,6 +28,9 @@ export function comparablePath(path: string): string {
   return p;
 }
 
+/** A verbatim Windows path once normalised, as a listing or a watch of a share or a long path names it. */
+const VERBATIM = /^\/\/\?\/(UNC\/|[A-Za-z]:(\/|$))/;
+
 /**
  * The one key every spelling of a file shares, for maps and comparisons keyed by file; never a path to hand the shell.
  *
@@ -40,7 +43,7 @@ export function comparablePath(path: string): string {
  * Anything else is its own key.
  */
 export function fileKey(path: string): string {
-  if (!isWindowsPath(path)) {
+  if (!isWindowsPath(path) && !VERBATIM.test(path)) {
     if (!path.startsWith('/')) return path;
     return `/${path.split('/').filter((s) => s !== '' && s !== '.').join('/')}`;
   }
@@ -112,6 +115,23 @@ export function dotExtensionOf(path: string): string {
 /** Lowercase extension without the dot, or `''` when the name has none (`.gitignore` and `a.` have none). */
 export function extensionOf(path: string): string {
   return dotExtensionOf(path).slice(1);
+}
+
+/** What `..` never climbs above: a drive `C:`, a share `//host/share`, `//?/C:` or `//?/UNC/host/share`; '' for POSIX. */
+export function pathRoot(path: string): string {
+  return /^\/\/\?\/(?:UNC\/[^/]+\/[^/]+|[A-Za-z]:)|^\/\/[^/?][^/]*(?:\/[^/]+)?|^[A-Za-z]:/i.exec(path)?.[0] ?? '';
+}
+
+/** `rest` from `dir`, with `.` and `..` worked out; never above the top (`pathRoot`). */
+export function posixJoin(dir: string, rest: string): string {
+  const drive = pathRoot(dir);
+  const out = dir.slice(drive.length).split('/').filter((p) => p !== '');
+  for (const part of rest.split('/')) {
+    if (part === '' || part === '.') continue;
+    if (part === '..') out.pop();
+    else out.push(part);
+  }
+  return `${drive}/${out.join('/')}`;
 }
 
 /** Join `base` and `child`, keeping an absolute base absolute. */

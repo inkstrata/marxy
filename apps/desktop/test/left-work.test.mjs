@@ -296,7 +296,7 @@ test('Search: staging a replace changes exactly the ticked files, each match, an
       assert.equal(after[p].text, want, `${p}: ${touched.includes(p) ? 'replaced as by hand' : 'unchanged'}`);
       assert.equal(after[p].disk, before[p].disk, `${p}: nothing written`);
     }
-    assert.match(await notices(page), /Staged 11 places in 3 files.*Nothing is written until (Ctrl\+S|⌘S)/, 'the notice says nothing is written until Save');
+    assert.match(await notices(page), /Staged 11 places in 3 files.*The files are not changed until (Ctrl\+S|⌘S)/, 'the notice says the files are not changed until Save');
     for (const p of touched) {
       await undoIn(page, p);
       assert.equal((await texts(page))[p].text, before[p].text, `${p}: one undo step gives its bytes back`);

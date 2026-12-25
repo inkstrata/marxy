@@ -44,6 +44,11 @@ export interface StoreIo {
    * wait on its success: a copy that could not be made is the hook's to say.
    */
   beforeOverwrite?(path: string, replacing: Uint8Array): Promise<void>;
+  /**
+   * `bytes`, the store's own array, are about to be written to its file: awaited just before the write, so that what is kept of
+   * unsaved changes can say which bytes they became (drafts/keeper.ts). It bounds its own time and never rejects.
+   */
+  beforeSave?(bytes: Uint8Array): Promise<void>;
   /** The store for `path` closed: what an io holds for it can go (document/encoding.ts). */
   closed?(path: string): void;
 }
@@ -78,12 +83,6 @@ export interface DocumentSnapshot {
   readonly canRedo: boolean;
   /** True when the oldest changes were let go to keep history under its byte cap, so undo ends before the file's first change. */
   readonly historyTrimmed: boolean;
-  /**
-   * The bytes the last `reload` replaced: what Marxy had loaded when another program rewrote the file under a
-   * clean buffer. View state, held in memory only: never written, never persisted, null until a reload
-   * adopts a change, and dropped with the store on `close`. A reload kept over unsaved edits sets nothing.
-   */
-  readonly previousDisk: Uint8Array | null;
 }
 
 /** What a committed change was. `undo` and `redo` carry the history entry they stepped over. */
@@ -189,10 +188,9 @@ export interface DocumentStore {
    * The bytes a file gained at its end, spliced onto the buffer at the old end: `from` is how long the buffer was when they
    * were read for. 'stale', and nothing changes, when the caller must read the whole file instead: the buffer is not `from`
    * bytes now, holds unsaved edits (or a view's Source text does), or a save of ours wrote after `readAt`. History is cleared
-   * and the guard armed on the new bytes, as for `reload`. `previousDisk` is the old bytes unless `keepReplaced` is false: a
-   * big log that grows all day would hold two copies of itself.
+   * and the guard armed on the new bytes, as for `reload`.
    */
-  append(tail: Uint8Array, opts: { from: number; holds?: () => boolean; readAt?: number; keepReplaced?: boolean; spliced?: (bytes: Uint8Array) => void }): Promise<'reloaded' | 'stale'>;
+  append(tail: Uint8Array, opts: { from: number; holds?: () => boolean; readAt?: number; spliced?: (bytes: Uint8Array) => void }): Promise<'reloaded' | 'stale'>;
   /** How many times this store has written its file (a save, a Save As): taken before a read, it is that read's `readAt`. */
   writes(): number;
   /**
@@ -274,8 +272,6 @@ interface State {
   /** See `DocumentSnapshot.historyTrimmed`. Cleared with the history on a reload. */
   readonly trimmed: boolean;
   readonly version: number;
-  /** See `DocumentSnapshot.previousDisk`. */
-  readonly previousDisk: Uint8Array | null;
 }
 
 const encoder = new TextEncoder();
@@ -485,7 +481,6 @@ function freezeSnapshot(state: State, scaleOf: (state: State) => ScaleRecord): D
     canUndo: state.past.length > 0,
     canRedo: state.future.length > 0,
     historyTrimmed: state.trimmed,
-    previousDisk: state.previousDisk,
   });
 }
 
@@ -542,7 +537,6 @@ export function openDocumentStore(
     trimmed: false,
     version: 0,
     bytesVersion: 0,
-    previousDisk: null,
   };
   const scaleOf = scaleKeeper();
   let snap = freezeSnapshot(state, scaleOf);
@@ -710,8 +704,7 @@ export function openDocumentStore(
           if (pending === null || !sameBytes(pending, bytes)) pending = bytes.slice();
           return 'kept';
         }
-        // The buffer is clean here, so it is exactly what was on disk: the version the reader was reading.
-        adopt(bytes, state.buffer.bytes);
+        adopt(bytes);
         return 'reloaded';
       });
     },
@@ -725,7 +718,7 @@ export function openDocumentStore(
         const buffer = splice(state.buffer, { file: state.path, start: end, end }, tail);
         // Told before views hear of the change, so what is known of the old bytes can be carried to the new ones.
         opts.spliced?.(buffer.bytes);
-        adopt(buffer.bytes, opts.keepReplaced === false ? null : state.buffer.bytes, { buffer, appended: tail.length });
+        adopt(buffer.bytes, { buffer, appended: tail.length });
         return 'reloaded';
       });
     },
@@ -802,6 +795,7 @@ export function openDocumentStore(
         }
         // Parse under the new name before writing, so nothing after a successful write can throw.
         const moved = target === from ? null : { path: target, ...parse(target, renamed(state.buffer, target)) };
+        await io.beforeSave?.(bytes);
         try {
           // The baseline is `disk`, the bytes this store last loaded or wrote: the shell refuses the write if the file is no longer
           // them (another program wrote it, or Marxy did for something else), checking just before it replaces the file.
@@ -844,7 +838,7 @@ export function openDocumentStore(
     close() {
       if (closed) return;
       closed = true;
-      commit({ ...state, previousDisk: null }, { kind: 'close' });
+      commit(state, { kind: 'close' });
       subscribers.clear();
       whenSettled(() => io.closed?.(state.path));
     },
@@ -867,7 +861,7 @@ export function openDocumentStore(
    * bytes the reader never saw, so history is cleared rather than mapped through the change.
    * The guard is armed on them, and any pending conflict is over.
    */
-  function adopt(bytes: Uint8Array, replaced: Uint8Array | null = null, made?: { readonly buffer: Buffer; readonly appended: number }): void {
+  function adopt(bytes: Uint8Array, made?: { readonly buffer: Buffer; readonly appended: number }): void {
     pending = null;
     if (sameBytes(bytes, state.buffer.bytes)) {
       io.recordRead?.(state.path, bytes);
@@ -885,7 +879,7 @@ export function openDocumentStore(
       : parse(state.path, buffer).tree;
     io.recordRead?.(state.path, buffer.bytes);
     commit(
-      { ...state, disk: buffer.bytes, buffer, tree, past: [], future: [], trimmed: false, previousDisk: replaced },
+      { ...state, disk: buffer.bytes, buffer, tree, past: [], future: [], trimmed: false },
       made ? { kind: 'reload', appended: made.appended } : { kind: 'reload' },
     );
   }

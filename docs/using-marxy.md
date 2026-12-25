@@ -29,9 +29,15 @@ What happens on open (`document/open.ts`):
    as written, an HTML file, a mail message), how far down it the reader was. Large files are parsed and drawn
    in slices: the first screens appear at once and the rest follows while the page is idle.
 5. The file's folder is watched. When the file changes on disk, the page reloads and keeps its place;
-   if it was renamed, the page follows it, and what Marxy kept for the file goes with it: its reading place, its line in Recent
-   and its pin, the kind chosen for it, the trust given it and its earlier copies (a rename onto a name that has earlier copies of
-   its own leaves the file's copies under the old name, and says so in the console); if it was removed, the page stays with a notice. A log that
+   if it was renamed, the page follows it, and what Marxy kept for the file goes with it: its tab, its reading place, its line
+   in Recent and its pin, the kind chosen for it, how the reader chose to read it (its encoding, as bytes, in Source), its margin
+   notes, the trust given it and its earlier copies (a rename onto a name that has earlier copies of its own leaves the file's
+   copies under the old name, and says so in the console). A file renamed over another keeps the margin notes of both. A file
+   whose tab is behind another follows the same way when Marxy hears of the rename: in the folder of a page it still holds (the
+   pages shown and the last three tabs left), and anywhere in the project of the open document or in a watched folder. A tab
+   renamed elsewhere, moved out of what is watched, or renamed while Marxy was closed is not followed: the tab says nothing is
+   at its path, and one gone at launch is left out of the row. Marxy never takes another file for it, however alike. If it was
+   removed, the page stays with a notice. A log that
    grows (the log page, or Lines from 5 MB) takes only its new lines: the end Marxy holds is checked against
    the file, and only what follows is read. A reader at the end stays at the end, as with `tail -f`; a reader
    further up keeps the place. A log that was truncated, rotated or rewritten is read whole, as is any file
@@ -72,6 +78,10 @@ middle. The margin is on the side a line starts, so a page set right to left mir
 the column never goes past the middle, so a narrow pane, or each of two side by side on a laptop,
 centres it; changing it moves the column and sets no line again. Pages of a fixed size (a PDF, a picture,
 a font, a video) stay centred, and Source fills its pane.
+
+**A report's tables** are set tighter than any other page's, so more rows are on the screen, and in their cells an id, a
+date or a name in code is never cut in two: a path goes on to the next line after a slash. *Read this file as…* in the
+palette gives the page another kind's setting.
 
 Mod+E or `\` switches; Mod+1, Mod+2 and Mod+3 choose Read, Read beside Source, or Source. The place is
 kept across the switch: Source opens at the reading line's byte, and Read comes back to the byte it
@@ -119,8 +129,16 @@ tables, links, noted parts, unsaved changes, odd characters, or a find. Esc ends
 **The pointer**: a click selects the block under it, Shift+click grows a run, a drag selects text with
 its byte range. A link click follows it: an anchor lands on its heading (named as GitHub names it, accents,
 digits and all, percent-encoded or not, in the case written or lowercased, with or without GitHub's `user-content-` prefix; `#L12`, `#L12-20` and `#L12-L20` land on that line), `http`, `https` and `mailto` open
-in the system browser, a relative link to a Markdown or text file opens in Marxy (Mod+click in the other
-pane); other schemes are refused.
+in the system browser, a relative link opens whatever file it names as Places would open it, and a folder in
+columns (Mod+click in the other pane). A program shows its card and never runs. A link that leads outside the
+folder or repository, by its spelling or through a symlink, is refused, and so are other schemes, drives, other machines and,
+on Windows, the names of devices.
+
+**Where a name leads.** A name written in a page is looked for beside the page, then in each folder above it up to the
+repository's top, then as the end of a path in the repository: `src/app.ts` is found from any folder's page. One file opens.
+When several files end so, you are given the list to choose from, and when none does Marxy says so. A click, the Links panel, the
+links of an HTML page or a Word document, and a reference typed in the Line all answer alike; the Line then looks in your other
+places too. A link that opened a file it did not point at says so, and a link may cite a line (`src/app.ts:40`).
 
 ## The Line
 
@@ -141,6 +159,9 @@ the scope:
 | `~` | compare this file with disk, an earlier copy or another file | compare beside |
 | `&` | read this file another way, with a preview | read it so |
 | `?` | what each mark means | |
+
+A reference with a line, as `C` or a report writes it (`src/app.ts:40`, `src/app.ts:40-52`, `app.ts:40:5`, `src/app.ts#L40`), goes to
+that line of the file; when it could be several files each has a row, told apart by its folder (twelve at most, then how many more).
 
 With an empty field it lists the open tabs, pinned and recent files and a few suggestions; with no file open its
 first row is Open a file (Mod+O). Tab keeps a result in its panel (files in Places, finds in Search, headings in
@@ -169,7 +190,7 @@ Search panel reads whole files and still leaves out those over 4 MB, saying how 
 | Part | What it is | Module (`apps/desktop/src/`) |
 | --- | --- | --- |
 | Tab row | one row of tabs for the whole window; each open document appears once | `frame/tab-row.ts`, `frame/window-tabs.ts` |
-| Rail | icons for the panels, with Look and Settings at its foot; a right-click on a button opens its menu, on the empty stretch arranges the rail in Kits | `left/frame.ts`, `left/rail-menu.ts`, `kits/registry.ts` |
+| Rail | icons for the panels, with Look and Settings at its foot; a right-click on a button opens its menu, on the empty stretch *Arrange the rail…* (in Kits) and the window's menu | `left/frame.ts`, `left/rail-menu.ts`, `kits/registry.ts` |
 | Drawer | the panel shown beside the page | `left/frame.ts` |
 | Panes | one or two documents side by side, with a divider between | `pane/` |
 | Pane head | Back and Forward, the crumbs (place, folders, file, the headings above the reading line), chips for the reading, encoding and unsaved changes, and Read / Source | `frame/head.ts`, `frame/crumbs.ts` |
@@ -184,10 +205,18 @@ spine stands in for the page's. On macOS and Linux, and with forced colours, the
 
 ### Tabs
 
+- An agent's session (JSON Lines) goes by the title it gives itself, in its tab, the Line, Places and the columns, with its
+  file's name beside it, faint, or in the tab's tip; the name you gave a session wins over one the agent wrote, and the
+  newest wins over an older one. One that gives itself no title goes by its file's name. The title is read from the last 64
+  KB of the file when a row that names it is on screen, never at launch, and kept with the folder's index, so the Line and
+  Places' filter find a session by its title once a row has shown it (one that has grown since the last launch, once a row
+  shows it again), and by its file's name always. A session a row has shown is read again when it changes. Two tabs with one
+  title each show the start of their file's name. Outside your places the columns show file names, and a session kept
+  online is never fetched for its title.
 - Click shows a tab in the focused pane; Ctrl+click shows it beside; a double-click keeps a glance tab.
 - Middle-click, the close button, Alt+W or Delete closes it. A pane left with nothing closes; the last
   tab cannot be closed.
-- An unsaved document is marked on its close button; a file gone from disk is marked too. Source text typed and not yet folded into the file counts as unsaved everywhere: the commands that show or discard the changes, Places, Versions and the tab cap, and Export and Transforms take it in first.
+- An unsaved document is marked on its close button; a file gone from disk is marked too. Source text typed and not yet folded into the file counts as unsaved everywhere: the commands that show or discard the changes, Places, Versions and the tab cap, and Export and Transforms take it in first. So do a comparison, the patch of the unsaved changes, a kind's copies, the Clip panel's and the Line's line numbers. *Read as…*, *Read this file as…* and *Always open this folder as…* read the file again from disk, so with unsaved changes they say to save or undo them first.
 - Tabs keep their own width while the row has room. Past that, one width is found and only the tabs
   wider than it are cut to it, down to 124 px at 13 px type; then the row scrolls (the wheel over it
   scrolls it sideways) and fades at an edge with tabs beyond it. A cut name keeps its extension, starts
@@ -299,9 +328,9 @@ Outline is drawn whole and follows the page the same way.
 | Panel | Shows | Verbs and controls |
 | --- | --- | --- |
 | Places | pinned files, each place (repositories, then folders, in the reader's order), loose files that are open but in no place, saved sets of tabs; a filter that takes `kind:`, `>size`, `<size`; counts per kind that filter the list | file: `o` open, `O` beside, `~` compare, `m` pin, `r` read as, `i` metadata, `e` export, `c` copy path; place: open it in columns, `f` find in it, Alt+↑/↓ reorder, `d` remove; + menu: open a file, add a folder, save the tabs as a set |
-| Metadata | how the file is read and why; Read / Reveal / X-ray / Source; How this is shown, as the page says it; the readings it could take, Bytes last; the file as stored (size, encoding, line endings, indent, modified, and where the system recorded it as coming from, as text and only as a signal: Windows' Mark of the Web, macOS' where-from and quarantine flag); odd characters; front matter or a viewer's facts; what it holds (tasks, fenced parts, tables, footnotes, links, notes); the part under the cursor | `v` show only those parts, `x` show them in Source; a file with no reading shows its hex head and the readings tried |
+| Metadata | how the file is read and why; Read / Reveal / X-ray / Source; How this is shown, as the page says it; the readings it could take, Bytes last; the file as stored (size, encoding, line endings, indent, modified, and where the system recorded it as coming from, as text and only as a signal: Windows' Mark of the Web, macOS' where-from and quarantine flag); odd characters; front matter, an agent's session's models, times and tokens, or a viewer's facts; what it holds (tasks, fenced parts, tables, footnotes, links, notes); the part under the cursor | `v` show only those parts, `x` show them in Source; a file with no reading shows its hex head and the readings tried |
 | Outline | Markdown: headings with a size bar and word count, fold levels 1, 2, 3, all; a book: its own contents (chapters and what nests in them) with a size bar and word count, fold levels 1, 2, 3, all; tables: columns; logs: a time strip, levels, warnings and errors; other kinds: their parts | headings: Alt+↑/↓ move a section (staged, one undo step), `<` `>` promote and demote, `z` fold on the page, `c` copy the section; a book's chapters: `o` go, `z` fold on the page, `c` copy the chapter (a book is only read: nothing moves); columns: `S` sort the view |
-| Links | links to files here (each checked), links that lead nowhere, links within the file (one is said to lead nowhere only when a click on it would not land: headings are named as the page names them, an anchor percent-decoded), links outside (never fetched), other files here that point to this one | `o` go or open, `p` peek, `c` copy, `w` where it is written |
+| Links | links to files here (each checked), names that could be several files (Enter gives the list), links that lead nowhere (`r` says why one is refused), links within the file (one is said to lead nowhere only when a click on it would not land: headings are named as the page names them, an anchor percent-decoded), links outside (never fetched), other files here that point to this one | `o` go or open, `p` peek, `c` copy, `w` where it is written |
 | Search | find and replace with match case, regular expression and whole word, in this file, its folder or every place; a regular expression searches off the main thread for at most 1.5 seconds, and one that backtracks too long (`(a+)+$`) is stopped with "This pattern is too slow to search: simplify it", with no matches and no Replace offered; results grouped by file, a hundred files drawn at a time (a last row draws the next hundred; the count and Stage cover them all); a log or JSON Lines file starts unticked, and its row says Replace leaves it alone until ticked | `r` replace on this line, `o` go, `y` collect; "Stage N places in M files" stages every replacement as an unsaved change, one undo step per file; save a search |
 | Transforms | text transforms for the selection or the whole file, grouped: space, lines, Markdown, JSON, bytes, and the reader's own commands; each row says how many lines it would change | Enter stages it, `p` peeks the patch, `u` undoes |
 | Export | this file, the selection, the files ticked in Places, or the tray, as a web page, a PDF (through the system's print), Markdown or the file as written, plain text, JSON Lines (tables), one combined page, or a zip bundle with a manifest, notes, unsaved changes as patches and the files linked | options: the look worn or plain, paper size, folded sections, notes in the margin; Copy instead of saving for text forms |
@@ -330,7 +359,7 @@ the limit it goes in as the text it is.
   ("Open this folder in columns"), Ctrl+click or `o` on a folder or a place in Places, or a crumb of the
   page's own head. *Show in columns* (Mod+Shift+O, or the Columns button in Places' head) opens it from
   anywhere: at the open file's folder with the cursor on the file, or at This computer from a page that is
-  no file. There is one column tab at a time: shown again from another file, it moves there. The Columns
+  no file. A hidden file or folder on the way turns hidden names on, so the cursor has its row. Turning them off moves a cursor on a hidden name to the nearest listed row. There is one column tab at a time: shown again from another file, it moves there. The Columns
   button is pressed while a column tab is open, and a press then brings that tab forward. In a folder inside a place where most entries are images, each image's row starts with
   a small picture (an image this system cannot draw shows its extension); pictures are drawn only for rows
   near the view, and none past 64 megapixels. **Space** on a file glances at it: the file opens read-only in the Side with the
@@ -371,7 +400,8 @@ the limit it goes in as the text it is.
 
 ## Editing and saving
 
-Nothing is written until Save. Every change is one step in the document's history (100 steps; `u` /
+Nothing of yours is changed until Save. What you have typed and not saved is kept in Marxy's own folder until
+then, so that a crash does not take it (below). Every change is one step in the document's history (100 steps; `u` /
 `U` or Mod+Z / Mod+Shift+Z) and a splice over exact bytes (`document/store.ts`).
 
 Changes come from:
@@ -399,6 +429,21 @@ beside itself as `name (fork).ext`, in the file's encoding, without touching any
 showing the file says so. "Keep my version as a copy" writes the edits to `name (mine).ext`, in the file's encoding (when that
 encoding cannot hold them, nothing is written and the notice says to copy the text out of Source), and takes
 the disk's version; "Take the version on disk" discards the edits.
+
+**If Marxy closes before a save** (a crash, a power cut), the next start asks, once the page is up: "Marxy closed
+before your changes to **plan.md** were saved · 3 places, last typed today, 14.32", with "Put them back" and "Throw
+them away". Put back, they are unsaved changes again, one undo step, and the file on disk is still as it was. They go
+back only over the very bytes they were typed on: when the file has changed since, is gone or cannot be read, "Open
+what you typed" shows each place on a page to copy from instead. Dismissing the question leaves them for the next
+start; "Thrown away" has an Undo. Changes are kept a second after the last key, and at least every five seconds while
+typing goes on. A new document that was never saved is offered with its first words, and "Open it" opens it as a new
+document again, not saved yet. So is a file another program changed while you had unsaved changes to it: your whole
+version opens as a new document, and the file is left as it is. Of a file a replace changed that you have not opened
+since, only the changes are kept, and "Open what you typed" shows them. Several documents no pane shows, such as the files a
+replace changed, are said in one question; "Show them" asks about each in turn. A file renamed while its question waits is
+asked about under its new name. Never kept: a file whose name says it may hold secrets, and one your `[deny]` rules name.
+A document with more than 16 MB of unsaved changes is not kept either, and a notice says so. `keep_unsaved = false` turns it off
+(`drafts/`).
 
 **Closing with unsaved work** asks in the pane that shows it, as a notice with "Save and close" and
 "Close without saving" (never a modal dialog); quitting walks every unsaved document in turn.
@@ -447,10 +492,30 @@ follows a file through renames, and opening an older commit shows the file under
 repository's list says its older commits were never fetched. The list is read again when the panel is drawn and
 it is more than ten seconds old, so a commit made outside shows up. Without git on the computer the section says so.
 
+## What changed
+
+When another program rewrites the file you are reading, the page takes the new text and stays at your line, and the
+head says so in a word: "Changed · 3 places", or "Rewritten" when almost nothing is left of the file. The word goes
+once you have seen what is new.
+
+- **`w`**, or a press on the word, marks the changes where they stand, a bar beside each part that is new or changed and
+  a short rule where something was taken out, and goes to the first one from where you are. Again goes to the next,
+  round to the ones above, and after the last the marks go away; `Esc` puts them away at once. The spine shows them too.
+  The cursor is on the part, so its verbs work there.
+- **`W`**, or *Both sides* beside the word, opens the same comparison as a page of its own, both sides in one diff.
+- Both compare the file with what you last saw of it, however many rewrites ago that was. Your own save starts it
+  afresh. Nothing is written, and what is held to compare with is in memory only and goes with the tab: no file over
+  8 MB, and 32 MB in all for the tabs behind; past that the word is "Changed", and `w` says why it cannot show where.
+- A log or a file of JSON lines that grows says nothing. Neither does a change of line endings or blank lines alone.
+- A change in text the page does not draw, such as a comment, has no bar, and `w` says so. With more than 600 places the
+  ones round you are marked. "About" before the number means the comparison was cut short, and one place may hold several changes.
+- In Source the word does the same and moves the caret; the marks are Read's. A page Marxy does not set itself (HTML)
+  opens both sides at once.
+
 ## Compare
 
 Compare pages are scratch pages beside the document holding a summary and one diff, with changed words
-marked: what changed on disk at the last reload, the unsaved changes, the file in the other pane, or an
+marked, in a long paragraph too: what other programs changed since you last saw the file, the unsaved changes, the file in the other pane, or an
 earlier copy. The Line's `~`, the tab menu, Places and Versions start them. Nothing is written.
 
 ## Find and replace
@@ -496,7 +561,9 @@ and the main dials.
 
 - **Try.** Rest on a look, or move to it with the arrows: the page shows it, the window keeps its own, and nothing is
   written. The page's head says what it shows. *Try it on*, under the looks, puts another open document on the page, or
-  opens the specimen (every kind of text) and Fit (an eye test on your own words).
+  opens the specimen (every kind of text) and Fit (an eye test on your own words, for the look that document wears). Each
+  is a page with a tab and Back, and the dials change it as you watch. Fit changes nothing until you keep its result; kept
+  or left, it goes back to the page you opened it from.
 - **Wear.** `l` or a click puts the look on the window, and on every page no rule gives another.
 - **Tune.** The dials change the look the page wears, live: the head of the dials says whose it is. *Why* lists each
   reason the page looks as it does, with its rule's switch. The seven sections (Tone, Colours, Type, Page, Code, Adapts,
@@ -543,6 +610,7 @@ once. A changed row has a dot that resets it.
 | Accessibility | Contrast | `contrast` | System, More, Normal (System) |
 | Accessibility | Reduce transparency | `reduce_transparency` | on / off (off) |
 | Privacy | Keep a version before a file is replaced | `versions` | on / off (on) |
+| Privacy | Keep unsaved changes | `keep_unsaved` | on / off (on) |
 | Privacy | Earlier copies kept of each file | `version_copies` | 5, 20, 100 (20) |
 | Proposals | one switch per optional way of working; a kit's proposal (Notes) is switched in Kits, and a search for it finds the way there | `proposals` | inline table of the switches that differ from their defaults |
 | Advanced | Your commands | `command` | `[[command]]` tables: `name`, `run = [program, args…]`, `prints` |
@@ -577,7 +645,21 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
   the keys; items are disabled, never hidden, when their command cannot run. Windows and Linux have no
   menu bar: everything is in the Line, the keys and the in-app menus.
 - In-app menus open from tabs, crumbs, the reading chip, panel heads, a row's verbs (Enter) and the page
-  (right-click or Shift+F10).
+  (right-click or Shift+F10). Nothing in the window is dead to a right-click. A text field, Source and an HTML
+  page's own frame keep the system's menu; anywhere else, a spot whose surface has nothing of its
+  own opens the window's menu, headed *Marxy*: *New*, *Open…*, *Reopen the closed tab*; *Open beside…*, *Split this
+  document*; *The page alone*, *The left section*, *Look*, *Settings*; *All actions…* (the Line on its commands). A
+  row that cannot run is left out (*Open…* in the browser build, *Reopen* with no tab closed).
+- Around the page: the tab row's end and its `+` open *Tabs* (*New*, *Open…*, *Reopen the closed tab*; *Split this
+  document*; *All tabs…*, the list of tabs in the menu's place, ← back). The *Unsaved* chip opens *Save*, *Read
+  changes*, *Discard changes*. A heading, on the spine or in the address, opens *Go to it*, *Copy section* (the
+  heading to the next of its level or higher) and *Fold it* or *Unfold it*; the rest of the spine, the file's menu. The
+  verb bar opens the part's menu, as Enter does. A notice opens its own buttons, *Copy its text* and *Dismiss* (Esc). The divider between two
+  panes opens *Panes*: *Even them*, *Widen this*, *Narrow this* (each only when it would move), *Close the other
+  pane* (with a kit's panel in the Side, *Give back the Side*). The foot of a viewer lists its items, four at most, from the one under the pointer on, then the window's menu.
+- A sheet or a dialog (a transform, Replace, Export of a page of the app's own, the look at hand, the Line) opens its
+  own buttons and *Close* (Esc), drawn over it. A row of the Line opens what Enter does to it and its second (*Open beside*, *Show only
+  what matches*), in the foot's words; a file's row opens the file's menu, and the Line closes once a row has run.
 - In the left section a right-click works on every panel's rows, heads and feet, on Kits', Clip's and Settings' rows
   and on the rail. A panel's row becomes the cursor row, as arrowing to it would (nothing opens), and its verbs open in
   groups: the same menu Enter, the foot's *all* and the menu key open. A panel's head, and its empty body, open the
@@ -605,7 +687,7 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
   here*, then *Open with the system*, *Copy path*, *Copy link* and *Reveal*. An archive's entry has only what needs
   no disk: its open, *Copy path in the archive* and *Its metadata*. A file kept online keeps *Open*, which says it
   fetches, and only the rows that read nothing. Ticked rows in Places have one menu for all of them, headed `3
-  files`: *Open all* (every file in a tab, one after another, the first in front; a file you ask for meanwhile wins and the rest are not opened; with unsaved changes in the file in front only the first ticked file asks and opens), *Copy paths*, *Compare them* (exactly two) and *Unpin* (when one is pinned). The Line lists
+  files`: *Open all* (every file in a tab, one after another, the first in front; a file you ask for meanwhile wins and the rest are not opened, and moving to the other pane stops it too; with unsaved changes in the file in front only the first ticked file asks and opens), *Copy paths*, *Compare them* (exactly two) and *Unpin* (when one is pinned). The Line lists
   *Copy the file's path*, *Reveal the file in its folder* and *Open the file with the system* for the file in front.
 - Every menu has the same shape: a head that names what it acts on (a long path is
   cut in its middle, so the file's name shows); its rows in groups, always in one order (what a click does, then

@@ -6,7 +6,7 @@
 import { contentHash } from '@marxy/core';
 import { appendedBytes, tailRead, type TailRead } from '@marxy/core/src/buffer/tail.ts';
 import { pageLangOf } from '@marxy/core/src/kind/registry.ts';
-import { LINES_FROM, knownUtf8, noteUtf8 } from '@marxy/core/src/reading/lines.ts';
+import { knownUtf8, noteUtf8 } from '@marxy/core/src/reading/lines.ts';
 import { followPath, offsetThroughEdit, restorePosition } from '@marxy/core/src/position/restore.ts';
 import { effectForOpenDocument } from '@marxy/core/src/position/watch-events.ts';
 import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
@@ -43,15 +43,24 @@ export interface LiveReloadDeps {
    * new one (`files/moved.ts`). Without it only what the store carries follows.
    */
   pathMoved?(from: string, to: string, again?: boolean): Promise<unknown>;
+  /** Every batch the folder's watch hears, the store's own file or not: a rename in it may be a tab's that nothing holds (`files/heard.ts`). */
+  readonly heard?: (events: readonly WatchEvent[]) => void;
   /** Says the change is waiting for the reader's choice, in a pane; the page's own notice unless a test names one. */
   readonly onConflict?: (target: NoticeTarget) => void;
   /** Says the open file can no longer be opened, in a pane; the page's own notice unless a test names one. */
   readonly onRefused?: (text: string, target: NoticeTarget) => void;
+  /** The file is not the bytes the store read any more (written by another program, gone, unreadable), and the store keeps its own. */
+  readonly adrift?: () => void;
   /**
    * An event for the store's file arrived while no view could show it (a warm store, or a pane still opening it): the
    * change is not read now, and the next open of the path checks the file.
    */
   readonly unseen?: () => void;
+  /**
+   * Closes the store when it is only kept for a tab the reader left; false when something else holds it. A clean document
+   * follows a rename by opening the new path afresh, and a kept one does so when its tab is next shown.
+   */
+  readonly dropKept?: () => boolean;
   /** Whether the store's folder is watched now: a store whose watch could not start hears no change, so is not kept warm. */
   readonly watching?: (ok: boolean) => void;
   /** A markdown file in the watched folder changed (not the echo of Marxy's own save): re-walk its root. */
@@ -273,6 +282,7 @@ export async function watchDocument(
       for (const view of places.keys()) view.expectReloadAt(null);
     }
     if (outcome === 'kept') {
+      deps.adrift?.();
       say(conflictNotice);
       return;
     }
@@ -331,7 +341,10 @@ export async function watchDocument(
     const path = store.snapshot().path;
     const effect = effectForOpenDocument(events, path);
     if (!first?.document()) {
-      if (effect.action !== 'ignore') deps.unseen?.();
+      if (effect.action === 'follow') return followUnseen(path, effect.path, events);
+      if (effect.action === 'ignore') return;
+      deps.unseen?.();
+      deps.adrift?.();
       return;
     }
     const start = performance.now();
@@ -343,6 +356,7 @@ export async function watchDocument(
     }
     if (effect.action === 'gone') {
       refreshIndexForWatch(events, path, null);
+      deps.adrift?.();
       say(fileRemovedNotice);
       return;
     }
@@ -386,12 +400,14 @@ export async function watchDocument(
     if (read_ !== null && !(read_ instanceof Uint8Array)) {
       // The file is there, but Marxy cannot open what it has become, or cannot read it now: the buffer is kept and
       // nothing is written. An unreadable file is read again at its next change on disk.
+      deps.adrift?.();
       const name = basename(path);
       const text = 'refused' in read_ ? fileRefusedText(name, read_.refused) : fileUnreadableText(name);
       for (const view of views()) (deps.onRefused ?? fileRefusedNotice)(text, targetOf(view));
       return;
     }
     if (diskBytes === null) {
+      deps.adrift?.();
       say(fileRemovedNotice);
       return;
     }
@@ -401,6 +417,7 @@ export async function watchDocument(
     // The store is told, so the change is held for the reader's choice like a dirty buffer's.
     if (unfoldedSourceInAnyView()) {
       if (!sameBytes(diskBytes, buffer.bytes) && (await store.reload(diskBytes, { holds: unfoldedSourceInAnyView, readAt })) === 'kept') {
+        deps.adrift?.();
         say(conflictNotice);
       }
       return;
@@ -488,7 +505,6 @@ export async function watchDocument(
     let outcome: Awaited<ReturnType<DocumentStore['append']>>;
     try {
       outcome = await store.append(added, { from: held.length, holds: unfoldedSourceInAnyView, readAt,
-        keepReplaced: held.length < LINES_FROM,
         // The appended bytes passed the UTF-8 check: the new array is UTF-8 when the old one was known to be.
         spliced: (bytes) => knownUtf8(held) === true && noteUtf8(bytes, true),
       });
@@ -524,6 +540,26 @@ export async function watchDocument(
     await deps.renamed(newPath);
   }
 
+  /**
+   * The file was renamed while no view shows it: its tab is behind another, or a staged edit holds it. What Marxy kept for it
+   * follows as it does for a page in front. The store goes, or, held with changes not yet saved, takes the new name with them.
+   */
+  async function followUnseen(path: string, to: string, events: readonly WatchEvent[]): Promise<void> {
+    refreshIndexForWatch(events, path, null);
+    await deps.pathMoved?.(path, to);
+    try {
+      if (closed || deps.dropKept?.() === true) return;
+      // The file the reader has open now has this name: it is theirs to save there.
+      await shell.markOpened?.(to).catch(() => undefined);
+      if (closed) return;
+      await store.rename(to);
+      await moving;
+      deps.unseen?.();
+    } finally {
+      await deps.pathMoved?.(path, to, true);
+    }
+  }
+
   async function watchFolderOf(file: string): Promise<void> {
     current?.close();
     current = null;
@@ -537,6 +573,7 @@ export async function watchDocument(
     };
     try {
       const watch = await shell.watch(dirname(file), (events) => {
+        deps.heard?.(events);
         if (waiting !== null && quiet(events)) {
           pushAll(waiting, events);
           return;

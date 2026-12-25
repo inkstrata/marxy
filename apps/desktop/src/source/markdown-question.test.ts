@@ -5,7 +5,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import type { AppHandle } from '../app-types.ts';
 import { pointingHere } from '../left/doc-links.ts';
-import { localLinkTarget } from '../selection/view.ts';
+import { localLinkTarget } from '../names/link-target.ts';
 import { structureKindFor } from './structure.ts';
 import { updateTabWidthResolver } from './tab-width.ts';
 
@@ -18,16 +18,10 @@ test('Source structure: a Markdown page has sections from the parse, any other f
   ] as const) assert.equal(structureKindFor(path), want, path);
 });
 
-test('a link opens inside Marxy to a Markdown page or plain text; anything else is refused unless it is followed beside', () => {
-  for (const [href, opens] of [
-    ['b.md', true], ['b.markdown', true], ['b.mdx', true], ['b.txt', true], ['b.qmd', true], ['b.Rmd', true], ['b.mkdn', true], ['llms.txt', true],
-    ['b.ts', false], ['b.rst', false], ['b.png', false], ['b.zzz', false], ['NOTICE', false],
-  ] as const) {
-    const got = localLinkTarget('/r/a.md', href, '/r');
-    assert.equal('target' in got, opens, href);
-    if (!opens) assert.deepEqual(got, { refused: 'Only markdown documents open inside Marxy.' }, href);
+test('a link in a page leads to any file or folder under it, whatever its kind', () => {
+  for (const href of ['b.md', 'b.qmd', 'b.txt', 'b.ts', 'b.rst', 'b.png', 'b.exe', 'b.zzz', 'NOTICE', 'COPYING.LESSER', 'sub', '.env']) {
+    assert.deepEqual(localLinkTarget('/r/a.md', href, '/r'), { target: `/r/${href}`, fragment: undefined }, href);
   }
-  for (const href of ['b.ts', 'NOTICE', 'LICENSE.mit', 'COPYING.LESSER']) assert.ok('target' in localLinkTarget('/r/a.md', href, '/r', { allowSource: true }), `${href} beside`);
 });
 
 test('tab width: a Markdown page keeps the default and reads no .editorconfig; any other file looks for one', async () => {
@@ -61,7 +55,7 @@ test('no Markdown extension list is left in the app: the minimap, Export and Loo
   const lists = files(src).filter((f) => /md\|markdown|markdown\|mdown|mdown\|mkd/.test(readFileSync(new URL(f, src), 'utf8')));
   // Pointing here keeps its wider list of text worth searching, beside the question (`linksFrom`).
   assert.deepEqual(lists, ['left/doc-links.ts']);
-  for (const f of ['proposals/minimap.ts', 'left/panels/export.ts', 'look/kit/kit.ts', 'source/structure.ts', 'source/tab-width.ts']) {
+  for (const f of ['proposals/minimap.ts', 'left/panels/export.ts', 'look/kit/fit.ts', 'source/structure.ts', 'source/tab-width.ts']) {
     assert.match(readFileSync(new URL(f, src), 'utf8'), /isMarkdownPath\(/, f);
   }
 });

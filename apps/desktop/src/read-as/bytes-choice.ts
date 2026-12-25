@@ -1,6 +1,8 @@
 // A text file read as its bytes (Read as › Bytes): the floor chosen for a file that has a reading. Kept in
 // readings.json (`bytes`) beside the other reading choices; the choice is the file's, so every pane showing it reads it
 // alike. A file with no reading is its bytes already and needs no choice. Nothing here reads the file.
+import { moveSet, type PathMove } from '../files/moved.ts';
+
 const chosen = new Set<string>();
 const listeners = new Set<(path: string) => void>();
 
@@ -31,3 +33,6 @@ export function restoreBytesChoices(paths: readonly string[], keep: ReadonlySet<
   chosen.clear();
   for (const p of next) chosen.add(p);
 }
+
+/** A file or folder moved: the choice of its bytes goes with it. Whether anything changed; no listener is told, the pages follow the file themselves. */
+export const moveBytesChoices = (move: PathMove): boolean => moveSet(chosen, move);

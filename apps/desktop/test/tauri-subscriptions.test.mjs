@@ -11,9 +11,10 @@ const page = new EventTarget();
 page.chrome = { webview: { postMessageWithAdditionalObjects: (message, files) => posted.push([message, files]) } };
 globalThis.window = Object.assign(page, { chrome: page.chrome });
 globalThis.document = { body: { toggleAttribute() {} } };
-const { emit, hold } = await import('./support/tauri-event-stub.mjs');
+const { channelsOf, emit, hold } = await import('./support/tauri-event-stub.mjs');
 const { hooks } = await import('./support/tauri-core-stub.mjs');
 const { shell } = await import('../src/shell/tauri.ts');
+const { listen } = await import('../src/shell/events.ts');
 
 const drop = () => {
   const event = new Event('drop', { cancelable: true });
@@ -237,4 +238,17 @@ test('a live open waits for the last boot still taking the queue', async () => {
     hooks.pendingOpens = null;
   }
   assert.deepEqual(heard, ['second /r/old.md', 'second /r/live.md']);
+});
+
+test('a listener that stopped is taken off the shell, and does not hear a message already on its way', async () => {
+  const heard = [];
+  const others = channelsOf('fs-watch').length;
+  const stop = await listen('fs-watch', (payload) => heard.push(payload));
+  const channel = channelsOf('fs-watch').at(-1);
+  emit('fs-watch', 'before');
+  stop();
+  await settle();
+  assert.equal(channelsOf('fs-watch').length, others);
+  channel.onmessage('on its way');
+  assert.deepEqual(heard, ['before']);
 });

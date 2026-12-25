@@ -6,26 +6,11 @@ import { logStamp } from '@marxy/core/src/log/head.ts';
 import { summariseLog, type LogSummary } from '@marxy/core/src/log/summary.ts';
 import { linesLogShape, logLinesOf } from '@marxy/core/src/reading/lines.ts';
 import { lineFragment } from '@marxy/core/src/render/heading-ids.ts';
+import { linkHere } from '../names/follow.ts';
+import { leadsTo, readName, type FilesHere, type From, type Lead } from '../names/leads-to.ts';
 import { linesViewIn } from '../view/reading-lines.ts';
 import { yieldToMain } from '../scheduler/index.ts';
 import { maxOf, minOf } from '@marxy/core/src/util/spread.ts';
-
-/** What `..` never climbs above: a drive `C:`, a share `//host/share`, `//?/C:` or `//?/UNC/host/share`; '' for POSIX. */
-export function pathRoot(path: string): string {
-  return /^\/\/\?\/(?:UNC\/[^/]+\/[^/]+|[A-Za-z]:)|^\/\/[^/?][^/]*(?:\/[^/]+)?|^[A-Za-z]:/i.exec(path)?.[0] ?? '';
-}
-
-/** `rest` from `dir`, with `.` and `..` worked out; never above the top (`pathRoot`). */
-export function posixJoin(dir: string, rest: string): string {
-  const drive = pathRoot(dir);
-  const out = dir.slice(drive.length).split('/').filter((p) => p !== '');
-  for (const part of rest.split('/')) {
-    if (part === '' || part === '.') continue;
-    if (part === '..') out.pop();
-    else out.push(part);
-  }
-  return `${drive}/${out.join('/')}`;
-}
 
 /** Each line's first byte: LF, CRLF and a lone CR each end a line, as the cursor counts them. No start past the last end. */
 export function lineStartsOf(bytes: Uint8Array): Int32Array {
@@ -308,7 +293,7 @@ export function timeStrip<E extends { readonly ms: number; readonly error: boole
 
 // ---- links -------------------------------------------------------------------------------------------------------------
 
-export type LinkPlace = 'file' | 'dead' | 'self' | 'web';
+export type LinkPlace = 'file' | 'several' | 'dead' | 'self' | 'web';
 
 export interface PlacedLink {
   readonly place: LinkPlace;
@@ -316,8 +301,13 @@ export interface PlacedLink {
   readonly w: string;
   /** 1-based line of the file it is written on. */
   readonly line: number;
-  /** The file it leads to, for `file`. */
+  /** The file or folder it leads to, for `file`. */
   readonly path?: string;
+  readonly folder?: true;
+  /** Every file it could be, for `several`. */
+  readonly among?: readonly Lead[];
+  /** Why a click refuses it, for `dead`: its address leads out of the repository, or to no file at all. */
+  readonly why?: string;
   /** A line it cites (`plan.md:68`), for `file`. */
   readonly at?: number;
   /** A heading anchor (`#rollback`). */
@@ -361,31 +351,33 @@ export function splitTarget(url: string): { readonly path: string; readonly line
   return { path, ...(line !== undefined ? { line } : {}), ...(anchor ? { anchor } : {}) };
 }
 
-/** Where a relative or rooted path leads from `docPath`, against `roots` for a path that starts with a slash. */
-export function resolveFrom(docPath: string, target: string, roots: readonly string[]): string[] {
-  const dir = docPath.slice(0, docPath.lastIndexOf('/')) || '/';
-  // A drive or a share is where it says, not under a root.
-  if (/^[A-Za-z]:[\\/]/.test(target)) return [posixJoin(target.replace(/\\/g, '/'), '')];
-  if (target.startsWith('//') && pathRoot(target) !== '') return [posixJoin(target, '')];
-  if (target.startsWith('/')) return [target, ...roots.map((r) => posixJoin(r, target.slice(1)))];
-  if (target.startsWith('~/')) return [];
-  return [posixJoin(dir, target), ...roots.map((r) => posixJoin(r, target))];
-}
+/** An address that is whole as it stands: a `file:` URL, a drive, a path from the top. The panel opens what it names when it is a file here; a click in the page refuses it. */
+const isWhole = (url: string): boolean => /^(?:file:|[a-z]:[\\/]|[\\/])/i.test(url);
 
 /**
- * Every link and written path of a file, placed: a link with a scheme is Outside, `#x` Within this file, a path that leads
- * to a file here To files here, one that leads to none Lead nowhere. A written path that names no file here is not
+ * Every link and written path of a file, placed by the one rule for where a name leads (names/leads-to.ts), as a click
+ * places it: a link with a scheme is Outside, `#x` Within this file, a path that leads to a file here To files here, one
+ * that could be several is a choice, one that leads to none Lead nowhere. A written path that names no file here is not
  * counted: a mention is only a link when it leads somewhere.
  */
 export function placeLinks(input: {
   readonly docPath: string;
   readonly links: readonly { readonly url: string; readonly line: number }[];
   readonly written: readonly { readonly w: string; readonly line: number }[];
-  readonly has: (path: string) => boolean;
-  readonly roots: readonly string[];
+  readonly here: FilesHere;
+  /** The top of the file's repository, or its folder. */
+  readonly root: string;
+  readonly places: readonly string[];
 }): PlacedLink[] {
+  const { docPath, here, root } = input;
+  const from: From = { doc: docPath, root, places: input.places };
   const out: PlacedLink[] = [];
-  const lead = (target: string): string | null => resolveFrom(input.docPath, target, input.roots).find((p) => input.has(p)) ?? null;
+  const place = (w: string, line: number, leads: readonly Lead[], at: number | undefined, anchor: string | undefined): PlacedLink | null => {
+    const cited = { w, line, ...(at === undefined ? {} : { at }), ...(anchor ? { anchor } : {}) };
+    if (leads.length > 1) return { place: 'several', ...cited, among: leads };
+    const lead = leads[0];
+    return lead ? { place: 'file', ...cited, path: lead.path, ...(lead.folder ? { folder: true } : {}) } : null;
+  };
   for (const l of input.links) {
     const url = l.url.trim();
     if (url === '') continue;
@@ -398,15 +390,24 @@ export function placeLinks(input: {
       continue;
     }
     const t = splitTarget(fileUrlPath(url));
-    const path = lead(t.path);
-    if (path === input.docPath && t.anchor) out.push({ place: 'self', w: url, line: l.line, anchor: t.anchor });
-    else if (path) out.push({ place: 'file', w: url, line: l.line, path, ...(t.line !== undefined ? { at: t.line } : {}), ...(t.anchor ? { anchor: t.anchor } : {}) });
-    else out.push({ place: 'dead', w: url, line: l.line });
+    const found = isWhole(url) ? { leads: leadsTo(t.path, from, here) } : linkHere(docPath, url, root, here);
+    if ('refused' in found) {
+      out.push({ place: 'dead', w: url, line: l.line, why: found.refused });
+      continue;
+    }
+    const placed = place(url, l.line, found.leads, t.line, t.anchor);
+    if (placed?.path === docPath && t.anchor) out.push({ place: 'self', w: url, line: l.line, anchor: t.anchor });
+    else out.push(placed ?? { place: 'dead', w: url, line: l.line });
   }
+  // One answer for each path however often the text writes it.
+  const asked = new Map<string, readonly Lead[]>();
   for (const m of input.written) {
-    const t = splitTarget(m.w);
-    const path = lead(t.path);
-    if (path && path !== input.docPath) out.push({ place: 'file', w: m.w, line: m.line, path, ...(t.line !== undefined ? { at: t.line } : {}) });
+    const name = readName(m.w);
+    if (name === null) continue;
+    let leads = asked.get(name.path);
+    if (leads === undefined) asked.set(name.path, (leads = leadsTo(name.path, from, here)));
+    const placed = place(m.w, m.line, leads, name.line, name.anchor);
+    if (placed && placed.path !== docPath) out.push(placed);
   }
   return out;
 }

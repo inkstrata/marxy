@@ -1,0 +1,8 @@
+[data-marxy-kind="report"] { --t-size: 16px; --t-line: 22px; }
+[data-marxy-kind="report"] table { font-size: var(--t-size); line-height: var(--t-line); }
+[data-marxy-kind="report"] :is(th, td) { padding-block: 7px; max-width: 32em; padding-inline-end: 1.4em; }
+[data-marxy-kind="report"] th { font-size: 14px; line-height: 18px; vertical-align: bottom; color: var(--marxy-color-text-secondary); font-weight: 600; font-variation-settings: "wght" 600; }
+.marxy-name { white-space: nowrap; } .marxy-name wbr { white-space: normal; }
+.marxy-id { line-height: 0; white-space: nowrap; font-family: var(--marxy-face-mono); font-size: 0.86em; font-weight: 400; font-variation-settings: normal; color: var(--marxy-color-text-secondary); font-feature-settings: "calt" 0; }
+.marxy-tag { line-height: 0; white-space: nowrap; font-size: 0.82em; font-weight: 500; letter-spacing: .02em; color: var(--marxy-color-text-secondary); }
+.marxy-idlabel { line-height: 0; }

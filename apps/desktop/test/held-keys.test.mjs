@@ -1,10 +1,10 @@
 // A held key runs a one-shot action once: the second and later events of a held key (`repeat: true`) do not run what
 // the first did. One case per handler of its own: the Tray's `d`, a tab's Delete, the column page's `.`, Fit's Space,
-// the verb menu's Enter and the Line's summoning chord and Mod+. Playwright WebKit over the memory shell.
+// the verb menu's Enter, the Line's summoning chord and Mod+., and a row's verbs in the left section. Playwright WebKit over the memory shell.
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { computers } from './support/computers.mjs';
-import { skip, withFrame } from './support/frame.mjs';
+import { showPanel, skip, withFrame } from './support/frame.mjs';
 import { idle } from './support/kit.mjs';
 import { openLook } from './support/look-kit.mjs';
 
@@ -220,5 +220,82 @@ test('a held Shift+O that opens a file beside on the column page takes its repea
     assert.equal(await page.evaluate(() => window.__repeats), 0, 'the repeats did not reach the file opened');
     await page.keyboard.up('O');
     await page.keyboard.up('Shift');
+  });
+});
+
+const BODY = '.marxy-drawer .marxy-l-body';
+const rowKey = (page) => page.evaluate(() => document.querySelector('.marxy-drawer .marxy-l-prow.marxy-l-cur')?.dataset.marxyLeftRow ?? null);
+/** Shows `panel` and walks its cursor by `j` to the first row whose key starts with `prefix`. */
+async function goPanelRow(page, panel, prefix) {
+  await showPanel(page, panel);
+  await page.focus(BODY);
+  for (let i = 0; i < 40 && !(await rowKey(page))?.startsWith(prefix); i++) await page.keyboard.press('j');
+  assert.ok((await rowKey(page))?.startsWith(prefix), `the cursor is on a row of ${prefix}`);
+}
+
+test('a held u on a row of Transforms undoes one edit, and a second press the next', async () => {
+  await withFrame({ files: { '/r/a.md': '# A\n\nWords.\n' }, open: ['/r/a.md'] }, async (page) => {
+    const lines = () => page.evaluate(() => new TextDecoder().decode(window.__marxyHandle.panes().stores.held('/r/a.md').snapshot().buffer.bytes).split('\n').filter((l) => /^E\d$/.test(l)));
+    await page.evaluate(async () => {
+      const store = window.__marxyHandle.panes().stores.held('/r/a.md');
+      for (let i = 1; i <= 5; i++) {
+        const now = store.snapshot();
+        const end = now.buffer.bytes.length;
+        await store.apply({ range: { file: '/r/a.md', start: end, end }, replacement: new TextEncoder().encode(`E${i}\n`), label: `E${i}`, baseVersion: now.version });
+      }
+    });
+    await goPanelRow(page, 'transforms', 't:');
+    await hold(page, 'u');
+    await idle(page);
+    assert.deepEqual(await lines(), ['E1', 'E2', 'E3', 'E4'], 'one edit undone, not one per repeat');
+    await page.keyboard.press('u');
+    await idle(page);
+    assert.deepEqual(await lines(), ['E1', 'E2', 'E3'], 'the hold ended with its key');
+  });
+});
+
+test('in the Notes panel a held d removes one piece, a held e types nothing into the field it opens, a held j walks on', async () => {
+  await withFrame({ files: { '/r/a.md': '# A\n\nWords.\n' }, open: ['/r/a.md'], config: 'proposals = { notes = true }\n' }, async (page) => {
+    await page.evaluate(async () => {
+      const { collect } = await import('/src/tray/tray.ts');
+      for (let n = 1; n <= 6; n++) collect({ path: '/r/a.md', first: n, last: n, text: `Piece ${n}.`, note: '' });
+    });
+    const pieces = () => page.evaluate(async () => (await import('/src/tray/tray.ts')).trayPieces().map((p) => p.text));
+    await goPanelRow(page, 'notes', 't|0');
+    await hold(page, 'd');
+    await idle(page);
+    assert.deepEqual(await pieces(), [2, 3, 4, 5, 6].map((n) => `Piece ${n}.`), 'one piece went, not one per repeat');
+
+    await goPanelRow(page, 'notes', 't|0');
+    await hold(page, 'j', 2);
+    assert.equal(await rowKey(page), 't|3', 'a press and two repeats are three rows');
+
+    const FIELD = 'input[data-marxy-left-field="edit"]';
+    await page.keyboard.down('e');
+    await page.waitForFunction((f) => document.activeElement?.matches(f), FIELD);
+    for (let i = 0; i < 3; i++) await page.keyboard.down('e');
+    await page.keyboard.up('e');
+    assert.equal(await page.locator(FIELD).inputValue(), '', 'the repeats of the e that opened it are not typed');
+    await page.keyboard.press('e');
+    assert.equal(await page.locator(FIELD).inputValue(), 'e', 'a new press is');
+  });
+});
+
+test('a held Space on a row of Kits takes the kit off the rail once, and a second press puts it back', async () => {
+  await withFrame({ files: { '/r/a.md': '# A\n' }, open: ['/r/a.md'] }, async (page) => {
+    const rail = () => page.evaluate(() => [...document.querySelectorAll('.marxy-rail > .marxy-l-rb')].map((e) => e.dataset.marxyLeft));
+    await page.click('.marxy-rail .marxy-l-rb[data-marxy-left="places"]', { button: 'right' });
+    await page.locator('[role="menu"]').getByText('Arrange the rail…').click();
+    await page.waitForSelector('.marxy-kits:focus');
+    const before = await rail();
+    for (let i = 0; i < 3; i++) await page.keyboard.press('j');
+    await hold(page, 'Space');
+    await idle(page);
+    const off = await rail();
+    assert.equal(off.length, before.length - 1, 'one press and three repeats: off, and not back on at the end');
+    assert.deepEqual(off, before.filter((id) => off.includes(id)), 'the others keep their order');
+    await page.keyboard.press('Space');
+    await idle(page);
+    assert.equal((await rail()).length, before.length, 'a new press puts it back');
   });
 });

@@ -3,6 +3,7 @@
 // `boot`, a launch's first open (or its frontispiece). The open store is a field of the object
 // `createOpenPath` returns, never module state, so a second app instance in one page starts clean.
 // Every edit, save and fold of the open document goes through its store here.
+import type { WatchEvent } from '@marxy/shell-api';
 import { Abandoned, type Buffer, type DetectResult } from '@marxy/core';
 import type { AppShell, OpenDocumentState } from '../app.ts';
 import { confirmLeaveDocument } from '../close.ts';
@@ -82,6 +83,8 @@ export interface OpenPathDeps {
    * through its store rather than read and parsed again. Without it, each open makes its own store.
    */
   readonly stores?: StoreRegistry;
+  /** Told of each save of a store made here, just before it is written (`StoreIo.beforeSave`). */
+  readonly beforeSave?: (bytes: Uint8Array) => Promise<void>;
   /** The window's watches: a store is watched once, however many panes show it, and follows its own path. */
   readonly watches: StoreWatches;
   /** Every view in the window that shows `store`, left to right, this one included. */
@@ -107,6 +110,8 @@ export interface OpenPathDeps {
   sliced?(): boolean;
   /** A file the pane shows as a viewer (a picture, a PDF) was renamed by another program: what is kept for it follows (`files/moved.ts`). */
   pathMoved?(from: string, to: string, again?: boolean): Promise<unknown>;
+  /** Every batch a viewer's watch hears (`files/heard.ts`). */
+  heard?(events: readonly WatchEvent[]): void;
   /** This open path's document titles the window (the focused pane's); unset, it always does. */
   ownsTitle?(): boolean;
   /** What a page of the app's own is given (kits/context.ts); null before the app is made. */
@@ -425,12 +430,15 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     scratchLabel: () => s.scratchLabel,
     boot: (argv) => serially(() => c.boot.boot(argv)),
     open,
-    replace: (file, opts) =>
-      serially(async () => {
+    replace: (file, opts) => {
+      // The reader's doing (the left pane closed over the right), so newer than a run of opens still going: counted as asked.
+      s.requests++;
+      return serially(async () => {
         s.glance = opts?.glance ?? null;
         await openAsking(file, opts?.at, opts?.scratch);
         if (currentPath() === file) opts?.onLanded?.();
-      }),
+      });
+    },
     currentPath,
     store: () => s.current,
     viewer: () => view.viewer(),

@@ -83,7 +83,7 @@ fn tables_are_read_only_for_what_the_page_opened() {
     let refused = open_in(&set, &text(&outside.join("g.sqlite")), false, &limits)
         .err()
         .unwrap();
-    assert_eq!(refused.code, "permission");
+    assert_eq!(refused.code, "outside");
 }
 
 fn b64(bytes: &[u8]) -> String {

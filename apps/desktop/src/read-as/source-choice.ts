@@ -1,6 +1,8 @@
 // A code file the reader put in Source: code lands in Read, and a reader who switched one to Source finds it there
 // again. Set only by the reader's own switch (`RenderedViewDeps.modeChosen`), never by where a file landed, so a file
 // opened before this choice existed lands as code does. Kept in readings.json (`source`); nothing here reads the file.
+import { moveSet, type PathMove } from '../files/moved.ts';
+
 const chosen = new Set<string>();
 const listeners = new Set<(path: string) => void>();
 
@@ -31,3 +33,6 @@ export function restoreSourceChoices(paths: readonly string[], keep: ReadonlySet
   chosen.clear();
   for (const p of next) chosen.add(p);
 }
+
+/** A file or folder moved: the choice of Source goes with it. Whether anything changed; no listener is told, the pages follow the file themselves. */
+export const moveSourceChoices = (move: PathMove): boolean => moveSet(chosen, move);

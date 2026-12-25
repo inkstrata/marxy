@@ -86,6 +86,10 @@ test('classifyChanges: a desktop file a core test reads runs the core suite too'
 test('classifyChanges: Rust, packages, scripts, support files and test files', () => {
   const rust = classifyChanges(['apps/desktop/src-tauri/src/main.rs'], synthetic);
   assert.equal(rust.rust, true);
+  for (const f of ['apps/desktop/src/shell/tauri.ts', 'apps/desktop/test/support/shell-promises.ts', 'apps/desktop/scripts/shell-suite-rust.mjs', 'packages/shell-api/src/index.ts']) {
+    const shell = classifyChanges([f], synthetic);
+    assert.deepEqual([shell.rust, shell.shell], [false, true], `${f}: a cargo test runs the shell's TypeScript`);
+  }
   assert.equal(rust.browser.size, 0);
   assert.ok(rust.suites.has('desktop'), 'the shell-boundary guard reads the Rust files, so the desktop suite runs');
   assert.ok(classifyChanges(['packages/shell-api/src/index.ts'], synthetic).suites.has('desktop'), 'the shell-api types are read by the same guard');
@@ -192,6 +196,9 @@ test('plan: tiers add steps; only and from select', () => {
   const names = t => plan({ ...ctx, tier: t }, {}).map(s => s.name);
   assert.deepEqual(names('quick'), ['install', 'typecheck', 'lint', 'check', 'golden', 'fidelity', 'licences', 'unit-desktop', 'unit-desktop-browser']);
   assert.ok(names('changed').includes('browser') && !names('changed').includes('cargo'));
+  const kindMoved = { ...ctx, tier: 'changed', change: { ...change, files: ['packages/core/goldens/kinds.json'] } };
+  assert.ok(plan(kindMoved, {}).some(s => s.name === 'aesthetics'), 'a page whose kind moved is rendered in its new look');
+  assert.ok(!names('changed').includes('aesthetics') && names('full').includes('aesthetics'));
   assert.ok(names('full').includes('tauri') && names('full').includes('cargo') && names('full').includes('build'));
   assert.ok(!plan({ ...ctx, tier: 'full', platform: 'darwin' }, {}).some(s => s.name === 'tauri'), 'the real-window check is Windows only');
   assert.deepEqual(plan(ctx, { only: ['lint', 'check'] }).map(s => s.name), ['lint', 'check']);
@@ -203,6 +210,8 @@ test('plan: tiers add steps; only and from select', () => {
   assert.throws(() => plan(ctx, { from: 'cargo' }), /not in this run/);
   const rust = plan({ ...ctx, tier: 'changed', change: { ...change, rust: true } }, {}).map(s => s.name);
   assert.ok(rust.includes('cargo') && rust.includes('lint-rust'));
+  const shell = plan({ ...ctx, tier: 'changed', change: { ...change, shell: true } }, {}).map(s => s.name);
+  assert.ok(shell.includes('cargo') && !shell.includes('lint-rust'));
 });
 
 test('catalog: the browser step goes through the shared-server runner, rerunning a few red files alone', () => {

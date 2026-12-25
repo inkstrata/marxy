@@ -1,4 +1,5 @@
 // Browser entry that boots startApp against createMemoryShell.
+import { createNames } from '../names/here.ts';
 import { startApp, type AppHandle } from '../app.ts';
 import { installReadinessFlags, installTestHooks } from './test-hooks.ts';
 import { createMemoryShell } from '../shell/memory.ts';
@@ -78,7 +79,7 @@ function view(path: string, text: string, opts?: { wire?: boolean }): {
     landOn: (byte) => rendered?.landOn(byte),
     coming: (byte) => rendered?.coming(byte) ?? null,
     part: () => rendered?.document()?.ast ?? null,
-    imageRoot: (p) => p.slice(0, p.lastIndexOf('/')) || '/',
+    names: createNames({ shell, index: { entries: () => [], roots: () => [], rootFor: async (p) => p.slice(0, p.lastIndexOf('/')) || '/' }, open: () => [] }),
   });
   rendered = createRenderedView(
     { article, scroller: document.documentElement, sourceHost, modeHost: pane },

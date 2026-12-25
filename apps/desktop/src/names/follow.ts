@@ -1,0 +1,93 @@
+// Following a link a page's author wrote. A link is a relative address with one meaning, so it is refused first by its
+// spelling (link-target.ts), then looked for where it points on the disk (there.ts), and only when nothing is there is it
+// asked what else its name leads to (leads-to.ts), inside the same repository. Every caller gets one answer: open this,
+// choose among these, or the words that say why neither. `linkHere` is the same question asked of the index alone, for what
+// is drawn before anyone follows it (the Links panel, a menu).
+import { isInsideImageRoot, normalizePath } from '@marxy/core';
+import { leadsTo, type FilesHere, type From, type Lead } from './leads-to.ts';
+import { localLinkTarget } from './link-target.ts';
+import { lookAt, NOT_THERE, type LookShell } from './there.ts';
+
+/** Where the names in a window's pages are looked for (`AppHandle.names`, made in here.ts). */
+export interface Names {
+  readonly shell: LookShell;
+  /** The files here: the index's, and every file open in a pane. */
+  here(): FilesHere;
+  /** The top of `doc`'s repository, or its folder: as known now, and once it has been asked. */
+  root(doc: string): string;
+  rootSoon(doc: string): Promise<string>;
+  places(): readonly string[];
+}
+
+/** Where a name is read from: the page at `doc`, or nowhere for a page that is no file. */
+export function fromOf(names: Names, doc: string | null): From {
+  const root = doc === null ? '' : names.root(doc);
+  return root === '' ? { doc: null, root: null, places: names.places() } : { doc, root, places: names.places() };
+}
+
+export type Answer =
+  /** Open `open`: the file, or the column page of the folder at `path`. `elsewhere`: not where the link points, but the one place its name leads to. */
+  | { readonly kind: 'open'; readonly open: string; readonly path: string; readonly folder: boolean; readonly fragment?: string; readonly elsewhere: boolean }
+  | { readonly kind: 'choose'; readonly name: string; readonly among: readonly Lead[]; readonly root: string; readonly fragment?: string }
+  | { readonly kind: 'none'; readonly say: string };
+
+/** The line at the end of a link's address (`src/a.ts:12`), of few enough digits that a long address is read once. */
+const LINK_LINE = /:(\d{1,9})(?::\d{1,9})?(?:-(\d{1,9}))?$/;
+
+/** A link's address with the line it cites taken off: `:12` is no scheme, drive or stream once it is a line. */
+function citedLine(href: string): { readonly bare: string; readonly fragment: string } | null {
+  const cited = LINK_LINE.exec(href);
+  if (!cited || Number(cited[1]) < 1) return null;
+  const bare = href.slice(0, cited.index);
+  if (/[#?:]/.test(bare) || !/[./\\]/.test(bare)) return null;
+  return { bare, fragment: `L${cited[1]}${cited[2] === undefined ? '' : `-L${cited[2]}`}` };
+}
+
+export type LinkRead = { readonly target: string; readonly name: string; readonly fragment?: string } | { readonly refused: string };
+
+/** Where a link in `doc` points, by its spelling alone, with its path as a name to look for elsewhere. */
+export function readLink(doc: string, href: string, root: string): LinkRead {
+  const cited = citedLine(href);
+  const bare = cited?.bare ?? href;
+  const local = localLinkTarget(doc, bare, root);
+  if ('refused' in local) return local;
+  const fragment = cited?.fragment ?? local.fragment;
+  // Decodes: `localLinkTarget` refuses an address that does not.
+  return { target: local.target, name: decodeURIComponent(bare.split(/[?#]/, 1)[0]!), ...(fragment ? { fragment } : {}) };
+}
+
+/** What else a link's name leads to, inside the repository it may not leave. */
+function elsewhere(name: string, doc: string, root: string, here: FilesHere): readonly Lead[] {
+  const top = here.fold(normalizePath(root));
+  return leadsTo(name, { doc, root, places: [] }, here).filter((l) => isInsideImageRoot(here.fold(l.path), top));
+}
+
+/** What a link leads to by the index alone, nothing asked of the disk: refused, or none, one or several. */
+export function linkHere(doc: string, href: string, root: string, here: FilesHere): { readonly leads: readonly Lead[]; readonly fragment?: string } | { readonly refused: string } {
+  const link = readLink(doc, href, root);
+  if ('refused' in link) return link;
+  const at = here.at(here.fold(link.target));
+  return { leads: at ? [at] : elsewhere(link.name, doc, root, here), ...(link.fragment ? { fragment: link.fragment } : {}) };
+}
+
+/** What following the link `href` in `doc` comes to. */
+export async function followLinkFrom(names: Names, doc: string, href: string): Promise<Answer> {
+  const root = await names.rootSoon(doc);
+  const link = readLink(doc, href, root);
+  if ('refused' in link) return { kind: 'none', say: link.refused };
+  const there = await lookAt(names.shell, link.target, root);
+  if (!('refused' in there)) return { kind: 'open', open: there.open, path: link.target, folder: there.folder, elsewhere: false, ...landing(there.folder, link.fragment) };
+  if (there.refused !== NOT_THERE) return { kind: 'none', say: there.refused };
+  const leads = elsewhere(link.name, doc, root, names.here());
+  if (leads.length === 0) return { kind: 'none', say: there.refused };
+  if (leads.length > 1) return { kind: 'choose', name: link.name, among: leads, root, ...landing(false, link.fragment) };
+  return openLead(names, leads[0]!, root, link.fragment);
+}
+
+/** What to open for `lead`, looked at on the disk: the index may be behind it, and a symlink may lead out of `root`. */
+export async function openLead(names: Names, lead: Lead, root: string, fragment?: string): Promise<Answer> {
+  const there = await lookAt(names.shell, lead.path, root);
+  return 'refused' in there ? { kind: 'none', say: there.refused } : { kind: 'open', open: there.open, path: lead.path, folder: there.folder, elsewhere: true, ...landing(there.folder, fragment) };
+}
+
+const landing = (folder: boolean, fragment: string | undefined): { readonly fragment?: string } => (folder || !fragment ? {} : { fragment });

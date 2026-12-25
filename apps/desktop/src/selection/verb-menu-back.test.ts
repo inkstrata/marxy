@@ -61,6 +61,9 @@ class FakeElement extends Target {
     for (let el = other as FakeElement | null; el; el = el.parent) if (el === this) return true;
     return false;
   }
+  closest(): null {
+    return null;
+  }
   focus(): void {
     fakeDocument.activeElement = this;
   }
@@ -78,6 +81,8 @@ const fakeDocument = Object.assign(new Target(), {
   activeElement: body as FakeElement,
   documentElement: { clientWidth: 1200, clientHeight: 800 },
   createElement: () => new FakeElement(),
+  // No dialog is open: the menu goes in the body.
+  querySelectorAll: () => [],
 });
 const fakeWindow = Object.assign(new Target(), { innerWidth: 1200, innerHeight: 800 });
 const g = globalThis as Record<string, unknown>;
@@ -168,4 +173,32 @@ test('a menu with nothing in it does not open; ← in a first menu closes it and
   openFirst();
   press('ArrowLeft');
   assert.equal(verbMenuIsOpen(), false);
+});
+
+test('what follows a row that ran: once, after a row of the menu or of its second menu, never when a row opened that menu', () => {
+  let ran = 0;
+  const first = (): void => {
+    openVerbMenu({ x: 40, y: 50 }, ctx, {
+      registered: [],
+      label: 'A file',
+      ran: () => void ran++,
+      rows: [
+        { command: null, title: 'Open', run: () => {} },
+        { command: null, title: 'Copy as…', group: 'copy', run: () => void openVerbMenu({ x: 1, y: 1 }, ctx, { registered: [], rows: [{ command: null, title: 'Plain', run: () => {} }], label: 'Copy as' }) },
+      ],
+    });
+  };
+  first();
+  click('Open');
+  assert.equal(ran, 1);
+  first();
+  click('Copy as…');
+  assert.equal(ran, 1, 'the second menu is up');
+  press('Backspace');
+  click('Copy as…');
+  click('Plain');
+  assert.equal(ran, 2, 'a row of the second menu ran');
+  first();
+  press('Escape');
+  assert.equal(ran, 2, 'nothing ran');
 });

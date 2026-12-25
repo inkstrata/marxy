@@ -275,6 +275,7 @@ export function createReading(c: OpenCtx) {
         recordRead: shell.recordRead ? (path: string, read: Uint8Array) => shell.recordRead?.(path, read) : undefined,
         peekFile: shell.peekFile ? (path: string) => shell.peekFile!(path) : undefined,
         beforeOverwrite: (path: string, replacing: Uint8Array) => keepBeforeOverwrite(path, replacing),
+        beforeSave: deps.beforeSave,
         writeFileNew: (path: string, written: Uint8Array) => shell.writeFileNew(path, written),
       }, shell, file);
       if (untitled) return openUntitledStore(io, file, bytes);

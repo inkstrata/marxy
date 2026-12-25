@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { byteOfLine, excerpt, findPattern, fuzzy, lineCount, lineHits, lineOfByte, lineQuery, linesOf, referenceQuery, resolveReference } from './refs.ts';
+import { byteOfLine, excerpt, findPattern, fuzzy, lineCount, lineHits, lineOfByte, lineQuery, linesOf } from './refs.ts';
 import { footHints, KEEP_IN, SCOPES, scopeOf } from './scopes.ts';
 
 test('the first character picks the scope; anything else is Go', () => {
@@ -18,7 +18,7 @@ test('the first character picks the scope; anything else is Go', () => {
   assert.equal(KEEP_IN.grep, 'search');
   assert.equal(KEEP_IN.outline, 'outline');
   assert.equal(KEEP_IN.cmd, undefined);
-  assert.deepEqual(footHints('tx')[0], ['Enter', 'stage the change; nothing is written']);
+  assert.deepEqual(footHints('tx')[0], ['Enter', 'stage the change; the file is not changed yet']);
 });
 
 test('lines and ranges; written references', () => {
@@ -28,29 +28,6 @@ test('lines and ranges; written references', () => {
   assert.deepEqual(lineQuery('52-40'), { from: 52, to: null });
   assert.equal(lineQuery('0'), null);
   assert.equal(lineQuery('x12'), null);
-  assert.deepEqual(referenceQuery('docs/plan.md:12-18'), { path: 'docs/plan.md', from: 12, to: 18 });
-  assert.deepEqual(referenceQuery('`src/watcher.ts:31`'), { path: 'src/watcher.ts', from: 31, to: null });
-  assert.deepEqual(referenceQuery('C:/r/a.md:3'), { path: 'C:/r/a.md', from: 3, to: null });
-  assert.equal(referenceQuery('plan.md'), null);
-  assert.equal(referenceQuery('12'), null);
-  const paths = ['/w/docs/plan.md', '/w/src/watcher.ts', '/x/src/watcher.ts'];
-  assert.equal(resolveReference('/w/docs/plan.md', paths, null), '/w/docs/plan.md');
-  assert.equal(resolveReference('plan.md', paths, '/w/docs/other.md'), '/w/docs/plan.md');
-  assert.equal(resolveReference('docs/plan.md', paths, null), '/w/docs/plan.md');
-  assert.equal(resolveReference('src/watcher.ts', paths, '/x/README.md'), '/x/src/watcher.ts');
-  assert.equal(resolveReference('src/watcher.ts', paths, null), null, 'two and no open document to choose by');
-  assert.equal(resolveReference('nope.md', paths, null), null);
-});
-
-test('a reference on Windows matches either slash and any case, and comes back as the index spells it', () => {
-  const paths = ['C:/w/Docs/Plan.md', 'C:/w/src/watcher.ts', 'C:/x/src/watcher.ts'];
-  assert.equal(resolveReference('docs\\plan.md', paths, null), 'C:/w/Docs/Plan.md');
-  assert.equal(resolveReference('C:\\W\\docs\\plan.md', paths, null), 'C:/w/Docs/Plan.md');
-  assert.equal(resolveReference('plan.md', paths, 'C:\\w\\docs\\other.md'), 'C:/w/Docs/Plan.md');
-  assert.equal(resolveReference('src/watcher.ts', paths, 'c:\\X\\README.md'), 'C:/x/src/watcher.ts');
-  // Elsewhere a backslash is a name character and case counts.
-  assert.equal(resolveReference('a\\b.md', ['/w/a\\b.md', '/w/a/b.md'], null), '/w/a\\b.md');
-  assert.equal(resolveReference('PLAN.md', ['/w/plan.md'], null), null);
 });
 
 test('find patterns: a regular expression between slashes, a capital makes it exact', () => {

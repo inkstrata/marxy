@@ -25,6 +25,7 @@ import { onHeld, saveHeld, unseenHeld } from '../held.ts';
 import { buildAppContext } from '../../selection/bind.ts';
 import { resetReaderKey, writeReaderKey } from '../../theme/reader-config.ts';
 import { versionRecorder } from '../../versions/recorder.ts';
+import { asTyped } from '../../commands/edits.ts';
 import { hourMinute, stageCopy } from '../../versions/restore.ts';
 import { VERSIONS_PER_FILE, type ListedVersion, type Listing, type NotKept, type VersionEntry } from '../../versions/store.ts';
 import { hasUnsaved } from '../../unsaved.ts';
@@ -206,7 +207,7 @@ function render(ctx: Ctx, body: HTMLElement): void {
   const recorder = versionRecorder();
 
   // ---- Now
-  body.append(sec('Now', `not written until ${commandChordText(handle.keymap(), 'document.save')}`, true));
+  body.append(sec('Now', `not in the file until ${commandChordText(handle.keymap(), 'document.save')}`, true));
   const snap = store?.snapshot() ?? null;
   const unsaved = store !== null && hasUnsaved(handle, store);
   const c = unsaved ? changesSummary(path) : null;
@@ -292,7 +293,7 @@ function copyRow(ctx: Ctx, store: DocumentStore | null, path: string, v: ListedV
       notify({ kind: 'refused', text: 'This file is shown as bytes, so there is no text to compare the copy with · open the copy instead' });
       return;
     }
-    if (bytes) await showVersionChanges(store.snapshot(), bytes, v.time);
+    if (bytes) await showVersionChanges(await asTyped(store), bytes, v.time);
   };
   const open = async (): Promise<void> => {
     const bytes = await bytesOf(path, v);

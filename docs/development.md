@@ -237,8 +237,9 @@ they run on that glibc and later).
   `apps/desktop/src-tauri/Cargo.toml`, `apps/desktop/src-tauri/Cargo.lock` and
   `apps/desktop/package.json`, write the notes as `docs/releases/<version>.md`, land both on `main`,
   wait for `ci` to pass there, then push the tag `v<version>` on that commit. While the macOS job of `ci` is off
-  (`docs/testing.md`), start it by hand first, `gh workflow run ci.yml --ref main -f tier=quick`, and see it pass: nothing
-  else tests the code on a Mac.
+  (`docs/testing.md`), no run of `ci` on `main` has a Mac in it, whatever its tier: start one by hand first, `gh workflow
+  run ci.yml --ref main -f tier=quick`, and see it pass. It is the only thing that runs the unit suites and the Rust tests
+  on a Mac.
 
 A tag publishes nothing until it passes. A first job stops the run if the tag and the four version strings
 differ, if the notes are missing, or if no `ci` run passed on the tagged commit; it then makes one draft
@@ -280,7 +281,7 @@ Test size knobs and measurement variables are listed in [testing.md](testing.md)
 | An npm package or a Rust crate | add it to `scripts/allowlists/dependencies.json`, then run `node scripts/gate-licences.mjs` and add any missing licence record to `scripts/allowlists/dependency-licences.json` or `crate-licences.json` |
 | A `data-marxy-*` attribute, a `marxy:` event, a startup mark or a private `--marxy-*` property | list it in `scripts/registry.json`; `pnpm check` fails otherwise |
 | Markup from a string (`innerHTML` and the like) | only in a file listed in `innerHtmlAllowedIn` in `scripts/registry.json`, and only sanitised output |
-| A Tauri command | the Rust function, `COMMANDS` in `src-tauri/build.rs`, `generate_handler!` in `main.rs`, the capability in `capabilities/main.json`, the method on `Shell` (`packages/shell-api/src/index.ts`) or on the app's own `AppShell` (`apps/desktop/src/app-types.ts`), its call in `src/shell/tauri.ts`, and its in-memory version in `src/shell/memory.ts` |
+| A Tauri command | the Rust function, `COMMANDS` in `src-tauri/build.rs`, `generate_handler!` in `main.rs`, the capability in `capabilities/main.json`, the method on `Shell` (`packages/shell-api/src/index.ts`) or on the app's own `AppShell` (`apps/desktop/src/app-types.ts`), its call in `src/shell/tauri.ts`, and its in-memory version in `src/shell/memory.ts`; what it promises about files, a case in `test/support/shell-promises.ts` |
 | A bundled theme | a look in `packages/theme/src/looks/`, then the sheet writer ([themes-and-type.md](themes-and-type.md#writing-theme-sheets-from-looks)) |
 | A file type | its row in the kind registry ([file-kinds.md](file-kinds.md#adding-a-file-type)) |
 | A demo file | a file under `fixtures/demo/`, then touch `apps/desktop/src/harness/web.ts` |

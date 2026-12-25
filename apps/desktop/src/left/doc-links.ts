@@ -8,7 +8,9 @@ import { pathMentions, pathMentionsIn } from '@marxy/core/src/transforms/extract
 import type { AppHandle } from '../app-types.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { linksSoon } from '../frame/model/links.ts';
-import { linesNaming, placeLinks, resolveFrom, tokenAround, type PlacedLink } from './doc-model.ts';
+import { fromOf } from '../names/follow.ts';
+import { leadsTo, type FilesHere } from '../names/leads-to.ts';
+import { linesNaming, placeLinks, tokenAround, type PlacedLink } from './doc-model.ts';
 import { lineOfByte, lineStarts } from './doc-shared.ts';
 import type { PaneView } from './types.ts';
 
@@ -17,7 +19,7 @@ export interface FileLinks {
   readonly markdown: boolean;
 }
 
-const kept = new Map<string, { sig: string; v: FileLinks | null }>();
+const kept = new Map<string, { sig: string; here: FilesHere; v: FileLinks | null }>();
 
 /** What one version of a store's text says, found once: its links and written paths, by line. Where they lead is not here: that depends on the files here. */
 interface Said {
@@ -29,7 +31,7 @@ interface Said {
 const said = new WeakMap<DocumentStore, Said>();
 
 /** The files here: every path the index holds, and every file open in a pane. */
-export function filesHere(handle: AppHandle): Set<string> {
+function pathsHere(handle: AppHandle): Set<string> {
   const set = new Set<string>();
   for (const e of handle.index.entries()) set.add(e.path);
   for (const p of handle.panes().panes) {
@@ -46,17 +48,18 @@ export function linksOfPane(handle: AppHandle, pane: PaneView, path: string): Fi
   const store = pane.content.store();
   if (!store) return null;
   const snap = store.snapshot();
-  const here = filesHere(handle);
-  const sig = `${snap.version}:${snap.buffer.bytes.length}:${here.size}`;
+  const here = handle.names.here();
+  const root = handle.names.root(path);
+  const sig = `${snap.version}:${snap.buffer.bytes.length}:${root}`;
   const hit = kept.get(path);
-  if (hit && hit.sig === sig) return hit.v;
+  if (hit && hit.sig === sig && hit.here === here) return hit.v;
   const s = saidOf(store, path);
   if (s === undefined) return undefined;
   const v: FileLinks = {
     markdown: s.markdown,
-    all: placeLinks({ docPath: path, links: s.links, written: s.written, has: (p) => here.has(p), roots: handle.index.roots() }),
+    all: placeLinks({ docPath: path, links: s.links, written: s.written, here, root, places: handle.names.places() }),
   };
-  kept.set(path, { sig, v });
+  kept.set(path, { sig, here, v });
   if (kept.size > 40) kept.delete(kept.keys().next().value!);
   return v;
 }
@@ -131,7 +134,7 @@ export function pointingHere(handle: AppHandle, path: string, rev: number, redra
   }
   const name = basename(path);
   const roots = handle.index.roots();
-  const files = [...filesHere(handle)].filter((p) => p !== path && linksFrom(p));
+  const files = [...pathsHere(handle)].filter((p) => p !== path && linksFrom(p));
   const entry: InboundEntry = { rev, v: Promise.resolve([]), done: null };
   entry.v = (async (): Promise<readonly Inbound[]> => {
     if (!handle.shell.searchContent || files.length === 0 || name === '') return [];
@@ -140,8 +143,10 @@ export function pointingHere(handle: AppHandle, path: string, rev: number, redra
     for (const hit of found.hits) {
       const w = tokenAround(hit.preview, hit.matchStart, hit.matchEnd);
       const target = w.replace(/[#:].*$/, '').replace(/^\(|\)$/g, '');
-      const leads = target === name ? dirname(hit.path) === dirname(path) : resolveFrom(hit.path, target, roots).includes(path);
-      if (leads) out.push({ from: hit.path, line: hit.line, w });
+      // As the page it is written in would follow it. A bare name says only the file beside it.
+      if (target !== name) await handle.names.rootSoon(hit.path);
+      const leads = target === name ? [] : leadsTo(target, fromOf(handle.names, hit.path), handle.names.here());
+      if (target === name ? dirname(hit.path) === dirname(path) : leads.length === 1 && leads[0]!.path === path) out.push({ from: hit.path, line: hit.line, w });
     }
     return out;
   })().catch((): 'failed' => 'failed');

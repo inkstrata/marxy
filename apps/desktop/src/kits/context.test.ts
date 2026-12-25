@@ -4,12 +4,16 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import type { AppHandle } from '../app-types.ts';
+import { installChangesWatch } from '../changes/state.ts';
+import { setAppHandle } from '../commands/app-handle.ts';
 import { panelContext } from '../left/panel-context.ts';
 import type { KitPanelContext, KitPanelDef, PanelDef } from '../left/types.ts';
 import { KIT_FOLDER_KEYS } from './context-folder.ts';
 import { KIT_GLANCE_KEYS } from './context-glance.ts';
 import { KIT_LOOK_KEYS } from './context-look.ts';
+import { KIT_NAMES_KEYS } from './context-names.ts';
 import { KIT_SIDE_KEYS } from './context-side.ts';
+import { decodeBytes } from '@marxy/core/src/encoding/decode.ts';
 import { inPlace, KIT_CONTEXT_KEYS, KIT_FILES_KEYS, kitContextOf, type KitContext } from './context.ts';
 
 const PANEL_KEYS = ['pane', 'st', 'redraw', 'light', 'rev', 'cursorTo'];
@@ -57,6 +61,8 @@ test('the kit context has its members, is frozen, and holds nothing that is the 
   assert.ok(Object.isFrozen(kit));
   assert.deepEqual(Object.keys(kit.files).sort(), [...KIT_FILES_KEYS].sort(), 'the explorer’s calls, and no others');
   assert.ok(Object.isFrozen(kit.files));
+  assert.deepEqual(Object.keys(kit.names).sort(), [...KIT_NAMES_KEYS].sort(), 'what a file goes by, and no more');
+  assert.ok(Object.isFrozen(kit.names));
   assert.deepEqual(Object.keys(kit.glance).sort(), [...KIT_GLANCE_KEYS].sort(), 'the glance’s calls, and no others');
   assert.ok(Object.isFrozen(kit.glance));
   assert.deepEqual(Object.keys(kit.folder).sort(), [...KIT_FOLDER_KEYS].sort(), 'the folder’s acts, and no others');
@@ -226,8 +232,8 @@ test('a page of the app’s own reaches the app only through what it is given', 
 
 test('a kit’s modules and a kit’s panels reach the app only through what they are given', () => {
   const read = (rel: string): string => readFileSync(new URL(rel, import.meta.url), 'utf8');
-  // The context itself, and `context-glance.ts`, `context-side.ts`, `context-folder.ts`, `context-look.ts` and `side.ts`, built from the handle for the glance, a kit's panel and the Side they share, are where the handle becomes the context.
-  const kits = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && !['context.ts', 'context-glance.ts', 'context-side.ts', 'side.ts', 'context-folder.ts', 'context-look.ts'].includes(f));
+  // The context itself, and `context-glance.ts`, `context-side.ts`, `context-folder.ts`, `context-look.ts`, `context-names.ts` and `side.ts`, built from the handle for the glance, a kit's panel and the Side they share, are where the handle becomes the context.
+  const kits = readdirSync(new URL('.', import.meta.url)).filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts') && !['context.ts', 'context-glance.ts', 'context-side.ts', 'side.ts', 'context-folder.ts', 'context-look.ts', 'context-names.ts'].includes(f));
   // Look's two panels are modules of their own folder, given the context and the look painter.
   const look = readdirSync(new URL('../look/kit/', import.meta.url)).filter((f) => f.endsWith('.ts'));
   assert.ok(look.includes('looks.ts') && look.includes('dials.ts'));
@@ -275,4 +281,34 @@ test('a path with a . or .. part, or on another folder, is in no place; backslas
   assert.deepEqual([scoped, wrote], [[], []]);
   await kit.files.allowPictures('/r/shots');
   assert.deepEqual(scoped, ['/r/shots']);
+});
+
+test('textOf of a file no pane holds reads it in its own encoding', async () => {
+  const { handle } = fakeHandle();
+  const text = 'Un café très animé, déjà fermé.\n';
+  const latin = Uint8Array.from([...text], (c) => c.charCodeAt(0));
+  const utf16 = Uint8Array.from([0xff, 0xfe, ...[...latin].flatMap((b) => [b, 0])]);
+  (handle as unknown as { shell: unknown }).shell = {
+    readFile: async (path: string) => (path === '/r/u.md' ? utf16 : latin),
+    decodeText: async (bytes: Uint8Array, chosen?: string | null) => decodeBytes(bytes, chosen),
+  };
+  const kit = kitContextOf(handle);
+  assert.equal(await kit.textOf('/r/u.md'), text);
+  assert.equal(await kit.textOf('/r/l.md'), text);
+});
+
+test('textOf of a held file takes the typed Source in before it reads', async () => {
+  let text = 'saved';
+  const store = { snapshot: () => ({ path: '/r/held.md', buffer: { text } }) };
+  const { handle } = fakeHandle({ focused: { path: () => '/r/held.md', content: { store: () => store } } });
+  const panes = { panes: [{ path: () => '/r/held.md', content: { store: () => ({ ...store, subscribe: () => () => undefined }) } }], onChange: () => () => undefined, onAnyDocumentChange: () => () => undefined };
+  const off = installChangesWatch({ panes: () => panes } as unknown as AppHandle);
+  const folded = { foldSourceOf: async () => void (text = 'saved, typed') };
+  setAppHandle(folded as unknown as AppHandle);
+  try {
+    assert.equal(await kitContextOf(handle).textOf('/r/held.md'), 'saved, typed');
+  } finally {
+    setAppHandle(null as unknown as AppHandle);
+    off();
+  }
 });

@@ -18,12 +18,15 @@ import type { BranchContext } from '../../left/host-branch.ts';
 import type { ContextMenu } from '../../menu/context.ts';
 import type { MenuGroup, VerbMenuRow } from '../../selection/verb-menu.ts';
 import { runCommand } from './run.ts';
-import { composing } from '../../keys/event.ts';
+import { composing, mayAct } from '../../keys/event.ts';
+import { carryHold } from '../../keys/held.ts';
 
 /** How long after the last move the order is written. */
 const WRITE_AFTER = 250;
 /** How long a row whose Alt+N moved shows the one it had. */
 const MOVED_FOR = 1600;
+/** The list's keys that do a thing once, however long they are held; the others move the cursor, a fold or the row. */
+const ONCE: ReadonlySet<string> = new Set(['Enter', 'Escape', ' ', '-', 's', '0']);
 
 type Section = 'rail' | 'off-rail' | 'off' | 'foot' | 'none';
 
@@ -305,6 +308,11 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
       }
       return;
     }
+    // Held, what is not a move is done once, or Space would take the kit off the rail and put it back at its end.
+    if (ONCE.has(e.key)) {
+      if (!mayAct(e)) return done();
+      carryHold(e);
+    }
     switch (e.key) {
       case 'ArrowDown':
       case 'j':
@@ -388,7 +396,8 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
   const offMenu = handle.contextMenus().provideMenu(list, ({ target, point }) => {
     const r = target.closest<HTMLElement>('.marxy-kits-row');
     const k = r ? byId.get(r.dataset.marxyKit ?? '') : undefined;
-    if (!k) return point === null ? undefined : null;
+    // Below the last row, the panel's own menu (the drawer's head menu), as any panel's empty body opens.
+    if (!k) return undefined;
     if (point !== null && cursor !== k.id) {
       cursor = k.id;
       draw();

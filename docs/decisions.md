@@ -16,8 +16,13 @@ came to be and bind nobody.
 - A save replaces the file in one step, and is refused when the file changed on disk since it was read.
 - Typed text lost without a word is the most serious kind of bug, whatever caused it. (18 Dec 2026)
 - A document is held once per window: two panes on one file share its unsaved changes.
+- What is typed and not saved is kept in Marxy's own folder until it is saved, undone or let go, and offered at the next
+  start. It is never put over bytes it was not typed on, and nothing about it writes to the reader's file. (24 Dec 2026)
 - An earlier copy is kept before Marxy saves over a file and before an outside change replaces it, and at no
   other time. Marxy keeps no record of what was read.
+- When another program rewrites an open file, the page says so in a word and nothing moves; `w` marks the changes
+  where they stand. They are measured from what the reader last saw, however many rewrites ago, held in memory and
+  gone with the tab. A log or a transcript that grows says nothing. (24 Dec 2026)
 - Marxy may delete, treated with rigor. (17 Dec 2026) To the system's trash, said as it happens and undoable;
   which verbs belong here at all is in [direction.md](direction.md#a-reader-not-a-file-manager).
 
@@ -39,6 +44,8 @@ came to be and bind nobody.
 - A report is told by three of six signs, no word among them. An essay that shows code and a page of links stay
   articles; the reader's choice, a name and front matter come first. (24 Dec 2026)
 - HTML is held to the same standard as Markdown. (17 Dec 2026)
+- A written name leads to one place, a list, or nothing, and never to a guess. A page looks for it in its own repository;
+  only the Line looks in every place. A link's own address comes first, with its refusals. (24 Dec 2026)
 - What the app says about a file leads with what it is. "No reading" and "Unknown kind" are the phrases, and
   "probably" comes after the noun. (18 Dec 2026)
 
@@ -66,6 +73,8 @@ came to be and bind nobody.
 - A file is read when the cursor rests on it, up to about 2 MB. One kept online is never fetched unasked.
   (10 Dec 2026)
 - Each device reads its own disk. (10 Dec 2026)
+- An agent's session goes by the title it gives itself, its file's name beside it. The title is read from the file's end,
+  only once a row has shown the session and again when it changes, and only in the reader's places. (24 Dec 2026)
 - A repository's history is read with three plumbing calls to `git` in an emptied environment, so nothing the
   repository names is run. Marxy writes nothing to a repository.
 
@@ -74,6 +83,8 @@ came to be and bind nobody.
 - Nothing in a file runs because the file was opened. (17 Dec 2026, replacing "nothing in a file is ever
   run") Run is a press per file, in a frame that keeps no origin, with no network. Run online is a later step
   of its own, host by host.
+- The shell answers a command only for the app's own address, whatever Tauri counts as local. Every command goes
+  through that one check, so no plugin's command is granted to the page. (24 Dec 2026)
 - Raw HTML and remote images are granted per file, and an image's host by name.
 - One piece of code reaches the network: the fetch of a remote image the reader allowed.
 - Marxy calls no model. AI reaches Marxy through files. (17 Dec 2026)
@@ -88,6 +99,8 @@ came to be and bind nobody.
 - 0.2.0 is a pre-release for Windows, macOS and Linux, unsigned. (19 Dec 2026)
 - A tag publishes a release, on a commit whose `ci` is green. A failed build leaves a draft and publishes
   nothing.
+- `ci` runs nothing on a Mac for now: GitHub often had no machine, and each job it dropped held every merge. The
+  owner decides when the job comes back; until then it is run by hand before a tag. (24 Dec 2026)
 
 ## How it is built
 
