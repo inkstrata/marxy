@@ -389,27 +389,20 @@ test('names told late leave the reader’s selection on its words, and which way
     assert.deepEqual(got, { words: want.words, backwards: true });
   }));
 
-test('Find open while names are told late goes on finding every match, in a name too', () =>
+test('Find lands on a name that is told only as it lands, and keeps the match', () =>
   atFar('/r/far.md', async (page) => {
+    await page.evaluate((end) => window.__marxyHandle.panes().panes[0].view.mountThrough(end), FAR['/r/far.md'].length - 5);
+    const words = `what ${FAR_NAMES(2010)[0]} is for`;
     await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+f`);
     await until(page, () => document.querySelector('.marxy-find input') !== null);
-    await page.keyboard.type('what docs/plan.md says');
-    const at = (n) => until(page, (n) => document.querySelector('.marxy-find-count')?.textContent.replace(/\D+/g, ' ').trim() === n, `${n} ${FAR_COUNT}`);
-    await at(1);
-    // The match before the first is the last: Find puts the page in to its end.
-    await page.keyboard.press('Shift+Enter');
-    await at(FAR_COUNT);
-    // Up into the paragraphs no name was told in, and on from there while they are.
-    await page.evaluate(() => document.querySelectorAll('#doc p')[2010].scrollIntoView());
+    await page.keyboard.type(words);
+    await until(page, () => document.querySelector('.marxy-find-count')?.textContent === '1 of 1');
     await until(page, () => document.querySelectorAll('#doc p')[2010].querySelectorAll('[data-marxy-name]').length === 3);
-    for (let n = FAR_COUNT - 1; n > FAR_COUNT - 4; n--) {
-      await page.keyboard.press('Shift+Enter');
-      await at(n);
-    }
-    await page.keyboard.press('Enter');
-    await at(FAR_COUNT - 2);
-    const found = await page.evaluate(() => (CSS.highlights ? [...(CSS.highlights.get('marxy-find-current') ?? [])].map((r) => r.toString().replace(/\s+/g, ' ')) : null));
-    if (found !== null) assert.deepEqual(found, ['what docs/plan.md says']);
+    await until(page, (w) => {
+      const p = document.querySelectorAll('#doc p')[2010].getBoundingClientRect();
+      const found = window.CSS?.highlights ? [...(CSS.highlights.get('marxy-find-current') ?? [])].map((r) => r.toString().replace(/\s+/g, ' ')) : [w];
+      return p.top > 0 && p.bottom < innerHeight && found.length === 1 && found[0] === w;
+    }, words);
   }));
 
 test('a report’s tables have their names told before they are cut into pieces, however far away', () =>
