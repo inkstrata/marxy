@@ -578,10 +578,38 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
   :root[data-marxy-print] :is(.marxy-rail, .marxy-drawer, .marxy-panel, .marxy-head, .marxy-mmap, .marxy-quiet, .marxy-carry, .marxy-charinfo, .marxy-export-scrim) { display: none !important; }
   :root[data-marxy-print] .marxy-pane:not([data-marxy-print-pane]) { display: none !important; }
   :root[data-marxy-print] .marxy-pane[data-marxy-print-pane] { display: block !important; overflow: visible !important; height: auto !important; }
-  :root[data-marxy-print="paper"] {
-    --marxy-color-bg: #ffffff; --marxy-color-text: #1d2023; --marxy-color-text-strong: #000000; --marxy-color-text-secondary: #444a50;
-    --marxy-color-text-faint: #5f666d; --marxy-color-rule: #d9d5ce; --marxy-color-rule-strong: #b9b4ab; --marxy-color-code-bg: #f4f3f0;
-    --marxy-color-surface: #f4f3f0;
+  /* Every colour a theme can give, or a dark one's shows through on white (paper-colours.test.ts). Marked important because a
+     look writes its colours on the window and on the pane themselves, and on the language scopes because each language has its own. */
+  :root[data-marxy-print="paper"],
+  :root[data-marxy-print="paper"] .marxy-pane[data-marxy-print-pane],
+  :root[data-marxy-print="paper"] [data-marxy-lang] {
+    /* the page and its text */
+    --marxy-color-bg: #ffffff !important; --marxy-color-text: #1d2023 !important; --marxy-color-text-strong: #000000 !important;
+    --marxy-color-text-secondary: #444a50 !important; --marxy-color-text-faint: #5f666d !important;
+    --marxy-color-link: #1f5490 !important; --marxy-color-accent: #1f5490 !important; --marxy-color-accent-strong: #163f6e !important;
+    --marxy-color-accent-fg: #ffffff !important; --marxy-color-accent-wash: #e6edf5 !important;
+    --marxy-color-status-ok: #23613a !important; --marxy-color-status-warn: #7a4b00 !important; --marxy-color-status-err: #9c2a22 !important;
+    --marxy-color-status-info: #1f5490 !important;
+    /* lines and fills */
+    --marxy-color-rule: #d9d5ce !important; --marxy-color-rule-strong: #b9b4ab !important; --marxy-color-quote-rule: #b9b4ab !important;
+    --marxy-color-edge: #74797e !important; --marxy-color-divider: #d9d5ce !important; --marxy-color-divider-focus: #1f5490 !important;
+    --marxy-color-surface: #f4f3f0 !important; --marxy-color-surface-glass: #f4f3f0 !important; --marxy-color-notice: #f4f3f0 !important;
+    --marxy-color-status-ok-wash: #e8f2ea !important; --marxy-color-status-warn-wash: #f7eedc !important; --marxy-color-status-err-wash: #f9e9e7 !important;
+    --marxy-color-status-info-wash: #e6edf5 !important;
+    --marxy-color-selection: #dbe6f2 !important; --marxy-color-find: #f7eedc !important; --marxy-color-find-current: #f2e2bd !important;
+    --marxy-color-find-edge: #94701a !important;
+    --marxy-color-diff-add: #e8f2ea !important; --marxy-color-diff-del: #f9e9e7 !important;
+    --marxy-color-diff-add-word: #d3e8d8 !important; --marxy-color-diff-del-word: #f3d5d1 !important;
+    /* code */
+    --marxy-color-code-bg: #f4f3f0 !important; --marxy-color-code-text: #1d2023 !important; --marxy-lang: #444a50 !important;
+    --marxy-tok-keyword: #5a3a94 !important; --marxy-tok-self: #5a3a94 !important; --marxy-tok-decorator: #5a3a94 !important;
+    --marxy-tok-string: #23613a !important; --marxy-tok-escape: #23613a !important; --marxy-tok-attribute: #23613a !important;
+    --marxy-tok-number: #8a3c12 !important; --marxy-tok-constant: #8a3c12 !important; --marxy-tok-comment: #5f5a50 !important;
+    --marxy-tok-function: #1f5490 !important; --marxy-tok-tag: #1f5490 !important; --marxy-tok-link: #1f5490 !important;
+    --marxy-tok-type: #17595e !important; --marxy-tok-builtin: #17595e !important;
+    --marxy-tok-variable: #1d2023 !important; --marxy-tok-property: #1d2023 !important; --marxy-tok-heading: #000000 !important;
+    --marxy-tok-operator: #444a50 !important; --marxy-tok-punctuation: #444a50 !important;
+    --marxy-tok-marker: #5f666d !important; --marxy-tok-mark: #5f666d !important;
   }
 }
 
