@@ -443,7 +443,8 @@ since, only the changes are kept, and "Open what you typed" shows them. Several 
 replace changed, are said in one question; "Show them" asks about each in turn. A file renamed while its question waits is
 asked about under its new name. Never kept: a file whose name says it may hold secrets, and one your `[deny]` rules name.
 A document with more than 16 MB of unsaved changes is not kept either, and a notice says so. `keep_unsaved = false` turns it off
-and throws away what was kept, that of an earlier start too: a notice says of what, with an Undo (`drafts/`).
+and throws away what was kept. Turned off in Settings, that of an earlier start goes too: a notice says of what, and stands with
+an Undo until you dismiss it. Set by hand, the next start still asks about what is there (`drafts/`).
 
 **What was not saved last time** is listed at the top of the Versions panel until you answer, with no document open
 too, and after its question was dismissed: `o` puts it back (or opens it, where it cannot go back) and `x` throws

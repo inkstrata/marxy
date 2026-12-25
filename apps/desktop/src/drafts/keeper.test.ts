@@ -615,6 +615,24 @@ test('why a document is not kept: off, a name that may hold secrets, a [deny] ru
   assert.equal(await h.keeper.isOff(), true);
 });
 
+test('no room for a document is a reason too, said to who asks as it comes and as it goes', async () => {
+  const h = harness({ [PLAN]: 'one' });
+  for (let n = 1; n <= 99; n++) h.disk.set(`/data/draft-${String(n).padStart(2, '0')}`, enc('taken'));
+  const store = h.open(PLAN);
+  const heard: unknown[] = [];
+  h.keeper.onRoom(() => heard.push('room'));
+  await put(store, 0, 0, '-');
+  await h.keeper.flush();
+  assert.equal(await h.keeper.whyNot(store), 'full');
+  assert.equal(heard.length, 1);
+  h.disk.set('/data/draft-07', enc(''));
+  await put(store, 0, 0, '-');
+  await h.keeper.flush();
+  assert.equal(await h.keeper.whyNot(store), null);
+  assert.equal(heard.length, 2);
+  h.disk.clear();
+});
+
 test('a folder that refuses is said once, the last whole draft stays, and a later write clears it', async () => {
   const h = harness({ [PLAN]: 'one' });
   const store = h.open(PLAN);

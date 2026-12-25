@@ -234,13 +234,16 @@ test('killed between the write of the file and the emptying of the draft: nothin
   });
 });
 
+/** `draft` as a Marxy to come would write it: a newer format keeps the sum (drafts/record.ts), which is how it is told from a damaged one. */
+async function newerOf(draft) {
+  const [, head, body] = /^(.*),"sum":"[0-9a-f]{64}"\}\n([^]*)$/.exec(draft.toString('latin1').replace('"version":1', '"version":3'));
+  return Buffer.from(`${head},"sum":"${await sha256(Buffer.from(head + body, 'latin1'))}"}\n${body}`, 'latin1');
+}
+
 test('a damaged draft is said and can be thrown away, a newer Marxy\'s is left alone, and a file that is gone is offered as a page', async () => {
   const damaged = await draftOf();
   damaged[damaged.length - 1] ^= 1;
-  // A newer format keeps the sum (drafts/record.ts), which is how it is told from a damaged one.
-  const whole = (await draftOf({ path: '/w/later.md' })).toString('latin1').replace('"version":1', '"version":3');
-  const [, head, body] = /^(.*),"sum":"[0-9a-f]{64}"\}\n([^]*)$/.exec(whole);
-  const newer = Buffer.from(`${head},"sum":"${await sha256(Buffer.from(head + body, 'latin1'))}"}\n${body}`, 'latin1');
+  const newer = await newerOf(await draftOf({ path: '/w/later.md' }));
   assert.equal((await decodeDraft(new Uint8Array(newer))).result, 'newer');
   const files = { [PLAN]: TEXT, '/data/draft-01': damaged, '/data/draft-02': newer, '/data/draft-03': await draftOf({ path: '/w/gone.md' }) };
   await withApp({ files, open: [PLAN] }, async (page, app) => {
@@ -561,12 +564,49 @@ test('Keep unsaved changes turned off in Settings: what was kept goes, of the op
   });
 });
 
-test('keep_unsaved = false set by hand: the next start throws away what was kept, and says so', async () => {
+test('the way back to what turning it off took stands until it is answered, whatever is opened meanwhile', async () => {
+  const files = { [PLAN]: TEXT, '/w/b.md': '# B\n', '/w/c.md': '# C\n', '/data/draft-01': await draftOver('/w/b.md', '# B\n', [{ from: 2, to: 3, text: 'Bee' }]) };
+  await withApp({ files, open: [PLAN] }, async (page) => {
+    await asked(page, 'your changes to b.md');
+    await openPrivacy(page);
+    await page.locator('[data-marxy-setting="keep_unsaved"] input[role="switch"]').uncheck();
+    const gone = 'what was kept of b.md is thrown away';
+    await asked(page, gone);
+    // Past the time an outcome shows, and past an open, which clears a pane's notices.
+    await page.waitForTimeout(5000);
+    assert.ok((await textsOf(page, QUESTION)).some((t) => t.includes(gone)), 'it does not fade');
+    await page.evaluate(() => window.__marxyHandle.open('/w/c.md'));
+    await until(page, () => window.__marxyHandle.panes().focused.path() === '/w/c.md');
+    await asked(page, gone);
+    await press(page, 'Undo');
+    await kept(page, 1, 'Bee');
+  });
+});
+
+test('keep_unsaved = false set by hand: the next start still asks about what was kept, and takes nothing unasked', async () => {
   const files = { [PLAN]: TEXT, '/data/draft-01': await draftOver(PLAN, TEXT, OURS) };
   await withApp({ files, open: [PLAN], config: 'keep_unsaved = false\n' }, async (page) => {
-    await asked(page, 'what was kept of plan.md is thrown away');
+    await asked(page, 'Marxy closed before your changes to plan.md were saved');
+    // Another setting written while it is off is not a turning off.
+    await openPrivacy(page);
+    await page.locator('[data-marxy-setting="versions"] input[role="switch"]').uncheck();
+    await eventually(page, 'the settings written', async () => new TextDecoder().decode(await window.__marxyHandle.shell.peekFile('/config')).includes('versions = false'));
+    await frames(page, 10);
+    await kept(page, 1);
+    await press(page, 'Throw them away');
     await kept(page, 0);
-    assert.equal(await buffer(page), TEXT);
+  });
+});
+
+test('Versions is there with nothing open when all that waits was kept by a newer Marxy, and leaves it alone', async () => {
+  const files = { '/data/draft-01': await newerOf(await draftOver(PLAN, TEXT, OURS)) };
+  await withApp({ files, open: [] }, async (page) => {
+    await asked(page, 'A newer Marxy kept unsaved changes');
+    await showVersions(page);
+    await rowsAre(page, 1);
+    assert.match((await leftRows(page))[0], /kept by a newer Marxy/);
+    await openPrivacy(page);
+    assert.match(await page.evaluate(() => document.querySelector('[data-marxy-clear="drafts-ask"]').title), /newer Marxy/);
   });
 });
 
@@ -595,5 +635,17 @@ test('Now in Versions says why what is typed is not kept, and nothing where it i
     await type(page, PLAN);
     await kept(page, 1);
     assert.equal((await page.textContent('.marxy-drawer .marxy-l-body')).includes('A crash would take these'), false);
+    // The setting turned off and on again, with the document as it was.
+    const turn = (on) => page.locator('[data-marxy-setting="keep_unsaved"] input[role="switch"]').setChecked(on);
+    await openPrivacy(page);
+    await turn(false);
+    await kept(page, 0);
+    await showVersions(page);
+    await noted(page, 'keep_unsaved = false');
+    await openPrivacy(page);
+    await turn(true);
+    await kept(page, 1);
+    await showVersions(page);
+    await until(page, () => !document.querySelector('.marxy-drawer .marxy-l-body').textContent.includes('A crash would take these'));
   });
 });

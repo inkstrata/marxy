@@ -45,6 +45,8 @@ export function draftNotKeptWords(no: DraftNotKept): string {
       return 'A crash would take these: a [deny] rule in collection.toml covers this file, so what is typed in it is not kept anywhere else.';
     case 'large':
       return 'A crash would take these: they are more than 16 MB, too much to keep.';
+    case 'full':
+      return 'A crash would take the latest of these: there is no room for more, 99 documents or 64 MB. Not saved last time, above, may hold some to throw away.';
   }
 }
 

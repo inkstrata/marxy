@@ -64,8 +64,6 @@ interface Waiting {
   shown: boolean;
   /** Off the shelf, with `slot.bytes` for the Undo beside "Thrown away". */
   thrown: boolean;
-  /** Brought back by the reader after keeping was turned off: that does not take it again. */
-  spared: boolean;
   readonly key: string;
   /** Said when it could not go back over the reader's own changes; the next press says it again in its place. */
   refusal?: HTMLElement;
@@ -157,8 +155,8 @@ export interface Offer {
   moved(move: PathMove): Promise<void>;
   /** What earlier starts left and nobody has answered, newest first, with each file looked at now. */
   left(): Promise<readonly Left[]>;
-  /** How many of them can be thrown away, and their size. */
-  waits(): { readonly drafts: number; readonly bytes: number };
+  /** How many of them there are; how many of those can be thrown away, and their size. */
+  waits(): { readonly listed: number; readonly drafts: number; readonly bytes: number };
   /** Throws those away for good: whoever calls has asked. */
   throwAll(): Promise<{ readonly thrown: number; readonly errors: readonly unknown[] }>;
   /** `cb` when any of this may be different. */
@@ -186,6 +184,10 @@ export function offerDrafts(deps: OfferDeps): Offer {
     return run;
   };
   let started = false;
+  /** Whether keeping was off when last looked: what earlier starts kept goes when the reader turns it off, not at every write of the settings. */
+  let wasOff = false;
+  /** The notice that keeping was turned off, with the only way back to what went: it stands until it is answered. */
+  let wayBack: HTMLElement | null = null;
   const watching = new Set<() => void>();
   const tell = (): void => {
     for (const cb of [...watching]) cb();
@@ -236,28 +238,35 @@ export function offerDrafts(deps: OfferDeps): Offer {
     sayThrown([w], 'Thrown away', pane);
   }
 
-  /** `gone` are off the shelf: said, with the way back while the notice stands. */
-  function sayThrown(gone: readonly Waiting[], text: string, pane: HTMLElement): void {
+  /** `gone` are off the shelf: said, with the way back while the notice stands; `stays`: until it is answered, not for a moment. */
+  function sayThrown(gone: readonly Waiting[], text: string, pane: HTMLElement, stays = false): void {
     for (const w of gone) {
       drop(w);
       w.thrown = true;
     }
+    const answered = (): void => {
+      if (wayBack === line) wayBack = null;
+    };
     const line = noticeLine({
-      kind: 'done',
+      kind: stays ? 'info' : 'done',
       text,
+      onDismiss: answered,
       actions: [
         {
           label: 'Undo',
           onClick: () => {
+            answered();
             removeNotice(line);
             void inTurn(async () => {
-              for (const w of gone) {
+              for (const [i, w] of gone.entries()) {
                 const put = await keeper.shelf.put(null, w.slot.bytes);
                 if (put.result !== 'kept') {
-                  notify({ kind: 'error', text: `${gone.length === 1 ? 'It' : 'All of it'} could not be kept again${put.result === 'failed' ? ` · ${plainReason(put.error, '')}` : ' · there is no room'}` }, { pane });
+                  notify({ kind: 'error', text: `${gone.length === 1 ? 'It' : 'Not all of it'} could${gone.length === 1 ? ' not' : ''} be kept again${put.result === 'failed' ? ` · ${plainReason(put.error, '')}` : ' · there is no room'}` }, { pane });
+                  // Those not brought back keep their way back.
+                  sayThrown(gone.slice(i), text, pane, stays);
                   break;
                 }
-                Object.assign(w, { slot: put.slot, thrown: false, spared: true });
+                Object.assign(w, { slot: put.slot, thrown: false });
                 waiting.push(w);
               }
               tell();
@@ -267,10 +276,20 @@ export function offerDrafts(deps: OfferDeps): Offer {
         },
       ],
     });
+    if (stays) {
+      if (wayBack !== null) removeNotice(wayBack);
+      wayBack = line;
+    }
     placeNotice(ensureNoticesRegion(pane), line);
     tell();
     soon();
   }
+
+  /** An open clears a pane's notices: the way back is put up again. */
+  const keepWayBack = (): void =>
+    void setTimeout(() => {
+      if (!stopped && wayBack !== null && !wayBack.isConnected) placeNotice(ensureNoticesRegion(panes.focused.host), wayBack);
+    }, 0);
 
   /** Those that can be thrown away. One a newer Marxy wrote is left to it, and one that is going back is its document's. */
   const throwable = (): Waiting[] => [...shelved].filter((w) => !w.thrown && !w.goingBack && w.read.result !== 'newer');
@@ -289,16 +308,18 @@ export function offerDrafts(deps: OfferDeps): Offer {
     return { gone, errors };
   }
 
-  /** Off means off: what earlier starts kept goes too, and is said to have gone. */
+  /** Off means off: when the reader turns it off, what earlier starts kept goes too, and is said to have gone. */
   async function goWhenOff(): Promise<void> {
-    const about = throwable().filter((w) => !w.spared);
-    if (stopped || about.length === 0 || !(await keeper.isOff())) return;
+    const before = wasOff;
+    wasOff = await keeper.isOff();
+    const about = throwable();
+    if (stopped || about.length === 0 || before || !wasOff) return;
     const { gone, errors } = await emptied(about);
     const { host } = panes.focused;
     if (errors.length > 0) notify({ kind: 'error', text: `Unsaved changes kept from before could not all be thrown away · ${plainReason(errors[0], '')}` }, { pane: host });
     if (gone.length === 0) return;
     const names = namesOf(gone.flatMap((w) => (w.read.result === 'ok' ? [w.read.draft] : [])));
-    sayThrown(gone, `Unsaved changes are not kept any more · what was kept${names.length === 0 ? '' : ` of ${listed(names)}`} is thrown away`, host);
+    sayThrown(gone, `Unsaved changes are not kept any more · what was kept${names.length === 0 ? '' : ` of ${listed(names)}`} is thrown away`, host, true);
   }
 
   /** The whole text as a new document, unsaved from its first moment; the draft is its own from then on. */
@@ -585,15 +606,15 @@ export function offerDrafts(deps: OfferDeps): Offer {
       // Written since this start began.
       if (read.result === 'ok' && read.draft.run === keeper.run) continue;
       const path = read.result !== 'ok' ? read.path : read.draft.over === null ? null : read.draft.path;
-      const w: Waiting = { slot, read, path, goingBack: false, shown: false, thrown: false, spared: false, key: String(slot.number) };
+      const w: Waiting = { slot, read, path, goingBack: false, shown: false, thrown: false, key: String(slot.number) };
       waiting.push(w);
       shelved.add(w);
     }
     // Those with something to answer first; what is only said comes last.
     const time = (w: Waiting): string => (w.read.result === 'ok' ? w.read.draft.time : w.read.result === 'damaged' ? '1' : '');
     waiting.sort((a, b) => time(b).localeCompare(time(a)));
-    // Settings that cannot be read turn nothing off: what was kept is asked about.
-    await goWhenOff().catch((e: unknown) => console.warn(`marxy: unsaved changes: ${String(e)}`));
+    // Turned off by hand since: the reader is not at that setting now, so what was kept is asked about and not taken.
+    wasOff = await keeper.isOff().catch(() => false);
     tell();
     soon();
   }
@@ -658,7 +679,10 @@ export function offerDrafts(deps: OfferDeps): Offer {
     return { key, path, name: draft.over === null && draft.label === undefined ? 'A new document' : name, facts: factsOf(draft, now), when: typedWhen(draft.time), answer: { label, run }, throwAway: throwIt };
   }
 
-  const off = deps.onDocument(soon);
+  const off = deps.onDocument(() => {
+    keepWayBack();
+    soon();
+  });
   const offWritten = onWritten(() => void inTurn(goWhenOff).catch((e: unknown) => console.warn(`marxy: unsaved changes: ${String(e)}`)));
   void inTurn(start)
     .catch((e: unknown) => console.warn(`marxy: unsaved changes could not be looked for: ${String(e)}`))
@@ -687,7 +711,7 @@ export function offerDrafts(deps: OfferDeps): Offer {
     },
     waits() {
       const about = throwable();
-      return { drafts: about.length, bytes: about.reduce((n, w) => n + w.slot.bytes.length, 0) };
+      return { listed: [...shelved].filter((w) => !w.thrown).length, drafts: about.length, bytes: about.reduce((n, w) => n + w.slot.bytes.length, 0) };
     },
     throwAll: () =>
       inTurn(async () => {
@@ -708,6 +732,8 @@ export function offerDrafts(deps: OfferDeps): Offer {
       stopped = true;
       off();
       offWritten();
+      if (wayBack !== null) removeNotice(wayBack);
+      wayBack = null;
       watching.clear();
       for (const up of standing.values()) removeNotice(up.line);
       standing.clear();

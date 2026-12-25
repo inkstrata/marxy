@@ -27,6 +27,7 @@ import { notify } from '../../notices/index.ts';
 import { onHeld, saveHeld, unseenHeld } from '../held.ts';
 import { buildAppContext } from '../../selection/bind.ts';
 import { resetReaderKey, writeReaderKey } from '../../theme/reader-config.ts';
+import { onWritten } from '../../theme/written.ts';
 import { versionRecorder } from '../../versions/recorder.ts';
 import { asTyped } from '../../commands/edits.ts';
 import { hourMinute, stageCopy } from '../../versions/restore.ts';
@@ -47,8 +48,8 @@ export interface VersionsState {
   /** What earlier starts left, and the `leftGen` it was read at. */
   left: { readonly gen: number; readonly rows: readonly Left[] } | null;
   leftGen: number;
-  /** Why what is unsaved now is not kept, for the document and the version of it that `key` names. */
-  noDraft: { readonly key: string; readonly path: string; readonly no: DraftNotKept | null } | null;
+  /** Why what is unsaved now in `path` is not kept, as last read. */
+  noDraft: { readonly path: string; readonly no: DraftNotKept | null } | null;
   copies: number | null;
   data: string | null;
   reading: Set<string>;
@@ -71,6 +72,9 @@ function wire(ctx: Ctx): void {
   versionRecorder()?.onChange(() => again(ctx));
   onChangesSummary(() => ctx.redraw());
   onHeld(() => ctx.redraw());
+  // The settings that decide whether what is unsaved is kept, and the room there is for it.
+  onWritten(() => ctx.redraw());
+  ctx.handle.panes().drafts?.onRoom(() => ctx.redraw());
   ctx.handle.panes().left()?.onLeft(() => {
     ctx.st.leftGen++;
     ctx.redraw();
@@ -163,12 +167,14 @@ function renderLeft(ctx: Ctx, body: HTMLElement): void {
   }
 }
 
-/** Reads whether what is unsaved in `store` is kept, once for each version of it. */
+/** Reads whether what is unsaved in `store` is kept, at every draw: the settings may be others by now. Drawn again only when the answer is another. */
 function loadNoDraft(ctx: Ctx, store: DocumentStore, path: string): void {
   const { st } = ctx;
   const { drafts } = ctx.handle.panes();
-  const key = `no#${path}#${store.snapshot().version}#${st.gen}`;
-  if (!drafts || st.noDraft?.key === key || st.reading.has(key)) return;
+  const key = `no#${path}`;
+  if (!drafts) return;
+  // One at a time: a draw meanwhile has it read once more.
+  if (st.reading.has(key)) return void st.reading.add(`${key}#again`);
   st.reading.add(key);
   void drafts
     .whyNot(store)
@@ -176,8 +182,8 @@ function loadNoDraft(ctx: Ctx, store: DocumentStore, path: string): void {
     .then((no) => {
       st.reading.delete(key);
       const drawn = st.noDraft?.path === path ? st.noDraft.no : null;
-      st.noDraft = { key, path, no };
-      if (no !== drawn) ctx.redraw();
+      st.noDraft = { path, no };
+      if (st.reading.delete(`${key}#again`) || no !== drawn) ctx.redraw();
     });
 }
 
