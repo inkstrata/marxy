@@ -33,6 +33,7 @@ export type AppShell = Pick<
   | 'configPaths'
   | 'readFile'
   | 'readHead'
+  | 'readTail'
   | 'readRange'
   | 'imageFacts'
   | 'listArchive'

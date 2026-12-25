@@ -43,8 +43,16 @@ const TODAY = [
   line({ type: 'last-prompt', lastPrompt: 'Read the plan and say what is left.', sessionId: 's' }),
   line({ type: 'agent-name', agentName: 'reader', sessionId: 's' }),
 ].join('\n') + '\n';
+/** A prompt typed between a call and its result. */
+const MEANWHILE = [
+  line({ type: 'user', message: { role: 'user', content: 'Go.' } }),
+  line({ type: 'assistant', message: { role: 'assistant', content: [{ type: 'text', text: 'Reading it.' }, { type: 'tool_use', id: 'c1', name: 'Read', input: {} }] } }),
+  line({ type: 'attachment', attachment: { type: 'queued_command', prompt: 'Not that one.', commandMode: 'prompt' } }),
+  line({ type: 'user', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'c1', content: 'ok' }] } }),
+].join('\n') + '\n';
 const files = {
   '/s/today.jsonl': TODAY,
+  '/s/meanwhile.jsonl': MEANWHILE,
   '/ruled/tool.py': 'print("a code file a rule reads")\n',
   '/kept/today.jsonl': TODAY,
   '/kept/notes.md': '# Notes\n\nA Markdown file a rule keeps in Source.\n',
@@ -263,6 +271,27 @@ test('Only you hides the assistant\'s turns and says how many; Collapse tools fo
     assert.equal((await look()).tools, 2);
     assert.equal(await writes(page), 0);
   }));
+
+test('Only you keeps a prompt typed while the agent worked, though it stands in the agent\'s turn', () =>
+  withPage(async (page) => {
+    await settled(page);
+    const look = () => page.evaluate(() => {
+      const root = window.__marxyHandle.panes().focused.parts.article.querySelector('[data-marxy-derived]');
+      return [...root.children].slice(1).map((el) => el.innerText.replace(/\s+/g, ' ').trim()).filter((t) => t !== '');
+    });
+    const all = await look();
+    await run(page, 'transcript.only-you');
+    const seen = await look();
+    assert.equal(seen.length, 3, JSON.stringify(seen));
+    assert.match(seen[0], /Go\.$/);
+    assert.equal(seen[1], '1 turn from the assistant hidden');
+    assert.match(seen[2], /^You, meanwhile\s*Not that one\./);
+    await run(page, 'transcript.collapse-tools');
+    assert.deepEqual(await look(), seen, 'nothing is said of tools in a turn that is hidden');
+    await run(page, 'transcript.collapse-tools');
+    await run(page, 'transcript.only-you');
+    assert.deepEqual(await look(), all);
+  }, ['/s/meanwhile.jsonl']));
 
 test('copying a turn gives its text without its label; a tool its whole output; a drag what it shows; nothing reaches an operation', () =>
   withPage(async (page) => {

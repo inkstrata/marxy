@@ -49,6 +49,7 @@ const fsShell = () => ({
   async readFile(path: string) {
     return new Uint8Array(await readFile(path));
   },
+  readTail: async () => new Uint8Array(),
   async readHead(path: string, max: number) {
     return new Uint8Array(await readFile(path)).slice(0, max);
   },

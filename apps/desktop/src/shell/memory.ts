@@ -40,6 +40,7 @@ export type MemoryShell = Pick<
   | 'can'
   | 'readFile'
   | 'readHead'
+  | 'readTail'
   | 'readRange'
   | 'imageFacts'
   | 'listArchive'
@@ -583,6 +584,15 @@ export function createMemoryShell(
   const guard = (path: string, need: Need): void => {
     if (scope && !scope.holds(path, need)) throw outside(path);
   };
+  /** Refuses a path whose head and end the app's own shell would not read: out of reach, gone, a folder or a link. */
+  const regularFile = (path: string): void => {
+    onDiskOnly(path);
+    guard(path, 'read');
+    if (!store.has(path)) {
+      if (occupant(path) !== null) throw refusal('invalid', `${path}: not a regular file`, path);
+      throw notFound(path);
+    }
+  };
 
   const assertAssetScope = (path: string): void => {
     for (const dir of assetScopes) {
@@ -662,13 +672,16 @@ export function createMemoryShell(
     },
     async readHead(path, maxBytes) {
       record('readHead', [path, maxBytes]);
-      onDiskOnly(path);
-      guard(path, 'read');
-      if (!store.has(path)) {
-        if (occupant(path) !== null) throw refusal('invalid', `${path}: not a regular file`, path);
-        throw notFound(path);
-      }
+      regularFile(path);
       return rangeOf(path, 0, Math.min(maxBytes, HEAD_CAP_BYTES));
+    },
+    async readTail(path, maxBytes) {
+      record('readTail', [path, maxBytes]);
+      regularFile(path);
+      if (keptOnline.has(onlineKey(path))) throw refusal('online-only', `${path}: kept online, not read until it is opened`, path);
+      const size = sizeOf(path, store.get(path));
+      const take = Math.max(0, Math.min(maxBytes, HEAD_CAP_BYTES, size));
+      return rangeOf(path, size - take, take);
     },
     async readRange(path, offset, length) {
       record('readRange', [path, offset, length]);

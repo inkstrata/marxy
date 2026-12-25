@@ -354,7 +354,7 @@ export const SETTINGS: readonly SettingRow[] = [
     key: 'keep_unsaved',
     category: 'privacy',
     label: 'Keep unsaved changes',
-    description: 'What you typed in a file and have not saved, kept in Marxy’s own folder until you save it or throw it away, so that a crash or a flat battery does not take it. New documents that were never saved, and files a replace changed that no pane shows, are not kept yet. Off keeps none, and empties what is kept of the files open now; what waits from an earlier start stays until you answer.',
+    description: 'What you typed and have not saved, in a file or a new document, kept in Marxy’s own folder until you save it or throw it away, so that a crash or a flat battery does not take it. Off keeps none, and empties what is kept of the documents open now; what waits from an earlier start stays until you answer.',
     words: ['draft', 'crash', 'recover', 'autosave', 'backup', 'unsaved', 'lost', 'battery'],
     control: { kind: 'toggle' },
     default: true,
