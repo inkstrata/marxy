@@ -286,7 +286,8 @@ test('thrown away as the window closes: a write or an emptying refused meanwhile
 });
 
 test('anything at any time over a slow disk: what is unsaved is kept, what is not is not, and no stamp is on typing the save did not write', async () => {
-  for (let seed = 1; seed <= 60; seed++) {
+  // Side by side: each is mostly waiting for its slow disk.
+  const walk = async (seed: number): Promise<void> => {
     let a = seed * 7919;
     const r = (n: number): number => (a = (Math.imul(a, 1103515245) + 12345) >>> 0, (a >>> 8) % n);
     const h = harness({ [PLAN]: 'one two three' }, { pause: 4, burst: 12, slow: () => r(5) });
@@ -343,7 +344,8 @@ test('anything at any time over a slow disk: what is unsaved is kept, what is no
     const all = (await h.drafts()).map((d) => dec(over(d.places, snap.disk!)));
     assert.deepEqual(all, now === dec(snap.disk!) ? [] : [now], `seed ${seed}: ${log.join(', ')}`);
     h.keeper.stop();
-  }
+  };
+  await Promise.all(Array.from({ length: 60 }, (_, i) => walk(i + 1)));
 });
 
 test('a draft that could not be written is tried again as the window closes', async () => {
