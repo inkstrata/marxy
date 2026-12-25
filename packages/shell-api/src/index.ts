@@ -61,7 +61,7 @@ export interface BrowseListing {
   readonly total: number;
   /**
    * The folder's own time of change, taken before it was listed, to ask `browseAgain` with. Absent when the folder changed
-   * within the last two seconds (another change could leave the same time) or its disk gives no time.
+   * within the last two seconds (another change could leave the same time) or its disk does not keep the time: FAT and exFAT.
    */
   readonly stamp?: string;
   /** The folder is on a network volume: it is listed again only when the reader asks, never by the page itself. */

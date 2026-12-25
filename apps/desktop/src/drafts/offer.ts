@@ -593,10 +593,10 @@ export function offerDrafts(deps: OfferDeps): Offer {
     return inTurn(async () => void (await keeper.shelf.empty(w.slot)));
   };
 
-  /** Asks about those of `far` not yet shown one by one, when they are of more than one document. True when the pane is done with. */
+  /** Asks about those of `far` not yet shown one by one, when they are of more than one document that Marxy closed on. True when the pane is done with. */
   async function askedOfSeveral(far: readonly Waiting[], pane: OfferPane): Promise<boolean> {
     const few = (): { readonly about: Waiting[]; readonly names: readonly string[] } => {
-      const about = far.filter((w) => !w.shown && w.read.result === 'ok' && waiting.includes(w));
+      const about = far.filter((w) => !w.shown && !w.closedHere && w.read.result === 'ok' && waiting.includes(w));
       return { about, names: namesOf(about.map((w) => (w.read as { draft: Draft }).draft)) };
     };
     if (few().names.length < 2) return false;
