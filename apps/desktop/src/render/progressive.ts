@@ -146,8 +146,10 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
   let cancelled = false;
   let done = false;
   let arriving = opts.arriving === true;
-  /** The idle chunks ran out of blocks before the page did: the next `add` starts them again. */
+  /** The idle chunks ran out of blocks before the page did: a chunk's worth of them, or the end, starts them again. */
   let parked = false;
+  /** Blocks have been added: what is here now is soon followed by more. */
+  let joining = false;
   let resolveComplete!: () => void;
   const complete = new Promise<void>((resolve) => { resolveComplete = resolve; });
   /** Every block there is has been appended: the page is whole, unless more of it is coming. */
@@ -246,7 +248,7 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
       return nodes + next <= CHUNK_NODES && performance.now() - t0 < CHUNK_MS;
     });
     if (added.length > 0) opts.onChunk?.(added);
-    if (from.firstChild === null) {
+    if (from.firstChild === null || (joining && arriving && !chunkful())) {
       parked = arriving;
       finish();
     }
@@ -286,6 +288,7 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
     pending: () => (done ? null : from),
     add(more) {
       if (cancelled || !arriving) return;
+      joining = true;
       appendAll(from, more.childNodes);
       // A chunk costs a frame's layout of a page that grows, however little it brings: once what was here is in, the next
       // waits until there is a chunk's worth.
