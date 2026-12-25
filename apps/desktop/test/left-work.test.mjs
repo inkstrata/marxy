@@ -697,3 +697,84 @@ test('Search: a file over 4 MB is not read, and the note says how many were left
     assert.equal(await readsOfBig(), before, 'its bytes never crossed');
   });
 });
+
+/** The Line on `#q`, on its hit in `path`, chosen with `key`: Enter goes to it, Tab keeps it in Search. */
+async function chooseInLine(page, mod, q, path, key) {
+  await page.keyboard.press(`${mod}+KeyP`);
+  const input = page.locator('#marxy-palette .marxy-palette-query');
+  await input.fill('');
+  await input.fill(`#${q}`);
+  // The rows are the shell's hits, in its order.
+  const at = await page.evaluate(async ([q, path]) => {
+    const { index, shell } = window.__marxyHandle;
+    const { hits } = await shell.searchContent(index.entries().map((e) => e.path), q, { roots: index.roots(), limit: 200 });
+    return hits.findIndex((h) => h.path === path);
+  }, [q, path]);
+  assert.ok(at >= 0, `the Line finds ${path}`);
+  await page.waitForFunction((n) => document.querySelectorAll('#marxy-palette .marxy-palette-hit').length > n, at);
+  for (let i = 0; i < at; i++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press(key);
+  await page.waitForFunction((p) => window.__marxyHandle.panes().focused.path() === p, path);
+}
+test('Search: Tab onto a match in the Line puts the page’s cursor where Enter does, in every kind of block', async () => {
+  // Each kind of block with the match in it, and the part the cursor goes on.
+  const long = (before, after) => `${'words in a line of it\n  '.repeat(300)}${before}landfall\n  ${'and more words\n  '.repeat(100)}${after}`;
+  const KINDS = {
+    'fence-taller-than-the-window': [`One.\n\n\`\`\`js\n${long('', '')}\n\`\`\`\n`, 'node:codeBlock'],
+    'item-taller-than-the-window': [`- one\n- ${long('a ', 'end')}\n`, 'node:listItem'],
+    'html-taller-than-the-window': [`One.\n\n<pre>\n${long('', 'end')}\n</pre>\n`, 'node:htmlBlock'],
+    paragraph: ['One.\n\nA landfall here.\n', 'node:paragraph'],
+    item: ['- one\n- a landfall item\n- three\n', 'node:listItem'],
+    'item-of-two-lines': ['- one\n  and a landfall\n- three\n', 'node:listItem'],
+    'item-in-item': ['- one\n  - inner\n  - a landfall\n- three\n', 'node:listItem'],
+    'loose-item': ['- one\n\n- a landfall item\n', 'node:paragraph'],
+    'item-in-quote': ['> - one\n> - a landfall\n', 'node:listItem'],
+    task: ['- [ ] one\n- [x] a landfall task\n', 'node:listItem'],
+    cell: ['| a | b |\n| - | - |\n| x | landfall |\n', 'node:tableCell'],
+    heading: ['One.\n\n## A landfall heading\n\nWords.\n', 'section:heading'],
+    'heading-in-quote': ['> ## A landfall heading\n>\n> Words.\n', 'node:heading'],
+    fence: ['One.\n\n```js\nconst a = 1;\nconst landfall = 2;\n```\n', 'node:codeBlock'],
+    'front-matter': ['---\ntitle: T\nlandfall: yes\n---\n\nWords.\n', 'node:frontmatter'],
+    footnote: ['One[^1].\n\n[^1]: The landfall note.\n', 'node:paragraph'],
+    caption: ['One.\n\n![A landfall picture](a.png)\n', 'node:paragraph'],
+    math: ['One.\n\n$$\nlandfall = 1\n$$\n', 'node:mathBlock'],
+    html: ['One.\n\n<div>\nlandfall\n</div>\n', 'node:htmlBlock'],
+  };
+  const HOME = '/w/home.md';
+  const files = { '/w/.git/HEAD': 'ref: refs/heads/main\n', [HOME]: '# Home\n', ...Object.fromEntries(Object.entries(KINDS).map(([k, [text]]) => [`/w/${k}.md`, text])) };
+  await withFrame({ files, open: [HOME] }, async (page, { mod }) => {
+    await page.waitForFunction((n) => window.__marxyHandle.index.entries().length >= n, Object.keys(KINDS).length + 1);
+    const landed = async (kind, key) => {
+      await page.evaluate((home) => window.__marxyHandle.open(home), HOME);
+      await page.evaluate(() => window.__marxyHandle.panes().focus(window.__marxyHandle.panes().focused));
+      await chooseInLine(page, mod, 'landfall', `/w/${kind}.md`, key);
+      // Nothing selected is what the fault looks like: the wait ends, and the comparison says which kind.
+      await page.waitForFunction(() => window.__marxyHandle.selection.state().selection.kind !== 'none', null, { timeout: 10_000 }).catch(() => {});
+      // The match itself is in view, in a part taller than the window too.
+      await idle(page);
+      const box = await page.evaluate(() => {
+        const text = document.createTreeWalker(document.querySelector('.marxy-article'), NodeFilter.SHOW_TEXT, (n) => (n.data.includes('landfall') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP));
+        const node = text.nextNode();
+        // Maths is a drawing, and a picture's words are not on the page.
+        if (node === null) return null;
+        const range = document.createRange();
+        range.setStart(node, node.data.indexOf('landfall'));
+        range.setEnd(node, range.startOffset + 'landfall'.length);
+        const { top, bottom } = range.getBoundingClientRect();
+        return { top, bottom, room: innerHeight };
+      });
+      assert.ok(box === null || (box.top >= 0 && box.bottom <= box.room), `${key}: the match is in view: ${kind} ${JSON.stringify(box)}`);
+      return page.evaluate(() => {
+        const s = window.__marxyHandle.selection.state().selection;
+        const node = s.kind === 'node' ? s.node : s.kind === 'section' ? s.heading : null;
+        return node ? `${s.kind}:${node.type}@${node.src.start}` : s.kind;
+      });
+    };
+    for (const [kind, [, part]] of Object.entries(KINDS)) {
+      const enter = await landed(kind, 'Enter');
+      assert.equal(enter.split('@')[0], part, `Enter: ${kind}`);
+      assert.equal(await landed(kind, 'Tab'), enter, `Tab: ${kind}`);
+      assert.match(await cur(page), new RegExp(`^h:/w/${kind}\\.md:`), `Search keeps its cursor on the match: ${kind}`);
+    }
+  });
+});

@@ -80,3 +80,26 @@ export function restoreScrollToPosition(
   // The line sat `lead` px above the block, in the margin before it: it goes back there.
   scroller.scrollTop = top - (position.lead ?? 0);
 }
+
+/**
+ * How far down `el` its text at `share` of the way through is drawn, 0 to 1: where a byte that share through the block's source
+ * lies, near enough (its markup is not drawn, so it counts for a little more than it shows).
+ */
+export function drawnShare(el: Element, share: number): number {
+  const box = el.getBoundingClientRect();
+  let left = Math.floor(share * (el.textContent?.length ?? 0));
+  const text = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let node = text.nextNode() as Text | null; node && box.height > 0; node = text.nextNode() as Text | null) {
+    if (left >= node.length) {
+      left -= node.length;
+      continue;
+    }
+    const at = el.ownerDocument.createRange();
+    at.setStart(node, left);
+    at.setEnd(node, node.length);
+    const line = at.getClientRects()[0];
+    if (line) return Math.min(1, Math.max(0, (line.top + line.height / 2 - box.top) / box.height));
+    break;
+  }
+  return share;
+}
