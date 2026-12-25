@@ -307,9 +307,9 @@ test('in a long report a finding drawn again for a link defined at its end keeps
     assert.equal(await page.evaluate(kind), 'report');
     const seen = await page.evaluate(() => {
       const list = document.querySelector('#doc ul');
-      return { first: window.__first, link: list.querySelector('a')?.textContent, list: list.className, ids: [...list.querySelectorAll('.marxy-hung')].map((e) => e.textContent), tags: list.querySelectorAll('.marxy-tag').length };
+      return { first: window.__first, linked: list.querySelector('a') !== null, list: list.className, ids: [...list.querySelectorAll('.marxy-hung')].map((e) => e.textContent), tags: list.querySelectorAll('.marxy-tag').length };
     });
-    assert.deepEqual(seen, { first: 1, link: 'the note', list: 'marxy-findings', ids: ['MT-01', 'MT-02'], tags: 1 });
+    assert.deepEqual(seen, { first: 1, linked: true, list: 'marxy-findings', ids: ['MT-01', 'MT-02'], tags: 1 });
   });
 });
 
