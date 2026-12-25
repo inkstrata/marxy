@@ -532,6 +532,22 @@ test('the file changes under the changes: the draft becomes the whole text, and 
   next.stop();
 });
 
+test('once the reader has taken the version on disk, what they type next is kept as changes again', async () => {
+  const h = harness({ [PLAN]: 'one two' });
+  const store = h.open(PLAN);
+  await put(store, 0, 3, 'ONE');
+  await h.outside(store, 'theirs now');
+  await h.keeper.flush();
+  assert.equal(dec(wholeOf((await h.drafts())[0]!)!), 'ONE two');
+  await store.resolveConflict('theirs');
+  await h.keeper.flush();
+  assert.deepEqual(await h.drafts(), []);
+  await put(store, 0, 6, 'mine');
+  await h.keeper.flush();
+  assert.equal(wholeOf((await h.drafts())[0]!), null);
+  assert.equal(await h.kept('theirs now'), 'mine now');
+});
+
 test('a whole text there is no room for is kept as its changes', async () => {
   const h = harness({ [PLAN]: 'one two', '/data/draft-01': 'x' });
   // Another draft of nearly all the room there is.

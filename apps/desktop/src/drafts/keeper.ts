@@ -601,6 +601,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     },
     async beforeSave(bytes) {
       if (stopped || !isReady) return;
+      // A document with no file has none a stamp could be compared with.
       const stamps = [...docs.values()]
         .filter((doc) => doc.snap.buffer.bytes === bytes && !isUntitled(doc.snap.path))
         .map((doc) => {
