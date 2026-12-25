@@ -1,8 +1,8 @@
 // "What changed": one key that marks what another program changed in the open file where it stands on the page, goes from
 // one change to the next, and puts the marks away after the last. What it is compared with is `since/since.ts`; the
 // marks are `since/marks.ts`; the page of two sides is `compare.since-reload` (compare.ts), one step further on.
-import { elementsAt } from '../since/elements.ts';
-import { drawnBefore, marksOn } from '../since/marks.ts';
+import { drawnBefore, elementsAt, footOf } from '../since/elements.ts';
+import { marksOn } from '../since/marks.ts';
 import type { SincePlace } from '../since/since.ts';
 import { rangeAttr } from '../depths/dress.ts';
 import { commandKeyText } from '../frame/branch-info.ts';
@@ -58,18 +58,17 @@ async function goTo(place: SincePlace): Promise<boolean> {
   // The part the first bar stands beside: a word changed in a list's item puts the cursor on the item.
   // A note is drawn after the rest of the page, wherever it is written.
   if (!lines && elementsAt(pane.article, range, bytes).length === 0) pane.view.mountThrough(bytes.length);
-  // Taken out before text the page does not show: the mark stands under the last part before it, and so does the cursor.
-  const partsOf = (): { readonly parts: readonly HTMLElement[]; readonly under: boolean } => {
-    const parts = elementsAt(pane.article, range, bytes);
-    const before = parts.length === 0 && !lines && place.kind === 'removed' ? drawnBefore(pane.article, byte) : null;
-    return before ? { parts: [before], under: true } : { parts, under: false };
-  };
-  const part = partsOf().parts[0];
+  // Taken out before text the page does not show, or at the file's end: the mark stands under the last part drawn before
+  // it, and the cursor is on that part.
+  const underOf = (): HTMLElement | null => (place.kind === 'removed' && !lines ? drawnBefore(pane.article, place.start) : null);
+  const part = elementsAt(pane.article, range, bytes)[0] ?? underOf();
   const own = part ? rangeAttr(part) : null;
   if (!own || !(await landAt(own.start, own.end - own.start))) await landAt(byte);
-  const { parts: found, under } = partsOf();
-  const last = found[found.length - 1]?.getBoundingClientRect();
-  const first = under && last ? new DOMRect(last.left, last.bottom, last.width, 0) : found[0]?.getBoundingClientRect();
+  const found = !lines && place.start >= bytes.length ? [] : elementsAt(pane.article, range, bytes);
+  const under = found.length === 0 ? underOf() : null;
+  const foot = under ? footOf(under) : 0;
+  const first = under ? { top: foot, bottom: foot } : found[0]?.getBoundingClientRect();
+  const last = under ? first : found[found.length - 1]?.getBoundingClientRect();
   if (!first || !last) {
     lines?.showByte(byte);
     return lines !== null;
@@ -78,10 +77,10 @@ async function goTo(place: SincePlace): Promise<boolean> {
   const whole = scroller === document.documentElement;
   const head = pane.host.querySelector(':scope > .marxy-head')?.getBoundingClientRect().bottom ?? 0;
   const top = Math.max(head, whole ? 0 : scroller.getBoundingClientRect().top) + EDGE;
-  const foot = (whole ? window.innerHeight : scroller.getBoundingClientRect().bottom) - FOOT;
-  if (first.top >= top && last.bottom <= foot) return true;
+  const end = (whole ? window.innerHeight : scroller.getBoundingClientRect().bottom) - FOOT;
+  if (first.top >= top && last.bottom <= end) return true;
   // A place taller than the view starts at its top; any other sits a third of the way down, with what led to it above.
-  const room = foot - top;
+  const room = end - top;
   const at = last.bottom - first.top > room * 0.6 ? top : top + room / 3;
   if (first.top >= top && first.top <= at) return true;
   scroller.scrollTop += first.top - at;

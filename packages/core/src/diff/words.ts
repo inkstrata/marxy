@@ -75,59 +75,64 @@ function commonOfLines(a: readonly string[], b: readonly string[], budget: Budge
 
 /**
  * `common` for lines too long for a table: the fewest tokens taken out and put in, found one more at a time (Myers), so
- * the cost follows what changed and not how far apart it is. Null after `MAX_STEPS` tokens and diagonals looked at, or
- * when the run has no steps left.
+ * the cost follows what changed and not how far apart it is. It keeps as many tokens as the table does, not always the
+ * same ones. Null after `MAX_STEPS` tokens and diagonals looked at, or when the run has no steps left.
  */
-function commonByEdits(a: readonly string[], b: readonly string[], budget: Budget): Common | null {
+export function commonByEdits(a: readonly string[], b: readonly string[], budget: Budget): Common | null {
   const n = a.length;
   const m = b.length;
   let left = Math.min(MAX_STEPS, budget.steps);
   budget.steps -= left;
   /** For each count of edits, how far into `a` each diagonal (-d, -d + 2, ... d) got. */
   const reached: Int32Array[] = [];
-  /** Where diagonal `k` of `d` edits starts, from the row before: a token of `b` put in, or one of `a` taken out. */
-  const from = (d: number, k: number): { x: number; putIn: boolean } => {
-    if (d === 0) return { x: 0, putIn: false };
-    const row = reached[d - 1]!;
-    const down = k < d ? row[(k + d) / 2]! : -1;
-    const right = k > -d ? row[(k + d) / 2 - 1]! + 1 : -1;
-    return down >= right ? { x: down, putIn: true } : { x: right, putIn: false };
-  };
   for (let d = 0; ; d++) {
     const row = new Int32Array(d + 1);
+    const before = reached[d - 1];
     reached.push(row);
-    for (let k = -d; k <= d; k += 2) {
+    for (let i = 0; i <= d; i++) {
       if (--left < 0) return null;
-      let { x } = from(d, k);
+      const k = 2 * i - d;
+      let x = before === undefined ? 0 : startOf(before, d, i);
       while (x < n && x - k < m && a[x] === b[x - k]) {
         if (--left < 0) return null;
         x++;
       }
-      row[(k + d) / 2] = x;
+      row[i] = x;
       if (x >= n && x - k >= m) {
         budget.steps += left;
-        return walkBack(d, k);
+        return walkBack(d, i);
       }
     }
+  }
+
+  /** Where the `i`th diagonal of `d` edits starts, from the row before: past a token of `b` put in, or one of `a` taken out. */
+  function startOf(before: Int32Array, d: number, i: number): number {
+    const putIn = i < d ? before[i]! : -1;
+    const takenOut = i > 0 ? before[i - 1]! + 1 : -1;
+    return putIn >= takenOut ? putIn : takenOut;
   }
 
   function walkBack(edits: number, diagonal: number): Common {
     const keepA = new Array<boolean>(n).fill(false);
     const keepB = new Array<boolean>(m).fill(false);
     let sameWords = 0;
-    for (let d = edits, k = diagonal; d >= 0; d--) {
-      const start = from(d, k);
-      for (let x = reached[d]![(k + d) / 2]! - 1; x >= start.x; x--) {
+    for (let d = edits, i = diagonal; d >= 0; d--) {
+      const before = reached[d - 1];
+      const start = before === undefined ? 0 : startOf(before, d, i);
+      const k = 2 * i - d;
+      for (let x = reached[d]![i]! - 1; x >= start; x--) {
         keepA[x] = keepB[x - k] = true;
         if (!isSpace(a[x]!)) sameWords++;
       }
-      k += start.putIn ? 1 : -1;
+      // A token put in came from the diagonal above, which has this one's place in the row before; one taken out from the one below.
+      if (before !== undefined && !(i < d && before[i] === start)) i--;
     }
     return { keepA, keepB, sameWords };
   }
 }
 
-function common(a: readonly string[], b: readonly string[]): Common {
+/** What two short lines share: the longest run of tokens in both, in order, from a table of every pair. */
+export function common(a: readonly string[], b: readonly string[]): Common {
   const n = a.length;
   const m = b.length;
   const w = m + 1;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cpuNow } from '../testing/cpu-clock.ts';
-import { pairChangedLines, wordTokens } from './words.ts';
+import { common, commonByEdits, pairChangedLines, wordTokens } from './words.ts';
 
 const changed = (tokens: readonly string[], marks: readonly boolean[]): string[] => tokens.filter((_, k) => marks[k]);
 
@@ -58,15 +58,44 @@ test('words changed far apart in one long paragraph are each marked, on both sid
   assert.equal(kept(pair!.delTokens, pair!.delChanged), kept(pair!.addTokens, pair!.addChanged));
 });
 
-test('a run of long paragraphs with nothing but common words in them is compared in bounded time', () => {
+test('walked edit by edit, two lines share as many words as the table of them finds, and the same ones on both sides', () => {
+  let seed = 7;
+  const upTo = (n: number): number => (seed = (seed * 48271) % 2147483647) % n;
+  const line = (length: number, words: number): string[] => Array.from({ length }, () => String.fromCharCode(97 + upTo(words)));
+  for (let round = 0; round < 400; round++) {
+    const words = 1 + upTo(12);
+    const a = line(upTo(40), words);
+    // Half the time a line of its own, else the first with some of its words changed, put in or taken out.
+    const b = round % 2 === 0 ? line(upTo(40), words) : a.flatMap((w) => [[w], [w], [w], ['new'], [], [w, 'new']][upTo(6)]!);
+    const table = common(a, b);
+    const walked = commonByEdits(a, b, { steps: 1e6 })!;
+    const said = `${a.join('')} / ${b.join('')}`;
+    assert.equal(walked.sameWords, table.sameWords, said);
+    const kept = (tokens: readonly string[], keep: readonly boolean[]): string[] => tokens.filter((_, k) => keep[k]);
+    assert.deepEqual(kept(a, walked.keepA), kept(b, walked.keepB), said);
+    assert.equal(kept(a, walked.keepA).length, walked.sameWords, said);
+    assert.deepEqual([walked.keepA.length, walked.keepB.length], [a.length, b.length], said);
+  }
+});
+
+test('two long lines with nothing in common are given up on within the steps of one pair', () => {
+  const a = Array.from({ length: 4000 }, (_, i) => `a${i}`);
+  const budget = { steps: 6_400_000 };
+  assert.equal(commonByEdits(a, a.map((w) => `b${w}`), budget), null);
+  assert.equal(budget.steps, 6_400_000 - 160_000);
+  // A pair that is read costs what was walked, and a run with nothing left reads no more.
+  assert.equal(commonByEdits(a, a.map((w, i) => (i === 10 || i === 3990 ? 'x' : w)), budget)?.sameWords, 3998);
+  assert.ok(budget.steps > 6_400_000 - 160_000 - 5_000, `${budget.steps}`);
+  assert.equal(commonByEdits(a, a, { steps: 100 }), null);
+});
+
+test('a run of long paragraphs with nothing but common words in them stops at the steps of a run', () => {
   const long = (seed: number): string => Array.from({ length: 1900 }, (_, i) => ((i * seed) % 7 < 3 ? 'a' : 'b')).join(' ');
   const dels = Array.from({ length: 40 }, (_, i) => `d${i} ${long(i + 2)} e${i}`);
   const adds = Array.from({ length: 40 }, (_, i) => `f${i} ${long(i + 50)} g${i}`);
-  const start = cpuNow();
-  pairChangedLines(dels, adds);
-  const spent = cpuNow() - start;
-  // 6.4 million steps for the run at the most, about 30 ms; every pair to its own limit is over a second.
-  assert.ok(spent < 700, `${spent.toFixed(0)} ms`);
+  // About a tenth of a second. Every pair walked to its own limit is over a second, and finds a partner for all forty.
+  const { length } = pairChangedLines(dels, adds);
+  assert.ok(length < 10, `${length} pairs`);
 });
 
 test('a run of very long changed lines is left whole, in time bounded by the token cap', () => {
