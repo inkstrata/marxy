@@ -11,6 +11,7 @@ import { boundedAttention } from './bounded-attention.ts';
 import { boundedGfm } from './bounded-gfm.ts';
 import { boundedHtml } from './bounded-html.ts';
 import { boundedLabels } from './bounded-labels.ts';
+import { MAX_NESTING_DEPTH } from './from-mdast.ts';
 import { parseMarkdown } from './parse.ts';
 import type { Block, Inline } from '../contracts/ast.ts';
 import { describeGrowth, growth } from '../testing/growth.ts';
@@ -36,6 +37,7 @@ const SHAPES: Record<string, (size: number) => string> = {
   'a host refused for its underscore': of('www.a_'),
   'dots in an address': (n) => `www.a.b/${'.'.repeat(n)}x`,
   'emphasis in emphasis': (n) => '*a '.repeat(n / 6) + 'a* '.repeat(n / 6),
+  'a run of marks that closes a run': (n) => `${'*'.repeat(n / 2)}a${'*'.repeat(n / 2)}`,
   'a paragraph that runs on from a quote': (n) => `> a\n${'b\n'.repeat(n / 2)}`,
 };
 
@@ -105,10 +107,25 @@ test('images inside each other stay an image with its words to a depth nobody wr
   assert.ok(deep[0]!.type === 'text' && (deep[0] as { value: string }).value.startsWith('![a ![a '));
 });
 
-test('emphasis inside emphasis is drawn to a depth nobody writes, and is its own text past it', () => {
-  const nest = (depth: number): string => `${'*a '.repeat(depth)}x${' a*'.repeat(depth)}`;
-  const kinds = (text: string): string => JSON.stringify(parseMarkdown(text).children);
-  assert.equal((kinds(nest(40)).match(/"emphasis"/g) ?? []).length, 40);
-  const past = parseMarkdown(nest(500)).children[0]!;
-  assert.deepEqual(past.type === 'paragraph' && past.children.map((n) => n.type === 'text' && n.value), [nest(500)]);
+test('emphasis inside emphasis is drawn to the depth the page draws, and the marks past it are text', () => {
+  const nest = (depth: number, open = '*a ', close = ' a*'): string => `${open.repeat(depth)}x${close.repeat(depth)}`;
+  const texts = [nest(65), nest(500), nest(500, '_a ', ' a_'), nest(300, '~~a ', ' a~~'), nest(300, '**a ', ' a**'), nest(200, '***a ', ' a***'), nest(100, '*a **b ', ' c** d*'), `${'*'.repeat(501)}a${'*'.repeat(499)}`, nest(100, '*a [', '](u) a*')];
+  for (const text of texts) {
+    // What the page draws of the tree with every level in it, as stock micromark builds it, and of ours.
+    const shown = (extensions: unknown[]): string => {
+      let out = '';
+      const walk = (node: any, depth: number): void => {
+        const span = ['emphasis', 'strong', 'delete', 'link'].includes(node.type);
+        if (node.type === 'text' || (span && depth >= MAX_NESTING_DEPTH)) out += text.slice(node.position.start.offset, node.position.end.offset);
+        else {
+          if (span) out += `<${node.type}>`;
+          for (const child of node.children) walk(child, depth + (span ? 1 : 0));
+          if (span) out += `</${node.type}>`;
+        }
+      };
+      walk(fromMarkdown(text, { extensions: extensions as never, mdastExtensions: [gfmFromMarkdown()] }), 0);
+      return out;
+    };
+    assert.equal(shown(bounded), shown([gfm()]), text.slice(0, 20));
+  }
 });

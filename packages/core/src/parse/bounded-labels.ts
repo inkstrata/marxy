@@ -16,7 +16,13 @@
 // - An image in the text of an image is wrapped again at every level. That is work the result asks for, so it has
 //   a budget, `WRAPS_PER_EVENT`: past it a `]` closes no more, and the brackets and address left stay the text they are.
 
-import { constructOf, WRAPS_PER_EVENT, type Construct, type Event, type Token } from './bounded-attention.ts';
+import { constructOf, type Construct, type Event, type Token } from './bounded-attention.ts';
+
+/**
+ * How many times over, on average, the events of one text may be wrapped by images in images. Bare ones reach it about
+ * 60 levels deep; the first two levels are not counted.
+ */
+const WRAPS_PER_EVENT = 32;
 
 interface Opener {
   /** Where its events start. */
