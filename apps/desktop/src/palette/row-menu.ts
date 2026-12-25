@@ -1,7 +1,7 @@
-// The menu of a row of the Line, by right-click or the menu key: a file is the file menu; any other row is what Enter
-// does to it, then its second (beside, or Alt's), in the words the Line's foot gives them (line/scopes.ts). The Line is
-// shown modal, and the menu is drawn inside it (selection/verb-menu.ts). A row that cannot run gives no rows, so the
-// Line's own menu (its Close) opens instead.
+// The menu of a row of the Line, by right-click only (over an open dialog the menu key opens nothing, commands/menu.ts):
+// a file is the file menu; any other row is what Enter does to it, then its second (beside, or Alt's), in the words the
+// Line's foot gives them (line/scopes.ts). The Line is shown modal, and the menu is drawn inside it
+// (selection/verb-menu.ts). A row that cannot run gives no rows, so the Line's own menu (its Close) opens instead.
 import type { ContextMenu } from '../menu/context.ts';
 import type { VerbMenuRow } from '../selection/verb-menu.ts';
 import { footHints, type ScopeId } from '../line/scopes.ts';

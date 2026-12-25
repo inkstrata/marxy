@@ -7,6 +7,7 @@
 // Nothing is dead: where no surface answers, the window's menu opens (frame/window-menu.ts, given by the composition
 // root), and in a sheet or a dialog, the dialog's own (dialog-menu.ts).
 import type { AppContext } from '../commands/registry.ts';
+import { dialogAround } from '../keys/owner.ts';
 import { openVerbMenu, type MenuAnchor, type VerbMenuRow } from '../selection/verb-menu.ts';
 import { dialogMenu } from './dialog-menu.ts';
 
@@ -85,7 +86,7 @@ export function createContextMenus(deps: ContextMenuDeps): ContextMenus {
       const answer = provider({ target: from, point });
       if (answer !== undefined) return answer;
     }
-    const sheet = from.closest<HTMLElement>('dialog[open], [role="dialog"][aria-modal="true"]');
+    const sheet = dialogAround(from);
     if (sheet !== null) return dialogMenu(sheet);
     return deps.windowMenu?.() ?? undefined;
   }
