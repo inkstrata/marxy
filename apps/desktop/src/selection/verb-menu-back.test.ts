@@ -82,7 +82,7 @@ const fakeDocument = Object.assign(new Target(), {
   documentElement: { clientWidth: 1200, clientHeight: 800 },
   createElement: () => new FakeElement(),
   // No dialog is open: the menu goes in the body.
-  querySelector: () => null,
+  querySelectorAll: () => [],
 });
 const fakeWindow = Object.assign(new Target(), { innerWidth: 1200, innerHeight: 800 });
 const g = globalThis as Record<string, unknown>;
