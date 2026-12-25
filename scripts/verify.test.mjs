@@ -107,7 +107,7 @@ test('classifyChanges: Rust, packages, scripts, support files and test files', (
 
 test('classifyChanges: what check:tauri covers off Windows, by the paths of its cases', () => {
   const covered = (f) => classifyChanges([f], synthetic).window;
-  for (const f of ['apps/desktop/src-tauri/src/main.rs', 'apps/desktop/src/shell/tauri.ts', 'apps/desktop/src/viewers/sandbox.ts', 'apps/desktop/src/close.ts', 'apps/desktop/src/view/rendered-view.ts', 'apps/desktop/src/palette/session.ts', 'apps/desktop/src/notices/index.ts', 'apps/desktop/src/source/block-editor.ts', 'apps/desktop/scripts/window-linux.mjs', 'packages/shell-api/src/index.ts']) assert.equal(covered(f), true, f);
+  for (const f of ['apps/desktop/src-tauri/src/main.rs', 'apps/desktop/src/shell/tauri.ts', 'apps/desktop/src/viewers/sandbox.ts', 'apps/desktop/src/close.ts', 'apps/desktop/src/view/rendered-view.ts', 'apps/desktop/src/parts/cursor.ts', 'apps/desktop/src/palette/session.ts', 'apps/desktop/src/notices/index.ts', 'apps/desktop/src/source/block-editor.ts', 'apps/desktop/scripts/window-linux.mjs', 'packages/shell-api/src/index.ts']) assert.equal(covered(f), true, f);
   for (const f of ['apps/desktop/src/look/dials.ts', 'apps/desktop/src/keys/keymap.test.ts', 'apps/desktop/scripts/shots.mjs', 'packages/core/src/index.ts', 'docs/testing.md']) assert.equal(covered(f), false, f);
 });
 

@@ -46,7 +46,7 @@ export const SUPPORT_SMOKE = [
 /** Paths with their own tests or no browser surface: a change here runs no browser file. */
 const NO_BROWSER_PREFIXES = ['apps/desktop/scripts/'];
 /** What the cases of `check:tauri` off Windows go through (apps/desktop/scripts/window-check.mjs), and that check itself. */
-const WINDOW_PATHS = /^(apps\/desktop\/(src-tauri\/|src\/(shell|document|keys|pane|trust|viewers|palette|line|notices|view|source|frame|render|selection|commands|startup|index)\/|src\/[^/]+$|scripts\/(tauri-check|window-|data-folder|real-window-fixtures|smoke-))|packages\/shell-api\/)/;
+const WINDOW_PATHS = /^(apps\/desktop\/(src-tauri\/|src\/(shell|document|keys|pane|parts|trust|viewers|palette|line|notices|view|source|frame|render|selection|commands|startup|index)\/|src\/[^/]+$|scripts\/(tauri-check|window-|data-folder|real-window-fixtures|smoke-))|packages\/shell-api\/)/;
 /** Steps that take the machine's CPU for minutes: a run holds one verify place from the first of them to the last. */
 export const HEAVY_STEPS = ['unit-core', 'unit-theme', 'unit-typeset', 'unit-scripts', 'unit-desktop', 'unit-desktop-browser', 'lint-rust', 'browser', 'cargo', 'build'];
 /** Runs at once on one machine: MARXY_VERIFY_SLOTS, default 2. */
