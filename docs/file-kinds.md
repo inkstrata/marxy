@@ -266,7 +266,7 @@ bytes, and a line is decoded from its bytes only when it is drawn: Read keeps th
 screen either side on the page, between two gaps that stand for the rest, and draws others as the page
 scrolls (`apps/desktop/src/view/reading-lines.ts`). A long line wraps under itself; its height is worked
 out from its length and the column's width, and corrected once it is drawn, so the end of the scroll is
-the last line. A resize restyles only the rows on the page. Find and the level filter go through every
+the last line. A resize restyles only the rows on the page. A path in a line is followed as in a page's text: names are told and marked as their line is drawn, each time it is. Find and the level filter go through every
 line a slice at a time and change only the view; the Outline and the Metadata panel read a log's levels and
 times from the line index in slices too. A live reload keeps the level, and a log that grew is indexed
 from its last line on: only its new bytes are read, and a reader at the end stays on the last line. Text that is not UTF-8, data, a patch and a session keep their own pages

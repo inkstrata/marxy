@@ -792,6 +792,9 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     if (!snap) return Promise.resolve();
     const record = active;
     const { article } = record.target;
+    // A big file's lines are no nodes of the page, and a name in one needs none to be followed.
+    const inRow = how.link === 'select' || !article.contains(raw) ? null : raw.closest(how.link === 'go' ? `[${NAME}]` : LEADS);
+    if (inRow !== null && inRow.closest('[data-marxy-lines]') !== null) return followName(inRow);
     // Its rows are lines, not nodes, and resolving one would parse the whole file.
     if (unparsedLines(article)) {
       selectNone();
