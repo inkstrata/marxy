@@ -4,6 +4,7 @@
 import type { TabSet } from '@marxy/core/src/layout/frame-storage.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { AppHandle } from '../app-types.ts';
+import { remapList, type PathMove } from '../files/moved.ts';
 import { notify } from '../notices/index.ts';
 import { intend } from './intent.ts';
 import { isTransient } from './tabs.ts';
@@ -24,6 +25,15 @@ export function nextName(sets: readonly TabSet[], tabs: readonly string[]): stri
   const base = first ? basename(first).replace(/\.[^.]+$/, '') : 'Set';
   if (!sets.some((s) => s.name === base)) return base;
   for (let n = 2; ; n++) if (!sets.some((s) => s.name === `${base} ${n}`)) return `${base} ${n}`;
+}
+
+/** The sets with a file or folder that moved under its new name; null when none names it. */
+export function moveSets(sets: readonly TabSet[], move: PathMove): readonly TabSet[] | null {
+  const next = sets.map((s) => {
+    const tabs = remapList(s.tabs, move);
+    return tabs === null ? s : { ...s, tabs, shown: remapList(s.shown, move) ?? s.shown };
+  });
+  return next.some((s, i) => s !== sets[i]) ? next : null;
 }
 
 export async function openSet(handle: AppHandle, frame: Frame, set: TabSet): Promise<void> {
