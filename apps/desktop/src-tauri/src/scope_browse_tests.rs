@@ -424,11 +424,11 @@ fn only_a_fat_or_exfat_disk_keeps_no_times_for_its_folders() {
     let now = std::time::SystemTime::now();
     assert!(stamp_on(&folder, now, |_| Some("exFAT".into())).is_none());
     assert!(stamp_on(&folder, now, |_| Some("NTFS".into())).is_some());
-    assert!(stamp_on(&folder, now, |_| None).is_some());
-    // The system is really asked: a temporary folder's disk has a name where every disk has one, and none of these.
-    let name = file_system(&folder);
-    assert_eq!(name.is_some(), cfg!(any(windows, target_os = "macos")));
-    assert!(name.is_none_or(|n| !n.is_empty() && keeps_folder_times(&n)));
+    // Nobody can say: it may be one of them, so the folder is listed whole.
+    assert!(stamp_on(&folder, now, |_| None).is_none());
+    // The system is really asked: a temporary folder's disk has a name, and none of these.
+    let name = file_system(&folder).expect("the disk of the temporary folder has a name");
+    assert!(!name.is_empty() && keeps_folder_times(&name), "{name}");
 }
 
 /// Needs a disk the test cannot make: `MARXY_FAT_DIR` names the top folder of a mounted FAT or exFAT volume.

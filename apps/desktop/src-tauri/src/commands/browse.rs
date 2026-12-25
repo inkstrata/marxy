@@ -357,8 +357,8 @@ fn list_held(
 const SETTLED: Duration = Duration::from_secs(2);
 
 /// The folder's time of change, which moves when an entry in it is made, renamed or removed (not when a file in it is
-/// written in place); none when it changed within `SETTLED` of `now`, the system gives no time, or the folder's file
-/// system does not keep it (`keeps_folder_times`).
+/// written in place); none when it changed within `SETTLED` of `now`, the system gives no time, the folder's file system
+/// does not keep it (`keeps_folder_times`), or nobody can say which file system that is.
 fn stamp_of(folder: &fs::File, now: SystemTime) -> Option<String> {
     stamp_on(folder, now, file_system)
 }
@@ -371,7 +371,7 @@ pub(crate) fn stamp_on(
 ) -> Option<String> {
     let changed = folder.metadata().ok()?.modified().ok()?;
     if now.duration_since(changed).ok()? < SETTLED
-        || system(folder).is_some_and(|name| !keeps_folder_times(&name))
+        || !system(folder).is_some_and(|name| keeps_folder_times(&name))
     {
         return None;
     }
@@ -389,7 +389,7 @@ pub(crate) fn keeps_folder_times(name: &str) -> bool {
 }
 
 /// The system's name for the file system `folder` is on, asked of the open folder: a drive given a second letter and a
-/// volume mounted inside a folder answer for themselves. None when the system does not say.
+/// volume mounted inside a folder answer for themselves. None when the system does not say, or cannot know.
 #[cfg(windows)]
 pub(crate) fn file_system(folder: &fs::File) -> Option<String> {
     use std::ffi::c_void;
@@ -434,13 +434,15 @@ pub(crate) fn file_system(folder: &fs::File) -> Option<String> {
     Some(name.to_string_lossy().into_owned())
 }
 
-/// Linux answers with a number; only the two that matter here have a name.
+/// Linux answers with a number; only the two that matter here have a name, and the rest are "other". A program that
+/// serves files through FUSE hides what they are on (an exFAT stick among them), so there nobody can say.
 #[cfg(all(unix, not(target_os = "macos")))]
 pub(crate) fn file_system(folder: &fs::File) -> Option<String> {
     match (statfs_of(folder)?.f_type as u64) & 0xFFFF_FFFF {
         0x4D44 => Some("msdos".into()),
         0x2011_BAB0 => Some("exfat".into()),
-        _ => None,
+        0x6573_5546 => None,
+        _ => Some("other".into()),
     }
 }
 

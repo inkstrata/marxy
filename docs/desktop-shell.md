@@ -338,7 +338,8 @@ safe enough, measured by the threat the scope is there for:
   for 2 s, since two changes in one tick of the disk's clock leave the same time. While the stamp holds, the folder is open for
   one look at its facts, not for a listing. A folder on a FAT or exFAT disk has no stamp: Windows never moves a folder's time
   there, macOS not that of an exFAT disk's top folder and Linux not that of a FAT disk's. The system says which file system
-  the open folder is on; that takes a few microseconds (0.2 ms for FAT on macOS), so it is asked each time and not kept.
+  the open folder is on, and where it cannot (on Linux, for whatever a program serves through FUSE) there is no stamp
+  either; asking takes a few microseconds (0.2 ms for FAT on macOS), so it is asked each time and not kept.
   The page lists a folder with no stamp whole at every look. A listing says `network` for a folder on a network volume,
   which is not asked again by the page.
 - **A compromised page** could browse any folder. It can already open any file, so this adds nothing of a new kind.

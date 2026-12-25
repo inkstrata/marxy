@@ -399,8 +399,9 @@ the limit it goes in as the text it is.
   the scroll stay on their names. A cursor whose file is gone is on no row until an arrow key moves it on from there, and a
   folder that is gone says *No longer here* in its column. A file written in place keeps the size and time last read until
   you come back to the window (in a folder of up to 1,000 names) or press **r**. A disk formatted as FAT or exFAT (most
-  sticks and cards, many USB hard disks) keeps no time of change for its folders, so a folder there is listed whole at every
-  look, and where that is slow a change may take up to half a minute to show. A folder on a network volume or a disc is
+  sticks and cards, many USB hard disks) may keep no time of change for its folders, so a folder there is listed whole at
+  every look: a file written in place shows its new size and time by itself too, and where the listing is slow a change may
+  take up to a minute to show. A folder on a network volume or a disc is
   listed again only by **r**, and says so. No folder is watched for this, so looking at one never keeps another program from
   renaming the folders above it.
   **Getting there.** *Go to folder* (Mod+Shift+G), **/** in a column, or a click on the path in the head turns the path into a
