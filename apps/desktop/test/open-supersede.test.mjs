@@ -143,7 +143,9 @@ const hookParseWorker = (page, before, after = '') =>
               const piece = event.data?.piece;
               if (piece && 'notes' in piece) window.__finalSeen = true;
               hook(count, piece, ask);
-              fn.call(this, event);
+              // With `__noFirstPart` the answer is that the file has none, and its page waits for the whole parse.
+              const none = window.__noFirstPart === true && event.data && 'first' in event.data;
+              fn.call(this, none ? { data: { ...event.data, first: null } } : event);
               then(count, piece, ask);
             });
           },
@@ -171,7 +173,7 @@ const assertOnlySmall = async (page, app, why) => {
 test('asked for a newer open while the parse of the older runs, the parse stops where it is', async () => {
   await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
     await watchHeadings(page);
-    // The head of the parse comes back: the rest of the pieces are still being made when the newer open is asked for.
+    // The first answer comes back (the file's first part): the whole is still being parsed when the newer open is asked for.
     await hookParseWorker(page, 'if (count === 1) ask();');
     await openBigAndNewer(page);
     assert.ok((await page.evaluate(() => window.__workerMessages)) > 0, 'the parse ran in a worker, so this asked while it ran');
@@ -183,6 +185,8 @@ test('asked for a newer open while the parse of the older runs, the parse stops 
 test('asked for a newer open while the node map of the older is made, nothing more is made for it', async () => {
   await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
     await watchHeadings(page);
+    // A page shown from its first part is on screen by then (first-screen.test.mjs): this is the road of a file without one.
+    await page.evaluate(() => { window.__noFirstPart = true; });
     // Asked just after the last piece of the parse was handed over, once the parse has no check left to make: the node map is the stage after.
     await hookParseWorker(page, '', "if (piece && 'notes' in piece) ask();");
     await openBigAndNewer(page);

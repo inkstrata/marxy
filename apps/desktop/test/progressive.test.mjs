@@ -157,10 +157,11 @@ function offGrid(page) {
 
 test('at 1 MB, first text holds the first screens and the rest arrives later, on the grid, the same text', async () => {
   const { page } = await bigPage();
+  // The page is shown from its first part, so what it is held to is read once the whole of it is made.
+  await page.evaluate(() => window.__h.contentComplete());
   const whole = await wholeMount(page);
   const atFirstText = await page.evaluate(() => window.__atFirstText);
   assert.ok(atFirstText > 0 && atFirstText < whole.children, `first text with ${atFirstText} of ${whole.children} blocks`);
-  await page.evaluate(() => window.__h.contentComplete());
   const marks = await markNames(page);
   assert.ok(marks.includes('first_screen'), marks.join(','));
   assert.ok(marks.indexOf('first_text') < marks.indexOf('content_complete'), `first_text before content_complete: ${marks.join(',')}`);
@@ -358,7 +359,7 @@ test('a dense Markdown file under a megabyte opened alone is parsed in the worke
       return { parsed: parsed?.args[2] ?? null, atFirstText: window.__atFirstText, same: ranges === wholeRanges, children: article.childElementCount };
     });
     const whole = { children: seen.children };
-    assert.equal(seen.parsed, 'worker', `the parse was made in the worker: ${seen.parsed}`);
+    assert.match(seen.parsed ?? '', /^worker first=\d+$/, `the parse was made in the worker, its first part ahead: ${seen.parsed}`);
     assert.ok(seen.atFirstText > 0 && seen.atFirstText < whole.children, `first text with ${seen.atFirstText} of ${whole.children} blocks`);
     assert.ok(seen.same, 'the article, complete, holds every block of the whole page, in order');
   } finally {

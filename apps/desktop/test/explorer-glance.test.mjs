@@ -162,6 +162,29 @@ test('with no Side before, Esc closes the Side the glance made', async () => {
   });
 });
 
+test('Enter gives the Side back from a glance whose file is drawn and whose opening is not over yet', async () => {
+  await withGlance(async (p) => {
+    await atGlance(p);
+    await p.evaluate(() => {
+      const panes = window.__marxyHandle.panes();
+      const open = panes.openIn.bind(panes);
+      panes.openIn = async (...args) => {
+        const pane = await open(...args);
+        await new Promise((done) => { window.__settle = done; });
+        return pane;
+      };
+    });
+    await on(p, 'a.md');
+    await p.keyboard.press('Space');
+    await landed(p, 'a.md');
+    // Past the rest that follows Space, which asks for the same file again.
+    await p.waitForTimeout(400);
+    await p.keyboard.press('Enter');
+    await p.evaluate(() => window.__settle());
+    await p.waitForFunction((f) => window.__marxyHandle.panes().panes.length === 1 && window.__marxyHandle.panes().focused.path() === f, `${DIR}/a.md`);
+  });
+});
+
 test('Enter and o open a real tab in the explorer’s pane, read whole, and give the Side back', async () => {
   await withGlance(async (p) => {
     await atGlance(p);

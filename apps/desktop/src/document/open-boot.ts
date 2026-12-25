@@ -3,7 +3,7 @@
 import { setFrontispiece, showFrontispiece } from '../frontispiece/mount.ts';
 import { t0 } from '../startup/measure.ts';
 import { applyWeightOffset, platformOf } from '../theme/offset.ts';
-import { WORKING } from '../render/working.ts';
+import { endWorking } from '../render/working.ts';
 import { isUntitled } from './untitled.ts';
 import type { OpenCtx } from './open-state.ts';
 import { gate } from './open-state.ts';
@@ -85,7 +85,7 @@ export function createBoot(c: OpenCtx) {
       return await bootDocument(file, after, chunks);
     } finally {
       chunks.release();
-      paneHostOf().removeAttribute(WORKING);
+      endWorking(paneHostOf(), view.coming(Number.POSITIVE_INFINITY));
       endOpen();
     }
   }

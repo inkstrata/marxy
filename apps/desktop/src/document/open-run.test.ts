@@ -32,6 +32,7 @@ function pane(at: (moment: Moment, file: string) => void) {
     },
     beginOpen: () => () => undefined,
     viewer: () => null,
+    coming: () => null,
     document: () => store,
     clear: () => void (store = null),
     show: async (next: DocumentStore, o: { onMounted(): void }) => {

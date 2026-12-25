@@ -126,6 +126,13 @@ export interface SliceOptions {
   readonly budgetMs?: number;
   /** Asked after each yield: true abandons the render by throwing `Abandoned` (the pane it was for is gone). */
   readonly aborted?: () => boolean;
+  /**
+   * Given each of `pieces` as it is made, sanitised, in order: for a page that is put together while it is rendered. The
+   * render can still answer null after some were given (an element the sanitiser found open): the caller renders whole then.
+   */
+  readonly onPiece?: (html: string) => void;
+  /** `document` is the first part of a longer one: no list of notes is drawn, as it goes after the last block. */
+  readonly part?: boolean;
 }
 
 /**
@@ -138,7 +145,7 @@ export interface SliceOptions {
  * run; the list of notes is drawn once, after the last run, as the whole render draws it after the last block.
  */
 export async function renderDocumentSafeHtmlInSlices(document: Document, options: SliceOptions): Promise<SlicedRenderResult | null> {
-  const { yieldNow, budgetMs = 3, aborted } = options;
+  const { yieldNow, budgetMs = 3, aborted, onPiece } = options;
   const policy = options.policy ?? DEFAULT_POLICY;
   const blocks = document.children;
   // A document too deep to typeset is rendered whole, as the source it is shown as.
@@ -151,6 +158,12 @@ export async function renderDocumentSafeHtmlInSlices(document: Document, options
   const footnotes = footnoteNumbers(document);
 
   const pieces: string[] = [];
+  const add = (html: string): void => {
+    pieces.push(html);
+    onPiece?.(html);
+  };
+  // Before the first piece is given out: a document that cannot be made in runs should say so before any of it is used.
+  if (onPiece && !blocks.every(rawTagsBalanced)) return null;
   const islandRemoved: RenderRemoval[] = [];
   const passRemoved: RenderRemoval[] = [];
   let at = 0;
@@ -167,7 +180,7 @@ export async function renderDocumentSafeHtmlInSlices(document: Document, options
       const pass = sanitizeHtml(rendered, withNames, { provenanceNames: secret, remoteAttr });
       // A run the sanitiser ended with an element open took the rest of the document with it in a whole render.
       if (pass.removed.some((r) => r.what === 'truncation')) return null;
-      pieces.push(publish(pass.html, secret, remoteAttr));
+      add(publish(pass.html, secret, remoteAttr));
       pushAll(passRemoved, pass.removed);
     }
     pushAll(islandRemoved, islands);
@@ -178,13 +191,13 @@ export async function renderDocumentSafeHtmlInSlices(document: Document, options
       if (aborted?.()) throw new Abandoned();
     }
   }
-  if (footnotes.size > 0) {
+  if (footnotes.size > 0 && options.part !== true) {
     // Every block was balanced, so the sanitiser's stack is empty here, as it is after a whole render's last block.
     // The definitions' island removals came with their runs, at their place in the bytes; only the list's own are new.
     const { document: prepared } = sanitizeBlockIslands({ ...document, children: listedFootnotes(document) }, policy, remoteAttr);
     const pass = sanitizeHtml(renderToUnsanitisedHtml(prepared, { provenance: secret, headingIds }), withNames, { provenanceNames: secret, remoteAttr });
     if (pass.removed.some((r) => r.what === 'truncation')) return null;
-    pieces.push(publish(pass.html, secret, remoteAttr));
+    add(publish(pass.html, secret, remoteAttr));
     pushAll(passRemoved, pass.removed);
   }
   const removed: RenderRemoval[] = [...islandRemoved, ...passRemoved];

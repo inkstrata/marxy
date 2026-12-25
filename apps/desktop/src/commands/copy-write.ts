@@ -4,6 +4,8 @@
 // the same copy goes through `clipboardWrite`, and the notice is unchanged. Nothing is read from the pasteboard.
 import type { ClipboardRep } from '@marxy/shell-api';
 import type { AppContext } from './registry.ts';
+import { stillArriving } from '../render/progressive.ts';
+import { selectsAll } from '../selection/copy-text.ts';
 
 const TEXT = 'public.utf8-plain-text';
 const HTML = 'public.html';
@@ -34,6 +36,14 @@ export async function writeCopy(ctx: AppContext, rep: CopyRep, label: string): P
   if (ctx.renderedPage?.()?.article.classList.contains('marxy-log-filter-busy')) {
     ctx.closePalette();
     ctx.showNotice('Still filtering this log · nothing was copied · try again when the filter is done', { kind: 'refused' });
+    return false;
+  }
+  // Select all is the whole document, and the end of a big one can still be on its way.
+  const page = ctx.renderedPage?.();
+  const { selection } = ctx;
+  if (page && selection.kind === 'text' && selection.range && stillArriving(page.article) && selectsAll(selection.range, page.article)) {
+    ctx.closePalette();
+    ctx.showNotice('Still reading this file · nothing was copied · try again when it is all here', { kind: 'refused' });
     return false;
   }
   const reps: ClipboardRep[] = [{ type: TEXT, bytes: encoder.encode(rep.text) }];

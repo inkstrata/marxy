@@ -20,7 +20,7 @@ import type { TrustController } from '../trust/controller.ts';
 import type { RenderedView } from '../view/rendered-view.ts';
 import type { DocumentWatch } from './live-reload.ts';
 import type { PaneViewer } from '../viewers/types.ts';
-import { WORKING } from '../render/working.ts';
+import { endWorking } from '../render/working.ts';
 import type { Spelling } from '../files/spelling.ts';
 import type { StoreRegistry } from './registry.ts';
 import { type DocumentSnapshot, type DocumentStore } from './store.ts';
@@ -318,7 +318,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       await c.viewer.showFailed(file, e);
       return false;
     } finally {
-      paneHostOf().removeAttribute(WORKING);
+      endWorking(paneHostOf(), view.coming(Number.POSITIVE_INFINITY));
       endOpen();
     }
   }

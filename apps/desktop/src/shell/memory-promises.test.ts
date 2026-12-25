@@ -22,6 +22,10 @@ function host(): SuiteHost {
       shell.emit([{ kind: 'removed', path }]);
     },
     async rename(from, to) {
+      if (!shell.hasFile(from)) {
+        for (const name of shell.namesIn(from)) await elsewhere.rename(`${from}/${name}`, `${to}/${name}`);
+        return;
+      }
       shell.plant(to, shell.bytesAt(from)!);
       shell.remove(from);
       shell.emit([{ kind: 'renamed', path: from, to }]);

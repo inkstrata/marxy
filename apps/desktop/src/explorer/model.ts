@@ -367,6 +367,50 @@ export function nearestListed(before: readonly Row[], listed: readonly Row[], ke
   return undefined;
 }
 
+/** Whether two entries say the same of a name: what a row, its facts and its place in a sort are made of. */
+export function sameEntry(a: BrowseEntry | undefined, b: BrowseEntry | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  return a.path === b.path && a.isDir === b.isDir && a.size === b.size && a.mtimeMs === b.mtimeMs && a.hidden === b.hidden
+    && a.leftOut === b.leftOut && a.noAccess === b.noAccess && a.onlineOnly === b.onlineOnly && a.link?.to === b.link?.to && a.link?.leads === b.link?.leads;
+}
+
+/** Whether a folder listed again reads as it did, so nothing is drawn again. Both listings are in path order. */
+export function sameListing(a: BrowseListing, b: BrowseListing): boolean {
+  return a.total === b.total && a.entries.length === b.entries.length && a.entries.every((e, i) => sameEntry(e, b.entries[i]));
+}
+
+/**
+ * Where row `at` of `before` stands in `listed`, by name: its own index, or when it is gone that of the next row below it
+ * that is still listed (`listed.length` when none is).
+ */
+export function placeIn(before: readonly Row[], listed: readonly Row[], at: number): number {
+  const where = new Map(listed.map((r, i) => [r.key, i]));
+  for (let i = Math.max(0, at); i < before.length; i++) {
+    const to = where.get(before[i]!.key);
+    if (to !== undefined) return to;
+  }
+  return listed.length;
+}
+
+/** Whether the page may look at `dir` again by itself: not on a network volume (a look goes over the wire) or a disc (it spins up). */
+export function looksItself(dir: string, listing: BrowseListing, volumes: readonly ComputerVolume[]): boolean {
+  if (listing.network) return false;
+  const kind = kindOfVolume(dir, volumes);
+  return kind !== 'network' && kind !== 'disc';
+}
+
+/**
+ * Whether a folder's stamp says that no name in it changed. Not on a stick or a card: most are FAT or exFAT, where a folder's time
+ * may stay as it was while files come and go, so such a folder is listed at every look.
+ */
+export const stampTells = (dir: string, volumes: readonly ComputerVolume[]): boolean => kindOfVolume(dir, volumes) !== 'removable';
+
+function kindOfVolume(dir: string, volumes: readonly ComputerVolume[]): ComputerVolume['kind'] | undefined {
+  const root = rootOf(dir, volumes);
+  return volumes.find((v) => plainPath(v.path) === root)?.kind;
+}
+
 /** The folder that holds `path` (as `plainPath` spells it); null for a root, which nothing holds. */
 export function parentOf(path: string): string | null {
   const at = plainPath(path);
