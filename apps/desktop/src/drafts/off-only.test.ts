@@ -1,0 +1,445 @@
+// What an earlier start kept goes only when a change of the settings turns keeping off, and what is said of it is true: the
+// offer over the real keeper, shelf and settings writer, with config.toml and the data folder in memory. The notices are read
+// and pressed in a small stand-in for the DOM.
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { CONFIG_TEMPLATE } from '@marxy/theme/src/config.ts';
+import { openDocumentStore, type DocumentStore } from '../document/store.ts';
+import { resetReaderKey, restoreReaderConfig, writeReaderKey } from '../theme/reader-config.ts';
+import { noteWritten } from '../theme/written.ts';
+import { createKeeper } from './keeper.ts';
+import { offerDrafts, turnedOff, type Left } from './offer.ts';
+import { digestOf, encodeDraft, keptPlaces } from './record.ts';
+import { createShelf } from './shelf.ts';
+
+const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
+const dec = (b: Uint8Array | undefined): string => new TextDecoder().decode(b);
+const refused = (code: string): Error => Object.assign(new Error(code), { code });
+
+// ---- just what a notice is built and pressed with --------------------------------------------------------------------
+
+class Page {
+  className = '';
+  textContent = '';
+  tabIndex = 0;
+  parentElement: Page | null = null;
+  children: Page[] = [];
+  readonly dataset: Record<string, string> = {};
+  readonly attrs = new Map<string, string>();
+  private readonly on = new Map<string, (() => void)[]>();
+  readonly classList = { contains: (c: string): boolean => this.className.split(' ').includes(c) };
+  get isConnected(): boolean {
+    return this === body || (this.parentElement?.isConnected ?? false);
+  }
+  get lastElementChild(): Page | null {
+    return this.children.at(-1) ?? null;
+  }
+  append(...more: Page[]): void {
+    for (const el of more) {
+      el.remove();
+      el.parentElement = this;
+      this.children.push(el);
+    }
+  }
+  appendChild(el: Page): Page {
+    this.append(el);
+    return el;
+  }
+  remove(): void {
+    if (this.parentElement) this.parentElement.children = this.parentElement.children.filter((c) => c !== this);
+    this.parentElement = null;
+  }
+  contains(el: unknown): boolean {
+    return el === this || this.children.some((c) => c.contains(el));
+  }
+  closest(): Page | null {
+    return null;
+  }
+  matches(): boolean {
+    return false;
+  }
+  focus(): void {}
+  setAttribute(name: string, value: string): void {
+    this.attrs.set(name, value);
+  }
+  removeAttribute(name: string): void {
+    this.attrs.delete(name);
+  }
+  hasAttribute(name: string): boolean {
+    return this.attrs.has(name);
+  }
+  addEventListener(type: string, cb: () => void): void {
+    this.on.set(type, [...(this.on.get(type) ?? []), cb]);
+  }
+  click(): void {
+    for (const cb of this.on.get('click') ?? []) cb();
+  }
+  all(): Page[] {
+    return this.children.flatMap((c) => [c, ...c.all()]);
+  }
+  querySelector(sel: string): Page | null {
+    if (sel.includes('[role="status"]')) return this.children.find((c) => c.attrs.get('role') === 'status') ?? null;
+    return this.all().find((c) => c.classList.contains(sel.slice(1))) ?? null;
+  }
+}
+const body = new Page();
+const world = globalThis as unknown as Record<string, unknown>;
+world.HTMLElement = world.Element = world.Node = Page;
+world.document = { createElement: () => new Page(), createElementNS: () => new Page(), querySelector: () => null, getElementById: () => null, activeElement: null, body };
+// An outcome's clock does not hold the process.
+world.window = { setTimeout: (cb: () => void, ms: number) => setTimeout(cb, ms).unref(), clearTimeout };
+
+// ---- one running copy ------------------------------------------------------------------------------------------------
+
+const CONFIG = '/config/config.toml';
+const until = async (what: string, is: () => unknown): Promise<void> => {
+  for (let i = 0; i < 2000; i++) {
+    if (await is()) return;
+    await new Promise((r) => setTimeout(r, 1));
+  }
+  assert.fail(`never: ${what}`);
+};
+
+/** What another start typed in `name`, which held `# name`. */
+async function draftOf(name: string, typed: string): Promise<Uint8Array> {
+  const file = enc(`# ${name}\n`);
+  return encodeDraft({ path: `/w/${name}`, time: '2026-01-02T10:00:00.000Z', run: 'earlier', over: await digestOf(file), places: keptPlaces([{ from: 2, to: 2, text: enc(typed) }], file), saving: null });
+}
+
+/** A start with what an earlier one left in `names`, and config.toml as `config`. */
+async function running(names: readonly string[], config = '') {
+  const disk = new Map<string, Uint8Array>([[CONFIG, enc(config)]]);
+  for (const [i, name] of names.entries()) {
+    disk.set(`/w/${name}`, enc(`# ${name}\n`));
+    disk.set(`/data/draft-0${i + 1}`, await draftOf(name, `mine in ${name} `));
+  }
+  /** `before` a write: may throw to refuse it, or hold it up. */
+  const hooks = { before: (_path: string, _bytes: Uint8Array): unknown => undefined, isReadable: true };
+  const read = async (path: string): Promise<Uint8Array> => {
+    if (path === CONFIG && !hooks.isReadable) throw refused('permission');
+    const there = disk.get(path);
+    if (!there) throw refused('not-found');
+    return there.slice();
+  };
+  const shell = {
+    can: { ownFolder: true },
+    readFile: read,
+    peekFile: read,
+    readHead: read,
+    markOpened: async () => undefined,
+    configPaths: async () => ({ config: CONFIG, data: '/data' }),
+    readDir: async () => [...disk].filter(([p]) => p.startsWith('/data/')).map(([path, b]) => ({ path, size: b.length, isDir: false })),
+    async writeFileAtomic(path: string, bytes: Uint8Array, expected?: Uint8Array) {
+      await hooks.before(path, bytes);
+      const there = disk.get(path);
+      if (there && expected && Buffer.compare(there, expected) !== 0) throw refused('changed');
+      disk.set(path, bytes.slice());
+    },
+    async writeFileNew(path: string, bytes: Uint8Array) {
+      await hooks.before(path, bytes);
+      if (disk.has(path)) throw refused('exists');
+      disk.set(path, bytes.slice());
+    },
+  };
+  const host = new Page();
+  body.append(host);
+  let shown: DocumentStore | null = null;
+  const store = (): DocumentStore | null => shown;
+  const pane = { host, content: { store, onDocumentChange: () => () => {} }, view: { store, typed: () => null, sourceHasUnfoldedEdits: () => false, sourceHeldApart: () => false } };
+  const panes = { panes: [pane], focused: pane, onSplit: () => {} };
+  const keeper = createKeeper({ shell, panes, ready: Promise.resolve() } as never);
+  const opened: string[] = [];
+  /** Whether a file asked for comes on screen, or a question of its own is in the way. */
+  const doors = { open: false };
+  const offer = offerDrafts({
+    keeper,
+    shell,
+    panes,
+    storeAt: (path: string) => (shown?.snapshot().path === path ? shown : null),
+    openFile: async (path: string, landed: () => void) => {
+      opened.push(path);
+      if (!doors.open) return;
+      shown = openDocumentStore({ writeFileAtomic: shell.writeFileAtomic }, path, disk.get(path)!);
+      landed();
+    },
+    stage: async () => null,
+    openPage: async () => true,
+    openNew: async () => undefined,
+    onDocument: () => () => {},
+    ready: Promise.resolve(),
+  } as never);
+  const notices = (): Page[] => host.querySelector('[role="status"]')?.children ?? [];
+  const texts = (): string[] => notices().map((n) => n.querySelector('.marxy-notice-text')!.textContent);
+  /** What earlier starts typed that the shelf holds, by its file's name; in order. */
+  const kept = (): string[] => [...disk].filter(([p, b]) => p.startsWith('/data/') && b.length > 0).map(([, b]) => /mine in (\w+\.md)/.exec(dec(b))?.[1] ?? '?').sort();
+  const said = (words: string): Promise<void> => until(`a notice with "${words}", in ${JSON.stringify(texts())}`, () => texts().some((t) => t.includes(words)));
+  const press = (words: string, label: string): void => {
+    const notice = notices().find((n) => n.querySelector('.marxy-notice-text')!.textContent.includes(words));
+    const button = notice?.all().find((b) => b.textContent === label);
+    assert.ok(button, `no "${label}" beside "${words}": ${JSON.stringify(texts())}`);
+    button.click();
+  };
+  /** Every job the offer has is done, those a write has just asked for too. */
+  const idle = async (): Promise<void> => {
+    await offer.moved({ from: '/nowhere', to: '/nowhere-else' } as never);
+    await new Promise((r) => setTimeout(r, 5));
+    await offer.moved({ from: '/nowhere', to: '/nowhere-else' } as never);
+  };
+  const row = async (name: string): Promise<Left> => (await offer.left()).find((l) => l.name === name)!;
+  await until('the start has read the shelf', () => offer.waits().drafts === names.length);
+  return {
+    disk, hooks, doors, shell, keeper, offer, opened, store, texts, kept, said, press, idle, row,
+    set: (key: 'keep_unsaved' | 'size', value: string) => writeReaderKey(shell, key, value),
+    byHand: (text: string) => void disk.set(CONFIG, enc(text)),
+    stop: () => {
+      offer.stop();
+      keeper.stop();
+      host.remove();
+    },
+  };
+}
+type Running = Awaited<ReturnType<typeof running>>;
+const TURNED_OFF = 'Keeping unsaved changes was turned off';
+
+const run = (name: string, names: readonly string[], fn: (app: Running) => Promise<void>, config?: string): void =>
+  void test(name, async () => {
+    const app = await running(names, config);
+    try {
+      await fn(app);
+    } finally {
+      app.stop();
+    }
+  });
+
+// ---- only turning it off ---------------------------------------------------------------------------------------------
+
+run('turned off by hand while Marxy runs, a write of another setting takes nothing; turned on and off in Settings, it does', ['a.md', 'b.md'], async (app) => {
+  app.byHand('size = 20\nkeep_unsaved = false\n');
+  await app.set('size', '22');
+  await app.idle();
+  assert.deepEqual(app.kept(), ['a.md', 'b.md']);
+  assert.ok(!app.texts().some((t) => t.includes(TURNED_OFF)));
+  await app.set('keep_unsaved', 'true');
+  await app.set('keep_unsaved', 'false');
+  await app.said(`${TURNED_OFF} · what was kept of a.md and b.md is thrown away`);
+  assert.deepEqual(app.kept(), []);
+  app.press(TURNED_OFF, 'Undo');
+  await until('both are back', () => app.kept().length === 2);
+});
+
+run('two settings written close together: the one behind the turning off is not another, and the one before it does not hide it', ['a.md'], async (app) => {
+  void app.set('size', '22');
+  void app.set('keep_unsaved', 'false');
+  await app.set('size', '24');
+  await app.said(TURNED_OFF);
+  app.press(TURNED_OFF, 'Undo');
+  await until('it is back', () => app.kept().length === 1);
+  // Off as it still is, what the Undo brought back stays through the next write.
+  await app.set('size', '26');
+  await app.idle();
+  assert.deepEqual(app.kept(), ['a.md']);
+});
+
+run('turned off and on again before anything went: nothing goes', ['a.md'], async (app) => {
+  let on = (): void => {};
+  const held = new Promise<void>((r) => (on = r));
+  // An answer that is still at work holds up what the turning off asks for.
+  app.hooks.before = (path) => (path.startsWith('/data/') ? held : undefined);
+  const moving = app.offer.moved({ from: '/w/a.md', to: '/w/c.md' } as never);
+  await app.set('keep_unsaved', 'false');
+  await app.set('keep_unsaved', 'true');
+  on();
+  await moving;
+  await app.idle();
+  assert.deepEqual(app.kept(), ['a.md']);
+  assert.ok(!app.texts().some((t) => t.includes(TURNED_OFF)));
+});
+
+run('a reset of the setting, and its Undo: off as it was before by hand, and what was kept stays', ['a.md'], async (app) => {
+  const prior = app.disk.get(CONFIG)!;
+  const after = await resetReaderKey(app.shell, 'keep_unsaved');
+  assert.equal(dec(after!).includes('keep_unsaved'), false);
+  await restoreReaderConfig(app.shell, prior, { expected: after! });
+  await app.idle();
+  assert.equal(await app.keeper.isOff(), true);
+  assert.deepEqual(app.kept(), ['a.md']);
+}, 'keep_unsaved = false\n');
+
+run('settings that cannot be read, and another file written, take nothing', ['a.md'], async (app) => {
+  // Another program holds config.toml in the moment after the write.
+  noteWritten(CONFIG, enc('keep_unsaved = true\n'), enc('keep_unsaved = false\n'));
+  app.hooks.isReadable = false;
+  await app.idle();
+  app.hooks.isReadable = true;
+  app.byHand('keep_unsaved = false\n');
+  // A look, a theme: whatever it says, it is not the settings.
+  noteWritten('/config/look.toml', enc(''), enc('keep_unsaved = false\n'));
+  noteWritten('/config/themes/mine/theme.css', enc(''), enc(':root { --a: 1 }\n'));
+  // Repaired by the write, and it may have said "off" before.
+  noteWritten(CONFIG, enc('keep_unsaved = false\nsize = = 3\n'), enc('keep_unsaved = false\n'));
+  await app.idle();
+  assert.deepEqual(app.kept(), ['a.md']);
+});
+
+test('what turns it off: on, said or not, before the write, and off after it', () => {
+  const turned = (before: string, after: string, undone = false): boolean => turnedOff({ before: enc(before), after: enc(after), undone });
+  const OFF = 'keep_unsaved = false\n';
+  assert.equal(turned('', OFF), true);
+  assert.equal(turned(CONFIG_TEMPLATE, CONFIG_TEMPLATE + OFF), true);
+  assert.equal(turned('keep_unsaved = true\n', OFF), true);
+  assert.equal(turned('keep_unsaved = "no"\n', OFF), true, 'not a yes or no, and so kept until now');
+  assert.equal(turned('\uFEFFkeep_unsaved = false\r\n', OFF), false);
+  assert.equal(turned(OFF, `${OFF}size = 22\n`), false);
+  assert.equal(turned(OFF, ''), false);
+  assert.equal(turned('', 'keep_unsaved = 0\n'), false);
+  assert.equal(turned('', '[proposals]\nkeep_unsaved = false\n'), false);
+  assert.equal(turned('keep_unsaved =\n', OFF), false, 'not known to have been on');
+  assert.equal(turned('', 'keep_unsaved = false\nsize = = 3\n'), false);
+  assert.equal(turned('', OFF, true), false);
+});
+
+// ---- what is said ----------------------------------------------------------------------------------------------------
+
+for (const [how, on] of [['in Settings', (app: Running) => app.set('keep_unsaved', 'true')], ['by hand', async (app: Running) => app.byHand('')]] as const) {
+  run(`turned on again ${how}, the notice that stands says nothing that is not so, and still has its Undo`, ['a.md'], async (app) => {
+    await app.set('keep_unsaved', 'false');
+    await app.said(TURNED_OFF);
+    await on(app);
+    await app.idle();
+    assert.equal(await app.keeper.isOff(), false);
+    // What happened, and not how the setting is.
+    assert.deepEqual(app.texts(), [`${TURNED_OFF} · what was kept of a.md is thrown away`]);
+    app.press(TURNED_OFF, 'Undo');
+    await until('it is back', () => app.kept().length === 1);
+  });
+}
+
+run('turned off twice: one notice stands, with the way back to what went both times', ['a.md', 'b.md', 'c.md'], async (app) => {
+  // One cannot be emptied the first time.
+  app.hooks.before = (path) => {
+    if (path === '/data/draft-02') throw refused('io');
+  };
+  await app.set('keep_unsaved', 'false');
+  await app.said('what was kept of a.md and c.md is thrown away');
+  await app.said('could not all be thrown away');
+  assert.deepEqual(app.kept(), ['b.md']);
+  await app.said('your changes to b.md');
+  app.hooks.before = () => undefined;
+  await app.set('keep_unsaved', 'true');
+  await app.set('keep_unsaved', 'false');
+  await app.said('what was kept of a.md, c.md and b.md is thrown away');
+  assert.equal(app.texts().filter((t) => t.includes(TURNED_OFF)).length, 1);
+  app.press(TURNED_OFF, 'Undo');
+  await until('all are back', () => app.kept().length === 3);
+});
+
+run('an Undo that fails part way names only what is not back, and its own Undo brings that and nothing twice', ['a.md', 'b.md', 'c.md'], async (app) => {
+  await app.set('keep_unsaved', 'false');
+  await app.said('of a.md, b.md and c.md is thrown away');
+  let room = 1;
+  app.hooks.before = (path) => {
+    if (path.startsWith('/data/') && room-- <= 0) throw refused('io');
+  };
+  app.press(TURNED_OFF, 'Undo');
+  await app.said('Not all of it could be kept again');
+  await app.said(`${TURNED_OFF} · what was kept of b.md and c.md is thrown away`);
+  assert.deepEqual(app.kept(), ['a.md']);
+  assert.equal(app.texts().filter((t) => t.includes(TURNED_OFF)).length, 1);
+  app.hooks.before = () => undefined;
+  app.press(TURNED_OFF, 'Undo');
+  await until('all are back', () => app.kept().length === 3);
+  assert.deepEqual(app.kept(), ['a.md', 'b.md', 'c.md']);
+});
+
+// ---- another running copy, and answers in between ----------------------------------------------------------------------
+
+/** Another running copy that read the shelf when this one did, and has written the draft of a.md again since. */
+async function anotherCopy(app: Running): Promise<Uint8Array> {
+  const other = createShelf(app.shell, async () => '/data');
+  const { drafts } = await other.read();
+  const bytes = await draftOf('a.md', 'mine in a.md, and more ');
+  assert.equal((await other.rewrite(drafts[0]!, bytes)).result, 'kept');
+  return bytes;
+}
+
+run('a draft another copy of Marxy wrote again is not taken or named, and Undo keeps no old one beside it', ['a.md', 'b.md'], async (app) => {
+  const theirs = await anotherCopy(app);
+  await app.set('keep_unsaved', 'false');
+  await app.said(`${TURNED_OFF} · what was kept of b.md is thrown away`);
+  assert.deepEqual(app.disk.get('/data/draft-01'), theirs);
+  app.press(TURNED_OFF, 'Undo');
+  await until('b.md is back', () => app.kept().length > 1);
+  await app.idle();
+  assert.deepEqual(app.kept(), ['a.md', 'b.md']);
+  assert.deepEqual(app.disk.get('/data/draft-01'), theirs);
+});
+
+run('one is the other copy’s and one cannot be emptied: that is said, and the one still here is asked about', ['a.md', 'b.md'], async (app) => {
+  await app.said('2 documents were saved');
+  await anotherCopy(app);
+  app.hooks.before = (path) => {
+    if (path === '/data/draft-02') throw refused('io');
+  };
+  await app.set('keep_unsaved', 'false');
+  await app.said('could not all be thrown away');
+  await app.said('your changes to b.md');
+  assert.ok(!app.texts().some((t) => t.includes(TURNED_OFF)));
+  assert.deepEqual(app.kept(), ['a.md', 'b.md']);
+});
+
+run('nor is it said to be thrown away by one answer, or counted by "Throw away unsaved changes"; the next is asked about', ['a.md', 'b.md', 'c.md'], async (app) => {
+  const theirs = await anotherCopy(app);
+  (await app.row('a.md')).throwAway!();
+  await app.said('Left as it is · another copy of Marxy has changed it since');
+  assert.ok(!app.texts().includes('Thrown away'));
+  assert.equal(app.offer.waits().drafts, 2, 'it is the other copy’s now');
+  await app.said('2 documents were saved: b.md and c.md');
+  app.disk.set('/data/draft-02', await draftOf('b.md', 'mine in b.md, again '));
+  assert.deepEqual(await app.offer.throwAll(), { thrown: 1, errors: [] });
+  assert.deepEqual(app.kept(), ['a.md', 'b.md']);
+  assert.deepEqual(app.disk.get('/data/draft-01'), theirs);
+});
+
+run('one the reader asks back while the ones before it go is not thrown away, and is asked about again when it could not go back', ['a.md', 'b.md'], async (app) => {
+  const { answer } = await app.row('b.md');
+  let pressed = false;
+  app.hooks.before = (path) => {
+    if (path !== '/data/draft-01' || pressed) return;
+    pressed = true;
+    answer!.run();
+  };
+  await app.set('keep_unsaved', 'false');
+  await app.said(`${TURNED_OFF} · what was kept of a.md is thrown away`);
+  await until('b.md is opened', () => app.opened.includes('/w/b.md'));
+  assert.deepEqual(app.kept(), ['b.md']);
+  await app.said('your changes to b.md');
+});
+
+run('one asked back in the very moment it is thrown away goes into its document, and Undo keeps no old one beside that', ['a.md', 'b.md'], async (app) => {
+  const { answer } = await app.row('b.md');
+  app.doors.open = true;
+  let emptied = false;
+  app.hooks.before = async (path) => {
+    if (path !== '/data/draft-02' || emptied) return;
+    emptied = true;
+    answer!.run();
+  };
+  await app.set('keep_unsaved', 'false');
+  await app.said('Your changes are back in b.md');
+  assert.equal(dec(app.store()!.snapshot().buffer.bytes), '# mine in b.md b.md\n');
+  await app.set('keep_unsaved', 'true');
+  await until('b.md is kept as its document has it', () => app.kept().length === 1);
+  app.press(TURNED_OFF, 'Undo');
+  await until('a.md is back', () => app.kept().includes('a.md'));
+  await app.idle();
+  assert.deepEqual(app.kept(), ['a.md', 'b.md']);
+});
+
+run('a window that closes in the middle keeps what had not gone', ['a.md', 'b.md'], async (app) => {
+  app.hooks.before = (path) => {
+    if (path === '/data/draft-01') app.offer.stop();
+  };
+  await app.set('keep_unsaved', 'false');
+  await app.idle();
+  assert.deepEqual(app.kept(), ['b.md']);
+});

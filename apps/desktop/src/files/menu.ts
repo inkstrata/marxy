@@ -226,7 +226,8 @@ export function tickedMenu(ask: TickedAsk, place: FilePlace, env: FileEnv): File
     run: () => void (async () => {
       // One at a time: opens started together are asked past by the next (newest wins), so only the last would land.
       // The last opened has the focus: the first, so the reader lands where the list starts. A file the reader asks
-      // for meanwhile wins, whenever it is asked for: the run (`OpenRun`) stops there and takes nothing more.
+      // for meanwhile wins, whenever it is asked for: the run (`OpenRun`) stops there and takes nothing more. Each settles
+      // only once the question it puts up over unsaved changes is answered (`OpenOptions.run`), and Dismiss stops the run.
       const all = openRun();
       for (const p of paths.slice(1)) {
         await env.open(p, { stay: true, run: all });
