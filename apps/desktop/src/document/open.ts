@@ -345,15 +345,17 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
    * Asks over the unsaved edits of the document on screen for an open that waits for the answer: one that stopped over typing
    * (`openReplacing` resolved true), whose `go` opens the file again, unasked, or one of a run. `stay` runs on Dismiss (or when
    * the question goes unanswered). Where nothing would be lost (the document shows in another pane too) it goes on at once.
+   * `passed` says that something newer was asked for: typed in while the answer's save ran, the document is not asked about again.
    * Neither runs on the queue an open holds: the reader's answer is not waited for there.
    */
-  function ask(go: () => void | Promise<void>, stay: () => void): void {
+  function ask(go: () => void | Promise<void>, stay: () => void, passed?: () => boolean): void {
     s.asking++;
+    s.askedAt = s.requests;
     const over = (then: () => void | Promise<void>) => (): void | Promise<void> => {
       s.asking--;
       return then();
     };
-    if (!confirmLeaveDocument(view, over(go), over(stay))) void over(go)();
+    if (!confirmLeaveDocument(view, over(go), over(stay), passed)) void over(go)();
   }
 
   /** `openReplacing` for an entry with no callbacks: typing during its read is asked about, and the answer opens the file again. */
@@ -384,9 +386,13 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     if (group?.last && (group.last.of !== s || group.last.request !== s.requests)) group.stopped = true;
     if (group?.stopped) return Promise.resolve();
     // The document on screen asked for while the question over its own edits stands (its row clicked, a heading in it) asks for
-    // nothing newer than the open the question holds: the reader looks at the page, and their answer still opens that file.
-    const stays = s.asking > 0 && file === currentPath();
+    // nothing newer than the open the question holds: the reader looks at the page, and their answer still opens that file. Not
+    // where something else was asked for since: that one is what the click takes back.
+    const stays = s.asking > 0 && s.askedAt === s.requests && file === currentPath();
     if (!stays) s.requests++;
+    const request = s.requests;
+    /** Something newer was asked for: this open has no page to come to. A scratch document is never given up. */
+    const passed = (): boolean => !opts?.scratch && s.requests !== request;
     if (group) group.last = { of: s, request: s.requests };
     const run = () => {
       // A scratch document is made from bytes already in hand, and its callers wait for it to land: it is never given up.
@@ -404,6 +410,12 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
         } finally {
           s.running = 0;
         }
+        // Typed over while it was read, and another file asked for since: that one asks, and its question is not taken down.
+        if (typed && passed()) {
+          if (group) group.stopped = true;
+          opts?.onGivenUp?.();
+          return;
+        }
         // Typed over while it was read: the reader is asked, inside this open (its callbacks wait for the answer and run once,
         // with the outcome), and the queue is left free meanwhile.
         if (typed) {
@@ -412,7 +424,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
               () =>
                 void serially(async () => {
                   // Asked past while the question stood: the newer open has the page, and this one never lands.
-                  if (givenUp()) opts?.onGivenUp?.();
+                  if (passed() || givenUp()) opts?.onGivenUp?.();
                   else await attempt();
                 }).finally(done),
               () => {
@@ -420,6 +432,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
                 opts?.onGivenUp?.();
                 done();
               },
+              passed,
             ),
           );
           return;
@@ -464,7 +477,15 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     // document: the guard finds the pane by its view.
     const leave = (): Promise<void> => {
       if (file === currentPath() || !c.save.hasUnsavedChanges()) return run();
-      if (!group) return confirmLeaveDocument(view, run) ? Promise.resolve() : run();
+      if (!group) {
+        const over = s.current;
+        let gone = Promise.resolve();
+        // Asked past while the answer's save ran: the newer open has the page, and maybe typing of its own. A scratch document
+        // comes to whatever page there is by then, and asks over that one's edits if it is another.
+        const go = (): Promise<void> => (gone = passed() ? Promise.resolve() : s.current === over ? run() : leave());
+        ask(go, () => undefined, passed);
+        return gone;
+      }
       // One of a run: the next would put its own question in this one's place, so it waits for the answer.
       return new Promise<void>((done, failed) => {
         const stop = (): void => {
@@ -472,15 +493,14 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
           done();
         };
         // Asked past while the answer's save ran: the newer open has the page.
-        ask(() => (group.last?.request === s.requests ? run().then(done, failed) : stop()), stop);
+        ask(() => (passed() ? stop() : run().then(done, failed)), stop, passed);
       });
     };
     // Edits a save is just now writing are asked about only if it leaves them unsaved, or is taking too long to wait for.
     if (s.saving?.store !== s.current || file === currentPath()) return leave();
-    const request = s.requests;
     return s.saving.over.then(() => {
-      // Asked past while it waited, or its pane closed: nothing was recorded for it. A scratch document is never given up.
-      if (!s.closed && (opts?.scratch || s.requests === request)) return leave();
+      // Asked past while it waited, or its pane closed: nothing was recorded for it.
+      if (!s.closed && !passed()) return leave();
       if (group) group.stopped = true;
     });
   }
