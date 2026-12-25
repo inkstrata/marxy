@@ -493,6 +493,68 @@ h5, h6 { font-style: italic; font-synthesis: none; }
 
 /* Text blocks: half a line apart, so every top lands on the grid unit. */
 p, ul, ol, dl, blockquote, table, figure { margin: 0 0 var(--marxy-half); }
+/* Findings (render/findings.ts): an item or a heading of a report that opens with an id. The id hangs in the margin where
+   the bullet was, small and in the mono face, so the ids make one column to run an eye down; the tag after it is as quiet;
+   the sentence is as the author wrote it. The box is as wide as the list's longest id and half an em, and holds the text's
+   own strut, so the id stands on the line's baseline; it is a float with no advance, so the first line starts at the text's
+   edge, and a pixel under a line high, so it never pushes a second one. It hangs by the list marker's rule, to half a gutter
+   from the pane's edge: a list indents by what the margin cannot hold, but for a remainder under 4 px. */
+:where(.marxy-findings, .marxy-finding) {
+  --marxy-id-size: round(calc(var(--marxy-size-body) * 0.75), 1px);
+  --marxy-id-box: calc(var(--marxy-id-chars) * 0.6 * var(--marxy-id-size) + var(--marxy-size-body) * 0.5);
+  --marxy-id-face: var(--marxy-font-text);
+  --marxy-id-strut: var(--marxy-size-body);
+  --marxy-id-line: var(--lb);
+}
+ul:where(.marxy-findings) { padding-inline-start: var(--marxy-id-box); }
+:is(.marxy-article, .marxy-article > :where(div[data-marxy-s]:not(.marxy-part))) > ul:where(.marxy-findings) {
+  --marxy-id-indent: round(down, max(0px, var(--marxy-id-box) - var(--marxy-room-start) - var(--marxy-gutter) / 2), 4px);
+  padding-inline-start: var(--marxy-id-indent);
+}
+li:where(.marxy-finding) { margin-block-end: var(--marxy-half); list-style: none; }
+.marxy-hung {
+  float: inline-start;
+  box-sizing: border-box;
+  width: var(--marxy-id-box);
+  height: calc(var(--marxy-id-line) * 0.96);
+  margin-inline-start: calc(-1 * var(--marxy-id-box));
+  font-family: var(--marxy-id-face);
+  font-size: var(--marxy-id-strut);
+  line-height: var(--marxy-id-line);
+  white-space: pre;
+}
+.marxy-id, .marxy-tag { color: var(--marxy-color-text-secondary); font-weight: var(--marxy-wght); line-height: 0; }
+.marxy-id {
+  --marxy-wght: calc(var(--marxy-weight-body) + var(--marxy-weight-offset));
+  font-family: var(--marxy-font-mono);
+  font-size: var(--marxy-id-size);
+  font-style: normal;
+  font-feature-settings: "calt" 0, "liga" 0;
+  letter-spacing: 0;
+  white-space: pre;
+}
+.marxy-tag { --marxy-wght: calc(500 + var(--marxy-weight-offset)); font-size: 0.82em; letter-spacing: 0.02em; }
+.marxy-separator { width: 0; margin: 0; }
+.marxy-separator > .marxy-id { font-size: 0; }
+/* A heading must not start at an edge of its own, so its id hangs whole or not at all: where the margin cannot hold the box
+   (`--marxy-id-hang` is then 0, else the box) the float stands at the text's edge, before the words, its separator shown. */
+:is(h2, h3, h4):where(.marxy-finding) {
+  --marxy-id-room: 0px;
+  --marxy-id-hang: min(var(--marxy-id-box), max(0px, (var(--marxy-id-room) - var(--marxy-id-box)) * 1000));
+  --marxy-id-face: var(--marxy-font-heading);
+}
+h2:where(.marxy-finding) { --marxy-id-strut: var(--marxy-size-h2); --marxy-id-line: var(--marxy-line-h2); }
+:is(.marxy-article, .marxy-article > :where(div[data-marxy-s]:not(.marxy-part))) > :is(h2, h3, h4):where(.marxy-finding) { --marxy-id-room: calc(var(--marxy-room-start) + var(--marxy-gutter) / 2); }
+.marxy-finding:is(h2, h3, h4) .marxy-hung {
+  --marxy-id-gap: min(var(--marxy-size-body) * 0.4, var(--marxy-id-box) - var(--marxy-id-hang));
+  width: auto;
+  min-width: var(--marxy-id-hang);
+  margin-inline: calc(-1 * var(--marxy-id-hang)) var(--marxy-id-gap);
+}
+.marxy-finding:is(h2, h3, h4) .marxy-joined { margin-inline-end: 0; }
+.marxy-finding:is(h2, h3, h4) .marxy-separator { min-width: 0; margin-inline-start: 0; }
+.marxy-finding:is(h2, h3, h4) .marxy-separator > .marxy-id { font-size: min(var(--marxy-id-size), var(--marxy-id-box) - var(--marxy-id-hang)); }
+
 dd { margin: 0 0 0 calc(var(--lb) * 1.25); }
 dt { --marxy-wght: calc(var(--marxy-weight-heading) + var(--marxy-weight-offset)); font-weight: var(--marxy-wght); }
 
@@ -1032,7 +1094,6 @@ th:where([data-marxy-kind="report"] .marxy-article table:not(.marxy-reading-tabl
   color: var(--marxy-color-text-secondary);
 }
 .marxy-name { white-space: nowrap; }
-.marxy-name > wbr { white-space: normal; }
 
 /* A scrolling table is reachable from the keyboard (the app gives it tabindex) and shows where focus is. */
 :is(pre, table):focus-visible { outline: 2px solid var(--marxy-color-accent); outline-offset: 2px; }
