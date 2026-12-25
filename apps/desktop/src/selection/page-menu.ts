@@ -10,11 +10,10 @@ import type { ContextMenu, MenuProvider } from '../menu/context.ts';
 import { buildAppContext, menuAnchorFor, openPalette } from './bind.ts';
 import { isAllActionsRow, verbMenuLabel, verbMenuRows, type MenuAnchor, type VerbMenuRow } from './verb-menu.ts';
 import { linkKind, selectedLinkUrl } from './link-address.ts';
-import { localLinkTarget } from './link-target.ts';
 import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu } from '../files/menu.ts';
 import { fileTypeOf } from '@marxy/core';
-import { lookAt } from '../names/there.ts';
+import { followLinkFrom, linkHere, readLink } from '../names/follow.ts';
 import { notify } from '../notices/index.ts';
 
 function rectHasPoint(rect: DOMRect, x: number, y: number): boolean {
@@ -30,29 +29,35 @@ function rangeHasPoint(range: Range | undefined, x: number, y: number): boolean 
 
 /**
  * A link to a file: the file menu's rows for where it leads (files/menu.ts), after the link's own and without the ones
- * it already has (Go is the link's, Copy address its link). None for any other selection, or a link Marxy would refuse.
+ * it already has (Go is the link's, Copy address its link). None for any other selection, a link Marxy would refuse, or
+ * one that could be several files: Go gives the list.
  */
 function linkFileRows(handle: AppHandle, ctx: AppContext, taken: readonly VerbMenuRow[]): VerbMenuRow[] {
   const url = selectedLinkUrl(ctx.selection);
   const from = handle.currentPath();
   if (url === null || from === null || linkKind(url) !== 'file') return [];
-  const local = localLinkTarget(from, url, handle.imageRoot(from));
-  if ('refused' in local || local.target === from) return [];
+  const { names } = handle;
+  const link = readLink(from, url, names.root(from));
+  const found = linkHere(from, url, names.root(from), names.here());
+  if ('refused' in link || 'refused' in found || found.leads.length > 1) return [];
+  const lead = found.leads[0];
+  const target = lead?.path ?? link.target;
+  if (target === from) return [];
   const titles = new Set(taken.map((r) => r.title));
   // A folder is told by the slash after it, or by the files the index holds under it: nothing asks the disk for a menu. A
   // name that says neither (`../dist`, which no index lists) has no rows of its own; Go looks, and opens what it is.
-  const under = `${local.target}/`;
-  // scale: one pass over the index's paths, once per right-click on a link to a file
-  const folder = /\/(?:[?#]|$)/.test(url) || handle.index.entries().some((e) => e.path.startsWith(under));
-  if (!folder && fileTypeOf(local.target) === undefined && !handle.index.entries().some((e) => e.path === local.target)) return [];
-  const rows = fileMenu({ path: local.target, folder }, 'link', fileEnvOf(handle)).rows.filter((r) => !titles.has(r.title));
-  // What a row hands over is looked at first, as Go looks: a symlink takes no verb out of the repository either.
-  const looked = (run: () => void | Promise<void>) => async (): Promise<void> => {
-    const there = await lookAt(handle.shell, local.target, handle.imageRoot(from));
-    if ('refused' in there) notify({ kind: 'refused', text: there.refused });
-    else await run();
+  const folder = lead?.folder ?? /\/(?:[?#]|$)/.test(url);
+  if (!folder && lead === undefined && fileTypeOf(target) === undefined) return [];
+  const rowsFor = (path: string, isFolder: boolean): VerbMenuRow[] => fileMenu({ path, folder: isFolder }, 'link', fileEnvOf(handle)).rows.filter((r) => !titles.has(r.title));
+  // What a row hands over is looked at first, as Go looks: a symlink takes no verb out of the repository either, and a file
+  // the index had not heard of is the one the row acts on.
+  const looked = (row: VerbMenuRow) => async (): Promise<void> => {
+    const to = await followLinkFrom(names, from, url);
+    if (to.kind === 'none') notify({ kind: 'refused', text: to.say });
+    else if (to.kind === 'choose') notify({ kind: 'refused', text: `${to.name} could now be any of ${to.among.length} files · nothing was opened · Go lists them.` });
+    else if (to.kind === 'open') await (to.path === target ? row : rowsFor(to.path, to.folder).find((r) => r.title === row.title))?.run?.();
   };
-  return rows.map((r) => (r.group === 'copy' || r.run === undefined ? r : { ...r, run: looked(r.run) }));
+  return rowsFor(target, folder).map((r) => (r.group === 'copy' || r.run === undefined ? r : { ...r, run: looked(r) }));
 }
 
 /**

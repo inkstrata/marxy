@@ -126,6 +126,13 @@ for (const width of [620, 1200, 1800])
       const small = await page.evaluate(broken);
       assert.ok(small.runs >= 9, `${small.runs} runs read`);
       assert.deepEqual(wrong(small), []);
+      // Where there is no room the path does go on to the next line, so it holds no column open.
+      if (width === 620) {
+        const path = small.out.find(([cut]) => cut.startsWith('apps/'))?.[0] ?? '';
+        assert.match(path, /^(apps|desktop|src-tauri|src|commands|\/|\|)+\/\|/, 'the path is broken after a slash');
+        const column = await page.evaluate(() => document.querySelector('#doc tbody tr:nth-child(2) td:nth-child(2)').getBoundingClientRect().width);
+        assert.ok(column < 330, `the column of paths is ${column} px: its longest piece, not its longest path`);
+      }
       // A long page of the same kind, with dozens of tables.
       await page.evaluate(() => window.__marxyHandle.open('/r/long.md'));
       await app.contentComplete();

@@ -7,6 +7,7 @@ import { viewerChanged } from './signal.ts';
 import type { ViewerRows } from './types.ts';
 import { n2, type ArchiveCtx } from './archive-state.ts';
 import { composing } from '../keys/event.ts';
+import { keyOwner } from '../keys/owner.ts';
 
 export interface FilterApi {
   /** A node the filter keeps: a matching file, or a folder that holds one. */
@@ -70,7 +71,7 @@ export function createFilter(c: ArchiveCtx): FilterApi {
     if (!s.host || s.mode !== 'rendered' || state.asCard || !c.focused()) return;
     const t = e.target instanceof Element ? e.target : null;
     // A closed Line keeps the focus in its field until the page takes it: that field is not one being typed in.
-    if (document.querySelector('dialog[open], .marxy-verb-menu')) return;
+    if (keyOwner() !== 'page') return;
     if (!t?.closest('dialog:not([open])') && t?.closest('input, textarea, select, [contenteditable], [role="dialog"], [role="menu"]')) return;
     e.preventDefault();
     e.stopPropagation();
