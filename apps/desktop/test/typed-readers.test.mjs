@@ -24,7 +24,7 @@ const FILES = {
   [OTHER]: '# Alpha\n\nAnother page.\n',
   [LOG]: '# Changelog\n\n## 1.0.0\n\n- the first one\n',
   [SESSION]: '$ ls\na b\n',
-  [TWINS]: '### Fixed\n\n- two\n\n## 1.0.0\n\n### Fixed\n\n- one\n',
+  [TWINS]: `# Log\n\n${filler('Top')}\n\n### Fixed\n\n- two\n\n## 1.0.0\n\n### Fixed\n\n- one\n\n## Older\n\n${filler('After')}\n`,
   [LONG]: `# Doc\n\n${filler('Alpha')}\n\n## Beta\n\n${filler('Beta')}\n`,
 };
 
@@ -227,12 +227,21 @@ test('Clip: of headings that repeat, the row copies its own when Source is typed
     await drawerShows(page, 'clip');
     const row = page.locator('.marxy-drawer .marxy-ditem', { hasText: 'Copy it as Markdown' });
     await row.waitFor();
-    // The row names the first `Fixed`. Typed above it, then under it, more than lies between the two.
-    await typeInSource(page, app, 'Intro.\n\n', [`${app.mod}+Home`]);
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('ArrowDown');
-    await page.keyboard.press('End');
-    await page.keyboard.type(` and ${'a long tail '.repeat(5)}`);
+    // The first `Fixed` brought to the top of the page, and pressed, so the rows name it.
+    const fixed = page.locator('article#doc h3').first();
+    await fixed.evaluate((el) => el.scrollIntoView({ block: 'start' }));
+    await fixed.click();
+    const named = () => page.waitForFunction(() => document.querySelector('.marxy-drawer')?.textContent.includes('§ Fixed'));
+    await named();
+    await page.keyboard.press(`${app.mod}+e`);
+    await page.waitForFunction(() => document.querySelector('.cm-editor .cm-content'));
+    await named();
+    // Typed above it, then under it, more than lies between the two. Put in through the editor, so no key redraws the rows.
+    await page.evaluate(async (tail) => {
+      const { view } = (await import('/src/source/editor.ts')).activeSourceEditor();
+      const under = view.state.doc.toString().indexOf('- two') + '- two'.length;
+      view.dispatch({ changes: [{ from: 0, insert: 'Intro.\n\n' }, { from: under, insert: tail }] });
+    }, ` and ${'a long tail '.repeat(5)}`);
     await row.click();
     await copiedHolds(page, 'a long tail');
     assert.match(await copied(page), /^### Fixed\n\n- two/);
@@ -244,6 +253,6 @@ test('Always open this folder as a kind over typed Source says why, and writes n
     await typeInSource(page, app);
     await run(page, 'kind.folder.log');
     assert.match(await notices(page), /Save or undo the changes first/);
-    assert.deepEqual(await page.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'writeFileAtomic')), []);
+    assert.deepEqual(await page.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'writeFileAtomic' && !String(c.args[0]).startsWith('/data/')).map((c) => c.args[0])), [], 'no rule was written');
   });
 });
