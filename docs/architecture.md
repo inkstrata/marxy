@@ -278,8 +278,9 @@ read, and the card's `checked` row says the rest was not.
 - **What changed** (`apps/desktop/src/since/since.ts`, on the panes as `panes().since`): for each file a tab holds,
   the bytes the reader last had in front of them, kept across rewrites until what is new is seen, a save of their own
   or the tab's end; in memory only, no file over 8 MB and 32 MB in all for tabs behind. Core's `changedPlaces`
-  (`diff/places.ts`) finds the places, 200 ms after the last rewrite; `since/marks.ts` draws them in a layer of its own
-  while `w` walks through them, `frame/since-chip.ts` is the word in the head.
+  (`diff/places.ts`) finds the places, 200 ms after the last rewrite; `since/edits.ts` takes what the reader
+  typed in Source apart into its edits, so that a place between them moves with the text; `since/marks.ts` draws the
+  places in a layer of its own while `w` walks through them, `frame/since-chip.ts` is the word in the head.
   The view stays at the end when it was at the end (`atEnd`, `followEnd`).
 - **Closing** (`apps/desktop/src/close.ts`): unsaved work is asked about by a notice in its pane, never a
   modal; quitting walks every unsaved document.
