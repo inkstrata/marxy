@@ -4,6 +4,7 @@ import { fileTypeFor, type ContentSignals } from '@marxy/core/src/kind/registry.
 import { basename, extensionOf } from '@marxy/core/src/index-model/paths.ts';
 import { encryptedWhy } from '@marxy/core/src/viewer/tables.ts';
 import { imageFactsFromBytes } from '@marxy/core/src/viewer/image-facts.ts';
+import { noFactsWords } from '@marxy/core';
 import type { ImageFacts } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import type { KitContext } from '../kits/context.ts';
@@ -85,10 +86,13 @@ export async function createViewer(o: ViewerInputs): Promise<PaneViewer> {
     if ('book' in setup) return createSheetViewer({ shell, file, book: setup.book, place: o.place });
     return createCardViewer({ shell, file, place: o.place, why: setup });
   }
-  // An RTF file is text: its page is drawn from the store's bytes, wherever they came from.
-  if (viewer === 'office' && o.text && /\.rtf$/i.test(path)) {
+  // An RTF file is text: its page is drawn from the store's bytes, wherever they came from. One held in memory whose raw
+  // bytes make it no text (after `\bin`) has no store: its own bytes are there, when they are all held.
+  const held = entry ? heldEntry(path) : null;
+  const bytes = o.text ?? (held && held.size === undefined ? () => held.bytes : undefined);
+  if (viewer === 'office' && bytes && type.id === 'rtf') {
     const { createOfficeViewer, openRtfFrom } = await import('./office.ts');
-    const setup = await openRtfFrom(o.text, path);
+    const setup = await openRtfFrom(bytes, o.text ? path : null);
     if ('reading' in setup) return createOfficeViewer({ shell, file, setup, text: o.text, paneHost: o.embed ? undefined : o.paneHost, place: o.place });
     return createCardViewer({ shell, file, place: o.place, why: setup });
   }
@@ -158,9 +162,9 @@ export async function createViewer(o: ViewerInputs): Promise<PaneViewer> {
   }
   if (viewer === 'media') {
     const { createMediaViewer, mediaFactsFor, mediaPageFor } = await import('./media.ts');
-    const facts = await mediaFactsFor(shell, file);
-    if (mediaPageFor(file, facts)) return createMediaViewer({ shell, file, facts, place: o.place });
-    return createCardViewer({ shell, file, place: o.place, why: { kicker: 'A recording the app cannot read', line: 'Its container is not one the app reads, and no player here knows its kind.' } });
+    const read = await mediaFactsFor(shell, file);
+    if (mediaPageFor(file, read.facts)) return createMediaViewer({ shell, file, ...read, place: o.place });
+    return createCardViewer({ shell, file, place: o.place, why: { kicker: 'A recording the app cannot read', line: read.unread ? noFactsWords(extensionOf(path), read.unread) : 'Its container is not one the app reads, and no player here knows its kind.' } });
   }
   if (type.id === 'shortcut') {
     const { openShortcutFor } = await import('./shortcut.ts');
@@ -175,8 +179,7 @@ export async function createViewer(o: ViewerInputs): Promise<PaneViewer> {
   if (type.id === 'certificate') {
     const { openCertFor } = await import('./cert.ts');
     const setup = await openCertFor(shell, file, o.text);
-    const about = 'about' in setup ? { about: setup.about } : 'why' in setup ? { why: setup.why } : {};
-    const card = createCardViewer({ shell, file, place: o.place, ...about });
+    const card = createCardViewer({ shell, file, place: o.place, ...setup });
     if (!o.text) return card;
     // A PEM is text: Source is its own lines in the editor, and the viewer draws Read only.
     return { ...card, binary: false, owns: (m) => m === 'rendered', passing: () => [], land: undefined, parts: undefined, exports: undefined };

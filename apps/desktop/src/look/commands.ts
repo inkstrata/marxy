@@ -2,12 +2,12 @@
 // and the look as it shipped, `N` day or night now, `B` lean back, and each look by name in the palette. Single keys act
 // only with focus on the page and `verbs` on (selection/bind.ts). With the looks off, `+` `-` `0` and `N` keep their old
 // meaning on config.toml's size and variant, so the keys do the expected thing whichever paints the page.
-import { LOOKS, allLooks, isTweaked, lookById, merged, reset, schemeOf, setLean, setLook, setMode, tweak } from '@marxy/theme';
-import type { AppShell } from '../app-types.ts';
+import { LOOKS, allLooks, isTweaked, lookById, reset, schemeOf, setLean, setLook } from '@marxy/theme';
 import { appHandle } from '../commands/app-handle.ts';
-import type { AppContext, Command } from '../commands/registry.ts';
+import type { Command } from '../commands/registry.ts';
+import { resetSize, stepSize, useVariant } from '../commands/size-and-variant.ts';
 import { notify } from '../notices/index.ts';
-import { DEFAULT_SIZE, MAX_SIZE, MIN_SIZE, applyReaderConfig, currentTextSize, currentVariant, writeReaderKey } from '../theme/reader-config.ts';
+import { currentVariant } from '../theme/reader-config.ts';
 import { lookContext, shownLookId } from './painted.ts';
 import { toggleLookPop } from './pop.ts';
 import { lookState, looksOn, setLookState, turnLooksOff } from './store.ts';
@@ -15,25 +15,6 @@ import { lookState, looksOn, setLookState, turnLooksOff } from './store.ts';
 /** Look opened and given the keys (its looks, or its dials where the looks stand with them); already open, only the keys go to it. */
 export function openLook(): void {
   appHandle()?.frame()?.left.openExtra('look');
-}
-
-const clamp = (x: number, a: number, b: number): number => Math.min(b, Math.max(a, x));
-
-async function configSize(ctx: AppContext, size: number): Promise<void> {
-  const next = clamp(size, MIN_SIZE, MAX_SIZE);
-  applyReaderConfig(document.documentElement, { variant: currentVariant(), size: next });
-  await appHandle()?.relayout();
-  await remember(ctx, 'size', String(next));
-}
-
-async function remember(ctx: AppContext, key: 'size' | 'variant', value: string): Promise<void> {
-  const shell = appHandle()?.shell as AppShell | undefined;
-  if (!shell) return;
-  try {
-    await writeReaderKey(shell, key, value);
-  } catch (e) {
-    ctx.showNotice(`config.toml could not be updated: ${e instanceof Error ? e.message : String(e)}`, { kind: 'error' });
-  }
 }
 
 const focusedPane = () => appHandle()?.panes().focused;
@@ -50,12 +31,6 @@ function viewerOwnsPage(): boolean {
 
 /** The look the focused pane wears: with "files in reading/ use Book", + on an essay changes Book. */
 const shownId = (): string => shownLookId(lookState(), focusedPane());
-
-const bump = (d: number): void => {
-  const s = lookState();
-  const id = shownId();
-  setLookState(tweak(s, 'size', clamp(merged(s, id).size + d, 14, 34), id));
-};
 
 export function lookCommands(): readonly Command[] {
   return [
@@ -83,7 +58,7 @@ export function lookCommands(): readonly Command[] {
       repeats: true,
       group: 'view',
       when: () => !viewerOwnsPage(),
-      run: async (ctx) => (looksOn() ? bump(1) : configSize(ctx, currentTextSize() + 1)),
+      run: (ctx) => stepSize(ctx, 1),
     },
     {
       id: 'look.smaller',
@@ -92,7 +67,7 @@ export function lookCommands(): readonly Command[] {
       repeats: true,
       group: 'view',
       when: () => !viewerOwnsPage(),
-      run: async (ctx) => (looksOn() ? bump(-1) : configSize(ctx, currentTextSize() - 1)),
+      run: (ctx) => stepSize(ctx, -1),
     },
     {
       id: 'look.reset',
@@ -101,7 +76,7 @@ export function lookCommands(): readonly Command[] {
       group: 'view',
       when: () => !viewerOwnsPage(),
       async run(ctx) {
-        if (!looksOn()) return configSize(ctx, DEFAULT_SIZE);
+        if (!looksOn()) return resetSize(ctx);
         const s = lookState();
         const id = shownId();
         if (!isTweaked(s, id)) return;
@@ -116,15 +91,8 @@ export function lookCommands(): readonly Command[] {
       group: 'view',
       when: () => true,
       async run(ctx) {
-        if (looksOn()) {
-          const s = lookState();
-          setLookState(setMode(s, schemeOf(s, lookContext()) === 'night' ? 'day' : 'night'));
-          return;
-        }
-        const variant = currentVariant() === 'dark' ? 'light' : 'dark';
-        applyReaderConfig(document.documentElement, { variant, size: currentTextSize() });
-        await appHandle()?.relayout();
-        await remember(ctx, 'variant', `"${variant}"`);
+        const now = looksOn() ? schemeOf(lookState(), lookContext()) === 'night' : currentVariant() === 'dark';
+        await useVariant(ctx, now ? 'light' : 'dark');
       },
     },
     {

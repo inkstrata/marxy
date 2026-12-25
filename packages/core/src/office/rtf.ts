@@ -18,18 +18,12 @@ import { assemble } from './rtf-assemble.ts';
 import { finishPara } from './rtf-emit.ts';
 import { scan } from './rtf-scan.ts';
 import { newState, type State } from './rtf-state.ts';
+import { startsAsRtf } from './rtf-head.ts';
 import { RTF_LIMITS } from './rtf-tables.ts';
 import { OfficeError } from './xml.ts';
 
 export { hyperlinkOf } from './rtf-field.ts';
-export { RTF_LIMITS };
-
-export const startsAsRtf = (bytes: Uint8Array): boolean => {
-  let i = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0;
-  while (i < bytes.length && (bytes[i] === 0x20 || bytes[i] === 0x0a || bytes[i] === 0x0d || bytes[i] === 0x09)) i++;
-  return bytes[i] === 0x7b && bytes[i + 1] === 0x5c && bytes[i + 2] === 0x72 && bytes[i + 3] === 0x74 && bytes[i + 4] === 0x66;
-};
-
+export { RTF_LIMITS, startsAsRtf };
 
 export interface RtfOptions {
   /**

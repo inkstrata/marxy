@@ -111,10 +111,10 @@ export interface OpenState {
   claimedOpen: DocumentStore | null;
   /**
    * What the document this open replaces held when the open began, or when the reader last answered for it: its store, that
-   * store's version, and for each view over it the Source text it held and whether that text was unfolded. Text typed since is
+   * store's version and writes, and for each view over it the Source text it held and whether that text was unfolded. Text typed since is
    * what the open's landing would tear down unasked: see `typedSinceAsked`.
    */
-  typedBase: { store: DocumentStore | null; version: number; views: Map<RenderedView, SourceHeld> } | null;
+  typedBase: { store: DocumentStore | null; version: number; writes: number; views: Map<RenderedView, SourceHeld> } | null;
 }
 
 /** What one view's Source held at a moment: its editor's document (an immutable value, compared by identity) and whether it was unfolded. */

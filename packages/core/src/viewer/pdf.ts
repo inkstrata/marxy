@@ -3,6 +3,8 @@
 // fields, the text Find reads and Export writes, and the ranges a read is cut into. Pure: pdf.js and the DOM are the
 // app's (`apps/desktop/src/viewers/pdf.ts`).
 
+import { isCalendarDay } from '../util/day.ts';
+
 /** CSS pixels to a PDF point at 100 %: a page is shown at its printed size. */
 export const PX_PER_PT = 96 / 72;
 
@@ -136,15 +138,18 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 
 /**
  * A PDF date (`D:20250302180000+00'00'`, any tail missing) in the card's words: "2 Mar 2025, 18:00", with the zone it
- * was written in when it says one. Null for a field that is not a date.
+ * was written in when it says one. Null for a field that is not a date, a day or a time that does not exist among them.
  */
 export function pdfDateWords(raw: string | null | undefined): string | null {
   if (!raw) return null;
   const m = /^(?:D:)?(\d{4})(\d\d)?(\d\d)?(\d\d)?(\d\d)?(\d\d)?\s*(Z|[+-]\d\d'?\d\d'?)?/.exec(raw.trim());
   if (!m) return null;
   const month = m[2] ? Number(m[2]) : null;
-  if (month !== null && (month < 1 || month > 12)) return null;
   const day = m[3] ? Number(m[3]) : null;
+  if (!isCalendarDay(Number(m[1]), month ?? 1, day ?? 1)) return null;
+  if (Number(m[4] ?? 0) > 23 || Number(m[5] ?? 0) > 59 || Number(m[6] ?? 0) > 59) return null;
+  const [zoneHours, zoneMinutes] = m[7]?.match(/\d\d/g) ?? [];
+  if (Number(zoneHours ?? 0) > 23 || Number(zoneMinutes ?? 0) > 59) return null;
   const date = [day, month !== null ? MONTHS[month - 1] : null, m[1]].filter((x) => x !== null).join(' ');
   const time = m[4] ? `${m[4]}:${m[5] ?? '00'}` : '';
   const zone = !m[7] ? '' : m[7] === 'Z' || /^[+-]00'?00'?$/.test(m[7]) ? ' UTC' : ` UTC${m[7].replace(/'/g, '').replace(/^([+-]\d\d)(\d\d)$/, '$1:$2')}`;
