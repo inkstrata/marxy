@@ -6,7 +6,7 @@ import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { AppHandle } from '../app-types.ts';
 import { fenceFor } from '../commands/compare.ts';
 import { writeCopy } from '../commands/copy-write.ts';
-import { foldWholeStore, undoDocumentEdit } from '../commands/edits.ts';
+import { asTyped, foldWholeStore, undoDocumentEdit } from '../commands/edits.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { documentName } from '../document/untitled.ts';
 import { notify } from '../notices/index.ts';
@@ -212,7 +212,7 @@ function install(handle: AppHandle): void {
  */
 export async function openChangesPage(handle: AppHandle, store: DocumentStore): Promise<void> {
   install(handle);
-  const snap = store.snapshot();
+  const snap = await asTyped(store);
   const name = documentName(snap.path);
   const c = changesOfStore(store);
   if (c === null) {

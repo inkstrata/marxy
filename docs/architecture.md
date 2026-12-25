@@ -240,7 +240,7 @@ read, and the card's `checked` row says the rest was not.
   (`packages/core/src/operations/`, `packages/core/src/transforms/`).
 - **Source** is a CodeMirror editor over the same bytes (`apps/desktop/src/source/`). Bytes that are not
   UTF-8 are held as single code units so they survive edits (`packages/core/src/buffer/source-text.ts`).
-  Leaving Source folds its text back into the store as one minimal splice (`foldText`). Every writer of a whole store (undo and redo, a restored copy, Discard all, a staged replace, an outline move, a task tick) first calls `foldWholeStore` (`commands/edits.ts`), which folds the text typed in every pane that shows the store, not only the focused one. While Source shows, the
+  Leaving Source folds its text back into the store as one minimal splice (`foldText`). Every writer of a whole store (undo and redo, a restored copy, Discard all, a staged replace, an outline move, a task tick) first calls `foldWholeStore` (`commands/edits.ts`), which folds the text typed in every pane that shows the store, not only the focused one. What hands the reader the document (a comparison, a copy, the Line's line numbers, the patch of the unsaved changes) reads it as `asTyped(store)`, which folds the same way and then takes the snapshot. While Source shows, the
   Read page behind it is skipped (`content-visibility: hidden` on the hidden article, `packages/theme/src/base.css`),
   not taken down: it keeps its style and layout, so leaving Source with nothing edited costs what changed, not a
   layout of the whole page.
