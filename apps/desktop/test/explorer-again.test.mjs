@@ -135,7 +135,8 @@ test('a long folder scrolled down stays on the names in view when one is made ab
       return { name: row.querySelector('.marxy-l-nm').textContent, off: Math.round(row.getBoundingClientRect().top - y) };
     }, LONG);
     await p.evaluate((d) => { document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-ex-body`).scrollTop = 2345; }, LONG);
-    await p.waitForFunction((d) => document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-ex-row[aria-posinset="80"]`) !== null, LONG);
+    // The first rows are let go once the ones in view are drawn.
+    await p.waitForFunction((d) => document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-ex-row[aria-posinset="1"]`) === null, LONG);
     const before = await top();
     await disk(p, { make: { [`${LONG}/a0.txt`]: 'a', [`${LONG}/a1.txt`]: 'a' } });
     await p.waitForFunction((d) => document.querySelector(`[data-marxy-ex-col="${d}"] .marxy-ex-row[aria-setsize="402"]`) !== null, LONG);
