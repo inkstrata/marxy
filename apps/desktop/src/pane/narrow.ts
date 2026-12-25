@@ -103,12 +103,13 @@ export function keepTwoColumns(panes: AppPanes, main: HTMLElement, hooks: Narrow
     const record: GivenBack | null =
       leaves.path() !== null && stays.path() !== null && !isTransient(leaves.path()!) && !(leaves === right && isTransient(stays.path()!))
         ? {
+            // The window has narrowed already: the places are where the reader was before it did.
             path: leaves.path()!,
             side: leaves === left ? 0 : 1,
             stayedPath: stays.path()!,
-            stayedAt: stays.view.position().byteOffset,
+            stayedAt: stays.view.placeBeforeResize().byteOffset,
             mode: modeOf(leaves),
-            at: leaves.view.position().byteOffset,
+            at: leaves.view.placeBeforeResize().byteOffset,
             ratio: panes.ratio,
             focusedSide: panes.focused === left ? 0 : 1,
           }

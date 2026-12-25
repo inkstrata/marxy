@@ -17,11 +17,11 @@ const files = {
   '/r/B.md': `# Bravo\n\n${para('Bravo').repeat(14)}\n\n## Deep\n\n${para('Deep').repeat(14)}\n\n## After\n\n${para('After').repeat(14)}\n\n- [ ] bravo task\n`,
 };
 
-async function withPage(open, fn) {
+async function withPage(open, fn, more = {}) {
   const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 1920, height: 900 } });
-    await bootTwoPanes(page, { files, open });
+    await bootTwoPanes(page, { files: { ...files, ...more }, open });
     await page.evaluate(() => window.__marxyHandle.frame().unfold());
     await idle(page);
     await fn(page);
@@ -102,6 +102,63 @@ test('the given-back document stays a tab, and widening again restores the split
     assert.ok(Math.abs((await place(page, 0)) - leftBefore) < 600, 'A is where it was');
   });
 });
+
+/** A file long enough that a narrower column moves a place far down it by many paragraphs. */
+const long = `${Array.from({ length: 400 }, (_, n) => (n % 25 === 0 ? `## Part ${n}` : `P${n} ${para(`Line ${n}`).repeat(3)}`)).join('\n\n')}\n`;
+/** The number of the paragraph on pane `slot`'s reading line. */
+const paragraph = (page, slot) =>
+  page.evaluate((s) => {
+    const { view } = window.__marxyHandle.panes().panes[s];
+    const { bytes } = view.store().snapshot().buffer;
+    const at = view.position().byteOffset;
+    return Number(/^(?:P|## Part )(\d+)/.exec(new TextDecoder().decode(bytes.subarray(at, at + 40)))?.[1] ?? NaN);
+  }, slot);
+/** The window's edge drawn in, a width at a time, as a hand does it: the page is set again at some of the widths on the way. */
+const dragNarrow = async (page) => {
+  for (const width of [1500, 1300, 1100, 1000, 900]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(120);
+  }
+  await narrow(page);
+};
+const readTo = async (page, slot, share) => {
+  await page.evaluate(({ slot, share }) => {
+    const { view, parts } = window.__marxyHandle.panes().panes[slot];
+    const el = view.mode === 'source' ? parts.source.querySelector('.cm-scroller') : view.scroller;
+    el.scrollTop = share * (el.scrollHeight - el.clientHeight);
+  }, { slot, share });
+  await idle(page);
+};
+
+for (const mode of ['rendered', 'source']) {
+  for (const [given, stays] of [[1, 0], [0, 1]]) {
+    test(`narrowing the window and widening it again keeps the paragraph each pane was at: ${mode}, the ${given ? 'right' : 'left'} pane given back`, async () => {
+      await withPage(['/r/L.md', '/r/M.md'], async (page) => {
+        await page.evaluate(async ({ mode, stays }) => {
+          const set = window.__marxyHandle.panes();
+          if (mode === 'source') for (const pane of set.panes) await pane.view.toggleMode();
+          set.focus(set.panes[stays]);
+        }, { mode, stays });
+        await idle(page);
+        await readTo(page, given, 0.6);
+        await readTo(page, stays, 0.3);
+        const before = [await paragraph(page, 0), await paragraph(page, 1)];
+        assert.ok(before[given] > 200 && before[stays] > 90, `both are read far down: ${before}`);
+        await dragNarrow(page);
+        await count(page, 1);
+        await idle(page);
+        const alone = await paragraph(page, 0);
+        await narrow(page, 1920);
+        await count(page, 2);
+        await restored(page, ['/r/L.md', '/r/M.md'], stays);
+        await idle(page);
+        const after = [await paragraph(page, 0), await paragraph(page, 1)];
+        assert.ok(Math.abs(after[given] - before[given]) <= 1, `the pane given back: ${before[given]}, then ${after[given]}`);
+        assert.ok(Math.abs(alone - before[stays]) <= 1 && Math.abs(after[stays] - before[stays]) <= 1, `the pane that stayed: ${before[stays]}, ${alone} alone, then ${after[stays]}`);
+      }, { '/r/L.md': long, '/r/M.md': long });
+    });
+  }
+}
 
 test('the focused pane is the one that stays, left or right', async () => {
   await withPage(['/r/A.md', '/r/B.md'], async (page) => {
@@ -322,7 +379,8 @@ test('a Source pane given back on the right comes back at the place it was left'
     await count(page, 2);
     await restored(page, ['/r/A.md', '/r/B.md'], 0);
     assert.deepEqual(await paths(page), ['/r/A.md', '/r/B.md']);
-    assert.equal(await page.evaluate(() => window.__marxyHandle.panes().panes[1].view.mode), 'source');
+    // The switch to Source is the restore's last step, after the paths and the focus are back.
+    await page.waitForFunction(() => window.__marxyHandle.panes().panes[1].view.mode === 'source');
     await placeNear(page, 1, at, 120);
     assert.ok(Math.abs((await place(page, 1)) - at) < 120, `place ${at} -> ${await place(page, 1)}`);
   });

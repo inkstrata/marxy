@@ -214,6 +214,8 @@ export interface RenderedView {
   followEnd(): void;
   /** Where the reader is: the line on the reading line in Source, else the block position in this mode. */
   position(): ReadingPosition;
+  /** The same place, but as the reader last saw the page where a resize has just laid it out anew: for what closes the pane because of it. */
+  placeBeforeResize(): ReadingPosition;
   /** The reader's place while Source shows; null in Rendered or before the editor loaded. */
   sourcePosition(): SourcePosition | null;
   /** The block position for `path` in `mode` (this view's mode by default), from the block list. */
@@ -447,10 +449,12 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     return Number.isFinite(offset) ? offset : 0;
   };
   let seenOffset = contentOffset();
+  let seenWidth = doc.clientWidth;
   const scrollListeners = new Set<() => void>();
   const noteScroll = (): void => {
     seen = { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight, scrollHeight: scroller.scrollHeight };
     seenOffset = contentOffset();
+    seenWidth = doc.clientWidth;
     // The table keeps the blocks around the reading line as the reader sees them now: a hold made after the page moves
     // (a resize, a pane opening, a new face) reads the place from them.
     mounted.look(seen.scrollTop > 0 ? seen.scrollTop - seenOffset + readingLine(seen.clientHeight) : null);
@@ -1426,6 +1430,15 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     };
   }
 
+  /** The reader's place on a page a resize has just laid out anew. */
+  function placeThroughResize(path: string): HeldPosition {
+    // A place a repaint or a relayout holds is the reader's: the page under it is still being set, and a place read
+    // off it now (a chunk mounted above, a pass not yet put back) would be held in its stead.
+    if (heldPosition !== null && heldPosition !== resizeHold && heldPosition.path === path) return heldPosition;
+    // Read as the table last saw the page: the new width is laid out already, and the reader saw the old one.
+    return exactly(placeSeen(path));
+  }
+
   /** Holds `p` until the resize burst it was read for has been laid out, or the reader scrolls. */
   function holdThroughResize(p: ReadingPosition): void {
     resizeReleased.set(p, false);
@@ -1882,11 +1895,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       viewportWidth = window.innerWidth;
       const path = openPathNow();
       if (before === null && path && shown) {
-        // A place a repaint or a relayout holds is the reader's: the page under it is still being set, and a place read
-        // off it now (a chunk mounted above, a pass not yet put back) would be held in its stead.
-        const held = heldPosition !== null && heldPosition !== resizeHold && heldPosition.path === path ? heldPosition : null;
-        // Read as the table last saw the page: the new width is laid out already, and the reader saw the old one.
-        before = held ?? exactly(placeSeen(path));
+        before = placeThroughResize(path);
         if (scroller !== document.documentElement) holdThroughResize(before);
       }
       clearTimeout(pending);
@@ -3078,6 +3087,15 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     return sourcePosition(path) ?? placeNow(path, viewMode);
   }
 
+  function placeBeforeResize(): ReadingPosition {
+    const path = openPathNow() ?? '';
+    // Source keeps its own place over a new box (`keepSourcePlace`).
+    if (viewMode !== 'rendered' || !shown || path === '') return position();
+    // The burst's own hold, taken by the resize observer if it ran first; else the page is as that observer will find it.
+    if (resizeHold !== null && resizeHold.path === path) return resizeHold;
+    return doc.clientWidth !== seenWidth ? placeThroughResize(path) : position();
+  }
+
   const view: RenderedView = {
     host,
     get scroller() {
@@ -3113,6 +3131,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       end.hold();
     },
     position,
+    placeBeforeResize,
     sourcePosition: () => sourcePosition(openPathNow() ?? ''),
     blockPosition: (path, mode = viewMode) => placeNow(path, mode),
     restore(p) {
