@@ -2,13 +2,14 @@
 //! scope (src/scope.rs); the `*_blocking` bodies below it do not judge scope.
 
 use std::fs::{self, File};
-use std::io::Read;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::UNIX_EPOCH;
 
 use imagesize::{reader_size, ImageError};
 use serde::Serialize;
 
+use super::browse::{kept_online, Online};
 use crate::error::ShellError;
 use crate::scope::OpenedSet;
 use crate::scope::{self, Need};
@@ -403,6 +404,13 @@ pub fn real_path_blocking(path: String) -> Result<String, ShellError> {
 /// The most `read_head` ever returns, whatever the caller asks for: the index's head size.
 pub const MAX_HEAD_BYTES: u64 = 256 * 1024;
 
+/// Which end of a file `read_head` gives: its first bytes, or its last (a session's title is written near its end).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum End {
+    First,
+    Last,
+}
+
 /// The most `read_file` opens: one named ceiling, 256 MB (the memory a document takes once parsed and
 /// typeset is about ten times its size). A larger file is refused with a notice, not read.
 pub const MAX_OPEN_BYTES: u64 = 256 * 1024 * 1024;
@@ -587,13 +595,16 @@ fn open_head(p: &Path) -> std::io::Result<File> {
 /// scope: `read_head_in` does.
 #[cfg(test)]
 pub fn read_head_bytes(path: &str, max_bytes: u64) -> Result<Vec<u8>, ShellError> {
-    read_head_bytes_checked(path, max_bytes, |_| true)
+    read_head_bytes_checked(path, max_bytes, End::First, kept_online, |_| true)
 }
 
-/// `read_head_bytes`, with `accept` asked of the opened handle before a byte is read.
+/// `read_head_bytes` from either end, with `accept` asked of the opened handle before a byte is read. The end of a file
+/// is asked for by a row the reader may only be scrolling past, so one kept online is refused rather than fetched.
 fn read_head_bytes_checked(
     path: &str,
     max_bytes: u64,
+    end: End,
+    online: Online,
     accept: impl FnOnce(&File) -> bool,
 ) -> Result<Vec<u8>, ShellError> {
     absolute(path)?;
@@ -611,24 +622,37 @@ fn read_head_bytes_checked(
             format!("{path}: not a regular file"),
         ));
     }
+    if end == End::Last && online(&meta) {
+        return Err(ShellError::online_only(path));
+    }
     let file = open_head(p).map_err(|e| ShellError::io(path, e.to_string()))?;
     if !accept(&file) {
         return Err(ShellError::outside(path));
     }
-    read_opened_head(path, file, max_bytes)
+    read_opened_head(path, file, max_bytes, end)
 }
 
-/// Read the head of a file `open_head` opened. The path may have been swapped for something else
+/// Read one end of a file `open_head` opened. The path may have been swapped for something else
 /// between the type check and the open, so the opened file's own type is checked again here.
-fn read_opened_head(path: &str, file: File, max_bytes: u64) -> Result<Vec<u8>, ShellError> {
-    if !file.metadata().map(|m| m.is_file()).unwrap_or(false) {
+fn read_opened_head(
+    path: &str,
+    mut file: File,
+    max_bytes: u64,
+    end: End,
+) -> Result<Vec<u8>, ShellError> {
+    let Some(meta) = file.metadata().ok().filter(|m| m.is_file()) else {
         return Err(ShellError::invalid(
             path,
             format!("{path}: not a regular file"),
         ));
+    };
+    let max = max_bytes.min(MAX_HEAD_BYTES);
+    if end == End::Last {
+        file.seek(SeekFrom::Start(meta.len().saturating_sub(max)))
+            .map_err(|e| ShellError::io(path, e.to_string()))?;
     }
     let mut head = Vec::new();
-    file.take(max_bytes.min(MAX_HEAD_BYTES))
+    file.take(max)
         .read_to_end(&mut head)
         .map_err(|e| ShellError::io(path, e.to_string()))?;
     Ok(head)
@@ -671,13 +695,37 @@ pub fn read_head_in(
     read_head_judged(path, &canonical, max_bytes)
 }
 
+/// The last `max_bytes` of a file, under the rule and the ceiling of `read_head_in`.
+pub fn read_tail_in(
+    set: &RwLock<OpenedSet>,
+    path: &str,
+    max_bytes: u64,
+) -> Result<Vec<u8>, ShellError> {
+    read_tail_with(set, path, max_bytes, kept_online)
+}
+
+/// `read_tail_in` with the decision on what is kept online given.
+pub(crate) fn read_tail_with(
+    set: &RwLock<OpenedSet>,
+    path: &str,
+    max_bytes: u64,
+    online: Online,
+) -> Result<Vec<u8>, ShellError> {
+    let canonical = scope::check(set, path, Need::Read)?;
+    read_head_bytes_checked(path, max_bytes, End::Last, online, |file| {
+        scope::handle_is(file, &canonical)
+    })
+}
+
 /// The read `read_head_in` makes once `canonical` is judged.
 pub(crate) fn read_head_judged(
     path: &str,
     canonical: &Path,
     max_bytes: u64,
 ) -> Result<Vec<u8>, ShellError> {
-    read_head_bytes_checked(path, max_bytes, |file| scope::handle_is(file, canonical))
+    read_head_bytes_checked(path, max_bytes, End::First, kept_online, |file| {
+        scope::handle_is(file, canonical)
+    })
 }
 
 /// `image_size`'s body: the header is read from a handle judged to be open on the file the check judged.
@@ -1455,7 +1503,7 @@ mod tests {
         );
         // A FIFO swapped in after the type check: the opened file's own type refuses it.
         let opened = open_head(&pipe).unwrap();
-        let err = read_opened_head(pipe.to_str().unwrap(), opened, 16).unwrap_err();
+        let err = read_opened_head(pipe.to_str().unwrap(), opened, 16, End::First).unwrap_err();
         assert!(
             err.message.contains("not a regular file"),
             "{}",

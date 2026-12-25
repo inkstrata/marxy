@@ -16,6 +16,7 @@ import { invalidateByMtime, type IndexSnapshot } from '@marxy/core/src/index-mod
 import { isDeniedName } from '@marxy/core/src/index-model/deny.ts';
 import { isIgnored } from '@marxy/core/src/index-model/ignore.ts';
 import { noteContent, wantsContent, type ContentSignals } from '@marxy/core/src/kind/registry.ts';
+import { derivesTranscript } from '@marxy/core';
 import { textOfHead } from '../document/encoding.ts';
 import { basename, dirname, joinPath, normalizePath, relativePath } from '@marxy/core/src/index-model/paths.ts';
 
@@ -85,7 +86,7 @@ export async function loadIndex(
  * Walk `root` (already detected). `openedPath`/`openedBytes` name a document whose bytes are on
  * screen, so the walk does not read it again. `previous` is an earlier snapshot of this root: a
  * markdown file whose size and modification time still match it keeps its title and headings and
- * is not read. `deny` holds the reader's deny globs (`collection.toml`): nothing under them is listed
+ * is not read, and so does an agent's session, whose title no walk reads (./session-titles.ts). `deny` holds the reader's deny globs (`collection.toml`): nothing under them is listed
  * or read.
  */
 export async function walkRoot(
@@ -124,7 +125,7 @@ export async function walkRoot(
   const reusable = new Map<string, IndexEntry>();
   if (previous && previous.root === root) {
     const { fresh } = invalidateByMtime(previous, candidates);
-    for (const entry of fresh) if (entry.kind === 'markdown') reusable.set(entry.path, entry);
+    for (const entry of fresh) if (entry.kind === 'markdown' || derivesTranscript(entry.path)) reusable.set(entry.path, entry);
   }
   const opened = openedPath === undefined ? undefined : normalizePath(openedPath);
   const withHeadings = await inPool(
