@@ -60,7 +60,8 @@ export function mountShelf(host: HTMLElement, ctx: LookCtx, o: { readonly tab: '
   function make(): void {
     const looks = allLooks(lookState());
     const tabs = ctx.tabs();
-    const of = JSON.stringify([looks.map((l) => [l.id, l.name, l.blurb]), tabs]);
+    const own = ctx.ownPage();
+    const of = JSON.stringify([looks.map((l) => [l.id, l.name, l.blurb]), tabs, own]);
     if (of === madeOf) return;
     madeOf = of;
     drawnFrom = '';
@@ -111,8 +112,8 @@ export function mountShelf(host: HTMLElement, ctx: LookCtx, o: { readonly tab: '
       add({ key, row, look: null, marks: null, act });
     };
     for (const t of tabs) plain(`tab:${t.path}`, t.name, t.shown ? 'on the page' : 'open in a tab', () => void ctx.showTab(t.path), t.shown);
-    plain('specimen', 'The specimen', 'every kind of text', () => ctx.openSheet('specimen'));
-    plain('fit', 'Fit', 'an eye test for your own reading', () => ctx.openSheet('fit'));
+    plain('specimen', 'The specimen', 'every kind of text', () => ctx.openPage('specimen'), own === 'specimen');
+    plain('fit', 'Fit', 'an eye test for your own reading', () => ctx.openPage('fit'), own === 'fit');
     // scale: four groups
     list.replaceChildren(...groups);
     if (!rows.some((r) => r.key === cursor)) cursor = null;
@@ -240,7 +241,9 @@ export function mountShelf(host: HTMLElement, ctx: LookCtx, o: { readonly tab: '
       const name = input.value.trim();
       done();
       if (name) {
-        cursor = `look:${ctx.save(name).id}`;
+        const { look, said } = ctx.save(name);
+        ctx.say(said);
+        cursor = `look:${look.id}`;
         madeOf = '';
         paint();
       }
