@@ -3,7 +3,7 @@
 import { strict as assert } from 'node:assert';
 import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { bundleBase, bundleEntries, chosenAs, copyZipPath, defaultWhat, exportName, formsFor, isTextual, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesFeed, notesMarkdown, pointedPaths, relativeTo, type BundleFile, type BundleOptions, type ExportWhat } from './model.ts';
+import { bundleBase, bundleEntries, chosenAs, copyZipPath, defaultWhat, exportName, formsFor, isTextual, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesFeed, notesMarkdown, relativeTo, type BundleFile, type BundleOptions, type ExportWhat } from './model.ts';
 
 const md = { text: true, markdown: true, table: false };
 const csv = { text: true, markdown: false, table: true };
@@ -82,20 +82,6 @@ test('JSON Lines: one record a row, the header\'s keys, a short row filled with 
   assert.equal(jsonLines([['a', ''], ['1', '2']]), '{"a":"1","column 2":"2"}\n');
 });
 
-test('pointedPaths: relative links and bare paths, never a URL', () => {
-  assert.deepEqual(pointedPaths('See [the plan](plans/a.md#scope), [site](https://x.y/z.md) and `src/main.rs:12`.').sort(), ['plans/a.md', 'src/main.rs']);
-});
-
-test('pointedPaths: a link to a line gives the file, beside the page or in a folder, and once', () => {
-  for (const href of ['plan.md:68', 'plan.md:68:3', 'plan.md:68-70', 'plan.md#part', 'plan.md']) assert.deepEqual(pointedPaths(`[the plan](${href})`), ['plan.md'], href);
-  assert.deepEqual(pointedPaths('[the plan](docs/plan.md:68)'), ['docs/plan.md']);
-  assert.deepEqual(pointedPaths('[one place](plan.md:68) and [another](plan.md:70), [the whole](plan.md)'), ['plan.md']);
-});
-
-test('pointedPaths: an address with a scheme, on a drive or on another machine gives nothing', () => {
-  for (const href of ['mailto:a@b.c', 'https://x.y', 'https://x.y:8080/', 'tel:5550100', 'localhost:3000', 'C:/r/plan.md:68', 'C:\\r\\plan.md', '//host/share/plan.md:68']) assert.deepEqual(pointedPaths(`[x](${href})`), [], href);
-});
-
 test('the bundle: files as on disk, notes and patches when asked; the manifest gives sizes, true SHA-256s and what is left out', async () => {
   const disk = enc('# A\n');
   const files: BundleFile[] = [
@@ -108,6 +94,7 @@ test('the bundle: files as on disk, notes and patches when asked; the manifest g
   assert.deepEqual(bundleEntries(files, { ...o, patches: true, notes: false }, { pointed: [], pages: [] }).map((e) => e.path), ['plans/a.md', 'plans/b.md', 'patches/a.md.patch']);
   const words = leftOut(files, o, 3);
   assert.deepEqual(words, ['1 file has unsaved changes; the bundle holds it as it is on disk.', '3 files these two point to are not included.']);
+  assert.deepEqual(leftOut(files.slice(1), { ...o, pointed: true }, 3, ['slow.md']), ['The links of slow.md could not be read, so the files it points to are not known here and not included.']);
   const man = await manifestOf('plans.zip', ents, words, true, false);
   assert.ok(man.includes(`| plans/a.md | 4 | ${createHash('sha256').update(disk).digest('hex')} |`), man);
   assert.ok(man.includes('| manifest.md | | this file |'));

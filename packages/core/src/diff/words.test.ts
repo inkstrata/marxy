@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { cpuNow } from '../testing/cpu-clock.ts';
 import { budget } from '../util/budget.ts';
-import { common, commonByEdits, pairChangedLines, wordTokens, wordWork } from './words.ts';
+import { common, commonByEdits, commonOfLines, pairChangedLines, wordTokens, wordWork } from './words.ts';
 
 const changed = (tokens: readonly string[], marks: readonly boolean[]): string[] => tokens.filter((_, k) => marks[k]);
 
@@ -79,6 +79,46 @@ test('walked edit by edit, two lines keep as many tokens as the table of them do
     assert.equal(walked.sameWords, kept(a, walked.keepA).filter((w) => w > 0).length, said);
     assert.deepEqual([walked.keepA.length, walked.keepB.length], [a.length, b.length], said);
   }
+});
+
+test('what two lines share at their ends is set aside, and the tokens kept are those of the whole table', () => {
+  let seed = 11;
+  const upTo = (n: number): number => (seed = (seed * 48271) % 2147483647) % n;
+  let shared = 0;
+  for (let round = 0; round < 3000; round++) {
+    // Few different words, so a word of the shared end is often in the middle too.
+    const words = 1 + upTo(round % 2 === 0 ? 3 : 15);
+    const token = (): number => (upTo(3) === 0 ? -1 : 1 + upTo(words));
+    const a = Array.from({ length: 1 + upTo(24) }, token);
+    const b = round % 3 === 0 ? Array.from({ length: 1 + upTo(24) }, token) : a.flatMap((t) => [[t], [t], [t], [t], [99], [], [t, token()]][upTo(7)]!);
+    if (a[0] === b[0] || a.at(-1) === b.at(-1)) shared++;
+    const [x, y] = [Int32Array.from(a), Int32Array.from(b)];
+    assert.deepEqual(commonOfLines(x, y, wordWork()), common(x, y), `${a.join(' ')} / ${b.join(' ')}`);
+  }
+  assert.ok(shared > 1000, `${shared}`);
+});
+
+test('a long text with two words changed in each paragraph is marked to its end', () => {
+  for (const [count, length] of [[600, 100], [300, 180]] as const) {
+    const work = wordWork();
+    for (let k = 0; k < count; k++) {
+      const was = Array.from({ length }, (_, i) => `w${(i * 7 + k * 13) % 900}`);
+      const now = was.map((w, i) => (i === (k * 31) % length || i === (k * 31 + 47) % length ? 'new' : w));
+      const [pair] = pairChangedLines([was.join(' ')], [now.join(' ')], work);
+      assert.deepEqual(pair && changed(pair.addTokens, pair.addChanged), ['new', 'new'], `paragraph ${k} of ${count}, ${length} words each`);
+    }
+  }
+});
+
+test('runs of empty lines are work too', () => {
+  const empty = new Array<string>(40).fill('');
+  const work = wordWork();
+  let runs = 0;
+  while (!work.hit && runs < 30_000) {
+    assert.deepEqual(pairChangedLines(empty, empty, work), []);
+    runs++;
+  }
+  assert.ok(runs < 5000, `${runs} runs`);
 });
 
 test('two long lines with nothing in common are given up on within the steps of one pair', () => {
