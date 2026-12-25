@@ -273,8 +273,10 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     }
     const before = { current: s.current, viewing: s.viewing };
     const chunks = gate();
-    // Until this open ends, a mode press is dropped: it meant the page the reader was looking at.
+    // Until this open's page is in, a mode press is dropped: it meant the page the reader was looking at. After that it means
+    // the page they see now, and runs on the view's queue once the open has ended.
     const endOpen = view.beginOpen();
+    s.pageIn = endOpen;
     try {
       await c.read.readAndShow(file, at, chunks.promise, scratch, again && s.detected !== null ? 'keep' : 'now');
       chunks.release();
@@ -447,17 +449,21 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     // within the open document, or opening with nothing unsaved, goes straight through.
     // Only this pane's unsaved edits ask, and the notice names, sits in and saves this pane's
     // document: the guard finds the pane by its view.
-    if (file === currentPath() || !c.save.hasUnsavedChanges()) return run();
-    if (!group) return confirmLeaveDocument(view, run) ? Promise.resolve() : run();
-    // One of a run: the next would put its own question in this one's place, so it waits for the answer.
-    return new Promise<void>((done, failed) => {
-      const stop = (): void => {
-        group.stopped = true;
-        done();
-      };
-      // Asked past while the answer's save ran: the newer open has the page.
-      ask(() => (group.last?.request === s.requests ? run().then(done, failed) : stop()), stop);
-    });
+    const leave = (): Promise<void> => {
+      if (file === currentPath() || !c.save.hasUnsavedChanges()) return run();
+      if (!group) return confirmLeaveDocument(view, run) ? Promise.resolve() : run();
+      // One of a run: the next would put its own question in this one's place, so it waits for the answer.
+      return new Promise<void>((done, failed) => {
+        const stop = (): void => {
+          group.stopped = true;
+          done();
+        };
+        // Asked past while the answer's save ran: the newer open has the page.
+        ask(() => (group.last?.request === s.requests ? run().then(done, failed) : stop()), stop);
+      });
+    };
+    // Edits a save is just now writing are asked about only if it leaves them unsaved.
+    return s.saving && file !== currentPath() ? s.saving.then(leave, leave) : leave();
   }
 
   /**
@@ -539,7 +545,11 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     async save(opts) {
       const open = s.current;
       if (!open) return 'failed';
-      const result = await save(c.save.saveDeps(open), opts);
+      const saving = save(c.save.saveDeps(open), opts);
+      s.saving = saving;
+      const result = await saving.finally(() => {
+        if (s.saving === saving) s.saving = null;
+      });
       // The store's subscription refreshes the title on a save; resolve once it has.
       await view.settled();
       return result;

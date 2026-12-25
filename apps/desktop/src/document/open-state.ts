@@ -65,6 +65,10 @@ export interface OpenState {
   /** The questions over the document's unsaved edits that an open is waiting on (`ask`, open.ts): one, or none. */
   asking: number;
   running: number;
+  /** The document's save under way: an open asked for meanwhile waits for it, and asks only if edits are still unsaved after. */
+  saving: Promise<unknown> | null;
+  /** Ends the hold on mode presses (`beginOpen`): run as the page of the open in hand goes in, and when that open ends. */
+  pageIn: (() => void) | null;
   /**
    * The file's size and times as the open's read began, and for which file: the watch compares them with the file's
    * when it starts, so a change made while the page was being made is not missed.
@@ -144,6 +148,8 @@ export function createOpenState(): OpenState {
     requests: 0,
     asking: 0,
     running: 0,
+    saving: null,
+    pageIn: null,
     readStamp: null,
     glance: null,
     settled: null,

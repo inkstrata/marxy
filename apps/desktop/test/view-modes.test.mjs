@@ -115,3 +115,44 @@ test('switching modes changes no bytes', async () => {
     assert.equal(await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.mode), 'rendered');
   });
 });
+
+test('Mod+3 and Mod+E pressed as soon as a file is on screen are for that file, though its open has not ended', async () => {
+  for (const key of ['3', 'e']) {
+    await withPanes(['/r/A.md'], async (page, mod) => {
+      // The open says `first_screen` once the page is in, and waits for the answer: held here, for the key to land in between.
+      await page.evaluate(() => {
+        const { shell } = window.__marxyHandle;
+        const mark = shell.mark.bind(shell);
+        shell.mark = async (name, ...rest) => {
+          if (name === 'first_screen') await new Promise((go) => (window.__go = go));
+          return mark(name, ...rest);
+        };
+        window.__opened = window.__marxyHandle.open('/r/B.md');
+      });
+      await page.waitForFunction(() => window.__go);
+      await page.keyboard.press(`${mod}+${key}`);
+      await page.evaluate(() => (window.__go(), window.__opened));
+      await page.waitForFunction(() => window.__marxyHandle.panes().panes[0].view.mode === 'source');
+      assert.deepEqual(await paths(page), ['/r/B.md']);
+    });
+  }
+});
+
+test('a mode key pressed while the file asked for is not there yet is dropped: it meant the page that was left', async () => {
+  await withPanes(['/r/A.md'], async (page, mod) => {
+    await page.evaluate(() => {
+      const { shell } = window.__marxyHandle;
+      const read = shell.readFile.bind(shell);
+      shell.readFile = async (path) => {
+        if (path === '/r/B.md') await new Promise((go) => (window.__go = go));
+        return read(path);
+      };
+      window.__opened = window.__marxyHandle.open('/r/B.md');
+    });
+    await page.waitForFunction(() => window.__go);
+    await page.keyboard.press(`${mod}+3`);
+    await page.evaluate(() => (window.__go(), window.__opened));
+    await settle(page);
+    assert.deepEqual(await modes(page), ['rendered']);
+  });
+});

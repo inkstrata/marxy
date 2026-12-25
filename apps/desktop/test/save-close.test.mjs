@@ -238,3 +238,34 @@ test('9: leaving Source for Rendered is one undo entry', () => withPage(async (p
   await page.waitForFunction(() => new TextDecoder().decode(__h.openDocument().buffer.bytes) === '# T\n\n- [ ] one\n- [ ] two\n');
   assert.equal(await dirty(page), false);
 }));
+
+test('a file opened while the save is still writing opens once it has written, and no question is asked', () => withPage(async (page) => {
+  await clickCheckbox(page, 0);
+  await slowWrites(page);
+  await page.evaluate(() => {
+    window.__saved = marxyHarnessSave();
+    window.__asked = 0;
+    window.__watch = new MutationObserver(() => (window.__asked += document.querySelectorAll('.marxy-notice-action').length));
+    window.__watch.observe(document.body, { childList: true, subtree: true });
+    window.__opened = __h.open('/d/b.md');
+  });
+  assert.equal(await page.evaluate(() => window.__saved), 'saved');
+  await page.evaluate(() => window.__opened);
+  await page.waitForFunction(() => __h.currentPath() === '/d/b.md');
+  assert.equal(await page.evaluate(() => window.__asked), 0, 'nothing was asked');
+  assert.equal(await disk(page, '/d/a.md'), '# T\n\n- [x] one\n- [ ] two\n');
+}));
+
+test('a file opened while a save is under way is asked about when the save fails', () => withPage(async (page) => {
+  await clickCheckbox(page, 0);
+  await page.evaluate(() => {
+    window.__write = __sh.writeFileAtomic;
+    __sh.writeFileAtomic = async () => { await new Promise((r) => setTimeout(r, 400)); throw Object.assign(new Error('the disk is full'), { code: 'io' }); };
+    window.__saved = marxyHarnessSave();
+    void __h.open('/d/b.md');
+  });
+  assert.equal(await page.evaluate(() => window.__saved), 'failed');
+  await page.waitForFunction(() => [...document.querySelectorAll('button.marxy-notice-action')].some((b) => b.textContent === 'Open without saving'));
+  assert.equal(await page.evaluate(() => __h.currentPath()), '/d/a.md');
+  assert.equal(await dirty(page), true);
+}));
