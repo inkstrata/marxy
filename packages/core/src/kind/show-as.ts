@@ -21,6 +21,11 @@ export const KINDS_CAP = 5000;
 export interface KindsEnvelope {
   readonly version: number;
   readonly kinds: Record<string, Kind>;
+  /**
+   * The keys of `kinds` an earlier Marxy wrote: it folded every path to one case, so such a key answers for each spelling
+   * (`foldedPathKey`) until a kind is chosen for the file again. A key that is not here is one file's own path.
+   */
+  readonly folded?: ReadonlySet<string>;
 }
 
 export type LoadKindsResult =
@@ -52,19 +57,39 @@ function resolveDots(path: string): string | null {
 }
 
 /**
- * The key a path is kept and matched under: slashes normalised, `.`, `..` and `//` resolved, Unicode composed
- * (NFC) and lower-cased, on every platform (`fold`): macOS and Windows volumes ignore case and an
- * accent may be composed or not, so one file must not have two keys. A path that climbs above its root is
- * kept as normalised, never guessed at.
+ * The key a file's kind is kept under: slashes normalised, `.`, `..` and `//` resolved. Its case is kept, as case tells files
+ * apart on some disks; an opened file is already spelled as the disk writes it (the app's `files/spelling.ts`). A path
+ * that climbs above its root is kept as normalised, never guessed at.
  */
 export function kindPathKey(path: string): string {
   const slash = normalizePath(path);
-  return (resolveDots(slash) ?? slash).normalize('NFC').toLowerCase();
+  return resolveDots(slash) ?? slash;
+}
+
+/** `kindPathKey` with Unicode composed (NFC) and lower-cased: how rules are matched, and how an earlier Marxy wrote its keys. */
+export const foldedPathKey = (path: string): string => kindPathKey(path).normalize('NFC').toLowerCase();
+
+/** The key `path`'s own choice is under: its own, else the folded one an earlier Marxy wrote; undefined when it has none. */
+function keyOf(envelope: KindsEnvelope, path: string): string | undefined {
+  const key = kindPathKey(path);
+  if (Object.hasOwn(envelope.kinds, key) && !envelope.folded?.has(key)) return key;
+  const folded = foldedPathKey(path);
+  return envelope.folded?.has(folded) ? folded : undefined;
 }
 
 /** The kind chosen for `path`, or undefined. */
 export function showAsFor(envelope: KindsEnvelope, path: string): Kind | undefined {
-  return envelope.kinds[kindPathKey(path)];
+  const key = keyOf(envelope, path);
+  return key === undefined ? undefined : envelope.kinds[key];
+}
+
+/** `envelope` without the key `path`'s choice is under. */
+function without(envelope: KindsEnvelope, path: string): KindsEnvelope {
+  const key = keyOf(envelope, path);
+  if (key === undefined) return envelope;
+  const kinds = { ...envelope.kinds };
+  delete kinds[key];
+  return { ...envelope, kinds, ...(envelope.folded ? { folded: new Set([...envelope.folded].filter((k) => k !== key)) } : {}) };
 }
 
 /**
@@ -83,28 +108,41 @@ export function parseKindsFile(bytes: Uint8Array): LoadKindsResult & { readonly 
     return quarantine;
   }
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return quarantine;
-  const { version, kinds: raw } = parsed as { version?: unknown; kinds?: unknown };
+  const { version, kinds: raw, folded: old } = parsed as { version?: unknown; kinds?: unknown; folded?: unknown };
   if (typeof version !== 'number') return quarantine;
   if (raw !== undefined && (typeof raw !== 'object' || raw === null || Array.isArray(raw))) return quarantine;
   const kinds: Record<string, Kind> = {};
   const ignored: string[] = [];
+  // A file that does not say which keys are folded is an earlier Marxy's: all of them are.
+  const said = Array.isArray(old) ? new Set<unknown>(old) : null;
+  const folded = new Set<string>();
   for (const [path, value] of Object.entries((raw ?? {}) as Record<string, unknown>)) {
-    if (isKind(value)) kinds[kindPathKey(path)] = value;
-    else ignored.push(typeof value === 'string' ? value : String(value));
+    if (!isKind(value)) {
+      ignored.push(typeof value === 'string' ? value : String(value));
+      continue;
+    }
+    const was = said === null || said.has(path);
+    const key = was ? foldedPathKey(path) : kindPathKey(path);
+    // A file's own choice wins over a folded key that comes to the same letters.
+    if (was && Object.hasOwn(kinds, key) && !folded.has(key)) continue;
+    if (was) folded.add(key);
+    else folded.delete(key);
+    kinds[key] = value;
   }
   return {
     kind: 'ok',
-    envelope: { version: Math.max(version, KINDS_FILE_VERSION), kinds },
+    envelope: { version: Math.max(version, KINDS_FILE_VERSION), kinds, ...(folded.size > 0 ? { folded } : {}) },
     newerVersion: version > KINDS_FILE_VERSION,
     ...(ignored.length > 0 ? { ignored } : {}),
   };
 }
 
-/** The bytes of `kinds.json`: a version and path -> kind, nothing else. */
+/** The bytes of `kinds.json`: a version, path -> kind, and which of those paths are folded; nothing else. */
 export function serializeKindsFile(envelope: KindsEnvelope): Uint8Array {
   const kinds: Record<string, Kind> = {};
   for (const key of Object.keys(envelope.kinds).sort()) kinds[key] = envelope.kinds[key]!;
-  return new TextEncoder().encode(`${JSON.stringify({ version: envelope.version, kinds }, null, 2)}\n`);
+  const folded = [...(envelope.folded ?? [])].filter((key) => Object.hasOwn(kinds, key)).sort();
+  return new TextEncoder().encode(`${JSON.stringify({ version: envelope.version, kinds, folded }, null, 2)}\n`);
 }
 
 export function quarantinePathFor(kindsPath: string, nowMs = Date.now()): string {
@@ -121,24 +159,20 @@ export type SetShowAsResult =
  */
 export function setShowAs(envelope: KindsEnvelope, path: string, kind: Kind): SetShowAsResult {
   if (!isKind(kind)) return { ok: false, notice: `"${String(kind)}" is not one of the kinds, so nothing was changed.` };
-  const key = kindPathKey(path);
-  const known = Object.hasOwn(envelope.kinds, key);
-  if (!known && Object.keys(envelope.kinds).length >= KINDS_CAP) {
+  // Chosen again, a file leaves the folded key for its own.
+  const rest = without(envelope, path);
+  if (Object.keys(rest.kinds).length >= KINDS_CAP) {
     return {
       ok: false,
       notice: `Marxy keeps at most ${KINDS_CAP} files shown as a chosen kind, and that many are kept. Choose a file's kind again to change it, or write a [[kind]] rule in config.toml for a folder.`,
     };
   }
-  return { ok: true, envelope: { ...envelope, kinds: { ...envelope.kinds, [key]: kind } } };
+  return { ok: true, envelope: { ...rest, kinds: { ...rest.kinds, [kindPathKey(path)]: kind } } };
 }
 
 /** Forgets the choice for one file; the matching rule's kind, or detection, applies again. */
 export function clearShowAs(envelope: KindsEnvelope, path: string): KindsEnvelope {
-  const key = kindPathKey(path);
-  if (!Object.hasOwn(envelope.kinds, key)) return envelope;
-  const kinds = { ...envelope.kinds };
-  delete kinds[key];
-  return { ...envelope, kinds };
+  return without(envelope, path);
 }
 
 /** The glob of an "Always open this folder as" rule: the folder's whole tree, the home folder written as `~`. */
@@ -157,7 +191,7 @@ export function folderKindGlob(folder: string, home: string): string {
  * glob folded, a rule naming no kind skipped, the first match the one. Undefined when no rule matches or it says nothing.
  */
 export function ruleReadFor(path: string, rules: readonly KindRule[] = []): boolean | undefined {
-  const folded = kindPathKey(path);
+  const folded = foldedPathKey(path);
   for (const rule of rules) {
     if (!(KINDS as readonly string[]).includes(rule.is)) continue;
     if (globToRegExp(rule.glob.normalize('NFC').toLowerCase()).test(folded)) return rule.read;
@@ -182,7 +216,7 @@ export interface FileKindInput extends Omit<DetectInput, 'showAs' | 'rules'> {
 export function detectFileKind(input: FileKindInput): DetectResult {
   const rules = input.rules ?? [];
   const showAs = input.choices === undefined ? undefined : showAsFor(input.choices, input.path);
-  const folded = kindPathKey(input.path);
+  const folded = foldedPathKey(input.path);
   const foldedRules = rules.map((r) => ({ ...r, glob: r.glob.normalize('NFC').toLowerCase() }));
   const { choices: _choices, ...rest } = input;
   const result = detectKind({ ...rest, path: folded, rules: foldedRules, ...(showAs === undefined ? {} : { showAs }) });

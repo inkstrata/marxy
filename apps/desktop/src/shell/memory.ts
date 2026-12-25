@@ -1,7 +1,7 @@
 // In-memory Shell for the app harness: a recorded filesystem keyed by POSIX path.
 import { imageSizeFromBytes, isInsideImageRoot } from '@marxy/core/src/render/images.ts';
 import { isDeniedName } from '@marxy/core/src/index-model/deny.ts';
-import { basename, dirname, extensionOf, fileKey, normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import { basename, dirname, extensionOf, fileKey, isWindowsPath, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import { searchContent, searchablePaths } from '@marxy/core/src/index-model/content-search.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { imageFactsFromBytes, imageFormatOf } from '@marxy/core/src/viewer/image-facts.ts';
@@ -112,6 +112,8 @@ export type MemoryShell = Pick<
   markBrowsed(dir: string): Promise<string>;
   /** As the desktop shell's `browse_dir`. */
   browseDir(dir: string): Promise<BrowseListing>;
+  /** As `browse_dir` given a stamp: here the stamp is the folder's names, so it moves when one is made, renamed or removed. */
+  browseAgain(dir: string, known: string): Promise<BrowseListing | null>;
   /** As the desktop shell's `computer`: the one made-up computer the harness set, or a small default. */
   computer(): Promise<Computer>;
   /** Make `computer()` answer as this computer does (harness): the made-up ones are in `test/support/computers.mjs`. */
@@ -167,7 +169,7 @@ export type MemoryShell = Pick<
   imageSize(path: string): Promise<{ width: number; height: number } | null>;
   allowAssetScope(dir: string): Promise<void>;
   /** As the desktop shell's `mark_opened`; unrecorded (the app-harness call record is fixed). Only a `scoped` shell keeps it. */
-  markOpened(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<void>;
+  markOpened(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<string | null>;
   /** As the desktop shell's `forget_root`: the folder stops being a root. Only a `scoped` shell keeps it. */
   forgetRoot(path: string): Promise<void>;
   assetUrl(path: string): string;
@@ -201,6 +203,13 @@ export type MemoryShell = Pick<
 export interface SparseFile {
   readonly size: number;
   byteAt?(offset: number): number;
+}
+
+/** A folder's stamp here: its names as one number, as the real one is the time the last of them changed. */
+function stampOf(entries: readonly BrowseEntry[]): string {
+  let sum = 0;
+  for (const e of entries) for (let i = 0; i <= e.name.length; i++) sum = (Math.imul(sum, 31) + (e.name.charCodeAt(i) || 47)) | 0;
+  return `${entries.length}:${sum}`;
 }
 
 /** The format word detection gives for magic the app reads (as `infer` names it in the Rust shell). */
@@ -486,14 +495,24 @@ export function createMemoryShell(
   const origins = new Map<string, FileOrigin>();
   const onlineKey = (path: string): string => fold(normalizePath(path).replace(/(.)\/$/, '$1'));
   let beforeNew: ((path: string) => void) | null = null;
-  // APFS by default is case-insensitive and case-preserving: `Notes.md` and `notes.md` are one name.
-  const fold = (path: string): string => (options.caseInsensitive ? path.toLowerCase() : path);
+  // APFS by default is case-insensitive and case-preserving, and so is a Windows drive: `Notes.md` and `notes.md` are one name.
+  const fold = (path: string): string => (options.caseInsensitive || /^[A-Za-z]:[\\/]/.test(path) ? path.toLowerCase() : path);
   /** What is at `path` in the way a create-only write sees it: nothing is followed, so a link is a link. */
   const occupant = (path: string): 'file' | 'folder' | 'link' | null => {
     const want = fold(path.replace(/\/$/, ''));
     for (const key of fileLinks.keys()) if (fold(key) === want) return 'link';
     for (const key of store.keys()) if (fold(key) === want) return 'file';
     for (const key of store.keys()) if (fold(key).startsWith(`${want}/`)) return 'folder';
+    return null;
+  };
+  /** The file at `path` as this shell spells it: its own name, else, where case is no difference (a drive, or `caseInsensitive`), the one kept. */
+  const storedAs = (path: string): string | null => {
+    const at = normalizePath(path);
+    const own = followed(at);
+    if (store.has(own)) return own;
+    const want = fold(at);
+    if (want === at && !options.caseInsensitive && !isWindowsPath(at)) return null;
+    for (const key of store.keys()) if (fold(key) === want) return key;
     return null;
   };
   /** Where the file at `path` is: a link's target, as a read or a save of it reaches. */
@@ -601,6 +620,52 @@ export function createMemoryShell(
     return at;
   };
 
+  /** The listing `browseDir` and `browseAgain` give, unrecorded. */
+  const browse = async (dir: string): Promise<BrowseListing> => {
+    guard(dir, 'folder');
+    const root = normalizePath(dir).replace(/(.)\/$/, '$1');
+    if (denied.has(root)) throw refusal('permission', `${dir}: no access`, dir);
+    if (store.has(root)) throw refusal('invalid', `${dir}: not a folder`, dir);
+    if (root !== '/' && !(await shell.exists(root))) throw notFound(dir);
+    const prefix = root === '/' ? '/' : `${root}/`;
+    const kids = new Map<string, BrowseEntry>();
+    const add = (name: string, isDir: boolean, size: number): void => {
+      const path = `${prefix}${name}`;
+      const dot = name.startsWith('.');
+      if (denied.has(path)) {
+        kids.set(name, { path, name, isDir: false, size: 0, mtimeMs: 0, ...(dot ? { hidden: true } : {}), noAccess: true });
+        return;
+      }
+      const hidden = dot || hiddenPaths.has(path);
+      const leftOut = !isDir ? undefined : isDeniedName(name) ? 'denied' as const : dot ? 'dot' as const : undefined;
+      const onlineOnly = !isDir && keptOnline.has(onlineKey(path));
+      kids.set(name, { path, name, isDir, size, mtimeMs: touched.get(path) ?? MEMORY_MTIME_MS, ...(hidden ? { hidden } : {}), ...(leftOut ? { leftOut } : {}), ...(onlineOnly ? { onlineOnly } : {}) });
+    };
+    for (const path of store.keys()) {
+      if (!path.startsWith(prefix) || path === root) continue;
+      const rest = path.slice(prefix.length);
+      const slash = rest.indexOf('/');
+      const name = slash === -1 ? rest : rest.slice(0, slash);
+      if (!name) continue;
+      if (slash !== -1) { if (!kids.get(name)?.isDir && !kids.get(name)?.noAccess) add(name, true, 0); continue; }
+      if (!kids.has(name)) add(name, false, sizeOf(path, store.get(path)));
+    }
+    // Links, as the desktop lists them: flagged, with where they lead and what is there.
+    const leads = (target: string): 'file' | 'folder' | 'nowhere' => (store.has(target) ? 'file' : [...store.keys()].some((k) => k.startsWith(`${target}/`)) ? 'folder' : 'nowhere');
+    for (const [from, to] of [...links, ...fileLinks]) {
+      if (from.slice(0, from.lastIndexOf('/')) !== (root === '/' ? '' : root)) continue;
+      const name = from.slice(from.lastIndexOf('/') + 1);
+      const at = leads(to);
+      const size = at === 'file' ? sizeOf(to, store.get(to)) : 0;
+      const hidden = name.startsWith('.') || hiddenPaths.has(from);
+      const onlineOnly = at === 'file' && keptOnline.has(onlineKey(to));
+      kids.set(name, { path: from, name, isDir: at === 'folder', size, mtimeMs: MEMORY_MTIME_MS, ...(hidden ? { hidden } : {}), ...(onlineOnly ? { onlineOnly } : {}), link: { to, leads: at } });
+    }
+    const all = [...kids.values()];
+    const entries = all.slice(0, BROWSE_CAP).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+    const network = computerNow.volumes.some((v) => v.kind === 'network' && (root === v.path || root.startsWith(`${v.path}/`)));
+    return { entries, total: all.length, stamp: stampOf(all), ...(network ? { network } : {}) };
+  };
   const shell: MemoryShell = {
     calls,
     lastTitle: null,
@@ -796,7 +861,7 @@ export function createMemoryShell(
       onDiskOnly(path);
       if (/^[A-Za-z]:[\\/]/.test(path)) {
         // A drive path is named as Windows names it (its stored case, no trailing dot or space), a root as `C:`.
-        const at = await canonicalFolder(path);
+        const at = storedAs(path) ?? (await canonicalFolder(path));
         guard(/^[A-Za-z]:$/.test(at) ? `${at}/` : at, 'list');
         return at;
       }
@@ -1156,48 +1221,12 @@ export function createMemoryShell(
     },
     async browseDir(dir) {
       record('browseDir', [dir]);
-      guard(dir, 'folder');
-      const root = normalizePath(dir).replace(/(.)\/$/, '$1');
-      if (denied.has(root)) throw refusal('permission', `${dir}: no access`, dir);
-      if (store.has(root)) throw refusal('invalid', `${dir}: not a folder`, dir);
-      if (root !== '/' && !(await shell.exists(root))) throw notFound(dir);
-      const prefix = root === '/' ? '/' : `${root}/`;
-      const kids = new Map<string, BrowseEntry>();
-      const add = (name: string, isDir: boolean, size: number): void => {
-        const path = `${prefix}${name}`;
-        const dot = name.startsWith('.');
-        if (denied.has(path)) {
-          kids.set(name, { path, name, isDir: false, size: 0, mtimeMs: 0, ...(dot ? { hidden: true } : {}), noAccess: true });
-          return;
-        }
-        const hidden = dot || hiddenPaths.has(path);
-        const leftOut = !isDir ? undefined : isDeniedName(name) ? 'denied' as const : dot ? 'dot' as const : undefined;
-        const onlineOnly = !isDir && keptOnline.has(onlineKey(path));
-        kids.set(name, { path, name, isDir, size, mtimeMs: touched.get(path) ?? MEMORY_MTIME_MS, ...(hidden ? { hidden } : {}), ...(leftOut ? { leftOut } : {}), ...(onlineOnly ? { onlineOnly } : {}) });
-      };
-      for (const path of store.keys()) {
-        if (!path.startsWith(prefix) || path === root) continue;
-        const rest = path.slice(prefix.length);
-        const slash = rest.indexOf('/');
-        const name = slash === -1 ? rest : rest.slice(0, slash);
-        if (!name) continue;
-        if (slash !== -1) { if (!kids.get(name)?.isDir && !kids.get(name)?.noAccess) add(name, true, 0); continue; }
-        if (!kids.has(name)) add(name, false, sizeOf(path, store.get(path)));
-      }
-      // Links, as the desktop lists them: flagged, with where they lead and what is there.
-      const leads = (target: string): 'file' | 'folder' | 'nowhere' => (store.has(target) ? 'file' : [...store.keys()].some((k) => k.startsWith(`${target}/`)) ? 'folder' : 'nowhere');
-      for (const [from, to] of [...links, ...fileLinks]) {
-        if (from.slice(0, from.lastIndexOf('/')) !== (root === '/' ? '' : root)) continue;
-        const name = from.slice(from.lastIndexOf('/') + 1);
-        const at = leads(to);
-        const size = at === 'file' ? sizeOf(to, store.get(to)) : 0;
-        const hidden = name.startsWith('.') || hiddenPaths.has(from);
-        const onlineOnly = at === 'file' && keptOnline.has(onlineKey(to));
-        kids.set(name, { path: from, name, isDir: at === 'folder', size, mtimeMs: MEMORY_MTIME_MS, ...(hidden ? { hidden } : {}), ...(onlineOnly ? { onlineOnly } : {}), link: { to, leads: at } });
-      }
-      const all = [...kids.values()];
-      const entries = all.slice(0, BROWSE_CAP).sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
-      return { entries, total: all.length };
+      return browse(dir);
+    },
+    async browseAgain(dir, known) {
+      record('browseAgain', [dir]);
+      const listed = await browse(dir);
+      return listed.stamp === known ? null : listed;
     },
     async computer() {
       record('computer', []);
@@ -1224,7 +1253,10 @@ export function createMemoryShell(
     async markOpened(path, as) {
       if ((as === 'root' || as === 'indexRoot') && (normalizePath(path) === '/' || !(await shell.exists(path)))) throw outside(path);
       scope?.open(path, as ?? 'file');
-      if ((as ?? 'file') === 'file' && followed(path) !== path) scope?.open(followed(path), 'file');
+      if (as === 'root' || as === 'indexRoot') return null;
+      const real = storedAs(path);
+      if (real !== null) scope?.open(real, 'file');
+      return real;
     },
     async forgetRoot(path) {
       scope?.forget(path);

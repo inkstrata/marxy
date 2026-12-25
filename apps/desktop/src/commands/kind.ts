@@ -12,6 +12,7 @@ import {
   clearShowAs,
   emptyKindsEnvelope,
   folderKindGlob,
+  foldedPathKey,
   kindPathKey,
   parseKindsFile,
   quarantinePathFor,
@@ -223,9 +224,21 @@ export function kindCommands(): readonly Command[] {
   ];
 }
 
+/** The choices after `move`, or null when it moves none: each file's own key, and the folded keys by their folded names. */
+export function moveKinds(envelope: KindsEnvelope, move: PathMove): KindsEnvelope | null {
+  const folded = envelope.folded ?? new Set<string>();
+  const part = (old: boolean): Record<string, KindsEnvelope['kinds'][string]> => Object.fromEntries(Object.entries(envelope.kinds).filter(([key]) => folded.has(key) === old));
+  const own = remapRecord(part(false), { ...move, from: kindPathKey(move.from), to: kindPathKey(move.to) });
+  const old = remapRecord(part(true), { ...move, from: foldedPathKey(move.from), to: foldedPathKey(move.to) });
+  if (own === null && old === null) return null;
+  const kept = own ?? part(false);
+  const rest = Object.entries(old ?? part(true)).filter(([key]) => !Object.hasOwn(kept, key));
+  return { ...envelope, kinds: { ...kept, ...Object.fromEntries(rest) }, folded: new Set(rest.map(([key]) => key)) };
+}
+
 /**
  * What a rename carries of *Show as*: the kind chosen for each file under the path that moved is chosen for it at its new
- * path (kinds.json keeps each path in its folded spelling, so a rename that changes only the case moves nothing). The file is
+ * path, a choice still under the folded key an earlier Marxy wrote with the rest. The file is
  * read and written only when it holds a choice that moves; a newer Marxy's file is left alone, and the index is told.
  */
 export function kindsMoved(shell: Pick<AppShell, 'readFile' | 'writeFileAtomic' | 'configPaths'>, index: Pick<IndexService, 'setKinds'>): MovedHolder {
@@ -243,10 +256,9 @@ export function kindsMoved(shell: Pick<AppShell, 'readFile' | 'writeFileAtomic' 
     }
     const loaded = parseKindsFile(bytes);
     if (loaded.kind === 'quarantined' || loaded.newerVersion) return;
-    const folded: PathMove = { ...move, from: kindPathKey(move.from), to: kindPathKey(move.to) };
-    const kinds = remapRecord(loaded.envelope.kinds, folded);
-    if (kinds === null) return;
-    await shell.writeFileAtomic(file, serializeKindsFile({ ...loaded.envelope, kinds }));
+    const next = moveKinds(loaded.envelope, move);
+    if (next === null) return;
+    await shell.writeFileAtomic(file, serializeKindsFile(next));
     void readReaderKinds(shell).then((choices) => index.setKinds(choices));
   };
 }

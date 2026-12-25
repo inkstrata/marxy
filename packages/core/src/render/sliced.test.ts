@@ -93,3 +93,25 @@ test('random documents with footnotes, cut at several sizes, render as a whole r
   }
   assert.ok(counts.sliced > counts.declined, `sliced ${counts.sliced}, declined ${counts.declined}`);
 });
+
+test('each piece is given out as it is made, and a document that would decline gives none', async () => {
+  for (const name of files) {
+    const document = parseMarkdown(new Uint8Array(readFileSync(new URL(name, corpus))), { file: '/s.md' });
+    const given: string[] = [];
+    const sliced = await renderDocumentSafeHtmlInSlices(document, { yieldNow, budgetMs: SMALLEST, onPiece: (html) => given.push(html) });
+    if (sliced) assert.deepEqual(given, sliced.pieces, name);
+  }
+  const given: string[] = [];
+  const open = parseMarkdown('One.\n\nTwo.\n\nThree.\n\nFour.\n\nFive.\n\n<b>open in this paragraph\n\nand never closed\n', { file: '/s.md' });
+  assert.equal(await renderDocumentSafeHtmlInSlices(open, { yieldNow, budgetMs: SMALLEST, onPiece: (html) => given.push(html) }), null);
+  assert.deepEqual(given, []);
+});
+
+test('the first part of a longer document draws its footnote numbers and not the list of notes', async () => {
+  const document = parseMarkdown('A[^a].\n\n[^a]: The note.\n', { file: '/s.md' });
+  const part = await renderDocumentSafeHtmlInSlices(document, { yieldNow, part: true });
+  const whole = renderDocumentSafeHtml(document);
+  assert.match(whole.html, /The note\./);
+  assert.doesNotMatch(part!.html, /The note\./);
+  assert.ok(whole.html.startsWith(part!.html), 'what the part draws is the beginning of the whole');
+});

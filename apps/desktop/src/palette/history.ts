@@ -223,6 +223,9 @@ export function moveInHistory(move: PathMove): void {
   });
 }
 
+/** The files history.json is about to be written with: known before the palette is up. */
+export const historyPaths = (): readonly string[] => (sessionMirror ? [...sessionMirror.mru, ...sessionMirror.pinned] : []);
+
 let openListener: ((path: string, root: string) => void) | undefined;
 
 /** The palette's ear for every open the app records, whatever route it came by. One listener. */

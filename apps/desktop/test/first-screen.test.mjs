@@ -1,0 +1,397 @@
+// A large page is drawn from its first part while the rest of it is still parsed. The finished page is the page drawn
+// whole, node for node, over the corpus and structured random documents; and while the rest is on its way, the keys, the
+// links, find, the outline, a selection and Copy are right or say that they wait, and what ends the page in the middle
+// (another file, Source, a change on disk) leaves nothing behind.
+// The parse worker's answers are held in the page (`holdRest`), so "before the rest is in" is an exact moment.
+import { strict as assert } from 'node:assert';
+import { readFileSync, readdirSync } from 'node:fs';
+import { test as nodeTest } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { generated, generatedHostile, random } from '../../../packages/core/src/parse/testing/structured.ts';
+import { bootTwoPanes, harnessBase } from './support/two-pane.mjs';
+import { holdBudget, inFreshPage, skip, until, withApp } from './support/kit.mjs';
+import { launchChromiumSkippable, launchWebkit, skippingWithoutChromium } from '../../../scripts/playwright-webkit.mjs';
+import { generateLarge } from '../../../scripts/perf-harness.mjs';
+
+const test = (name, fn) => nodeTest(name, { skip, timeout: 300_000 }, fn);
+const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
+const corpus = new URL('../../../fixtures/corpus/', import.meta.url);
+
+/** Run in the page: each text joined to its first part at each size, against the page a whole render makes. */
+async function joinEach({ texts, core }) {
+  const root = core.replaceAll('\\', '/').replace(/^(?!\/)/, '/');
+  const imp = (p) => import(`/@fs${root}packages/core/src/${p}`);
+  const { renderDocumentSafeHtml } = await imp('render/pipeline.ts');
+  const { parseMarkdown } = await imp('parse/parse.ts');
+  const { parseFirstPart } = await imp('parse/first-part.ts');
+  const { DEFAULT_POLICY } = await imp('sanitize/policy.ts');
+  const { joinRest, preparePart } = await import('/src/view/first-screen.ts');
+  const { mountProgressively } = await import('/src/render/progressive.ts');
+  const { parseInert } = await import('/src/render/incremental.ts');
+  const enc = new TextEncoder();
+  const out = { joined: 0, whole: 0, none: 0, replaced: 0, wrong: [] };
+  const shares = [0.1, 0.3, 0.45];
+  for (const [at, { name, text }] of texts.entries()) {
+    const bytes = enc.encode(text);
+    const ast = parseMarkdown(bytes, { file: '/s.md' });
+    const want = parseInert(renderDocumentSafeHtml(ast, DEFAULT_POLICY).html).innerHTML;
+    // Every size for the ones written here, one of them in turn for the rest.
+    for (const share of name.includes('seed') || name.endsWith('.md') ? [shares[at % 3]] : shares) {
+      const partAst = parseFirstPart(bytes, { file: '/s.md', size: Math.floor(bytes.length * share), least: 1 });
+      const part = partAst && { ast: partAst, nodeMap: null, whole: Promise.resolve() };
+      const prepared = part && (await preparePart(part, DEFAULT_POLICY, () => {}, () => false));
+      if (!prepared) {
+        out.none++;
+        continue;
+      }
+      const article = document.createElement('div');
+      const store = { snapshot: () => ({ ast }) };
+      const rest = joinRest(part, prepared, store, undefined);
+      const mount = mountProgressively(article, prepared.result.html, { parsed: prepared.parsed, arriving: true });
+      const how = await new Promise((done) => {
+        rest.begin({
+          article,
+          mount,
+          current: () => true,
+          policy: () => DEFAULT_POLICY,
+          prepare: () => {},
+          parsed: () => {},
+          replace: (change) => { out.replaced++; change(); },
+          grew: () => {},
+          joined: () => done('joined'),
+          setWhole: () => done('whole'),
+        });
+      });
+      out[how]++;
+      if (how === 'whole') continue;
+      mount.ensureThrough(Number.POSITIVE_INFINITY);
+      await mount.complete;
+      const got = article.innerHTML;
+      if (got !== want) {
+        let k = 0;
+        while (k < got.length && got[k] === want[k]) k++;
+        out.wrong.push({ name, share, got: got.slice(Math.max(0, k - 80), k + 120), want: want.slice(Math.max(0, k - 80), k + 120) });
+        if (out.wrong.length > 3) return out;
+      }
+    }
+  }
+  return out;
+}
+
+test('a page joined to its first part is the page drawn whole, for the corpus and structured random documents', async () => {
+  const texts = readdirSync(corpus).filter((n) => n.endsWith('.md')).sort().map((name) => ({ name, text: readFileSync(new URL(name, corpus), 'utf8') }));
+  for (let seed = 1; seed <= 60; seed++) {
+    texts.push({ name: `seed ${seed}`, text: generated(random(seed), 40) });
+    texts.push({ name: `hostile seed ${seed}`, text: generatedHostile(random(seed), 40) });
+  }
+  const refs = 'First [one][far] and [two] and a note[^n].\n\n';
+  const long = Array.from({ length: 60 }, (_, i) => `Paragraph ${i} of plain words.`).join('\n\n');
+  texts.push({ name: 'definitions below the cut', text: `# Top\n\n${refs}${long}\n\n[far]: https://example.test/far\n[two]: https://example.test/two "Two"\n\n[^n]: The note, with [one][far].\n` });
+  texts.push({ name: 'a fence across the cut', text: `${refs}${long}\n\n\`\`\`js\n${long}\n\n${long}\n\`\`\`\n\nAfter.\n\n[far]: /x\n` });
+  texts.push({ name: 'an HTML block across the cut', text: `${long}\n\n<div>\n${long.replaceAll('\n\n', '\n')}\n</div>\n\nAfter [one][far].\n\n[far]: /x\n` });
+  texts.push({ name: 'one long list', text: `${long}\n\n${Array.from({ length: 300 }, (_, i) => `- item ${i} [two]`).join('\n')}\n\n[two]: /y\n` });
+  const base = await harnessBase();
+  const seen = await inFreshPage({}, async (page) => {
+    await page.goto(`${base}app.html`, { timeout: 120_000 });
+    return page.evaluate(joinEach, { texts, core: repoRoot });
+  });
+  assert.deepEqual(seen.wrong, []);
+  assert.ok(seen.joined > 60, `joined in parts: ${seen.joined} (${seen.whole} set whole, ${seen.none} with no first part)`);
+  assert.ok(seen.replaced > 3, `blocks drawn again for what was defined below the cut: ${seen.replaced}`);
+});
+
+const para = (i) => `Paragraph ${i} with *some* words to fill the line, and a zephyr${i % 50 === 0 ? ' squall' : ''}.`;
+const paras = (from, n) => Array.from({ length: n }, (_, i) => para(from + i)).join('\n\n');
+const BIG = `# Big\n\nThe first paragraph, with [a reference][far], a note[^n] and [a way down](#the-far-heading).\n\n${paras(0, 40)}\n\n## A near heading\n\n${paras(40, 3)}\n\n## The next one\n\n${paras(43, 1157)}\n\n${Array.from({ length: 6000 }, (_, i) => `- item ${i} of a list that is 300 KB long, all told`).join('\n')}\n\n## The far heading\n\n${paras(2000, 900)}\n\n[far]: https://example.test/far\n\n[^n]: The note itself.\n`;
+const FILES = { '/r/home.md': '# Home\n\nStart here.\n', '/r/small.md': '# Small\n\nA short one.\n', '/r/big.md': BIG };
+
+/** The parse worker's pieces of the whole wait until `letRest`; its first part is let through, or with `whole`, refused. */
+const holdRest = (page, { whole = false } = {}) =>
+  page.evaluate((whole) => {
+    const Real = window.Worker;
+    window.__held = [];
+    window.__first = 0;
+    window.__holding = !whole;
+    window.Worker = class extends Real {
+      set onmessage(fn) {
+        super.onmessage = (event) => {
+          const { data } = event;
+          if (data && 'first' in data) {
+            if (data.first) window.__first++;
+            return fn(whole ? { data: { id: data.id, first: null } } : event);
+          }
+          if (window.__holding && data && 'piece' in data) return void window.__held.push(() => fn(event));
+          return fn(event);
+        };
+      }
+    };
+  }, whole);
+const letRest = (page) =>
+  page.evaluate(() => {
+    window.__holding = false;
+    for (const go of window.__held.splice(0)) go();
+  });
+/** Opens the big file and comes back once its first part is on the page and nothing of the rest is. */
+async function openHeld(page) {
+  await holdRest(page);
+  await page.evaluate(() => window.__marxyHandle.open('/r/big.md'));
+  await until(page, () => document.querySelector('.marxy-article h1')?.textContent === 'Big' && window.__held.length > 0);
+}
+const run = (page, id) =>
+  page.evaluate(async (id) => {
+    const { commands } = await import('/src/commands/index.ts');
+    const { buildAppContext } = await import('/src/selection/bind.ts');
+    await commands().find((c) => c.id === id).run(buildAppContext(window.__marxyHandle));
+  }, id);
+/** How many whole parses this page's own thread has made. */
+const parses = (page) =>
+  page.evaluate(async (at) => (await import(at)).parseCount(), `/@fs${repoRoot.replaceAll('\\', '/').replace(/^(?!\/)/, '/')}packages/core/src/parse/parse.ts`);
+const text = (page, selector) => page.evaluate((s) => document.querySelector(s)?.textContent ?? null, selector);
+
+test('the app shows the first part, and the finished page is the one it shows when drawn whole', async () => {
+  const pages = [];
+  for (const whole of [true, false]) {
+    await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
+      await holdRest(page, { whole });
+      await page.evaluate(() => window.__marxyHandle.open('/r/big.md'));
+      if (!whole) {
+        await until(page, () => document.querySelector('.marxy-article h1')?.textContent === 'Big');
+        assert.match(await text(page, '#doc'), /The first paragraph, with \[a reference\]\[far\]/, 'a reference with no definition yet is its text');
+        await letRest(page);
+      }
+      await app.contentComplete();
+      await app.typesetIdle();
+      pages.push(await page.evaluate(() => ({ first: window.__first, html: document.getElementById('doc').innerHTML, working: document.querySelector('[data-marxy-working]') !== null })));
+    });
+  }
+  const [drawnWhole, joined] = pages;
+  assert.ok(joined.first === 1, 'the page was drawn from its first part');
+  assert.equal(joined.working, false);
+  assert.match(joined.html, /href="https:\/\/example\.test\/far"/);
+  assert.match(joined.html, /The note itself/);
+  assert.ok(joined.html === drawnWhole.html, 'the two pages are the same');
+});
+
+test('before the rest is in: keys move the cursor in the part, a key past it and a link wait, and all are right after', async () => {
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    const before = await parses(page);
+    const cursor = () => text(page, '#doc .marxy-selected');
+    await page.keyboard.press('j');
+    await page.keyboard.press('j');
+    await until(page, () => /^Paragraph \d+ with/.test(document.querySelector('#doc .marxy-selected')?.textContent ?? ''));
+    // A run of parts, and a heading with its section.
+    await page.keyboard.press('Shift+J');
+    await until(page, () => document.querySelectorAll('#doc .marxy-selected').length === 2);
+    await page.keyboard.press(']');
+    await until(page, () => document.querySelector('#doc .marxy-selected')?.textContent === 'A near heading' && document.querySelectorAll('#doc .marxy-in-section').length === 3);
+    // The last part of the file is not here: the key waits for it, and so does the one after it.
+    await page.keyboard.press('Shift+G');
+    await page.keyboard.press('k');
+    await app.frames(3);
+    assert.equal(await cursor(), 'A near heading', 'the cursor stays until the end of the page is here');
+    assert.equal(await parses(page), before, 'the keys made no parse on the page');
+    await letRest(page);
+    await until(page, (want) => (document.querySelector('#doc .marxy-selected')?.textContent ?? '').startsWith(want), 'Paragraph 2899 ');
+    await app.contentComplete();
+  });
+  // An operation on what was selected in the part reads the whole parse, and acts on those bytes.
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page) => {
+    await openHeld(page);
+    await page.keyboard.press(']');
+    await until(page, () => document.querySelector('#doc .marxy-selected')?.textContent === 'A near heading');
+    await run(page, 'copy-as.markdown');
+    const copied = await until(page, () => {
+      const write = window.__marxyHandle.shell.calls.find((c) => c.method === 'clipboardWriteItem');
+      return write ? new TextDecoder().decode(write.args[0].find((r) => /plain/.test(r.type)).bytes) : null;
+    });
+    assert.equal(copied.trim(), `## A near heading\n\n${paras(40, 3)}`);
+    await letRest(page);
+  });
+  // The cursor of the part is the whole page's when it comes: the next key goes on from it.
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    await page.keyboard.press('j');
+    await until(page, () => document.querySelector('#doc .marxy-selected') !== null);
+    const at = Number(/Paragraph (\d+)/.exec(await text(page, '#doc .marxy-selected'))?.[1]);
+    await letRest(page);
+    await app.contentComplete();
+    await page.keyboard.press('j');
+    await until(page, (want) => (document.querySelector('#doc .marxy-selected')?.textContent ?? '').startsWith(want), `Paragraph ${at + 1} `);
+  });
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page) => {
+    await openHeld(page);
+    await page.click('#doc a[href="#the-far-heading"]');
+    await letRest(page);
+    await until(page, () => {
+      const h = [...document.querySelectorAll('#doc h2')].find((el) => /The far heading/.test(el.textContent));
+      if (!h) return false;
+      const { top } = h.getBoundingClientRect();
+      return top >= 0 && top < innerHeight;
+    });
+  });
+});
+
+test('before the rest is in: find says it is still reading, Copy of all refuses, the outline waits', async () => {
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    await page.keyboard.press(`${app.mod}+f`);
+    await page.waitForSelector('.marxy-find input');
+    await page.fill('.marxy-find input', 'squall');
+    await until(page, () => /so far · still reading/.test(document.querySelector('.marxy-find-count')?.textContent ?? ''));
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => {
+      const range = document.createRange();
+      range.selectNodeContents(document.getElementById('doc'));
+      const sel = getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    });
+    await until(page, () => window.__marxyHandle.selection.state().selection.kind === 'text');
+    await run(page, 'selection.copy-plain');
+    await until(page, () => /Still reading this file · nothing was copied/.test(document.body.textContent));
+    await page.evaluate(() => getSelection().removeAllRanges());
+    // A query with nothing in the first part is gone to when the rest brings it.
+    await page.keyboard.press(`${app.mod}+f`);
+    await page.waitForSelector('.marxy-find input');
+    await page.fill('.marxy-find input', 'The note itself');
+    await until(page, () => document.querySelector('.marxy-find-count')?.textContent.startsWith('0 of 0 so far'));
+    await letRest(page);
+    await until(page, () => {
+      const box = [...(CSS.highlights.get('marxy-find-current') ?? [])][0]?.getClientRects()[0];
+      return document.querySelector('.marxy-find-count')?.textContent === '1 of 1' && box && box.top >= 0 && box.top < innerHeight;
+    });
+    await page.keyboard.press('Escape');
+    await app.contentComplete();
+    await page.keyboard.press(`${app.mod}+f`);
+    await page.waitForSelector('.marxy-find input');
+    await page.fill('.marxy-find input', 'squall');
+    const squalls = [...BIG.matchAll(/squall/g)].length;
+    await until(page, (n) => document.querySelector('.marxy-find-count')?.textContent.endsWith(` of ${n}`), squalls);
+  });
+});
+
+test('another file, Source, or a change on disk in the middle: the page is that one, and nothing is left', async () => {
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    await page.evaluate(() => window.__marxyHandle.open('/r/small.md'));
+    await letRest(page);
+    await app.idle();
+    assert.equal(await text(page, '#doc h1'), 'Small');
+    assert.equal(await page.evaluate(() => document.getElementById('doc').children.length), 2);
+    assert.equal(await page.evaluate(() => document.querySelector('[data-marxy-working]')), null);
+  });
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    await run(page, 'view.mode-source');
+    await until(page, () => document.querySelector('.cm-content') !== null);
+    await letRest(page);
+    await run(page, 'view.mode-read');
+    await app.contentComplete();
+    assert.match(await text(page, '#doc'), /The note itself/);
+    assert.equal(await page.evaluate(() => document.querySelector('[data-marxy-working]')), null);
+  });
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    const changed = `${BIG}\nA last line written meanwhile.\n`;
+    await page.evaluate((t) => window.__marxyHandle.shell.writeFileAtomic('/r/big.md', new TextEncoder().encode(t)), changed);
+    await letRest(page);
+    await app.contentComplete();
+    await until(page, () => /A last line written meanwhile/.test(document.getElementById('doc').textContent));
+  });
+});
+
+test('Save As before the rest is in: the page goes on to its end under the new name', async () => {
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    const saved = await page.evaluate(() => {
+      const h = window.__marxyHandle;
+      h.shell.queueSaveDialog('/r/copy.md');
+      return h.panes().panes[0].content.save({ as: true });
+    });
+    assert.equal(saved, 'saved');
+    await letRest(page);
+    await app.contentComplete();
+    assert.match(await text(page, '#doc'), /The note itself/);
+    assert.equal(await page.evaluate(() => document.querySelectorAll('#doc li').length > 6000 && document.querySelector('[data-marxy-working]') === null), true);
+    await run(page, 'copy-as.markdown');
+    const copied = await until(page, () => {
+      const write = window.__marxyHandle.shell.calls.find((c) => c.method === 'clipboardWriteItem');
+      return write ? new TextDecoder().decode(write.args[0].find((r) => /plain/.test(r.type)).bytes) : null;
+    });
+    assert.ok(copied.trimEnd().endsWith('[^n]: The note itself.'), 'a copy of it is the whole file');
+  });
+});
+
+test('a key that waits in one pane holds up none in the other; a key after a click waits behind it', async () => {
+  await withApp({ files: { ...FILES, '/r/side.md': '# Side\n\nOne.\n\nTwo.\n\nThree.\n' }, open: ['/r/home.md', '/r/side.md'] }, async (page) => {
+    await holdRest(page);
+    await page.evaluate(() => window.__marxyHandle.panes().focus(window.__marxyHandle.panes().panes[0]));
+    await page.evaluate(() => window.__marxyHandle.panes().panes[0].content.open('/r/big.md'));
+    await until(page, () => window.__held.length > 0 && document.querySelector('#doc h1')?.textContent === 'Big');
+    await page.keyboard.press('Shift+G');
+    await page.evaluate(() => window.__marxyHandle.panes().focus(window.__marxyHandle.panes().panes[1]));
+    const beside = () => page.evaluate(() => window.__marxyHandle.panes().panes[1].article.querySelector('.marxy-selected')?.textContent ?? null);
+    await page.keyboard.press('j');
+    await until(page, () => window.__marxyHandle.panes().panes[1].article.querySelector('.marxy-selected') !== null);
+    const first = await beside();
+    await page.keyboard.press('k');
+    await until(page, (was) => window.__marxyHandle.panes().panes[1].article.querySelector('.marxy-selected')?.textContent !== was, first);
+    const now = await beside();
+    await letRest(page);
+    await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.contentComplete());
+    assert.equal(await beside(), now, 'the key left behind moves nothing in the pane the reader went to');
+  });
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page) => {
+    await openHeld(page);
+    await page.evaluate(() => [...document.querySelectorAll('#doc p')].find((p) => p.textContent.startsWith('Paragraph 1 ')).click());
+    await page.keyboard.press('j');
+    await letRest(page);
+    await until(page, () => (document.querySelector('#doc .marxy-selected')?.textContent ?? '').startsWith('Paragraph 2 '));
+  });
+});
+
+test('a small file is drawn as it was: no worker is asked for a part of it', async () => {
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
+    await holdRest(page);
+    await page.evaluate(() => window.__marxyHandle.open('/r/small.md'));
+    await app.contentComplete();
+    assert.equal(await page.evaluate(() => window.__first + window.__held.length), 0);
+    assert.equal(await text(page, '#doc h1'), 'Small');
+  });
+});
+
+// The first line and a key pressed as soon as it shows, on a 1 MB file, in both engines. The limits are far above what
+// they take (a quarter and three quarters of a second on the owner's PC): a page that waits for the whole is over them.
+for (const [engine, launch] of [['WebKit', launchWebkit], ['Chromium', launchChromiumSkippable]]) {
+  test(`a 1 MB file shows its first line, and answers a key, before the rest of it is made (${engine})`, (t) => skippingWithoutChromium(t, async () => {
+    const browser = await launch();
+    try {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+      await bootTwoPanes(page, { files: { '/r/home.md': '# Home\n', '/r/large.md': generateLarge(1024 * 1024) }, open: ['/r/home.md'], full: true });
+      const seen = await page.evaluate(async () => {
+        const { stillArriving } = await import('/src/render/progressive.ts');
+        const doc = document.getElementById('doc');
+        const frame = () => new Promise((r) => requestAnimationFrame(r));
+        const t0 = performance.now();
+        const opened = window.__marxyHandle.open('/r/large.md');
+        while (doc.childElementCount < 5) await frame();
+        const first = performance.now() - t0;
+        const arriving = stillArriving(doc);
+        const t1 = performance.now();
+        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', code: 'KeyJ', bubbles: true, cancelable: true }));
+        while (!doc.querySelector('.marxy-selected')) await frame();
+        const key = performance.now() - t1;
+        const answered = stillArriving(doc);
+        await opened;
+        await window.__marxyHandle.contentComplete();
+        return { first, key, arriving, answered, selected: doc.querySelector('.marxy-selected') !== null };
+      });
+      assert.deepEqual([seen.arriving, seen.answered, seen.selected], [true, true, true], 'the line and the key came before the rest of the page, and the cursor stayed');
+      holdBudget(assert, `1 MB Markdown, first line (${engine})`, seen.first, 4000);
+      holdBudget(assert, `1 MB Markdown, a key at the first line (${engine})`, seen.key, 2000);
+    } finally {
+      await browser.close();
+    }
+  }));
+}

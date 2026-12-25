@@ -69,27 +69,25 @@ function layoutOf(panes: Pick<AppPanes, 'panes' | 'focused' | 'ratio'>, row: Lay
  * The reader restores what layout.json names, and only that: each column and tab is told to the shell as opened before
  * its probe, so the shell's scope after a restart is what the reader is shown again, never everything in history.
  */
-async function restored(shell: Pick<AppShell, 'markOpened'>, path: string): Promise<void> {
-  await shell.markOpened?.(path).catch(() => undefined);
-}
+type Restored = Pick<AppPanes['spelling'], 'opened'>;
 
 /** The saved row put back: the tabs no pane shows are probed after first text, and one gone from disk is left out quietly. */
-async function restoreRow(shell: Pick<AppShell, 'readHead' | 'markOpened'>, row: LayoutRow | null, saved: LayoutEnvelope): Promise<void> {
+async function restoreRow(shell: Pick<AppShell, 'readHead'>, spelling: Restored, row: LayoutRow | null, saved: LayoutEnvelope): Promise<void> {
   if (!row || saved.tabs.length === 0) return;
   const open = new Set(row.paths());
   const alive = await Promise.all(
-    saved.tabs.map(async (path) => {
-      if (open.has(path)) return true;
+    saved.tabs.map(async (saved) => {
+      if (open.has(saved)) return saved;
       try {
-        await restored(shell, path);
+        const path = await spelling.opened(saved);
         await shell.readHead(path, 1);
-        return true;
+        return path;
       } catch {
-        return false;
+        return null;
       }
     }),
   );
-  row.restore(saved.tabs.filter((_, i) => alive[i]));
+  row.restore([...new Set(alive.filter((path) => path !== null))]);
 }
 
 export interface LayoutKeeper {
@@ -160,12 +158,12 @@ interface Survey {
 }
 
 /** Which saved columns can still be read, by their first byte (a file's whole read is the pane's, later). */
-async function survey(shell: Pick<AppShell, 'readHead' | 'markOpened'>, columns: readonly LayoutColumn[]): Promise<Survey> {
+async function survey(shell: Pick<AppShell, 'readHead'>, spelling: Restored, columns: readonly LayoutColumn[]): Promise<Survey> {
   const alive: { column: LayoutColumn; index: number }[] = [];
   const notices: string[] = [];
-  for (const [index, column] of columns.entries()) {
+  for (const [index, saved] of columns.entries()) {
+    const column = { ...saved, path: await spelling.opened(saved.path) };
     try {
-      await restored(shell, column.path);
       await shell.readHead(column.path, 1);
       alive.push({ column, index });
     } catch (error) {
@@ -213,14 +211,14 @@ export async function launch(d: LaunchDeps): Promise<{ readonly rest: Promise<vo
   const tell = (notices: readonly string[]): void => {
     for (const text of notices) notify({ kind: 'refused', text });
   };
-  const putRow = (saved: LayoutEnvelope): Promise<void> => restoreRow(shell, d.row?.() ?? null, saved);
+  const putRow = (saved: LayoutEnvelope): Promise<void> => restoreRow(shell, panes.spelling, d.row?.() ?? null, saved);
 
   if (file) {
     await d.boot(args);
     const rest = (async () => {
       const saved = await persistence.loadLayout();
       if (!saved || saved.columns.length === 0) return keeper.start(true);
-      const { alive, notices } = await survey(shell, saved.columns);
+      const { alive, notices } = await survey(shell, panes.spelling, saved.columns);
       const narrow = saved.columns.length === 2 && !fits();
       const whole = alive.length === 2 && !narrow;
       if (whole) {
@@ -258,16 +256,18 @@ export async function launch(d: LaunchDeps): Promise<{ readonly rest: Promise<vo
   const flags = args.filter((a) => a.startsWith('-'));
   const notices: string[] = [];
   let at = -1;
+  let first: LayoutColumn | null = null;
   for (const [pos, index] of order.entries()) {
-    const probed = await survey(shell, [saved.columns[index]!]);
+    const probed = await survey(shell, panes.spelling, [saved.columns[index]!]);
     if (probed.alive.length === 1) {
       at = pos;
+      first = probed.alive[0]!.column;
       break;
     }
     pushAll(notices, probed.notices);
   }
   // None can be read: the normal empty state, and what happened.
-  if (at < 0) {
+  if (first === null) {
     await d.boot(args);
     return {
       rest: putRow(saved).then(() => {
@@ -277,12 +277,12 @@ export async function launch(d: LaunchDeps): Promise<{ readonly rest: Promise<vo
     };
   }
   const firstIndex = order[at]!;
-  const first = saved.columns[firstIndex]!;
-  await d.boot([...flags, first.path]);
+  const shown = first;
+  await d.boot([...flags, shown.path]);
   const rest = (async () => {
-    await inMode(panes.panes[0], first);
+    await inMode(panes.panes[0], shown);
     const others = order.slice(at + 1).map((i) => saved.columns[i]!);
-    const more = await survey(shell, others);
+    const more = await survey(shell, panes.spelling, others);
     pushAll(notices, more.notices);
     if (!narrow && firstIndex === 0 && more.alive.length === 1) {
       const right = more.alive[0]!.column;

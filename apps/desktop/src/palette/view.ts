@@ -59,7 +59,7 @@ import {
   EMPTY_STATE_LIMIT,
   suggestedCommands,
 } from './empty-state.ts';
-import { moveInHistory, setOpenListener } from './history.ts';
+import { historyPaths, moveInHistory, setOpenListener } from './history.ts';
 import type { PathMove } from '../files/moved.ts';
 import { createIndexFeed, type IndexFeed } from './index-feed.ts';
 import { keepChosen } from './keep-chosen.ts';
@@ -2067,7 +2067,7 @@ export function mountPaletteFromHandle(
   const offMoved = handle.panes().moved.register('recent files and pins', (move) => {
     moveInHistory(move);
     controller.moved(move);
-  });
+  }, () => [...controller.session.mru, ...controller.session.pinned, ...historyPaths()]);
   const destroyPalette = controller.destroy;
   controller.destroy = () => {
     offMoved();

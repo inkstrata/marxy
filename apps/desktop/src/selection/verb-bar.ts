@@ -135,7 +135,7 @@ export function installVerbBar(deps: VerbBarDeps, signal: AbortSignal): { refres
       watchedHost = host;
     }
     const parts = verbsOn() ? partsHere() : null;
-    const content = parts ? (parts.head ? { where: hereAddress(parts), what: hereLabel(parts) } : null) : sel ? contentFor(sel) : null;
+    const content = parts ? (parts.head ? { where: hereAddress(parts), what: hereLabel(parts) } : null) : sel && !sel.waiting() ? contentFor(sel) : null;
     if (!content) {
       if (!bar.hidden) bar.hidden = true;
       bar.replaceChildren();

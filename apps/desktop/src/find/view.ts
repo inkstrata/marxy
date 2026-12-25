@@ -33,6 +33,7 @@
 // document in its pane puts it away, and it comes back with that document, in whichever pane shows it
 // (commands/find.ts).
 
+import { stillArriving } from '../render/progressive.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import { exposeAt } from '../depths/dress.ts';
 import type { Pane } from '../pane/pane-set.ts';
@@ -192,6 +193,8 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
   let taskWalk: Walked | null = null;
   /** When the keystroke the pending run answers was typed; null for a run no keystroke asked for. */
   let typedAt: number | null = null;
+  /** The query was asked for and found nothing in a page still arriving. */
+  let owed = false;
   /** Bumped on every open and close: a late `contentComplete` answers only the open it was asked for. */
   let generation = 0;
   /** A page of the app's own with text of its own (a PDF's text layer) finds in that text instead of the article. */
@@ -356,7 +359,9 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
   function paintCount(): void {
     if (!countEl) return;
     const busy = pane.article.classList.contains('marxy-log-filter-busy') ? ' · still filtering' : '';
-    const more = (hiddenMore > 0 ? ` · ${hiddenMore} more in hidden lines` : '') + busy;
+    // A big page shown before the whole of it is made is counted again when the rest is in (`contentComplete`).
+    const rest = !inViewer && query.length > 0 && stillArriving(pane.article) ? ' so far · still reading' : '';
+    const more = rest + (hiddenMore > 0 ? ` · ${hiddenMore} more in hidden lines` : '') + busy;
     const total = inViewer ? viewerCount : spans.length;
     if (inViewer && counting && query.length > 0) {
       // A refresh keeps the current match while the count starts over: until the count reaches it, "N of M" would read N above M.
@@ -683,7 +688,10 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
     }
     typedAt = null;
     paintCurrent();
-    if (!opts.keep) land();
+    // What was asked for and is not in the part of the page that is here is gone to when the rest brings it.
+    const goes = !opts.keep || owed;
+    if (goes) land();
+    owed = goes && spans.length === 0 && stillArriving(pane.article);
   }
 
   /** Whether a keystroke's run is still to come. */

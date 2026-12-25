@@ -9,6 +9,9 @@
 // the style and layout of the whole article, which at 1 MB cost seconds before anything could paint,
 // and the restyle the bundled fonts force when they arrive, which scales with what is in the article when they do.
 //
+// A page can also be mounted before the rest of it is made (`arriving`): what comes is added to the blocks still to be
+// appended (`add`), and the page is whole once its maker says no more is coming (`end`) and every block is in.
+//
 // Under the threshold, which every corpus file but the long reference is, the HTML is assigned in one
 // step exactly as before and `complete` resolves at once.
 
@@ -34,6 +37,14 @@ export interface ProgressiveMount {
    * appended later is the new page's.
    */
   pending(): HTMLElement | null;
+  /** A page mounted `arriving`: the next blocks of it, sanitised and prepared, go behind those still to be appended. */
+  add(parsed: HTMLElement): void;
+  /** A page mounted `arriving`: every block of it has been added. */
+  end(): void;
+  /** Gives `blocks`, about to take the place of some on the page, what the mount's own get (`ProgressiveOptions.entering`). */
+  entering(blocks: ParentNode & Node): void;
+  /** Whether there is more of the page than the article and `pending` hold: `end` has not been called. */
+  arriving(): boolean;
 }
 
 export interface ProgressiveOptions {
@@ -74,6 +85,8 @@ export interface ProgressiveOptions {
    * that asks for blocks (`ensureThrough`) is served as ever. Polled.
    */
   readonly hold?: () => boolean;
+  /** Only the beginning of the page is here (`parsed`): the rest comes through `add`, until `end`. */
+  readonly arriving?: boolean;
 }
 
 /** Each article's mount, so what reads the whole page (find, a copy of all of it) can read the blocks still waiting too. */
@@ -85,6 +98,11 @@ const mounts = new WeakMap<HTMLElement, ProgressiveMount>();
  */
 export function pendingBlocks(article: HTMLElement): HTMLElement | null {
   return mounts.get(article)?.pending() ?? null;
+}
+
+/** Whether `article` shows the beginning of a page the rest of which is not made yet, not even among `pendingBlocks`. */
+export function stillArriving(article: HTMLElement): boolean {
+  return mounts.get(article)?.arriving() ?? false;
 }
 
 export const DEFAULT_THRESHOLD = 65_536;
@@ -135,10 +153,16 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
   const screens = opts.screens ?? DEFAULT_SCREENS;
   let cancelled = false;
   let done = false;
+  let arriving = opts.arriving === true;
+  /** The idle chunks ran out of blocks before the page did: a chunk's worth of them, or the end, starts them again. */
+  let parked = false;
+  /** Blocks have been added: what is here now is soon followed by more. */
+  let joining = false;
   let resolveComplete!: () => void;
   const complete = new Promise<void>((resolve) => { resolveComplete = resolve; });
+  /** Every block there is has been appended: the page is whole, unless more of it is coming. */
   const finish = (): void => {
-    if (done) return;
+    if (done || arriving) return;
     done = true;
     resolveComplete();
   };
@@ -233,10 +257,24 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
       return nodes + next <= CHUNK_NODES && performance.now() - t0 < CHUNK_MS;
     });
     if (added.length > 0) opts.onChunk?.(added);
-    if (from.firstChild === null) finish();
+    if (from.firstChild === null || (joining && arriving && !chunkful())) {
+      parked = arriving;
+      finish();
+    }
     // After a frame, the idle queue; when no frame came (a hidden or minimised window), the step at once: a window that
     // throttles timers would otherwise charge two throttled waits a chunk.
     else void nextFrame().then((framed) => (framed ? whenIdle(step) : step()));
+  };
+  /** Whether the blocks waiting hold as many elements as a chunk takes. */
+  const chunkful = (): boolean => {
+    let nodes = 0;
+    // scale: stops at CHUNK_NODES elements
+    for (let el = from.firstElementChild; el !== null && nodes < CHUNK_NODES; el = el.nextElementSibling) nodes += sizeOf(el);
+    return nodes >= CHUNK_NODES;
+  };
+  const unpark = (): void => {
+    parked = false;
+    void whenIdle(step);
   };
   if (!done) void Promise.resolve(opts.start).then(() => whenIdle(step), () => whenIdle(step));
 
@@ -252,10 +290,27 @@ export function mountProgressively(article: HTMLElement, html: string, opts: Pro
     cancel() {
       if (done) return;
       cancelled = true;
+      arriving = false;
       parsed.replaceChildren();
       finish();
     },
     pending: () => (done ? null : from),
+    add(more) {
+      if (cancelled || !arriving) return;
+      joining = true;
+      appendAll(from, more.childNodes);
+      // A chunk costs a frame's layout of a page that grows, however little it brings: once what was here is in, the next
+      // waits until there is a chunk's worth.
+      if (parked && chunkful()) unpark();
+    },
+    end() {
+      if (cancelled || !arriving) return;
+      arriving = false;
+      if (from.firstChild === null) finish();
+      else if (parked) unpark();
+    },
+    entering: (blocks) => opts.entering?.(blocks),
+    arriving: () => arriving,
   };
   mounts.set(article, made);
   return made;
@@ -322,5 +377,9 @@ function whole(): ProgressiveMount {
     ensureThrough() {},
     cancel() {},
     pending: () => null,
+    add() {},
+    end() {},
+    entering() {},
+    arriving: () => false,
   };
 }

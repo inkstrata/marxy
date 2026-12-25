@@ -38,6 +38,7 @@ import { holdSystemOpens } from './startup/system-opens.ts';
 import { createFrameStore, firstLeftMode, pageColumn } from './frame/state.ts';
 import { keepPartChoices } from './render/readings-file.ts';
 import { flushingOnExit } from './startup/exit-flush.ts';
+import { sayingWrites } from './files/written.ts';
 import { flushNotesAtExit } from './notes/margin.ts';
 import { flushLooks } from './look/store.ts';
 import type { AppHandle, AppShell } from './app-types.ts';
@@ -77,6 +78,7 @@ export async function startApp(
   const shell: AppShell = {
     ...injected,
     configPaths: pathsOnce(injected.configPaths?.bind(injected)),
+    ...sayingWrites(injected),
     ...flushingOnExit(injected, () => [persistence, frameStore, readings, { flush: flushNotesAtExit }, { flush: flushLooks }, { flush: async () => panes.drafts?.flush() }]),
   };
   const persistence = createReadingPersistence(shell, () => paletteSession?.());
@@ -129,7 +131,7 @@ export async function startApp(
     selection: () => selection,
     context: () => buildAppContext(handleRef),
   });
-  panes.moved.register('reading choices', (move) => readings.moved(move));
+  panes.moved.register('reading choices', (move) => readings.moved(move), () => readings.known());
   // A second pane is made only where two columns fit at the typography floor.
   panes.canSplit = () => splitRefusal(panes) === null;
   // The window's first pane: the selection, the reader's place and the launch are its.
@@ -162,6 +164,8 @@ export async function startApp(
     currentPath: openPath.currentPath,
     mountThrough: (byteOffset) => view.mountThrough(byteOffset),
     landOn: (byte) => view.landOn(byte),
+    coming: (byte) => view.coming(byte),
+    part: () => view.document()?.ast ?? null,
     names,
   });
   selection = renderedSelection;

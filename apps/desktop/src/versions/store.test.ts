@@ -638,3 +638,40 @@ test('a write that fails part way leaves the copies under the old name', async (
   assert.equal(still.length, 1);
   assert.equal(still[0]!.bytes, 'ok');
 });
+
+test('copies kept under two spellings of one file are put together in the order they were kept, and none is lost', async () => {
+  const io = fakeIo();
+  const store = createVersionStore(io);
+  await store.keep('c:/r/notes.md', enc('one'), 'before save');
+  await store.keep('C:/r/Notes.md', enc('two'), 'before save');
+  await store.keep('c:/r/notes.md', enc('three'), 'before save');
+  await store.keep('C:/r/Notes.md', enc('one'), 'before save');
+  const out = await store.move({ from: 'c:/r/notes.md', to: 'C:/r/Notes.md', folder: false, again: true });
+  assert.deepEqual([out.moved, out.refused, out.errors], [1, [], []]);
+  const all = await listOf(store, 'C:/r/Notes.md');
+  assert.ok(all.every((v) => v.bytes === 'ok'));
+  const texts: string[] = [];
+  for (const v of all) {
+    const read = await store.read('C:/r/Notes.md', v.id);
+    texts.push(read.kind === 'bytes' ? new TextDecoder().decode(read.bytes) : read.kind);
+  }
+  assert.deepEqual([...texts].sort(), ['one', 'one', 'three', 'two']);
+  assert.deepEqual(all.map((v) => v.time), all.map((v) => v.time).sort((a, b) => b - a), 'newest first');
+  assert.equal((await store.list('c:/r/notes.md')).kind, 'none');
+  // Another keep goes on from there.
+  assert.equal((await store.keep('C:/r/Notes.md', enc('four'), 'before save')).result, 'kept');
+});
+
+test('joining the copies of two spellings, a write that fails leaves both as they were', async () => {
+  const io = fakeIo();
+  const store = createVersionStore(io);
+  await store.keep('c:/r/notes.md', enc('old'), 'before save');
+  await store.keep('C:/r/Notes.md', enc('new'), 'before save');
+  const key = await versionsKey('C:/r/Notes.md');
+  io.failWrites = { match: (p) => p === manifestPath(DATA, key), error: Object.assign(new Error('disk full'), { code: 'io' }) };
+  const out = await store.move({ from: 'c:/r/notes.md', to: 'C:/r/Notes.md', folder: false, again: true });
+  assert.equal(out.errors.length, 1);
+  io.failWrites = null;
+  assert.equal((await listOf(store, 'c:/r/notes.md'))[0]?.bytes, 'ok');
+  assert.equal((await listOf(store, 'C:/r/Notes.md'))[0]?.bytes, 'ok');
+});

@@ -284,6 +284,35 @@ test('find shows an id, the cursor walks the findings, and a copy of one is its 
     assert.equal(await page.evaluate(() => document.querySelectorAll('.marxy-article .marxy-focus-out').length), 0);
   }));
 
+test('in a long report a finding drawn again for a link defined at its end keeps its marks', () => {
+  const rows = Array.from({ length: 6000 }, (_, i) => `Paragraph ${i} of plain words, one to a block, for a page long enough to be drawn in parts.`).join('\n\n');
+  const text = `# Long\n\n## Summary\n\n- MT-01 [SHOULD] see [the note][far]\n- MT-02\n\n## Context\n\n${rows}\n\n[far]: https://example.test/far\n`;
+  return withApp({ files: { '/r/home.md': '# Home\n', '/r/long.md': text }, open: ['/r/home.md'] }, async (page, app) => {
+    // Whether the page was drawn from its first part, as the parse worker answers.
+    await page.evaluate(() => {
+      const Real = window.Worker;
+      window.__first = 0;
+      window.Worker = class extends Real {
+        set onmessage(fn) {
+          super.onmessage = (event) => {
+            if (event.data?.first) window.__first++;
+            return fn(event);
+          };
+        }
+      };
+    });
+    await page.evaluate(() => window.__marxyHandle.open('/r/long.md'));
+    await app.contentComplete();
+    await app.typesetIdle();
+    assert.equal(await page.evaluate(kind), 'report');
+    const seen = await page.evaluate(() => {
+      const list = document.querySelector('#doc ul');
+      return { first: window.__first, link: list.querySelector('a')?.textContent, list: list.className, ids: [...list.querySelectorAll('.marxy-hung')].map((e) => e.textContent), tags: list.querySelectorAll('.marxy-tag').length };
+    });
+    assert.deepEqual(seen, { first: 1, link: 'the note', list: 'marxy-findings', ids: ['MT-01', 'MT-02'], tags: 1 });
+  });
+});
+
 test('a reload that adds a finding marks it, and Show as takes the marks out and puts them back', () =>
   withApp({ files: { '/r/reports/a.md': LIST }, open: ['/r/reports/a.md'], guard: true }, async (page) => {
     const ids = () => page.evaluate(() => [...document.querySelectorAll('#doc .marxy-id')].map((e) => e.textContent));
