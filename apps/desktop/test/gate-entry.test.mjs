@@ -109,7 +109,8 @@ test('marxyGate.render reports observed layout shift for 01-long-technical at 96
   assert.ok(r.stats.snapshots >= 4, `snapshots ${r.stats.snapshots}`);
   assert.equal(typeof r.stats.cls, 'number');
   assert.equal(r.heading, 'Stack evaluation');
-  assert.match(r.fontFamily, /Literata/);
+  // The default theme's own face for the kind of page this is: a report (packages/core/goldens/kinds.json).
+  assert.match(r.fontFamily, /^"?Atkinson Hyperlegible Next/);
   assert.equal(r.variant, 'dark');
   assert.equal(r.fontSize, '20px');
   assert.equal(r.mainWidth, 960);
@@ -146,6 +147,7 @@ test('a progressive document marks typeset_done only once its last chunk is in a
   const complete = names.indexOf('content_complete');
   assert.ok(complete >= 0, `the document is mounted in chunks; marks: ${names.join(' ')}`);
   assert.ok(complete < done, `typeset_done comes after content_complete; marks: ${names.join(' ')}`);
+  assert.match(r.fontFamily, /^"?Source Serif 4/, "an article is in the theme's face for articles");
   assert.equal(r.lastParagraphSet, true, 'the closing paragraph, in the last chunk, is set by typeset_done');
   assert.equal(r.stats.observed, true);
   console.log(`# chunked 960 dark 20: cls=${r.stats.cls} ${r.marks[done].data}`);
