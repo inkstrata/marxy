@@ -355,19 +355,32 @@ pub(crate) struct FileId {
 }
 
 impl FileId {
-    /// Whether two entries, seen at two names or at two moments, are the very same file. The volume's id alone does not say
-    /// so: ext4 gives the id of a file just removed to the next one made. A rename keeps the time a file was made, and an
-    /// edit does too; where the volume keeps none, the size and the time of writing, which a rename leaves alone.
+    /// Whether two entries, seen at two names or at two moments, are the very same file: one id on the volume, and nothing
+    /// that says the id was given again (`id_given_again`).
     pub(crate) fn same_file(&self, other: &FileId) -> bool {
         // A link never pairs: its inode is its target's, so a renamed target would retarget the
         // open document to a file elsewhere while the link dangles. A vanished link is `Removed`.
         if self.link || other.link || self.ino == 0 || self.ino != other.ino {
             return false;
         }
+        !self.id_given_again(other)
+    }
+
+    /// ext4 gives the id of a file just removed to the next one made. A rename keeps the time a file was made, and an edit
+    /// does too; where the volume keeps none, the size and the time of writing, which a rename leaves alone.
+    #[cfg(not(windows))]
+    fn id_given_again(&self, other: &FileId) -> bool {
         if self.made_ns != 0 && other.made_ns != 0 {
-            return self.made_ns == other.made_ns;
+            return self.made_ns != other.made_ns;
         }
-        self.mtime_ms == other.mtime_ms && self.size == other.size
+        self.mtime_ms != other.mtime_ms || self.size != other.size
+    }
+
+    /// NTFS counts the uses of an id in the id itself, so a file made later has another. The time it was made must not be
+    /// asked: Windows gives a file put at a name that went some seconds ago the time the one before it had.
+    #[cfg(windows)]
+    fn id_given_again(&self, _other: &FileId) -> bool {
+        false
     }
 
     pub(crate) fn ino(&self) -> u64 {
@@ -1098,7 +1111,7 @@ mod tests {
     }
 
     #[test]
-    fn a_file_made_with_the_id_of_one_removed_is_no_rename_of_it() {
+    fn a_file_made_with_the_id_of_one_removed_is_no_rename_of_it_where_ids_are_given_again() {
         let id = |made_ns, mtime_ms, size| FileId {
             mtime_ms,
             size,
@@ -1111,11 +1124,13 @@ mod tests {
             let next: Snapshot = [(PathBuf::from("/d/b.md"), now)].into_iter().collect();
             diff(&prev, &next).iter().any(|e| e.to.is_some())
         };
-        assert!(!renamed(id(5, 1, 1), id(6, 1, 1)), "made at another time");
         assert!(renamed(id(5, 1, 1), id(5, 2, 3)), "renamed, then edited");
-        // A volume that does not say when a file was made.
-        assert!(!renamed(id(0, 1, 1), id(0, 2, 1)));
         assert!(renamed(id(0, 1, 1), id(0, 1, 1)));
+        // On NTFS an id is never given again, and a file can take the making time of one that had its new name.
+        let given_again = cfg!(not(windows));
+        assert_eq!(renamed(id(5, 1, 1), id(6, 1, 1)), !given_again);
+        // A volume that does not say when a file was made.
+        assert_eq!(renamed(id(0, 1, 1), id(0, 2, 1)), !given_again);
     }
 
     #[test]
