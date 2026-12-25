@@ -489,7 +489,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     landIn = null;
     const want = pick ? pickedEntry(c.listing?.entries ?? [], pick)?.path : saved?.cursor;
     if (!want) return;
-    if (!showHidden && c.listing?.entries.some((e) => e.hidden === true && e.path === want)) applyHidden(true);
+    if (!showHidden && hiddenIn(c, want)) applyHidden(true);
     const r = c.rows.find((row) => row.key === want);
     if (!r) return;
     choose(cols.indexOf(c), r);
@@ -541,16 +541,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       first.note.textContent = `${subject} is not a folder on this computer, so nothing is listed for it.`;
     }
     setCursor(first, to[0] ?? null);
-    if (hidden !== showHidden) {
-      showHidden = hidden;
-      hiddenTool.setAttribute('aria-pressed', String(showHidden));
-      for (const c of cols) {
-        if (c.state !== 'ready' || !c.listing) continue;
-        rebase(c);
-        c.rows = rowsOf(c);
-        paint(c);
-      }
-    }
+    if (hidden !== showHidden) applyHidden(hidden);
     table = saved?.table === true && to.length > 0;
     sync(to);
     addr = to.length;
@@ -875,7 +866,6 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   function applyHidden(on: boolean): void {
     showHidden = on;
     hiddenTool.setAttribute('aria-pressed', String(showHidden));
-    remember();
     for (const c of cols) {
       if (!c.listing) continue;
       rebase(c);
@@ -885,33 +875,40 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     }
   }
 
+  /** Whether `path` is one of the hidden names of `c`'s listing. */
+  const hiddenIn = (c: Col, path: string | null): boolean => c.listing?.entries.some((e) => e.hidden === true && e.path === path) === true;
+
   /** A cursor is never on a name that is not listed: a hidden one (a folder of the path, the row left on) turns hidden names on. */
   function listCursors(): void {
-    if (!showHidden && cols.some((c) => c.cursor !== null && c.listing?.entries.some((e) => e.hidden === true && e.path === c.cursor))) applyHidden(true);
+    if (showHidden || !cols.some((c) => hiddenIn(c, c.cursor))) return;
+    applyHidden(true);
+    remember();
   }
 
   /**
    * Hidden names just went off: the first column whose cursor was on one gets the nearest listed row, and the columns past
-   * it follow from that row. The address and the keyboard, if they were in a column that closed, go to that column.
+   * it follow from that row. The address moves there if its own column closed, and the keyboard if its own did. A folder
+   * unlisted for another reason (made since, past a cut, spelt otherwise) is not a hidden name and stays.
    */
   function leaveHidden(before: readonly (readonly Row[])[]): void {
-    const i = cols.findIndex((c) => c.state === 'ready' && c.listing !== null && c.cursor !== null && !c.rows.some((r) => r.key === c.cursor));
+    const i = cols.findIndex((c) => c.state === 'ready' && hiddenIn(c, c.cursor));
     const c = cols[i];
     if (!c) return;
     const to = nearestListed(before[i]!, c.rows, c.cursor!);
-    const closed = addr > i || active > i;
+    const keys = active > i;
     // Before the columns close, so Back keeps the cursor of the address left.
-    if (closed) moveAddress(i);
+    if (addr > i) moveAddress(i);
     // In the table nothing opens: this column becomes the table.
     if (table || !to) sync(dirs.slice(0, i));
     if (to) choose(i, to);
     else setCursor(c, null);
-    if (closed) focusCol(i);
+    if (keys) focusCol(i);
   }
 
   function toggleHidden(): void {
     const before = cols.map((c) => c.rows);
     applyHidden(!showHidden);
+    remember();
     if (!showHidden) leaveHidden(before);
     drawFacts();
     reveal();
