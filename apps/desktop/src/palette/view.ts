@@ -86,6 +86,11 @@ import {
   type PaletteSession,
 } from './session.ts';
 import { isMac } from '../platform.ts';
+import { isArchiveEntry } from '../document/entries.ts';
+import type { ContextMenu, ContextMenus } from '../menu/context.ts';
+import { fileMenu } from '../files/menu.ts';
+import { fileEnvOf } from '../files/env-of.ts';
+import { paletteRowMenu, type RowHow } from './row-menu.ts';
 
 export type PaletteListSection = 'documents' | 'headings' | 'operations';
 /** `scope`: one of the Line's scopes past Go, `>` and `#`, whose rows are `LineRow`s. */
@@ -177,6 +182,10 @@ export interface PaletteDeps {
   readonly focusOrigin?: () => { restore(): void } | null;
   /** What a transform's preview runs on: the selection, else the document's first characters (read only); null when there is none. */
   readonly transformInput?: () => Promise<{ readonly text: string; readonly scope: 'selection' | 'document' } | null>;
+  /** The right-click's owner: a row's menu is given to it (row-menu.ts). Without it a row has none of its own. */
+  readonly contextMenus?: () => ContextMenus | null;
+  /** The file menu of a path, for a row that names a file. */
+  readonly fileMenu?: (path: string) => ContextMenu | null;
 }
 
 /** Where a chosen document opens: in the focused pane (`'here'`) or the other one (`'split'`). */
@@ -1694,24 +1703,31 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
     if (kept === true) return;
     dismiss();
   };
-  /** Chooses row `index` of the list as it is now. */
-  const choose = (index: number, how: { beside: boolean; alt: boolean }) => {
-    if (model.phase === 'operations') return runCommandRow(model.operationCommands[index]);
-    if (model.phase === 'content') return void activateContentHit(model.contentHits?.[index], target === 'split' || how.beside);
+  /** What choosing row `index` does, of the list as it is now: held, it is still that row's after a repaint. */
+  const chosen = (index: number): ((how: RowHow) => void) => {
+    if (model.phase === 'operations') {
+      const cmd = model.operationCommands[index];
+      return () => runCommandRow(cmd);
+    }
+    if (model.phase === 'content') {
+      const hit = model.contentHits?.[index];
+      return (how) => void activateContentHit(hit, target === 'split' || how.beside);
+    }
     const item = itemAt(index);
     if (item === undefined) {
       // A scope with nothing to choose acts on the query itself (find opens in-page find), then closes.
-      if (model.enter) {
-        const enter = model.enter;
+      const enter = model.enter;
+      return (how) => {
+        if (!enter) return;
         dismiss();
         enter(how);
-      }
-      return;
+      };
     }
-    if (item.type === 'cmd') return runCommandRow(item.cmd);
-    if (item.type === 'line') return runLineRow(item.row, how);
-    void activateHit(item.hit, target === 'split' || how.beside);
+    if (item.type === 'cmd') return () => runCommandRow(item.cmd);
+    if (item.type === 'line') return (how) => runLineRow(item.row, how);
+    return (how) => void activateHit(item.hit, target === 'split' || how.beside);
   };
+  const choose = (index: number, how: RowHow) => chosen(index)(how);
 
   /**
    * Tab: what the Line found, kept in the left panel that owns its scope: a workspace search becomes
@@ -1753,6 +1769,26 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
     const mouse = event as MouseEvent;
     choose(index, { beside: target === 'split' || (isMac() ? mouse.metaKey : mouse.ctrlKey) === true, alt: mouse.altKey === true });
   }, { signal: life.signal });
+
+  // A row's menu: what Enter and its second do, or the file menu of the file it is. The list may repaint under the menu (a
+  // file appears in the folder), so the menu holds the row's own item, never its place.
+  const offRowMenu = deps.contextMenus?.()?.provideMenu(list, ({ target }) => {
+    const row = target.closest('.marxy-palette-row');
+    const index = row ? Array.prototype.indexOf.call(list.querySelectorAll('.marxy-palette-row'), row) : -1;
+    if (!row || index < 0) return undefined;
+    const title = row.querySelector('.marxy-palette-title')?.textContent ?? row.textContent ?? '';
+    const scope = model.scope ?? scopeOf(input.value.trimStart()).scope.id;
+    const pick = chosen(index);
+    if (model.phase === 'content') return paletteRowMenu({ title, scope: 'grep', besides: true, choose: pick }, null, dismiss);
+    const item = model.phase === 'operations' ? undefined : itemAt(index);
+    const ask = item?.type === 'hit'
+      ? { title, scope, ...(item.hit.heading === undefined ? { path: item.hit.entry.path } : {}), besides: true, choose: pick }
+      : item?.type === 'line'
+        ? { title, scope, besides: scope !== 'cmd', ...(item.row.why !== undefined ? { why: item.row.why } : {}), choose: pick }
+        : { title, scope: 'cmd' as const, besides: false, choose: pick };
+    return paletteRowMenu(ask, deps.fileMenu ?? null, dismiss);
+  });
+  if (offRowMenu) life.signal.addEventListener('abort', offRowMenu, { once: true });
 
   esc.addEventListener('click', () => dismiss(), { signal: life.signal });
   /**
@@ -2022,6 +2058,8 @@ export function mountPaletteFromHandle(
     splitRefusal: () => (panes ? splitRefusal(panes) : null),
     focusOrigin: () => (panes && panes.panes.length > 1 ? focusOrigin(panes) : null),
     transformInput: async () => transformPreviewInput(buildAppContext()),
+    contextMenus: () => (typeof handle.contextMenus === 'function' ? handle.contextMenus() : null),
+    fileMenu: (path) => fileMenu({ path, entry: isArchiveEntry(path) }, 'search', fileEnvOf(handle)),
   });
   setPaletteCloser(() => controller.close());
   // What a rename carries: the history mirror kept for history.json, and this palette's own session.
