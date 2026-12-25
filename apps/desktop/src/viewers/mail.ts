@@ -13,6 +13,7 @@ import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import type { AppShell } from '../app-types.ts';
 import { appHandle } from '../commands/app-handle.ts';
 import { holdEntry } from '../document/entries.ts';
+import { openWebLink } from '../commands/web-link.ts';
 import { el, plural } from '../frame/dom.ts';
 import { guardLongRuns } from '../render/long-runs.ts';
 import { intend } from '../frame/intent.ts';
@@ -244,8 +245,7 @@ export function createMailViewer(o: MailOptions): PaneViewer {
   function openLink(href: string): void {
     const at = pane();
     if (/^(?:https?|mailto):/i.test(href)) {
-      if (shell.openExternal) void shell.openExternal(href);
-      else notify({ kind: 'info', text: `${href} would open in your browser.` }, { pane: at });
+      void openWebLink(shell, href, at);
       return;
     }
     notify({ kind: 'refused', text: `${href} is not an address the app opens · nothing was opened.` }, { pane: at });
@@ -534,7 +534,7 @@ export function createMailViewer(o: MailOptions): PaneViewer {
     },
   };
 
-  const links: CardDef = linksCard({ links: () => page()?.links ?? [], open: openLink });
+  const links: CardDef = linksCard({ links: () => page()?.links ?? [], open: openLink, opens: () => shell.can.openLinks });
 
   const USUAL = ['from', 'to', 'cc', 'bcc', 'reply-to', 'subject', 'date', 'message-id', 'in-reply-to'];
   const headers: CardDef = {
@@ -771,7 +771,7 @@ export function createMailViewer(o: MailOptions): PaneViewer {
     headSay: () => (file.guessed ? { text: 'mail · guessed', tone: 'guess', title: 'Read from its first bytes: its name does not say what it is · Metadata says why' } : null),
     key: () => false,
     parts: (m) => (m === 'rendered' ? mailParts() : null),
-    panelKey: () => `${id}:${partShown()}:${state().allHeaders.has(path)}:${loaded() ? 'on' : 'off'}:${message?.leaves ?? -1}`,
+    panelKey: () => `${id}:${partShown()}:${state().allHeaders.has(path)}:${loaded() ? 'on' : 'off'}:${message?.leaves ?? -1}:${shell.can.openLinks}`,
     exports: (m) => (m === 'rendered' ? exports() : []),
     destroy() {
       gone = true;
@@ -791,9 +791,10 @@ export function cleanedDocument(c: CleanedPage, title: string): string {
 
 /**
  * The Links card for a page drawn in the sandbox: each link's words and where it goes, and a link whose words name one
- * place and whose address goes to another said in blue. A press opens it in the browser, never in the page.
+ * place and whose address goes to another said in blue. A press opens it in the browser, never in the page, or offers its
+ * address to copy where the shell opens none (`opens`).
  */
-export function linksCard(o: { links: () => readonly PageLink[]; open: (href: string, row: HTMLElement) => void; note?: string }): CardDef {
+export function linksCard(o: { links: () => readonly PageLink[]; open: (href: string, row: HTMLElement) => void; opens: () => boolean }): CardDef {
   return {
     id: 'links',
     title: () => 'Links',
@@ -815,7 +816,7 @@ export function linksCard(o: { links: () => readonly PageLink[]; open: (href: st
       }
       body.append(list);
       if (o.links().length > 60) body.append(el('p', 'marxy-card-note', `and ${o.links().length - 60} more`));
-      body.append(el('p', 'marxy-card-note', o.note ?? 'Nothing is followed inside the page. A link opens in your browser when you choose it here.'));
+      body.append(el('p', 'marxy-card-note', o.opens() ? 'Nothing is followed inside the page. A link opens in your browser when you choose it here.' : 'Nothing is followed inside the page. Choose a web or mail link here to copy its address.'));
     },
   };
 }

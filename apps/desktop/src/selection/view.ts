@@ -22,7 +22,8 @@ import type { AppShell } from '../app.ts';
 import type { OpenOptions } from '../document/open.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { appHandle } from '../commands/app-handle.ts';
-import { notify } from '../notices/index.ts';
+import { openWebLink } from '../commands/web-link.ts';
+import { notify, paneOf } from '../notices/index.ts';
 import { splitRefusal } from '../pane/fit.ts';
 import { readLink, type Names } from '../names/follow.ts';
 import { goToLink, goToName, type Opening } from '../names/go.ts';
@@ -110,7 +111,6 @@ const DERIVED = '[data-marxy-derived]';
 
 export type SelectionShell = AppShell & {
   clipboardWrite(data: { readonly text: string; readonly html?: string }): Promise<void>;
-  openExternal?(url: string): Promise<void>;
 };
 
 /** What an operation resolves and splices against: the store's snapshot as of `version`, and the page. */
@@ -556,7 +556,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
 
     if (isExternalHref(href) || anchor.classList.contains('marxy-external')) {
       ev?.preventDefault();
-      if (typeof opts.shell.openExternal === 'function') await opts.shell.openExternal(href);
+      await openWebLink(opts.shell, href, paneOf(anchor));
       return;
     }
 

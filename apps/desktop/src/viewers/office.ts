@@ -15,6 +15,7 @@ import { appHandle } from '../commands/app-handle.ts';
 import { bufferOffset, heldEncoding } from '../document/encoding.ts';
 import { accountElement } from '../frame/account.ts';
 import type { CardDef } from '../frame/cards/types.ts';
+import { openWebLink } from '../commands/web-link.ts';
 import { el, factRow } from '../frame/dom.ts';
 import { notify } from '../notices/index.ts';
 import { treeParts } from '../parts/moves.ts';
@@ -231,8 +232,7 @@ export function createOfficeViewer(o: OfficeOptions): PaneViewer {
       return;
     }
     if (/^(?:https?|mailto):/i.test(href)) {
-      if (shell.openExternal) void shell.openExternal(href);
-      else notify({ kind: 'info', text: `${href} would open in your browser.` }, { pane: pane() });
+      void openWebLink(shell, href, pane());
       return;
     }
     if (hasScheme(href) || href === '') return refuse(`${href || 'That link'} uses a scheme Marxy does not open · nothing was opened.`);

@@ -3,22 +3,20 @@
   "looks": {
     ".": 2,
     "collection": 2,
-    "commands": 11,
+    "commands": 9,
     "document": 46,
-    "files": 3,
     "frame": 5,
     "index": 9,
     "kits": 1,
-    "left": 15,
+    "left": 10,
     "palette": 1,
     "pane": 1,
     "position": 1,
     "proposals": 1,
-    "selection": 1,
     "settings": 2,
     "theme": 2,
     "versions": 1,
-    "viewers": 17
+    "viewers": 12
   },
-  "optional": 23
+  "optional": 17
 }

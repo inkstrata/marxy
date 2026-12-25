@@ -216,7 +216,7 @@ test('a player that fails on the source turns the page to the facts-only card, w
 });
 
 test('a codec the webview cannot play is a facts-only card with the way out, said in grey in the head as a tier', async () => {
-  await withFrame({ files: FILES, open: ['/r/media/interview-prores.mov'] }, async (page) => {
+  await withFrame({ files: FILES, open: ['/r/media/interview-prores.mov'], can: { openFiles: true, reveal: true } }, async (page) => {
     await page.waitForSelector('[data-marxy-viewer="media"] .marxy-media-noplay');
     assert.equal(await page.$('video'), null, 'no player for a codec the webview has not');
     assert.equal(await page.textContent('.marxy-media-line'), 'QuickTime · Apple ProRes 422 HQ, 1920 × 1080, 25 frames a second · PCM, little-endian, 16-bit, stereo, 48,000 Hz · 12.0 s');
@@ -237,9 +237,9 @@ test('a codec the webview cannot play is a facts-only card with the way out, sai
     assert.equal(m.plays, 'not here: no decoder for it');
     assert.deepEqual(await factsOf(page, 'frontmatter'), { title: 'Interview on the quay ©nam' });
     assert.match(await cardText(page, 'reading'), /Shown as QuickTime video/);
-    // This build hands nothing to another program, and says so.
     await page.click('.marxy-fcard-acts button:text-is("Open")');
-    await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((n) => /cannot hand a file to another program/.test(n.textContent)));
+    await page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'openInSystem'));
+    assert.deepEqual(await page.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'openInSystem').map((c) => c.args)), [['/r/media/interview-prores.mov', 'open']]);
   });
 });
 

@@ -610,6 +610,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     leaves.append(el('p', 'marxy-settings-lede', 'Each thing you can do that sends something, and what it sends. Marxy opens no connection of its own, and the page it shows you has no network.'));
     const list = el('ul', 'marxy-settings-leaves');
     for (const l of LEAVES_THIS_MAC) {
+      if (l.needs !== undefined && !shell.can[l.needs]) continue;
       const li = el('li', 'marxy-settings-leave');
       li.dataset.marxyLeave = l.id;
       li.dataset.marxyBuilt = String(l.built);
