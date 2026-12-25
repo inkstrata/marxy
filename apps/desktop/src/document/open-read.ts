@@ -1,7 +1,7 @@
 // Reading a file and showing it: the one path every open takes from the shell's read to the view's first page.
 // Part of `createOpenPath` (open.ts): its state is the one object in open-state.ts, read at call time.
 import { keepBeforeOverwrite } from '../versions/recorder.ts';
-import { Abandoned, readsAsPage } from '@marxy/core';
+import { Abandoned, readsAsPage, type Document } from '@marxy/core';
 import { emptyKindsEnvelope } from '@marxy/core/src/kind/show-as.ts';
 import { fileTypeFor, nameTypeOf, noteContent, noteSniffed, type ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { setsPlainReading } from '@marxy/core/src/reading/index.ts';
@@ -13,9 +13,10 @@ import { isWebPage, landingModeForPath } from '../source/default-mode.ts';
 import { yieldToEventLoop } from '../startup/yield.ts';
 import { type RenderEvidence } from '../startup/measure.ts';
 import type { Landing } from '../view/rendered-view.ts';
+import type { FirstPart } from '../view/first-screen.ts';
 import { bytesChosen } from '../read-as/bytes-choice.ts';
 import { textTest } from '@marxy/core/src/viewer/bytes.ts';
-import { LARGE_OPEN_BYTES, paintThenGo, readingWords, WORKING } from '../render/working.ts';
+import { beginWorking, LARGE_OPEN_BYTES, paintThenGo, readingWords } from '../render/working.ts';
 import { encodedIo, textForGlance, textForStore } from './encoding.ts';
 import { openDocumentStore, openUntitledStore, parserOfPath, type DocumentStore, type Preparsed } from './store.ts';
 import { documentName, isUntitled } from './untitled.ts';
@@ -34,6 +35,8 @@ const SLICED_BYTES = 64 * 1024;
  * for seconds before its first text.
  */
 const SLICED_ALONE_BYTES = 256 * 1024;
+/** About how much of a large page is shown before the rest of it is made: some twenty screens of prose. */
+const FIRST_PART_BYTES = 64 * 1024;
 
 export function createReading(c: OpenCtx) {
   const { shell, view, persistence, index, trust, config, doc, ownsTitle, currentPath, paneHostOf, deps, newerAsked } = c;
@@ -175,12 +178,16 @@ export function createReading(c: OpenCtx) {
     const large = bytes.length >= LARGE_OPEN_BYTES;
     // From SLICED_ALONE_BYTES the open is read in slices, behind the last page: the head says so from there.
     if (large || bytes.length >= SLICED_ALONE_BYTES) {
-      paneHostOf().setAttribute(WORKING, readingWords(bytes.length));
+      beginWorking(paneHostOf(), readingWords(bytes.length));
       await paintThenGo();
     }
     const slices = bytes.length >= SLICED_BYTES && (bytes.length >= SLICED_ALONE_BYTES || deps.sliced?.() === true);
     s.openedInSlices = slices;
     let preparsed: Preparsed | undefined;
+    /** The page's first part, parsed ahead of the whole, which follows. */
+    let ahead: { readonly part: Document; readonly whole: Promise<Document> } | undefined;
+    /** The store the whole parse is for, once it is made: the parse stops when that is gone, and before then with this open. */
+    let parsingFor: { readonly store: DocumentStore; readonly bytes: Uint8Array } | null = null;
     let parsedAs = '';
     // Plain prose, verse or a file as written never reads the Markdown parse in Read: the store makes it when
     // something asks (Source, the outline, a transform). One decode per kind asked about.
@@ -216,13 +223,23 @@ export function createReading(c: OpenCtx) {
       !(await kindAhead().then((ahead) => plainRead(ahead) || readsAsPage(file, ahead)))
     ) {
       const parsing = holding ? holding.snapshot().buffer.bytes : bytes;
-      const large0 = await c.parse.parseLarge(parsing, file, () => s.closed || newerAsked());
-      const ast = large0.ast;
-      parsedAs = large0.as;
-      const made = { ast, nodeMap: await buildNodeMapInSlices(ast, yieldToEventLoop, undefined, () => s.closed || newerAsked()) };
-      if (s.closed) throw new Error('closed while the document was read');
-      if (!holding) preparsed = made;
-      else if (!holding.parsed()) holding.takeParse(parsing, made);
+      const stopped = (): boolean =>
+        // unfolded: whether the bytes the parse was asked for are still held: compared, never shown
+        s.closed || (parsingFor ? s.current !== parsingFor.store || parsingFor.store.snapshot().buffer.bytes !== parsingFor.bytes : newerAsked());
+      // A place far down the page is reached by the whole of it: the first part is for a page read from near its top.
+      const size = Math.max(FIRST_PART_BYTES, (s.landing ?? 0) + FIRST_PART_BYTES / 2);
+      const parsed = holding || untitled ? await c.parse.parseLarge(parsing, file, stopped) : await c.parse.parseFromFirst(parsing, file, size, stopped);
+      if ('part' in parsed) {
+        ahead = parsed;
+        parsedAs = `worker first=${parsed.part.src.end}`;
+      } else {
+        const { ast } = parsed;
+        parsedAs = parsed.as;
+        const made = { ast, nodeMap: await buildNodeMapInSlices(ast, yieldToEventLoop, undefined, stopped) };
+        if (s.closed) throw new Error('closed while the document was read');
+        if (!holding) preparsed = made;
+        else if (!holding.parsed()) holding.takeParse(parsing, made);
+      }
     }
     // Typing that arrived while this was read is the one thing the landing must not tear down unasked (open.ts asks).
     if (c.store.typedSinceAsked()) throw new TypedDuringOpen();
@@ -263,7 +280,7 @@ export function createReading(c: OpenCtx) {
         writeFileNew: (path: string, written: Uint8Array) => shell.writeFileNew(path, written),
       }, shell, file);
       if (untitled) return openUntitledStore(io, file, bytes);
-      const made = openDocumentStore(io, file, bytes, preparsed, { lazy: opensInSource || derivedRead || plainLazy, chosen });
+      const made = openDocumentStore(io, file, bytes, preparsed, { lazy: opensInSource || derivedRead || plainLazy || ahead !== undefined, chosen });
       if (isArchiveEntry(file)) return readOnlyStore(made, (text) => notify({ kind: 'refused', text }, { pane: paneOf(doc) }));
       if (glance) return glanceStore(made, doc, glanceFacts);
       return asLines && bytes.length >= LINES_READ_ONLY_FROM ? editsOnlyInSource(made, () => notify({ kind: 'refused', text: LINES_READ_ONLY_WORDS, transient: true }, { pane: paneOf(doc) })) : made;
@@ -274,11 +291,17 @@ export function createReading(c: OpenCtx) {
     if (!parsedHere && !untitled) await opened.rechoose(chosen);
     s.current = opened;
     s.claimedOpen = null;
+    let first: FirstPart | undefined;
+    // A store made elsewhere meanwhile (`acquire`) is not waiting for this parse.
+    if (ahead && parsedHere) {
+      parsingFor = { store: opened, bytes: opened.snapshot().buffer.bytes }; // unfolded: the bytes the parse is asked for
+      first = c.parse.firstPartOf(opened, ahead);
+    }
     // A change heard since the claim (no view could show it) is read before the page is made from the store.
     if (claimed) while (deps.stores!.takeUnseen(claimed)) await c.store.revalidate(claimed, file);
     if (slices) await yieldToEventLoop();
     // One parse for a file however many panes show it: a pane that shares the store makes none.
-    if (parsedHere) await shell.mark('parsed', Date.now(), preparsed ? parsedAs : undefined);
+    if (parsedHere) await shell.mark('parsed', Date.now(), preparsed || first ? parsedAs : undefined);
     // A different document starts with no notices in this pane; another pane's are its own.
     clearNotices(paneOf(doc));
     if (glanceCut !== null) sayCut(doc, glanceCut);
@@ -302,10 +325,15 @@ export function createReading(c: OpenCtx) {
       aborted: newerAsked,
       source: opensInSource,
       viewer: textViewer,
+      first,
       onMounted: () => {
         const tell = (): void => {
           for (const follow of [...s.followers]) follow(opened);
         };
+        // The outline, the links and the rest are read from the whole parse: told again when the store has it.
+        void view.coming()?.then(() => {
+          if (!s.closed && s.current === opened) tell();
+        });
         // The panel's cards read the whole of a large page: they are drawn after its first screens have painted.
         if (large)
           void paintThenGo().then(() => {

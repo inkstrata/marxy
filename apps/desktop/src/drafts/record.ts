@@ -4,10 +4,15 @@
 // The line ends with `"sum"`, the SHA-256 of every byte of the draft but the sum itself: the line before it and the bytes
 // below. So a draft with any byte changed or cut off is `damaged` and never read as another draft. A newer version of the
 // format keeps that rule, which is how one is told from a damaged one.
+//
+// A draft over a file is version 1. One of a document that has no file (`over: null`) is version 2: it is the whole text, as
+// one place over nothing, with what the document was called and where its Save as opens.
 import { pageText } from '../document/encoding.ts';
 import { fits, type Patch, type Place } from './patch.ts';
 
-export const DRAFT_VERSION = 1;
+export const DRAFT_VERSION = 2;
+/** What a draft over a file is written as: a Marxy that knows no other kind can still read it. */
+const OVER_A_FILE = 1;
 
 /** Bytes named without holding them: how long they are and their SHA-256. */
 export interface Digest {
@@ -29,11 +34,24 @@ export interface Draft {
   readonly time: string;
   /** The start of Marxy that wrote it. */
   readonly run: string;
-  /** The bytes the places are over. A draft goes back over exactly these and no others. */
-  readonly over: Digest;
+  /** The bytes the places are over. A draft goes back over exactly these and no others. Null for a document that has no file. */
+  readonly over: Digest | null;
   readonly places: readonly KeptPlace[];
   /** What a save was about to write, when these places are exactly what it wrote; else null. */
   readonly saving: Digest | null;
+  /** What a document with no file was called, and the folder its Save as opens in, when it was given either. */
+  readonly label?: string;
+  readonly saveIn?: string;
+}
+
+/**
+ * The document's whole text, when the draft holds it: always for one with no file; for a file, when one place stands for all of
+ * it, as it is written once the file is no longer the one it was typed on. Null for changes that are nothing without the file.
+ */
+export function wholeOf(draft: Pick<Draft, 'over' | 'places'>): Uint8Array | null {
+  const [place, ...others] = draft.places;
+  if (place === undefined || others.length > 0 || place.text.length === 0) return null;
+  return place.from === 0 && place.to === (draft.over?.size ?? 0) ? place.text : null;
 }
 
 export type ReadDraft =
@@ -85,14 +103,14 @@ function joined(parts: readonly Uint8Array[]): Uint8Array {
 }
 
 export async function encodeDraft(draft: Draft): Promise<Uint8Array> {
-  const { path, time, run, over, places, saving } = draft;
+  const { path, time, run, over, places, saving, label, saveIn } = draft;
   const line = JSON.stringify({
     marxy: 'draft',
-    version: DRAFT_VERSION,
+    version: over === null ? DRAFT_VERSION : OVER_A_FILE,
     path,
     time,
     run,
-    over: { size: over.size, sha256: over.sha256 },
+    ...(over === null ? { over: null, label, saveIn } : { over: { size: over.size, sha256: over.sha256 } }),
     places: places.map((p) => ({ from: p.from, to: p.to, lead: p.lead.length, was: p.was.length, text: p.text.length })),
     saving: saving === null ? null : { size: saving.size, sha256: saving.sha256 },
   });
@@ -137,9 +155,10 @@ export async function decodeDraft(bytes: Uint8Array): Promise<ReadDraft> {
   }
   if (!isObject(raw) || raw.marxy !== 'draft') return damaged('it is not a draft');
   if (typeof raw.version === 'number' && raw.version > DRAFT_VERSION) return { result: 'newer', path: typeof raw.path === 'string' ? raw.path : null };
-  const over = digestIn(raw.over);
+  const noFile = raw.version === DRAFT_VERSION && raw.over === null;
+  const over = noFile ? null : digestIn(raw.over);
   const saving = raw.saving === null ? null : digestIn(raw.saving);
-  if (raw.version !== DRAFT_VERSION || typeof raw.path !== 'string' || raw.path === '' || typeof raw.time !== 'string' || typeof raw.run !== 'string' || over === null || (saving === null && raw.saving !== null) || !Array.isArray(raw.places)) {
+  if ((!noFile && raw.version !== OVER_A_FILE) || typeof raw.path !== 'string' || raw.path === '' || typeof raw.time !== 'string' || typeof raw.run !== 'string' || (over === null && !noFile) || (saving === null && raw.saving !== null) || !Array.isArray(raw.places)) {
     return damaged('its first line lacks something');
   }
   const places: KeptPlace[] = [];
@@ -150,7 +169,9 @@ export async function decodeDraft(bytes: Uint8Array): Promise<ReadDraft> {
     at = text + p.text;
     places.push({ from: p.from, to: p.to, lead: body.slice(lead, was), was: body.slice(was, text), text: body.slice(text, at) });
   }
-  if (at !== body.length || !fits(places, over.size)) return damaged('its places do not fit');
-  return { result: 'ok', draft: { path: raw.path, time: raw.time, run: raw.run, over, places, saving } };
+  if (at !== body.length || !fits(places, over?.size ?? 0)) return damaged('its places do not fit');
+  if (noFile && wholeOf({ over, places }) === null) return damaged('it holds no text');
+  const named = noFile ? { ...(typeof raw.label === 'string' && { label: raw.label }), ...(typeof raw.saveIn === 'string' && { saveIn: raw.saveIn }) } : {};
+  return { result: 'ok', draft: { path: raw.path, time: raw.time, run: raw.run, over, places, saving, ...named } };
 }
 

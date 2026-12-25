@@ -47,6 +47,12 @@ function abortError(): Error {
   return error;
 }
 
+/** A folder's listing with its paths spelt with `/`, as `readDir`'s callers have them. */
+const plainListing = (listed: BrowseListing): BrowseListing => ({
+  ...listed,
+  entries: listed.entries.map((e) => ({ ...e, path: normalizePath(e.path), ...(e.link ? { link: { ...e.link, to: normalizePath(e.link.to) } } : {}) })),
+});
+
 // Files dropped from the system on Windows (src-tauri/src/drop_windows.rs): WebView2 gives the page the files but not
 // their paths, so they go back to the host as additional objects, which it reads the paths from. Captured on the window
 // so no view (Source's editor above all) takes an OS file drop as text to insert. A tab or text drag carries no 'Files'.
@@ -315,6 +321,7 @@ export const shell: Pick<
   | 'readDir'
   | 'markBrowsed'
   | 'browseDir'
+  | 'browseAgain'
   | 'computer'
   | 'readRest'
   | 'realPath'
@@ -580,12 +587,16 @@ export const shell: Pick<
   browseDir: async (dir) => {
     onDiskOnly(dir);
     try {
-      const listed = await invoke<BrowseListing>('browse_dir', { dir });
-      // The page spells paths with `/`, as `readDir`'s callers do.
-      return {
-        total: listed.total,
-        entries: listed.entries.map((e) => ({ ...e, path: normalizePath(e.path), ...(e.link ? { link: { ...e.link, to: normalizePath(e.link.to) } } : {}) })),
-      };
+      return plainListing(await invoke<BrowseListing>('browse_dir', { dir }));
+    } catch (err) {
+      throw shellErrorFromInvoke(err);
+    }
+  },
+  browseAgain: async (dir, known) => {
+    onDiskOnly(dir);
+    try {
+      const listed = await invoke<BrowseListing | null>('browse_dir', { dir, known });
+      return listed && plainListing(listed);
     } catch (err) {
       throw shellErrorFromInvoke(err);
     }

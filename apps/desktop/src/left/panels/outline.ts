@@ -882,7 +882,7 @@ const panel: PanelDef<OutlineState> = {
       markAt(ctx, body);
       return;
     }
-    if (!store) {
+    if (!store || pane.view.coming()) {
       body.append(empty('Reading…'));
       return;
     }

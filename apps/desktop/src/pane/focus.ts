@@ -97,6 +97,8 @@ export function bindFocus<C extends PaneContent>(panes: PaneSet<C>, selection: (
       currentPath: () => right.content.currentPath(),
       mountThrough: (byte) => right.view.mountThrough(byte),
       landOn: (byte) => right.view.landOn(byte),
+      coming: (byte) => right.view.coming(byte),
+      part: () => right.view.document()?.ast ?? null,
     });
   });
   const off = panes.onChange((e) => {

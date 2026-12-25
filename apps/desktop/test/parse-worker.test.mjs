@@ -40,7 +40,7 @@ async function openLarge({ withWorker }) {
 
 test('a large Markdown file is parsed in the worker, and its entities decode', async () => {
   const seen = await openLarge({ withWorker: true });
-  assert.equal(seen.parsed, 'worker', `the parse was made in ${seen.parsed}`);
+  assert.match(seen.parsed ?? '', /^worker first=\d+$/, `the parse was made in ${seen.parsed}`);
   assert.match(seen.text, /& © ♥/);
 });
 

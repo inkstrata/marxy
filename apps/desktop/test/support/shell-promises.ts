@@ -32,6 +32,7 @@ export type SuiteShell = Pick<
   | 'watch'
   | 'markBrowsed'
   | 'browseDir'
+  | 'browseAgain'
   | 'readRest'
   | 'searchContent'
 > &
@@ -449,6 +450,37 @@ export const PROMISES: readonly Promised[] = [
       same(listed.total, listed.entries.length, 'the count');
       if (!links) return NO_LINKS;
       same(at('gone.md')?.link?.leads, 'nowhere', 'a link to nothing');
+    },
+  },
+  {
+    name: 'a browsed folder is asked again by its stamp: null while no name in it changed, a new listing once one did, and nothing above it is held',
+    async run({ shell, folder, elsewhere }) {
+      const dir = `${folder}/up/docs`;
+      await elsewhere.write(`${dir}/a.md`, bytes('x'));
+      await shell.markBrowsed(dir);
+      // A folder that has only just changed has no stamp yet.
+      const settled = async (): Promise<string> => {
+        for (const until = Date.now() + 15_000; Date.now() < until; await new Promise((done) => setTimeout(done, 250))) {
+          const { stamp } = await shell.browseDir(dir);
+          if (stamp !== undefined) return stamp;
+        }
+        throw new Error('a folder left alone never had a stamp');
+      };
+      const listed = async (known: string): Promise<unknown> => (await shell.browseAgain(dir, known))?.entries.map((e) => e.name) ?? null;
+      const first = await settled();
+      same(await listed(first), null, 'nothing changed');
+      await elsewhere.write(`${dir}/b.md`, bytes('y'));
+      same(await listed(first), ['a.md', 'b.md'], 'a file made');
+      const second = await settled();
+      await elsewhere.rename(`${dir}/b.md`, `${dir}/c.md`);
+      same(await listed(second), ['a.md', 'c.md'], 'a file renamed');
+      const third = await settled();
+      await elsewhere.remove(`${dir}/c.md`);
+      same(await listed(third), ['a.md'], 'a file removed');
+      const last = await settled();
+      await elsewhere.rename(`${folder}/up`, `${folder}/away`);
+      await refused(shell.browseAgain(dir, last), 'not-found', 'the folder gone with the one above it');
+      await refused(shell.browseAgain(`${folder}/away`, last), 'outside', 'a folder the reader did not browse');
     },
   },
   // Saving over a file.

@@ -157,12 +157,14 @@ test('files reaches the shell’s explorer calls only, and a call whose signal a
   (handle as unknown as { shell: unknown }).shell = {
     markBrowsed: async (dir: string) => (asked.push(`mark ${dir}`), dir),
     browseDir: (dir: string) => (asked.push(`list ${dir}`), new Promise((resolve) => { answer = resolve; })),
+    browseAgain: async (dir: string, known: string) => (asked.push(`again ${dir} ${known}`), null),
     stat: async (path: string) => (asked.push(`stat ${path}`), null),
     readRest: async (path: string, max: number) => (asked.push(`rest ${path} ${max}`), new Uint8Array([1])),
   };
   const { files } = kitContextOf(handle);
   assert.equal(await files.mark('/d'), '/d');
   assert.equal(await files.stat('/d/a'), null);
+  assert.equal(await files.again('/d', '7'), null);
   assert.deepEqual(await files.rest('/d/a', 8), new Uint8Array([1]));
   const moved = new AbortController();
   const listing = files.list('/d', moved.signal);
@@ -171,7 +173,7 @@ test('files reaches the shell’s explorer calls only, and a call whose signal a
   await assert.rejects(listing, { name: 'AbortError' });
   // Aborted before it starts, the shell is never asked.
   await assert.rejects(files.rest('/d/b', 8, moved.signal), { name: 'AbortError' });
-  assert.deepEqual(asked, ['mark /d', 'stat /d/a', 'rest /d/a 8', 'list /d']);
+  assert.deepEqual(asked, ['mark /d', 'stat /d/a', 'again /d 7', 'rest /d/a 8', 'list /d']);
   const listed = files.list('/e', new AbortController().signal);
   answer({ entries: [], total: 3 });
   assert.equal((await listed).total, 3);

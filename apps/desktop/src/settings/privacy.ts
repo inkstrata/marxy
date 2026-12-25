@@ -68,7 +68,7 @@ export const LEAVES_THIS_MAC: readonly LeaveRow[] = [
 export const LOCAL_ONLY_CALLS: readonly string[] = [
   'readFile', 'writeFileAtomic', 'writeFileNew', 'stat', 'fileOrigin', 'readHead', 'readTail', 'readRange', 'imageFacts', 'listArchive', 'readArchiveEntry', 'readArchiveHeads', 'tablesOpen', 'tablesRows', 'tablesBlob', 'watch', 'openDialog',
   'revealInExternalEditor', 'clipboardTypes', 'clipboardRead', 'assetUrl', 'onOpenFiles', 'platform', 'startupMarks', 'args', 'mark',
-  'quit', 'readDir', 'markBrowsed', 'browseDir', 'computer', 'readRest', 'realPath', 'setTitle', 'setFullscreen', 'isFullscreen', 'imageSize', 'configPaths', 'allowAssetScope',
+  'quit', 'readDir', 'markBrowsed', 'browseDir', 'browseAgain', 'computer', 'readRest', 'realPath', 'setTitle', 'setFullscreen', 'isFullscreen', 'imageSize', 'configPaths', 'allowAssetScope',
   'saveDialog', 'onCloseRequested', 'confirmClose', 'searchContent',
 ];
 
@@ -122,7 +122,7 @@ export const STORED_FILES: readonly FileKind[] = [
     id: 'drafts',
     name: 'draft-01 to draft-99',
     folder: 'data',
-    holds: 'What you typed into a file and have not saved, so that a crash does not take it: the changed places, a few words around each and the file’s path. Emptied when you save, undo the changes or close without saving. Not yet kept: new documents never saved, and files a replace changed that no pane shows. Never sent anywhere.',
+    holds: 'What you typed and have not saved, so that a crash does not take it: the changed places of a file, a few words around each and the file’s path; the whole text of a new document, or of a file another program changed meanwhile. Emptied when you save, undo the changes or close without saving. Never sent anywhere.',
     matches: (n) => /^draft-(?!00)\d\d$/.test(n),
     family: { item: () => true, say: (n) => `${n} numbered ${n === 1 ? 'file' : 'files'}, used again` },
   },

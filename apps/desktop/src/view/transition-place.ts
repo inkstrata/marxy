@@ -1,4 +1,4 @@
-// Where a place in the document's bytes is once a change has been made to them.
+// Where a place in the page is after a transition of the store: a byte offset carried through the change that was made.
 import type { Transition } from '../document/store.ts';
 
 /**

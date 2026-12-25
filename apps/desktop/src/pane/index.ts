@@ -13,8 +13,9 @@ import { createUntitledNamer, documentName, isUntitled } from '../document/untit
 import { isArchiveEntry } from '../document/entries.ts';
 import { onEncodingChoice } from '../document/encoding.ts';
 import { installVersionRecorder } from '../versions/recorder.ts';
-import { createKeeper, type Keeper } from '../drafts/keeper.ts';
+import { createKeeper, type Keeper, type ScratchNames } from '../drafts/keeper.ts';
 import { offerDrafts } from '../drafts/offer.ts';
+import { heldStores, onHeld, settle, storeToStage } from '../left/held.ts';
 import { createMoved, sameFolder, type Moved } from '../files/moved.ts';
 import { createRenamesHeard, type RenamesHeard } from '../files/heard.ts';
 import { createSince, growsByNature, type SinceTracker } from '../since/since.ts';
@@ -116,6 +117,8 @@ export function createPanes(deps: PanesDeps): AppPanes {
   });
   /** Scratch paths for this window: never one twice, so two scratch documents never share a history. */
   const untitled = createUntitledNamer();
+  /** What each scratch document was opened as, for what is kept of it. */
+  const scratches = new Map<string, ScratchNames>();
   /** Every view made and not yet destroyed: a pane that went without its view going shows up here. */
   const live = new Set<RenderedView>();
   const { main, parts: first } = adoptFirstPane();
@@ -178,6 +181,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
         await focused?.content.refreshTitle();
       },
       unseen: () => stores.markUnseen(store),
+      adrift: () => drafts?.adrift(store),
       heard: (events) => void renames.hear(events),
       dropKept: () => stores.warm().includes(store) && stores.drop(store.snapshot().path),
       watching(ok) {
@@ -269,6 +273,8 @@ export function createPanes(deps: PanesDeps): AppPanes {
       shell: { ...shell, configPaths, peekFile },
       panes,
       rootFor: (path) => deps.open.index.rootFor(path),
+      held: { stores: heldStores, onChange: onHeld },
+      scratch: (path) => scratches.get(path),
       ready: deps.view.measure.ready,
       window,
     });
@@ -316,12 +322,13 @@ export function createPanes(deps: PanesDeps): AppPanes {
       looks.stop();
       for (const off of offMoved) off?.();
       void versions?.stop();
-      stopOffer?.();
+      offer?.stop();
       drafts?.stop();
       destroyPanes();
     },
     openScratch(bytes: Uint8Array, opts?: Parameters<AppPanes['openScratch']>[1]) {
       const path = untitled.next();
+      scratches.set(path, { label: opts?.label, saveIn: opts?.saveIn });
       opts?.onPath?.(path);
       return panes.openIn(opts?.beside || panes.panes.length > 1 ? 'other' : 'focused', path, {
         scratch: { bytes, label: opts?.label, saveIn: opts?.saveIn },
@@ -345,7 +352,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
     },
   });
   // What an earlier start left unsaved is asked about once the first text is on the page.
-  const stopOffer =
+  const offer =
     drafts &&
     offerDrafts({
       keeper: drafts,
@@ -353,9 +360,24 @@ export function createPanes(deps: PanesDeps): AppPanes {
       panes,
       storeAt: (path) => stores.held(path),
       openFile: (path, landed) => panes.openIn('focused', path, { onLanded: landed }),
+      stage: async (path) => {
+        const front = panes.focused.content.store();
+        if (!front || stores.held(path) || !(front.snapshot().dirty || panes.focused.view.sourceHasUnfoldedEdits())) return null;
+        const store = await storeToStage({ panes: () => app, shell }, path);
+        return typeof store === 'string' ? null : { store, settle: () => settle(store) };
+      },
       openPage: async (text, label) => (await app.openScratch(new TextEncoder().encode(text), { label, beside: panes.canSplit?.() ?? true })) !== null,
+      openNew: async (names, landed) => {
+        let path = '';
+        const onLanded = (): void => {
+          const store = stores.held(path);
+          if (store) landed(store);
+        };
+        await app.openScratch(new Uint8Array(0), { ...names, beside: panes.canSplit?.() ?? true, onPath: (p) => (path = p), onLanded });
+      },
       onDocument: app.onAnyDocumentChange,
       ready: deps.view.measure.ready,
     });
+  if (offer) offMoved.push(moved.register('unsaved changes waiting for an answer', (move) => offer.moved(move)));
   return app;
 }

@@ -386,6 +386,16 @@ the limit it goes in as the text it is.
   not give is a dash and comes last. The keys are the columns' keys; in the table **→** or **Enter** on a folder goes into
   it, and **←** goes up with the cursor on the folder left (from a drive's root it gives the columns back). Only the rows
   on screen are drawn, so a folder of 100,000 names stays quick. Going into a folder (**→**, or a click in a narrow window) or back out of one (**←**) is a step of Back (**←** to the folder just left goes back through history rather than adding a step), the tab's address following the column the cursor is in, as *Go to folder* is: the tab's address is the folder shown, and Back to a folder finds the cursor on its row, hidden names as they were, and a table sorted as it was. Going to a file and Back finds the table as it was.
+  **The columns follow the disk.** A file or a folder that another program makes, renames or removes shows within a few seconds
+  while Marxy is in front, and as you come back to it (a disk formatted as FAT or exFAT may differ, below); one Marxy writes itself (Save as, Fork) shows at once. The cursor and
+  the scroll stay on their names. A cursor whose file is gone is on no row until an arrow key moves it on from there, and a
+  folder that is gone says *No longer here* in its column. A file written in place keeps the size and time last read until
+  you come back to the window (in a folder of up to 1,000 names) or press **r**. The same goes for every
+  change on a disk formatted as FAT or exFAT, whose folders may keep no time of their own: a built-in one, a USB hard disk or
+  a portable SSD. Only what the system calls removable (most sticks and cards) and had when the columns were opened, or at the
+  last **r**, is listed whole at every look, so there a change shows as on any disk. A folder on a network volume or a disc is
+  listed again only by **r**, and says so. No folder is watched for this, so looking at one never keeps another program from
+  renaming the folders above it.
   **Getting there.** *Go to folder* (Mod+Shift+G), **/** in a column, or a click on the path in the head turns the path into a
   field holding it, selected. **Enter** goes: a name (no separator) jumps to that row of the column the cursor is in, ignoring
   case; a path opens the columns there. A path may start with `~` for the home folder (only there), may end in a separator,
@@ -395,7 +405,7 @@ the limit it goes in as the text it is.
   typed so far from one listing of its parent (to the one folder that matches, or the start the matching folders share).
   **Esc** gives the crumbs back. Each jump, like a crumb or a place, is a step of Back and Forward; the cursor's own steps are
   not. **+** (or *Add as a place* in the head) adds the folder the path names to Places, never a whole drive; **c** copies the
-  path under the cursor, **f** finds in the column's folder when it is in a place, and **~** compares the file under the cursor
+  path under the cursor, **r** lists the folders shown again, **f** finds in the column's folder when it is in a place, and **~** compares the file under the cursor
   with the file beside. *This computer* is the first row of Places.
 - **Compare page.** A scratch page beside the document: what was compared with what, the counts, and
   one diff. Opened by "Show what changed on disk", "Compare with unsaved", "Compare two files", a
@@ -445,9 +455,13 @@ them away". Put back, they are unsaved changes again, one undo step, and the fil
 back only over the very bytes they were typed on: when the file has changed since, is gone or cannot be read, "Open
 what you typed" shows each place on a page to copy from instead. Dismissing the question leaves them for the next
 start; "Thrown away" has an Undo. Changes are kept a second after the last key, and at least every five seconds while
-typing goes on. Not kept yet: new documents that were never saved, and files a replace across files changed that no pane
-shows. Never kept: a file whose name says it may hold secrets, and one your `[deny]` rules name. A file with more than
-16 MB of unsaved changes is not kept either, and a notice says so. `keep_unsaved = false` turns it off
+typing goes on. A new document that was never saved is offered with its first words, and "Open it" opens it as a new
+document again, not saved yet. So is a file another program changed while you had unsaved changes to it: your whole
+version opens as a new document, and the file is left as it is. Of a file a replace changed that you have not opened
+since, only the changes are kept, and "Open what you typed" shows them. Several documents no pane shows, such as the files a
+replace changed, are said in one question; "Show them" asks about each in turn. A file renamed while its question waits is
+asked about under its new name. Never kept: a file whose name says it may hold secrets, and one your `[deny]` rules name.
+A document with more than 16 MB of unsaved changes is not kept either, and a notice says so. `keep_unsaved = false` turns it off
 (`drafts/`).
 
 **Closing with unsaved work** asks in the pane that shows it, as a notice with "Save and close" and
@@ -615,7 +629,7 @@ once. A changed row has a dot that resets it.
 | Accessibility | Contrast | `contrast` | System, More, Normal (System) |
 | Accessibility | Reduce transparency | `reduce_transparency` | on / off (off) |
 | Privacy | Keep a version before a file is replaced | `versions` | on / off (on) |
-| Privacy | Keep unsaved changes (not yet: new documents never saved, and files a replace changed that no pane shows) | `keep_unsaved` | on / off (on) |
+| Privacy | Keep unsaved changes | `keep_unsaved` | on / off (on) |
 | Privacy | Earlier copies kept of each file | `version_copies` | 5, 20, 100 (20) |
 | Proposals | one switch per optional way of working; a kit's proposal (Notes) is switched in Kits, and a search for it finds the way there | `proposals` | inline table of the switches that differ from their defaults |
 | Advanced | Your commands | `command` | `[[command]]` tables: `name`, `run = [program, args…]`, `prints` |

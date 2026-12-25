@@ -17,6 +17,8 @@ export { lastReparse, reparseMarkdown } from './parse/reparse.ts';
 export { lfParseOf } from './parse/lf-copy.ts';
 export { Abandoned, lastChunkedParse, parseMarkdownChunked, parseMarkdownSteps, slicesWithin } from './parse/chunked.ts';
 export type { ChunkedParseOptions } from './parse/chunked.ts';
+export { parseFirstPart } from './parse/first-part.ts';
+export type { FirstPartOptions } from './parse/first-part.ts';
 export { documentFromHandoff, handoffPieces, PIECE_BYTES } from './parse/handoff.ts';
 export type { DocumentHead, HandoffPiece } from './parse/handoff.ts';
 export type { ParseNotes } from './parse/from-mdast.ts';
@@ -35,6 +37,7 @@ export { FILE_TYPES, UNKNOWN_FILE_TYPE, BINARY_FILE_TYPE, PAGE_VIEWERS, fileType
 export type { ContentSignals, FileType, FileTypeRow, FileKind, FileMode, FileParser, FileReading, FileViewer, FileMatch } from './kind/registry.ts';
 
 export { basename, comparablePath, dirname, normalizePath, pathRoot, posixJoin } from './index-model/paths.ts';
+export { countWords } from './index-model/words.ts';
 export { isDeniedName } from './index-model/deny.ts';
 export { derivesTranscript, SESSION_TITLE_BYTES, sessionTitleIn, sessionTitleOf } from './index-model/session-title.ts';
 export { collapsePath, isInsideImageRoot } from './render/images.ts';
@@ -56,3 +59,6 @@ export type { KindWords, ViewerKind } from './kind/words.ts';
 export { readingOfHead } from './viewer/archive-reading.ts';
 export type { EntryReading } from './viewer/archive-reading.ts';
 export { sizeWords, sizeTitle } from './viewer/size.ts';
+export { UNCUT_SLICE_BYTES } from './reading/lines.ts';
+export { renderDocumentSafeHtml, renderDocumentSafeHtmlInSlices, type RenderResult } from './render/pipeline.ts';
+export type { Policy } from './sanitize/policy.ts';

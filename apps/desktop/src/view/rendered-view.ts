@@ -31,15 +31,13 @@ import type { TypedText } from '../drafts/patch.ts';
 import { renderRecord, spliceRendered, type RenderRecord } from '../render/incremental.ts';
 import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
-import { mapThroughTransition, removedBy } from './through-transition.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
-import { markFindings, unmarkFindings } from '../render/findings.ts';
-import { guardLongRuns } from '../render/long-runs.ts';
-import { tellNames } from '../names/written.ts';
-import { markArticleDirection, markBlockDirections } from '../render/direction.ts';
+import { createReportMarks } from './report-marks.ts';
+import { markArticleDirection } from '../render/direction.ts';
 import { installWideTables } from '../render/wide-tables.ts';
 import { DEFAULT_THRESHOLD, mountProgressively, parseInertInSlices, type ProgressiveMount } from '../render/progressive.ts';
-import { onPartChoice, readParts, type PartsPage } from '../render/parts.ts';
+import { onPartChoice, type PartsPage } from '../render/parts.ts';
+import { prepareParsed } from './prepare-parsed.ts';
 import { onColourChoice } from '../render/colour-tier.ts';
 import { yieldToEventLoop } from '../startup/yield.ts';
 import type { RenderedSelection } from '../selection/view.ts';
@@ -54,27 +52,12 @@ import { landsInRead } from '../source/default-mode.ts';
 import type { TrustController } from '../trust/controller.ts';
 import type { PaneViewer } from '../viewers/types.ts';
 import { createFoot, type Foot } from './foot.ts';
+import { joinRest, preparePart, type FirstPart, type Join, type JoinHost } from './first-screen.ts';
+import { openDocumentOf, sanitisedPage } from './made-page.ts';
+import { mapThroughTransition, removedBy } from './transition-place.ts';
+import type { MountedSourceEditor } from './source-mount.ts';
 import { isGlanceStore } from '../document/open-glance.ts';
 import { readOnlyRefusal } from '../document/entries.ts';
-
-/** Minimal surface used by the view; CM6 types stay on the lazy chunk. */
-interface MountedSourceEditor {
-  docText(): string;
-  typed(of?: Uint8Array): TypedText | null;
-  scrollToByte(byteOffset: number): void;
-  /** The buffer the editor maps bytes through; its text is kept when it already matches. */
-  replaceBuffer(buffer: Buffer): void;
-  /** The buffer the editor last took (its text was equal to this one's when it was set). */
-  readonly buffer: Buffer;
-  destroy(): void;
-  readonly view: {
-    scrollDOM: HTMLElement;
-    lineBlockAtHeight(height: number): { from: number };
-    readonly dom: HTMLElement;
-    readonly state: CmStateLike & { readonly selection: { readonly main: { readonly anchor: number; readonly head: number } } };
-    dispatch(spec: { selection: { anchor: number; head: number } }): void;
-  };
-}
 
 /**
  * One block open for editing in place (commands/block-edit.ts): a CodeMirror editor where the block's
@@ -195,7 +178,7 @@ export interface RenderedView {
    */
   show(
     store: DocumentStore,
-    opts?: { at?: Landing; start?: Promise<unknown>; onMounted?: () => void; sliced?: boolean; aborted?: () => boolean; source?: boolean; viewer?: PaneViewer },
+    opts?: { at?: Landing; start?: Promise<unknown>; onMounted?: () => void; sliced?: boolean; aborted?: () => boolean; source?: boolean; viewer?: PaneViewer; first?: FirstPart },
   ): Promise<RenderEvidence>;
   /**
    * A file that is not a text buffer: `viewer` draws Read and Source in the pane's viewer mount, and there is
@@ -246,6 +229,11 @@ export interface RenderedView {
   landedSinceOpen(): boolean;
   /** Mounts, now, every block up to the one holding `byte`. */
   mountThrough(byte: number): void;
+  /**
+   * What a page shown from its first part still waits for (`Join.coming`): the store's parse, or the block holding
+   * `byte`. Null once that is here, as it always is on a page shown whole.
+   */
+  coming(byte?: number): Promise<void> | null;
   /** Resolves when the shown document is wholly in the article. */
   contentComplete(): Promise<void>;
   /**
@@ -409,39 +397,6 @@ function holdsUnfoldedText(editor: MountedSourceEditor, next: Buffer): boolean {
   return leaveSourceMode(editor.buffer, text).changed && leaveSourceMode(next, text).changed;
 }
 
-/** An `OpenDocument` whose `html` is made when first read. */
-function openDocumentOf(
-  ast: Document,
-  nodeMap: NodeMap,
-  blocks: BlockList,
-  render: RenderRecord | null,
-  html: () => string,
-): OpenDocument {
-  let made: string | undefined;
-  return {
-    ast,
-    nodeMap,
-    blocks,
-    render,
-    get html() {
-      return (made ??= html());
-    },
-  };
-}
-
-/**
- * The sanitised page of a parse under a policy. A parse is replaced, never edited, when its bytes change, so one
- * parse and one policy always give the same page: a document coming back from a warm store mounts it without rendering again.
- */
-const pages = new WeakMap<object, { readonly policy: object; readonly page: ReturnType<typeof renderDocumentSafeHtml> }>();
-function sanitisedPage(ast: Parameters<typeof renderDocumentSafeHtml>[0], policy: NonNullable<Parameters<typeof renderDocumentSafeHtml>[1]>): ReturnType<typeof renderDocumentSafeHtml> {
-  const kept = pages.get(ast);
-  if (kept && kept.policy === policy) return kept.page;
-  const page = renderDocumentSafeHtml(ast, policy);
-  pages.set(ast, { policy, page });
-  return page;
-}
-
 export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): RenderedView {
   const { article: doc, sourceHost, modeHost } = host;
   const { shell, trust } = deps;
@@ -514,6 +469,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * place the reader saw before a relayout (`placeSeen`), which the page no longer shows.
    */
   const placeNow = (path: string, mode: ReadingPosition['mode']): HeldPosition => {
+    if (landsLater && path === openPathNow()) return awaited(path);
     const offset = contentOffset();
     const near = scroller.scrollTop > 0 ? mounted.near(scroller.scrollTop - offset + readingLine(scroller.clientHeight)) : null;
     // At the top the place is the file's start, whatever the list says: it is not built for that.
@@ -726,6 +682,14 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   let typeset: TypesetController | null = null;
   /** The shown document's mount, beside its typesetter: what of the article is in so far. */
   let mount: ProgressiveMount | null = null;
+  /** The rest of a page shown from its first part, on its way in (`first-screen.ts`). */
+  let join: Join | null = null;
+  /** A landing or a held place further down than the page is yet: made when that part of it is here. */
+  let landsLater = false;
+  const coming = (byte?: number): Promise<void> | null => join?.coming(byte) ?? null;
+  /** The place `landsLater` waits for. */
+  const awaited = (path: string): HeldPosition =>
+    heldPosition ?? { path, byteOffset: anchor ?? 0, fraction: anchorFraction, mode: 'rendered', ...(anchorShare ? { share: true as const } : {}) };
 
   /**
    * The byte offset an open asked to land on. Every grid pass rebuilds the block list and the
@@ -1191,6 +1155,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       }
     }
     if (shown && path) {
+      // The place Source was left at is further down than the page is yet: landed on once it is here.
+      if (coming(byteOffset)) return landOn({ byteOffset, fraction });
       mountThrough(byteOffset);
       // Block positions must be measured with the article laid out, not from whatever a hidden pass saw.
       snap(doc);
@@ -1489,7 +1455,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       markNames: deps.markNames,
       onLayoutChanged: (changed) => {
         if (changed && changed.length > 0) snapChanged(doc, changed);
-        else if (doc.childElementCount > SLICE_BLOCKS && mount !== null) void snapWhole(mount, doc);
+        else if (doc.childElementCount > SLICE_BLOCKS && mount !== null) completePass = snapWhole(mount, doc);
         else snap(doc);
       },
     };
@@ -1585,13 +1551,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     putBack({ ...pos, path: openPath, mode: 'rendered' }, offset);
   }
 
-  async function kindChanged(): Promise<void> {
-    if (!shown || derived || reading) return;
-    if (kindNow() === 'report') markFindings(doc);
-    else unmarkFindings(doc);
-    wideTables.measure();
-    await relayoutForTheme();
-  }
+  const { entering, kindChanged } = createReportMarks(doc, kindNow, () => Boolean(shown) && !derived && !reading, () => { wideTables.measure(); return relayoutForTheme(); });
 
   /**
    * Whether the page is behind Source. A hidden element keeps no computed style, so a grid pass over a hidden article
@@ -1673,6 +1633,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     anchorFraction = 0;
     anchorShare = false;
     heldPosition = null;
+    landsLater = false;
     releaseResizeHold();
     stopListeningForReaderScroll();
   }
@@ -1734,7 +1695,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   function holdAnchor(): void {
     const openPath = openPathNow();
-    if (!shown || !openPath || viewMode !== 'rendered') return;
+    if (!shown || !openPath || viewMode !== 'rendered' || landsLater) return;
     if (heldPosition !== null && heldPosition.path === openPath) {
       putBack(heldPosition);
       return;
@@ -1767,9 +1728,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * follow: until the reader scrolls, or until the document is wholly in and wholly set.
    */
   function holdPosition(position: HeldPosition): Promise<void> {
-    mountThrough(position.byteOffset);
+    landsLater = coming(position.byteOffset) !== null;
+    if (!landsLater) mountThrough(position.byteOffset);
     if (!shown) return Promise.resolve();
-    putBack(position);
+    if (!landsLater) putBack(position);
     listenForReaderScroll();
     anchor = null;
     heldPosition = position;
@@ -1794,7 +1756,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     if (at === undefined) return;
     landings += 1;
     const byte = byteOfLanding(at);
-    mountThrough(byte);
+    landsLater = coming(byte) !== null;
+    if (!landsLater) mountThrough(byte);
     listenForReaderScroll();
     // A landing is the newest place asked for: a place held from before it (the launch's, a resize's) gives way.
     releaseResizeHold();
@@ -2046,6 +2009,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     doc.removeAttribute(PAGE_ATTRIBUTE);
     mount?.cancel();
     mount = null;
+    join = null;
     derived?.destroy();
     rowsView?.destroy();
     rowsView = null;
@@ -2771,25 +2735,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     editor.view.dom.querySelector<HTMLElement>('.cm-content')?.focus({ preventScroll: true });
   }
 
-  /**
-   * What a parsed page gets before it is mounted: each fenced part read on its own, remote images stripped, and a break
-   * put in any run of text too long to lay out, a part's reading's text included.
-   */
-  function prepareParsed(parsed: HTMLElement, file: string, page: PartsPage | null): void {
-    if (page) readParts(parsed, page);
-    tellNames(parsed);
-    guardLongRuns(parsed);
-    stripNonLocalImages(parsed, file);
-    markBlockDirections(parsed);
-  }
-
-  /** What blocks get as they go on the page, by the kind the pane has then. */
-  function entering(blocks: ParentNode & Node): void {
-    if (kindNow() === 'report') markFindings(blocks);
-  }
-
-  function mountDocument(html: string, file: string, page: PartsPage | null, landing?: number, start?: Promise<unknown>, parsed?: HTMLElement): ProgressiveMount {
+  function mountDocument(html: string, file: string, page: PartsPage | null, landing?: number, start?: Promise<unknown>, parsed?: HTMLElement, arriving = false): ProgressiveMount {
     mount?.cancel();
+    join = null;
     cancelScheduledSnap();
     endPinned = false;
     // The repository root the images and links resolve against: asked once, never waited on.
@@ -2800,6 +2748,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       landing,
       start,
       parsed,
+      arriving,
       prepare: (parsed) => prepareParsed(parsed, file, page),
       entering,
       hold: pageHidden,
@@ -2815,6 +2764,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       },
     });
     mount = current;
+    landsLater = false;
     mounted.attach(current);
     attachRows(current);
     attachLines(current);
@@ -2970,10 +2920,55 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     return { blocks: sourceHost.querySelectorAll('.cm-line').length, chars: text.length, hasText: /\S/.test(text), heading: '' };
   }
 
+  /** What the join of a first part (`first-screen.ts`) asks of this view, for the page `current` mounts from `next`. */
+  function joinHost(next: DocumentStore, current: ProgressiveMount): JoinHost {
+    // Asked each time: Save As gives the same page another name.
+    const now = () => next.snapshot(); // unfolded: the page is drawn from the store's bytes
+    const { buffer } = now();
+    const file = (): string => now().path;
+    const onScreen = (): boolean => store === next && mount === current;
+    const whole = (render: RenderRecord | null, html: () => string): void => {
+      const { ast, nodeMap } = now();
+      shown = openDocumentOf(ast, nodeMap, shown?.blocks ?? [], render, html);
+    };
+    return {
+      article: doc,
+      mount: current,
+      shown: onScreen,
+      current: () => onScreen() && now().buffer.bytes === buffer.bytes,
+      policy: () => trust.policyFor(file()),
+      prepare: (parsed, ast) => prepareParsed(parsed, file(), { path: file(), ast, bytes: buffer.bytes }),
+      parsed: () => whole(null, () => sanitisedPage(now().ast, trust.policyFor(file())).html),
+      replace(change) {
+        const swap = (): void => {
+          const added = change();
+          watchIslands(doc, added);
+          typeset?.adopt(added);
+          if (added[0]) scheduleSnap(doc, added[0]);
+        };
+        if (landsLater || anchor !== null || heldPosition !== null) swap();
+        else view.holdPlace(swap);
+      },
+      grew() {
+        if (!landsLater || coming(awaited(file()).byteOffset)) return;
+        landsLater = false;
+        mountThrough(awaited(file()).byteOffset);
+        holdAnchor();
+      },
+      joined({ html, removed, blockedImages }) {
+        whole(renderRecord(now().ast, removed, trust.grantsFor(file()).html), () => html);
+        afterRender();
+        trust.showNotices(removed, blockedImages, { path: file(), buffer: now().buffer, pane: paneOf(doc) });
+        view.textChanged();
+      },
+      setWhole: () => rerenderFromBuffer(landsLater ? awaited(file()) : placeNow(file(), viewMode)),
+    };
+  }
+
   /** The render half of an open: the store's snapshot into the article through the `render` mark. */
   async function show(
     next: DocumentStore,
-    opts?: { at?: Landing; start?: Promise<unknown>; onMounted?: () => void; sliced?: boolean; aborted?: () => boolean; source?: boolean; viewer?: PaneViewer },
+    opts?: { at?: Landing; start?: Promise<unknown>; onMounted?: () => void; sliced?: boolean; aborted?: () => boolean; source?: boolean; viewer?: PaneViewer; first?: FirstPart },
   ): Promise<RenderEvidence> {
     if (store !== null || viewer !== null) clear(true);
     pageStale = false;
@@ -2996,8 +2991,15 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     // A large document beside another pane: rendered, then parsed into the inert body, in slices. A document
     // the sliced render declines (raw HTML left open) is rendered whole, as ever.
     const slicedPolicy = trust.policyFor(file);
+    // The page's first part, when the open has it ahead of the rest; one that cannot be made on its own waits for the whole.
+    const first = opts?.first;
+    let part = first && readingFor(opened) === null
+      ? await preparePart(first, slicedPolicy, (holder) => prepareParsed(holder, file, { path: file, ast: first.ast, bytes: buffer.bytes }), abandoned)
+      : null;
+    if (first && !part) await first.whole;
+    if (first && part) tree = first;
     let slices =
-      opts?.sliced === true && readingFor(opened) === null
+      part === null && opts?.sliced === true && readingFor(opened) === null
         ? await renderDocumentSafeHtmlInSlices(tree.ast, { policy: slicedPolicy, yieldNow: yieldToEventLoop, aborted: abandoned })
         : null;
     if (store !== next) throw new Error('the document was replaced while it was rendered');
@@ -3014,22 +3016,22 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     // next open; this one has nothing left to give the frame back for.
     const latest = next.snapshot();
     // A grant made while the slices rendered leaves them sanitised under the old policy: the page is made whole under the new one.
-    const policyMoved = slices !== null && trust.policyFor(file).name !== slicedPolicy.name;
+    const policyMoved = (slices !== null || part !== null) && trust.policyFor(file).name !== slicedPolicy.name;
     if (policyMoved) {
       slices = null;
       inert = undefined;
     }
-    if (latest !== opened && latest.ast !== tree.ast) {
+    if ((part && policyMoved) || (latest !== opened && (part !== null || latest.ast !== tree.ast))) {
       ({ path: file, buffer } = latest);
       tree = latest;
-      slices = null;
+      slices = part = null;
       inert = undefined;
     }
-    if (slices) {
+    if (slices || part) {
       reading = null;
       markPage(file);
     }
-    const { html, removed, blockedImages } = slices ?? pageOf({ path: file, buffer, get ast() { return tree.ast; } });
+    const { html, removed, blockedImages } = slices ?? part?.result ?? pageOf({ path: file, buffer, get ast() { return tree.ast; } });
     console.info(`marxy: sanitiser removed ${removed.length}`);
     const granted = trust.grantsFor(file).html;
     const made = tree;
@@ -3042,7 +3044,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         return made.nodeMap;
       },
       blocks: [],
-      render: reading ? { get ast() { return made.ast; }, removed, htmlGranted: granted } : renderRecord(made.ast, removed, granted),
+      // A first part is not the page: a change made before the rest is in sets the page whole.
+      render: part ? null : reading ? { get ast() { return made.ast; }, removed, htmlGranted: granted } : renderRecord(made.ast, removed, granted),
     };
     // A document opened from Source takes Rendered's place now, with its page laid out and visible for every pass
     // below, not set while hidden behind the old document's text until the open ends.
@@ -3051,12 +3054,17 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       dropRetiredSource();
     }
     // Only the first screens go in now; images are checked before any block reaches the page.
-    mountDocument(html, file, reading ? null : partsPage(file, made.ast, buffer), landing, opts?.start, inert);
+    const rest = first && part ? joinRest(first, part, next, opts?.start) : null;
+    const current = mountDocument(html, file, reading ? null : partsPage(file, made.ast, buffer), landing, opts?.start, part?.parsed ?? inert, rest !== null);
+    if (rest) {
+      join = rest;
+      rest.begin(joinHost(next, current));
+    }
     afterRender();
     opts?.onMounted?.();
     await shell.mark('rendered', Date.now());
     await shell.mark('first_screen', Date.now(), `blocks=${doc.childElementCount} bytes=${mountedBytes(doc)}`);
-    trust.showNotices(removed, blockedImages, { path: file, buffer, pane: paneOf(doc) });
+    if (!part) trust.showNotices(removed, blockedImages, { path: file, buffer, pane: paneOf(doc) });
     if (opts?.sliced) await yieldToEventLoop();
     void doc.offsetHeight;
     await document.fonts.ready;
@@ -3149,6 +3157,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     restore(p) {
       lastReadingByteOffset = p.byteOffset;
       lastReadingFraction = p.fraction;
+      if (coming(p.byteOffset)) return landOn(p);
       mountThrough(p.byteOffset);
       // From the blocks the geometry table finds around the byte, just mounted if they were not.
       if (shown) restoreTo(mounted.nearByte(p.byteOffset) ?? blockList(), p);
@@ -3156,6 +3165,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     landOn,
     landedSinceOpen: () => openGaveWay || landings !== landingsAtOpen,
     mountThrough,
+    coming,
     textChanged() {
       for (const cb of [...textListeners]) cb();
     },
@@ -3165,7 +3175,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     },
     contentComplete: async () => {
       await mount?.complete;
-      await completePass;
+      for (let pass: unknown; pass !== completePass; ) await (pass = completePass);
       await resizeSettled;
       await derived?.settled();
     },
