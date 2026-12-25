@@ -259,7 +259,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
         if (own !== before) lookAgain = true;
         else if (root && !(sameBytes(now.bytes, bytes) && now.exists === exists)) {
           adopt(now.bytes, { apply: true, exists: now.exists });
-          const kept = rowStands ? inHand?.closest('[data-marxy-setting]')?.querySelector('.marxy-setting-label')?.textContent : undefined;
+          const kept = rowStands ? stateOfKey(rowInHand()?.dataset.marxySetting)?.row.label : undefined;
           say({ kind: 'info', text: `config.toml changed on disk; the page shows it as it is now${kept ? `, but for ${kept}, which you are changing` : ''}.`, transient: true });
         }
       } catch {
@@ -272,7 +272,8 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
   // ---- drawing --------------------------------------------------------------------------------------------------------------
 
   const configName = (): string => basename(configPath) || 'config.toml';
-  const stateOf = (row: SettingRow): SettingState => read.states.find((s) => s.row.key === row.key)!;
+  const stateOfKey = (key: string | undefined): SettingState | undefined => read.states.find((s) => s.row.key === key);
+  const stateOf = (row: SettingRow): SettingState => stateOfKey(row.key)!;
   const changedCount = (rows?: readonly SettingRow[]): number => read.states.filter((s) => s.changed && (rows === undefined || rows.includes(s.row))).length;
 
   function render(): void {
@@ -294,26 +295,28 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
 
   /** Draws the pane again, all but the row in the reader's hand: that one stays in the page, with its caret and what was typed. */
   function drawPane(): void {
-    const next = paneParts();
-    const row = paneEl.contains(inHand) ? inHand!.closest<HTMLElement>('[data-marxy-setting]') : null;
-    const at = row === null ? -1 : next.findIndex((part) => part.querySelector(`[data-marxy-setting="${row.dataset.marxySetting}"]`) !== null);
-    rowStands = at >= 0;
-    if (row === null || at < 0) {
-      paneEl.replaceChildren(...next);
+    const next = document.createDocumentFragment();
+    for (const part of paneParts()) next.append(part);
+    const row = rowInHand();
+    const stand = row === null ? null : next.querySelector(`[data-marxy-setting="${row.dataset.marxySetting}"]`);
+    rowStands = stand !== null;
+    if (row === null || stand === null) {
+      paneEl.replaceChildren(next);
       return;
     }
-    const rows = [...next[at]!.children];
-    const group = row.parentElement!;
-    drawAround(paneEl, group, next, at);
-    drawAround(group, row, rows, rows.findIndex((r) => (r as HTMLElement).dataset.marxySetting === row.dataset.marxySetting));
+    drawAround(row.parentElement!, stand.parentElement!);
+    drawAround(row, stand);
   }
 
-  /** Puts `next` in `parent` in place of what is there, but `kept`, which stays where it is and stands for `next[at]`. */
-  function drawAround(parent: Element, kept: Element, next: readonly Element[], at: number): void {
-    for (const child of [...parent.childNodes]) if (child !== kept) child.remove();
-    kept.before(...next.slice(0, at));
-    kept.after(...next.slice(at + 1));
+  /** Puts what stands around `stand` around `kept`, in place of what is there. `kept` itself never leaves the page. */
+  function drawAround(kept: Element, stand: Element): void {
+    for (const child of [...kept.parentNode!.childNodes]) if (child !== kept) child.remove();
+    const around = stand.parentNode!;
+    while (around.firstChild !== stand) kept.before(around.firstChild!);
+    while (stand.nextSibling) kept.parentNode!.append(stand.nextSibling);
   }
+
+  const rowInHand = (): HTMLElement | null => (paneEl.contains(inHand) ? inHand!.closest<HTMLElement>('[data-marxy-setting]') : null);
 
   /**
    * The field in the reader's hand is left. With nothing changed in it, its row is drawn again if a redraw had left it standing. One
@@ -321,11 +324,11 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
    */
   function letGo(): void {
     if (inHand === null || inHand.value !== inHand.defaultValue) return;
-    const row = inHand.closest<HTMLElement>('[data-marxy-setting]');
+    const row = rowInHand();
     inHand = null;
     if (!rowStands || !row) return;
     rowStands = false;
-    const state = read.states.find((s) => s.row.key === row.dataset.marxySetting);
+    const state = stateOfKey(row.dataset.marxySetting);
     if (state) row.replaceWith(buildRow(state));
   }
 
