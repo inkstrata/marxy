@@ -305,6 +305,20 @@ test('Clip: a release added above and a long bullet under the named heading leav
   });
 });
 
+test('Clip: a release cut above the named heading, with its own of the name, and another added at the end leave the row on its own', async () => {
+  await withApp({ files: FILES, open: [TWINS] }, async (page, app) => {
+    const row = await namingFirstFixed(page, app);
+    // What stood first now stands second, under 2.0.0: the first `Fixed` of the file is a new one.
+    await typeAround(page, [
+      { find: '### Fixed', insert: '### Fixed\n\n- three\n\n## 2.0.0\n\n', where: 'before' },
+      { find: 'After paragraph 79.', insert: '\n\n## 0.1.0\n\n### Fixed\n\n- none', where: 'after' },
+    ]);
+    await row.click();
+    await copiedHolds(page, '###');
+    assert.equal((await copied(page)).trimEnd(), '### Fixed\n\n- two');
+  });
+});
+
 test('Always open this folder as a kind over typed Source says why, and writes no rule', async () => {
   await withApp({ files: FILES, open: [PAGE] }, async (page, app) => {
     await typeInSource(page, app);

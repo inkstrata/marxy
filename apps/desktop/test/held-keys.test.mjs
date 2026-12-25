@@ -1,6 +1,6 @@
 // A held key runs a one-shot action once: the second and later events of a held key (`repeat: true`) do not run what
 // the first did. One case per handler of its own: the Tray's `d`, a tab's Delete, the column page's `.`, Fit's Space,
-// the verb menu's Enter, the Line's summoning chord and Mod+., and a row's verbs in the left section. Playwright WebKit over the memory shell.
+// the verb menu's Enter, the Line's summoning chord and Mod+., and a row's verbs and ticks in the left section. Playwright WebKit over the memory shell.
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
 import { computers } from './support/computers.mjs';
@@ -297,5 +297,47 @@ test('a held Space on a row of Kits takes the kit off the rail once, and a secon
     await page.keyboard.press('Space');
     await idle(page);
     assert.equal((await rail()).length, before.length, 'a new press puts it back');
+  });
+});
+
+/** Shift held with `key`, which repeats `more` times: the letter's keydowns say whether they are repeats, as the browser's do. */
+const holdShift = async (page, key, more) => {
+  await page.keyboard.down('Shift');
+  await hold(page, key, more);
+  await page.keyboard.up('Shift');
+};
+
+test('Shift+J held to the end of the files in Search ticks each once, Shift+K to the start too, and Replace changes the ticked', async () => {
+  // Logs start unticked. Folded, the files are the whole list: the first row and the last can both be ticked.
+  const LOGS = ['/r/a.log', '/r/b.log', '/r/c.log'];
+  await withFrame({ files: { '/r/note.md': '# A\n', ...Object.fromEntries(LOGS.map((p) => [p, 'INFO start max_wait_ms=250\n'])) }, open: ['/r/note.md'] }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.frame().left.show('search', { q: 'max_wait_ms', scope: 'grep' }));
+    await page.waitForFunction((n) => document.querySelectorAll('.marxy-drawer .marxy-l-prow[data-marxy-left-row^="g:"]').length === n, LOGS.length);
+    await page.fill('.marxy-drawer input[data-marxy-left-field="search-r"]', 'max_burst_ms');
+    await page.focus(BODY);
+    for (const p of LOGS) {
+      for (let i = 0; i < 9 && (await rowKey(page)) !== `g:${p}`; i++) await page.keyboard.press('j');
+      await page.keyboard.press('h');
+    }
+    await page.waitForFunction((n) => document.querySelectorAll('.marxy-drawer .marxy-l-prow').length === n, LOGS.length);
+    const ticks = async () => {
+      await idle(page);
+      return page.evaluate(() => ({
+        ticked: [...document.querySelectorAll('.marxy-drawer .marxy-l-prow')].map((r) => r.querySelector('.marxy-l-ck').classList.contains('marxy-l-on')),
+        stage: document.querySelector('.marxy-drawer .marxy-l-btns button.marxy-l-pri').textContent,
+      }));
+    };
+    await page.keyboard.press('Home');
+    assert.deepEqual(await ticks(), { ticked: [false, false, false], stage: 'Stage 0 places in 0 files' });
+    // Six keydowns over three rows: four of them on the last, an even number.
+    await holdShift(page, 'J', 5);
+    assert.deepEqual(await ticks(), { ticked: [true, true, true], stage: 'Stage 3 places in 3 files' }, 'every row on the way, and the last stays ticked');
+    assert.equal(await rowKey(page), `g:${LOGS[2]}`);
+    await holdShift(page, 'J', 0);
+    assert.deepEqual(await ticks(), { ticked: [true, true, false], stage: 'Stage 2 places in 2 files' }, 'a fresh press unticks it');
+    await holdShift(page, 'K', 5);
+    assert.deepEqual(await ticks(), { ticked: [false, false, true], stage: 'Stage 1 place in 1 file' }, 'each once on the way back, the first too');
+    await holdShift(page, 'K', 0);
+    assert.deepEqual(await ticks(), { ticked: [true, false, true], stage: 'Stage 2 places in 2 files' }, 'and a fresh press ticks it');
   });
 });

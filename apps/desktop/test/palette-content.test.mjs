@@ -174,6 +174,169 @@ test('Enter on the selected row opens it; Tab keeps the search in the Search pan
   }
 });
 
+/** What the Search panel reads to find its matches waits from here until `window.__let()`; the Line's search, and an open, do not read this way. */
+const holdPanelSearch = (page) => page.evaluate(() => {
+  const { shell } = window.__h;
+  const peek = shell.peekFile;
+  const gate = new Promise((let_) => (window.__let = let_));
+  window.__panelAsked = 0;
+  shell.peekFile = async (path) => {
+    window.__panelAsked++;
+    await gate;
+    return peek.call(shell, path);
+  };
+});
+
+/** The Line on `#baseline grid`, its three rows up and `down` steps taken. */
+async function lineOnRow(page, down) {
+  await page.keyboard.press(`${await modOf(page)}+KeyP`);
+  const input = page.locator('#marxy-palette .marxy-palette-query');
+  if ((await input.inputValue()) !== '#baseline grid') await input.fill('#baseline grid');
+  await page.waitForFunction(() => document.querySelectorAll('#marxy-palette .marxy-palette-hit').length === 3);
+  for (let i = 0; i < down; i++) await page.keyboard.press('ArrowDown');
+}
+
+/** The panel's results are up with the cursor on the kept hit, and whatever that asked of the page has been done. */
+async function panelAnswered(page, row) {
+  await page.waitForFunction((k) => document.querySelector('.marxy-l-prow.marxy-l-cur')?.dataset.marxyLeftRow === k, row);
+  await page.evaluate(async () => {
+    const frames = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await frames();
+    await window.__h.panes().focused.view.settled();
+    await frames();
+  });
+}
+
+const selectedText = (page) => page.evaluate(() => document.querySelector('#doc .marxy-selected')?.textContent ?? null);
+
+test('Tab keeps a hit in the Search panel, and the page follows to it', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await boot(browser);
+    await lineOnRow(page, 1);
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(() => document.title.includes('guide.md'));
+    await page.waitForFunction(() => {
+      const at = [...document.querySelectorAll('#doc li')].find((el) => el.textContent.includes('baseline grid'))?.getBoundingClientRect();
+      return at !== undefined && at.top >= 0 && at.bottom <= innerHeight;
+    });
+  } finally {
+    await browser.close();
+  }
+});
+
+test('Enter in the Line keeps its file when the Search panel finds the hit Tab kept only afterwards', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await boot(browser);
+    await holdPanelSearch(page);
+    await lineOnRow(page, 0);
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(() => window.__panelAsked > 0);
+    await lineOnRow(page, 2);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.title.includes('notes.md') && document.querySelector('#doc .marxy-selected') !== null);
+    // Only now does the panel's search end, with its cursor on the hit in README.md.
+    await page.evaluate(() => window.__let());
+    await panelAnswered(page, 'h:/repo/README.md:2');
+    assert.match(await page.title(), /notes\.md/, 'the page is the file Enter chose');
+    assert.match(await selectedText(page), /in another root/, 'and its match is still the selected block');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('Enter in the Line keeps its file, and the keys, when the Search panel Tab asked for is loaded only afterwards', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await boot(browser);
+    let load;
+    const loading = new Promise((resolve) => (load = resolve));
+    await page.route(/\/assets\/search-/, async (route) => {
+      await loading;
+      await route.continue();
+    });
+    await lineOnRow(page, 0);
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(() => !document.getElementById('marxy-palette').open);
+    await lineOnRow(page, 2);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.title.includes('notes.md') && document.querySelector('#doc .marxy-selected') !== null);
+    load();
+    await panelAnswered(page, 'h:/repo/README.md:2');
+    assert.match(await page.title(), /notes\.md/, 'the page is the file Enter chose');
+    assert.match(await selectedText(page), /in another root/);
+    assert.equal(await page.evaluate(() => document.activeElement?.closest('.marxy-drawer') ?? null), null, 'the panel does not take the keys');
+  } finally {
+    await browser.close();
+  }
+});
+
+test('Enter in the Line opens its file though the Search panel finds the kept hit while that file is being read', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await boot(browser);
+    await holdPanelSearch(page);
+    await lineOnRow(page, 1);
+    await page.keyboard.press('Tab');
+    await page.waitForFunction(() => window.__panelAsked > 0);
+    await lineOnRow(page, 2);
+    await page.evaluate(() => {
+      const { shell } = window.__h;
+      const read = shell.readFile;
+      const gate = new Promise((let_) => (window.__letRead = let_));
+      shell.readFile = async (path) => {
+        if (path === '/other/notes.md') {
+          window.__reading = true;
+          await gate;
+        }
+        return read.call(shell, path);
+      };
+    });
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.__reading === true);
+    await page.evaluate(() => window.__let());
+    await page.waitForFunction(() => document.querySelector('.marxy-l-prow.marxy-l-cur')?.dataset.marxyLeftRow?.startsWith('h:/repo/docs/guide.md:'));
+    await page.evaluate(() => window.__letRead());
+    await page.waitForFunction(() => /\.md/.test(document.title) && !document.title.includes('README.md'));
+    await panelAnswered(page, await page.evaluate(() => document.querySelector('.marxy-l-prow.marxy-l-cur').dataset.marxyLeftRow));
+    assert.match(await page.title(), /notes\.md/, 'the page is the file Enter chose');
+    assert.match(await selectedText(page), /in another root/);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('a step in the Search panel puts its cursor on no page but the one it stepped to', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await boot(browser);
+    await lineOnRow(page, 0);
+    await page.keyboard.press('Tab');
+    await panelAnswered(page, 'h:/repo/README.md:2');
+    // The frames a step waits for are held, and another file is opened (a tab clicked) before they come.
+    const title = await page.evaluate(async () => {
+      const raf = window.requestAnimationFrame;
+      const held = [];
+      window.requestAnimationFrame = (cb) => (held.push(cb), 0);
+      const rows = document.querySelector('.marxy-l-body');
+      rows.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));
+      rows.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', bubbles: true }));
+      await new Promise((r) => setTimeout(r, 0));
+      window.requestAnimationFrame = raf;
+      const landed = new Promise((r) => window.__h.open('/other/notes.md', { onLanded: r }));
+      await landed;
+      for (const cb of held) raf(cb);
+      return document.title;
+    });
+    assert.match(title, /notes\.md/);
+    await panelAnswered(page, 'h:/repo/README.md:2');
+    assert.equal(await selectedText(page), null, 'nothing is selected in a file the step was not to');
+  } finally {
+    await browser.close();
+  }
+});
+
 test('"#" alone shows the hint, and a stale answer cannot replace a newer query', async () => {
   const browser = await openBrowser();
   try {

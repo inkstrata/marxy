@@ -45,6 +45,7 @@ import {
   type ScopeId,
 } from '../search-model.ts';
 import { runBudgeted } from '../budgeted-worker.ts';
+import { pageClaim } from '../page-claim.ts';
 import type { SearchDone, SearchJob } from '../search.worker.ts';
 import type { PanelContext, PanelDef, RowEvent, Verb } from '../types.ts';
 import { btns, ck, empty, fld, h, hint, hit, lab, row, sec, sg, stack, tool } from '../ui.ts';
@@ -353,10 +354,13 @@ async function lightFind(ctx: PanelContext<SearchState>): Promise<void> {
   back?.focus({ preventScroll: true });
 }
 
-/** The page's cursor on the hit, once the find has had its frame. */
+/** The page's cursor on the hit, once the find has had its frame; not when another file is up or asked for by then. */
 function land(handle: AppHandle, byte: number): void {
+  const stands = pageClaim(handle);
+  const path = handle.panes().focused.path();
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
+      if (!stands() || handle.panes().focused.path() !== path) return;
       if (handle.panes().focused.view.mode !== 'rendered') return;
       handle.mountThrough(byte);
       handle.selection.cursorAt(byte);

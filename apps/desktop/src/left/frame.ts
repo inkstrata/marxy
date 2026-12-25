@@ -24,6 +24,7 @@ import type { ExtraId, Left, PanelContext, PanelDef, PanelId, RailBadge, RowEven
 import { describeBody, describeLit, describeRow, nameControls } from './aria.ts';
 import { empty, enterOf, h, key as keyCap, onRowPress, rowOptions, scrollWithin } from './ui.ts';
 import { hostExtra, type HostedBranch } from './host-branch.ts';
+import { pageClaim } from './page-claim.ts';
 import { panelContext } from './panel-context.ts';
 import { windowOf } from './row-window.ts';
 import { railButtonMenu } from './rail-menu.ts';
@@ -96,8 +97,11 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
   const contexts = new Map<PanelId, PanelContext<any>>();
   /** The cursor's row key in each panel, kept while the window lives. */
   const cursorOf = new Map<PanelId, string>();
-  /** A row a panel asked the cursor onto (`ctx.cursorTo`, the Line's Tab): put there, with the page following, once drawn. */
-  const aimed = new Map<PanelId, string>();
+  /**
+   * A row a panel asked the cursor onto (`ctx.cursorTo`, the Line's Tab): put there once drawn, with the page following only
+   * while its claim on the page stands. A file the reader has asked for since is theirs, and the page stays on it.
+   */
+  const aimed = new Map<PanelId, { readonly key: string; readonly stands: () => boolean }>();
   let extra: { readonly id: ExtraId; readonly hosted: HostedBranch } | null = null;
   let gone = false;
 
@@ -284,7 +288,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       },
       cursorTo(key) {
         cursorOf.set(def.id, key);
-        aimed.set(def.id, key);
+        aimed.set(def.id, { key, stands: pageClaim(handle) });
       },
     }) as PanelContext<any>;
     contexts.set(def.id, ctx);
@@ -422,7 +426,8 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     return menuOf(kitName(extra?.id ?? shownId()), items);
   }
 
-  function setCur(row: HTMLElement | null, byMouse = false): void {
+  /** With `alone`, the page does not follow. */
+  function setCur(row: HTMLElement | null, alone = false): void {
     for (const r of bodyEl.querySelectorAll('.marxy-l-cur')) r.classList.remove('marxy-l-cur');
     windowOf(bodyEl)?.mark('marxy-l-cur', row?.dataset.marxyLeftRow ?? null, true);
     const id = shownId();
@@ -439,7 +444,7 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     if (row.dataset.marxyLeftRow !== undefined) cursorOf.set(id, row.dataset.marxyLeftRow);
     scrollWithin(row);
     drawFoot();
-    if (!byMouse) rowOptions(row)?.at?.();
+    if (!alone) rowOptions(row)?.at?.();
   }
   onRowPress((row) => {
     if (bodyEl.contains(row)) setCur(row, true);
@@ -549,10 +554,8 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
         back = i >= 0 ? win.drawn(i) : undefined;
       } else back = k === undefined ? undefined : rows().find((r) => r.dataset.marxyLeftRow === k);
       if (back) back.classList.add('marxy-l-cur');
-      if (back && aimed.get(id) === k) {
-        aimed.delete(id);
-        setCur(back);
-      }
+      const aim = aimed.get(id);
+      if (back && aim && aim.key === k) setCur(back, !aim.stands());
       point(curRow());
       if (field !== undefined) {
         const input = topEl.querySelector<HTMLInputElement>(`input[data-marxy-left-field="${CSS.escape(field)}"]`) ?? bodyEl.querySelector<HTMLInputElement>(`input[data-marxy-left-field="${CSS.escape(field)}"]`);
@@ -790,6 +793,10 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
     } else if (!row || !o) {
       if (k.length > 1) return;
     } else if (k === 'J' || k === 'K') {
+      const w = rowWalk();
+      // Where there is no row to move to, the hold ends: the next repeat would untick this one. The hold may have come here
+      // by a repeat, so it is handed over as the press it is.
+      if (w.index(row) === (k === 'J' ? w.n - 1 : 0)) carryHold({ key: e.key, repeat: false });
       o.tick?.(e);
       move(k === 'J' ? 1 : -1);
     } else if (k === 'l' || k === 'ArrowRight') {
@@ -911,15 +918,20 @@ export function mountLeft(rail: HTMLElement, drawer: HTMLElement, host: LeftHost
       closeExtra();
       host.visit();
       store.update({ leftPanel: id, leftMode: 'open', folded: false });
+      // Asked for now: the panel's code may come only after the reader has opened something else, which keeps the page and the keys.
+      const stands = pageClaim(handle);
       void ensure(id).then((def) => {
         if (!def || shownId() !== id || extra) return;
         aimed.delete(id);
         if (arg !== undefined && def.take) safe(() => def.take?.(contextOf(def), arg), undefined);
         // A take that named a row gives the keys to the rows, not the field: the result is under the cursor.
-        const toRow = aimed.has(id);
-        if (toRow && focus) focusKeys();
+        const aim = aimed.get(id);
+        if (aim) aimed.set(id, { ...aim, stands });
+        const toRow = aim !== undefined;
+        const takes = focus && stands();
+        if (toRow && takes) focusKeys();
         draw();
-        if (focus) focusFirst(id, arg !== undefined && def.field === true && !toRow);
+        if (takes) focusFirst(id, arg !== undefined && def.field === true && !toRow);
       });
     },
     shown: () => (extra || !host.drawerShown() ? null : shownId()),

@@ -5,8 +5,9 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import {
   browserDue, deviceOk, exec, timeoutReason, failedBrowserFiles, isFresh, linuxOnExternalPower, macLowPower, macOnAc, makeResult,
-  pacificDate, rerunAlone, rerunVerdict, shouldRun, sleepInWindow, summarizeVerify,
+  rerunAlone, rerunVerdict, shouldRun, sleepInWindow, summarizeVerify,
 } from './device.mjs';
+import { pacificDate } from './lib/governor.mjs';
 
 const AC = "Now drawing from 'AC Power'\n -InternalBattery-0 (id=1)\t100%; charged; 0:00 remaining present: true\n";
 const BATT = "Now drawing from 'Battery Power'\n -InternalBattery-0 (id=1)\t80%; discharging; 3:10 remaining present: true\n";
@@ -116,6 +117,16 @@ test('a command past its limit is killed and reported', async () => {
   const ok = await exec(process.execPath, ['-e', '0'], { timeoutMs: 20000 });
   assert.equal(ok.timedOut, false);
   assert.equal(timeoutReason(ok, 30), null);
+});
+
+test('a command that ended by itself has not timed out, though something it left behind holds its output', { skip: process.platform === 'win32' }, async () => {
+  const start = Date.now();
+  const r = await exec('sh', ['-c', 'sleep 30 & echo cannot start; exit 3'], { timeoutMs: 1000 });
+  assert.deepEqual(r, { code: 3, out: 'cannot start\n', timedOut: false });
+  // One that left the process tree cannot keep the check waiting either.
+  const away = 'const c = require("node:child_process").spawn("sleep", ["5"], { detached: true, stdio: "inherit" }); c.unref(); setTimeout(() => {}, 60000)';
+  assert.equal((await exec(process.execPath, ['-e', away], { timeoutMs: 1000 })).timedOut, true);
+  assert.ok(Date.now() - start < 4500);
 });
 
 test('a skipped install is not good', () => {

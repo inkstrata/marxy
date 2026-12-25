@@ -350,7 +350,9 @@ Outline is drawn whole and follows the page the same way.
 | Versions | what was not saved last time; what is unsaved now; earlier copies of the file, with time, size and why each was made; backup settings | for what was not saved last time: `o` put back or open, `x` throw away; `o` read the patch, `s` save, `x` discard; for a copy: `~` compare, Enter restore (staged), `m` keep for good, `o` open, `d` delete; export all copies as a zip |
 
 Look (Mod+Alt+T) opens around the page ([Looks](#looks)). Settings (Mod+,)
-opens in the drawer. Clip (Mod+Alt+C) lists every Copy-as form for the selection or the file.
+opens in the drawer. Clip (Mod+Alt+C) lists every Copy-as form for the selection or the file. Its section
+rows copy the section they name as it is at the press; where the file changed so much that it might be another of that
+name, they say so and copy nothing.
 
 **Copy and paste** (`commands/copy-write.ts`, `source/paste.ts`, `paste/`). A copy puts one clipboard
 item holding its plain text, and its HTML when the form has one: Copy as Rich text writes the selection's
@@ -467,7 +469,8 @@ replace changed, are said in one question; "Show them" asks about each in turn. 
 asked about under its new name. Never kept: a file whose name says it may hold secrets, and one your `[deny]` rules name.
 A document with more than 16 MB of unsaved changes is not kept either, and a notice says so. `keep_unsaved = false` turns it off
 and throws away what was kept. Turned off in Settings, that of an earlier start goes too: a notice says of what, and stands with
-an Undo until you dismiss it. Set by hand, the next start still asks about what is there (`drafts/`).
+an Undo until you dismiss it, whether or not you turn it on again meanwhile. Set by hand, what an earlier start kept is still
+asked about, whichever other setting you change after (`drafts/`).
 
 **What was not saved last time** is listed at the top of the Versions panel until you answer, with no document open
 too, and after its question was dismissed: `o` puts it back (or opens it, where it cannot go back) and `x` throws
@@ -532,9 +535,14 @@ once you have seen what is new.
   round to the ones above, and after the last the marks go away; `Esc` puts them away at once. The spine shows them too.
   The cursor is on the part, so its verbs work there.
 - **`W`**, or *Both sides* beside the word, opens the same comparison as a page of its own, both sides in one diff.
+- What you type is no news to you: it moves the marks with the text, and a change you type over loses its mark. With
+  very many edits of your own in a large file there may be no time to find the changes among them: the word is then
+  "Changed", and `w` says there are too many places to mark.
 - Both compare the file with what you last saw of it, however many rewrites ago that was. Your own save starts it
-  afresh. Nothing is written, and what is held to compare with is in memory only and goes with the tab: no file over
-  8 MB, and 32 MB in all for the tabs behind; past that the word is "Changed", and `w` says why it cannot show where.
+  afresh, but for changes you left unsaved in another tab: saved from there, what another program changed is still
+  marked and your own words are not. Nothing is written, and what is held to compare with is in memory only and goes
+  with the tab: no file over 8 MB, and 32 MB in all for the tabs behind; past that the word is "Changed", and `w` says
+  why it cannot show where.
 - A log or a file of JSON lines that grows says nothing. Neither does a change of line endings or blank lines alone.
 - A change in text the page does not draw, such as a comment, has no bar, and `w` says so. With more than 600 places the
   ones round you are marked. "About" before the number means the comparison was cut short, and one place may hold several changes.
@@ -576,7 +584,7 @@ from `config.toml` run on the selection or file through the shell and show their
 The Export panel (or "Export…") writes this file, the selection, the files ticked in Places or the tray
 (and every note, or the notes of the file's place, as one Markdown file: each file under its path, each note under its line with the line quoted)
 as a web page (sanitised, no scripts, with the look or plain, notes as asides), a PDF through the
-system's print dialog, the file as written, plain text, JSON Lines for tables, one combined page or
+system's print dialog (Plain is dark ink on white, code and its colours too, whatever look the page wears), the file as written, plain text, JSON Lines for tables, one combined page or
 Markdown file, or a zip bundle (the files as on disk, with an optional manifest of sizes and SHA-256,
 notes, unsaved changes as patches, the files they link and a page of each). A viewer adds its own forms:
 an archive's listing, a PDF's text, a mail part, a sheet or table as CSV, a database's schema. A CSV cell that opens with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'` so a spreadsheet shows it as text; a plain number such as `-3.5` is left as it is. A database view stopped at its 2 s cap exports the rows it gave, and the preview says the rest are not in the file.
@@ -716,7 +724,7 @@ Switches under Proposals (`packages/theme/src/proposals.ts`), each read when its
   here*, then *Open with the system*, *Copy path*, *Copy link* and *Reveal*. An archive's entry has only what needs
   no disk: its open, *Copy path in the archive* and *Its metadata*. A file kept online keeps *Open*, which says it
   fetches, and only the rows that read nothing. Ticked rows in Places have one menu for all of them, headed `3
-  files`: *Open all* (every file in a tab, one after another, the first in front; a file you ask for meanwhile wins and the rest are not opened, and moving to the other pane stops it too; with unsaved changes in the file in front only the first ticked file asks and opens), *Copy paths*, *Compare them* (exactly two) and *Unpin* (when one is pinned). The Line lists
+  files`: *Open all* (every file in a tab, one after another, the first in front; a file you ask for meanwhile wins and the rest are not opened, and moving to the other pane stops it too; with unsaved changes in the file in front it asks once, before the first, and waits: *Save and open* or *Open without saving* opens them all, *Dismiss* opens none), *Copy paths*, *Compare them* (exactly two) and *Unpin* (when one is pinned). The Line lists
   *Copy the file's path*, *Reveal the file in its folder* and *Open the file with the system* for the file in front.
 - Every menu has the same shape: a head that names what it acts on (a long path is
   cut in its middle, so the file's name shows); its rows in groups, always in one order (what a click does, then

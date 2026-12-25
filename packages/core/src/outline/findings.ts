@@ -13,14 +13,16 @@ const ID = '[A-Z]{1,8}(?:-[A-Z]{1,8}){0,2}-?\\d{1,4}[a-z]?';
 const OPENS = new RegExp(`^${ID}(?!\\w)`);
 const WHOLE = new RegExp(`^${ID}$`);
 const TAG = /^\s*(\[[^\][\n]{1,24}\])(?!\.?\w)/;
-const SEPARATOR = /^\s?[\u00b7:.\u2013\u2014-](?=\s|$)/;
+/** A full-width colon and a long dash (Chinese writes it twice) need no space after them: the languages that use them put none. */
+const SEPARATOR = /^\s?(?:\uff1a|\u2014{1,2}|[\u00b7:.\u2013-](?=\s|$))/;
 /**
- * A second id after the first: joined by a sign or a short word (`R10 / R11`, `B174 and B185`) the two are a list. By a dash or
- * a dot they are one (`F63 – F70`) only when they share their letters: `EDS-05 · CM6 on a phone` is an id and its sentence.
+ * A second id after the first. After a sign (`R10 / R11`) the two are a list, whatever their letters. After a short word, a dash,
+ * two hyphens or a dot they are a list or a range (`B174 and B185`, `F63 -- F70`) only when they share their letters:
+ * `SEC-01 the S3 bucket is open` and `EDS-05 · CM6 on a phone` are an id and its sentence.
  */
-const SECOND = new RegExp(`^(?:\\s*[,;/&+~\\u2192\\u2194]|\\s+\\p{Ll}{1,3}\\s|\\s*([\\u00b7\\u2010-\\u2015-]))\\s*(${ID})(?!\\w)`, 'u');
-/** The end of a range that is a number alone: `F63 – 70: the rows left`. */
-const TO_NUMBER = /^\s*[\u2010-\u2015-]\s*\d{1,4}[a-z]?\s*(?::|$)/;
+const SECOND = new RegExp(`^(?:\\s*([,;/&+~\\u2192\\u2194])|\\s+\\p{Ll}{1,3}\\s|\\s*[\\u00b7\\u2010-\\u2015-]{1,2})\\s*(${ID})(?!\\w)`, 'u');
+/** The end of a list or a range that is a number alone: `R10 / 11`, `F63 – 70: the rows left`. After a dash it is one only where the words end. */
+const TO_NUMBER = /^\s*(?:\/\s*\d|[\u2010-\u2015-]{1,2}\s*\d{1,4}[a-z]?\s*(?:[:\uff1a]|$))/;
 /** Stands in a block's text for what is in its line and is no text: a picture, a formula, a note's number. */
 export const NOT_TEXT = '\ufffc';
 
@@ -63,7 +65,7 @@ export function leadOf(text: string): Lead | null {
   if (TO_NUMBER.test(rest)) return null;
   const stem = stemOf(id);
   const second = SECOND.exec(rest);
-  if (second !== null && (second[1] === undefined || stemOf(second[2]!) === stem)) return null;
+  if (second !== null && (second[1] !== undefined || stemOf(second[2]!) === stem)) return null;
   const separatorEnd = idEnd + separator;
   const end = tag === null ? separatorEnd : idEnd + tag[0].length;
   return { id, stem, tag: tag?.[1] ?? '', idStart, idEnd, separatorEnd, tagStart: end - (tag?.[1]?.length ?? 0), end, alone: tag === null && text.length < LEAD_CHARS && text.slice(end).trim() === '' };
