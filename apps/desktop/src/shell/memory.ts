@@ -1,7 +1,7 @@
 // In-memory Shell for the app harness: a recorded filesystem keyed by POSIX path.
 import { imageSizeFromBytes, isInsideImageRoot } from '@marxy/core/src/render/images.ts';
 import { isDeniedName } from '@marxy/core/src/index-model/deny.ts';
-import { basename, dirname, extensionOf, fileKey, normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import { basename, dirname, extensionOf, fileKey, isWindowsPath, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import { searchContent, searchablePaths } from '@marxy/core/src/index-model/content-search.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { imageFactsFromBytes, imageFormatOf } from '@marxy/core/src/viewer/image-facts.ts';
@@ -169,7 +169,7 @@ export type MemoryShell = Pick<
   imageSize(path: string): Promise<{ width: number; height: number } | null>;
   allowAssetScope(dir: string): Promise<void>;
   /** As the desktop shell's `mark_opened`; unrecorded (the app-harness call record is fixed). Only a `scoped` shell keeps it. */
-  markOpened(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<void>;
+  markOpened(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<string | null>;
   /** As the desktop shell's `forget_root`: the folder stops being a root. Only a `scoped` shell keeps it. */
   forgetRoot(path: string): Promise<void>;
   assetUrl(path: string): string;
@@ -495,14 +495,24 @@ export function createMemoryShell(
   const origins = new Map<string, FileOrigin>();
   const onlineKey = (path: string): string => fold(normalizePath(path).replace(/(.)\/$/, '$1'));
   let beforeNew: ((path: string) => void) | null = null;
-  // APFS by default is case-insensitive and case-preserving: `Notes.md` and `notes.md` are one name.
-  const fold = (path: string): string => (options.caseInsensitive ? path.toLowerCase() : path);
+  // APFS by default is case-insensitive and case-preserving, and so is a Windows drive: `Notes.md` and `notes.md` are one name.
+  const fold = (path: string): string => (options.caseInsensitive || /^[A-Za-z]:[\\/]/.test(path) ? path.toLowerCase() : path);
   /** What is at `path` in the way a create-only write sees it: nothing is followed, so a link is a link. */
   const occupant = (path: string): 'file' | 'folder' | 'link' | null => {
     const want = fold(path.replace(/\/$/, ''));
     for (const key of fileLinks.keys()) if (fold(key) === want) return 'link';
     for (const key of store.keys()) if (fold(key) === want) return 'file';
     for (const key of store.keys()) if (fold(key).startsWith(`${want}/`)) return 'folder';
+    return null;
+  };
+  /** The file at `path` as this shell spells it: its own name, else, where case is no difference (a drive, or `caseInsensitive`), the one kept. */
+  const storedAs = (path: string): string | null => {
+    const at = normalizePath(path);
+    const own = followed(at);
+    if (store.has(own)) return own;
+    const want = fold(at);
+    if (want === at && !options.caseInsensitive && !isWindowsPath(at)) return null;
+    for (const key of store.keys()) if (fold(key) === want) return key;
     return null;
   };
   /** Where the file at `path` is: a link's target, as a read or a save of it reaches. */
@@ -851,7 +861,7 @@ export function createMemoryShell(
       onDiskOnly(path);
       if (/^[A-Za-z]:[\\/]/.test(path)) {
         // A drive path is named as Windows names it (its stored case, no trailing dot or space), a root as `C:`.
-        const at = await canonicalFolder(path);
+        const at = storedAs(path) ?? (await canonicalFolder(path));
         guard(/^[A-Za-z]:$/.test(at) ? `${at}/` : at, 'list');
         return at;
       }
@@ -1243,7 +1253,10 @@ export function createMemoryShell(
     async markOpened(path, as) {
       if ((as === 'root' || as === 'indexRoot') && (normalizePath(path) === '/' || !(await shell.exists(path)))) throw outside(path);
       scope?.open(path, as ?? 'file');
-      if ((as ?? 'file') === 'file' && followed(path) !== path) scope?.open(followed(path), 'file');
+      if (as === 'root' || as === 'indexRoot') return null;
+      const real = storedAs(path);
+      if (real !== null) scope?.open(real, 'file');
+      return real;
     },
     async forgetRoot(path) {
       scope?.forget(path);

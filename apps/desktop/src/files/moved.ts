@@ -21,8 +21,13 @@ export interface PathMove {
 export type MovedHolder = (move: PathMove) => void | Promise<void>;
 
 export interface Moved {
-  /** Adds a holder under a name (for the report of a failure); returns what takes it away. */
-  register(name: string, holder: MovedHolder): () => void;
+  /**
+   * Adds a holder under a name (for the report of a failure); returns what takes it away. `known` gives the paths it keeps
+   * something under, as far as it has read them: a holder that keeps none in memory leaves it out.
+   */
+  register(name: string, holder: MovedHolder, known?: () => Iterable<string>): () => void;
+  /** Every path a holder says it keeps something under now (`known`), some of them more than once. */
+  known(): Iterable<string>;
   /**
    * Tells every holder, in the order they registered. Moves are carried one after another in the order they were
    * said, so a rename followed by another is never applied backwards. Settles with the names of the holders that
@@ -134,15 +139,18 @@ const SAID_FOR_MS = 5000;
 export const sameFolder = (a: string, b: string): boolean => sameFilePath(dirname(normalizePath(a)), dirname(normalizePath(b)));
 
 export function createMoved(now: () => number = () => performance.now()): Moved {
-  const holders = new Map<symbol, { readonly name: string; readonly holder: MovedHolder }>();
+  const holders = new Map<symbol, { readonly name: string; readonly holder: MovedHolder; readonly known?: () => Iterable<string> }>();
   let queue: Promise<unknown> = Promise.resolve();
   /** The moves said a moment ago, with when. */
   let said: { readonly move: PathMove; readonly at: number }[] = [];
   return {
-    register(name, holder) {
+    register(name, holder, known) {
       const id = Symbol(name);
-      holders.set(id, { name, holder });
+      holders.set(id, { name, holder, known });
       return () => void holders.delete(id);
+    },
+    *known() {
+      for (const { known } of holders.values()) if (known) yield* known();
     },
     move(from, to, opts) {
       const folder = opts?.folder === true;

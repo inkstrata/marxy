@@ -64,6 +64,11 @@ export class PositionPersistence {
     return readingPositionFromStored(path, stored);
   }
 
+  /** Every path a place is kept under. */
+  paths(): string[] {
+    return Object.keys(this.envelope.positions);
+  }
+
   note(path: string, position: ReadingPosition, stamp?: string): void {
     if (this.closed || this.readOnly) return;
     const entry: StoredPosition = {

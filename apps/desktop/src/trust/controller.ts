@@ -75,6 +75,8 @@ export interface TrustController {
   maybeRerenderForLateTrust(): Promise<void>;
   /** A file or folder moved: what it was granted goes with it (the grant is the file's, not its name's). */
   moved(move: PathMove): Promise<void>;
+  /** The files trust.json grants something to, as far as it has been read. */
+  known(): readonly string[];
 }
 
 export function createTrustController(deps: TrustControllerDeps): TrustController {
@@ -267,6 +269,7 @@ export function createTrustController(deps: TrustControllerDeps): TrustControlle
   return {
     load,
     moved,
+    known: () => store?.paths() ?? [],
     policyFor: (path) => policyFor({ html: grantsFor(path).html }),
     grantsFor,
     showNotices,

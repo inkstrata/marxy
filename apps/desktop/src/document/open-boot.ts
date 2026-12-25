@@ -44,6 +44,8 @@ export function createBoot(c: OpenCtx) {
     await s.indexing;
     // A kinds.json that was slower than the document's read has had its say by now (a no-op for nearly every launch).
     await s.launchRedecide;
+    // What was kept for the file is read only after first text: what is under another spelling of it joins it now.
+    if (s.current?.snapshot().path === file) void deps.spelling?.join(file);
     return measure.finish(0);
   }
 

@@ -359,7 +359,7 @@ export const shell: Pick<
   forgetRead(path: string): () => void;
   imageSize(path: string): Promise<{ width: number; height: number } | null>;
   allowAssetScope(dir: string): Promise<void>;
-  markOpened(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<void>;
+  markOpened(path: string, as?: 'file' | 'root' | 'indexRoot'): Promise<string | null>;
   /** The index let go of a folder `markOpened` recorded as a root. */
   forgetRoot(path: string): Promise<void>;
   assetUrl(path: string): string;
@@ -818,9 +818,10 @@ export const shell: Pick<
   },
   // src-tauri/src/scope.rs: what the path commands answer for. A path that names no place on disk is never sent.
   markOpened: async (path, as) => {
-    if (!/^([A-Za-z]:[\\/]|[\\/])/.test(path)) return;
+    if (!/^([A-Za-z]:[\\/]|[\\/])/.test(path)) return null;
     try {
-      await invoke('mark_opened', { path, root: as === 'root', indexed: as === 'indexRoot' });
+      const real = await invoke<string | null>('mark_opened', { path, root: as === 'root', indexed: as === 'indexRoot' });
+      return typeof real === 'string' ? normalizePath(real) : null;
     } catch (err) {
       throw shellErrorFromInvoke(err);
     }

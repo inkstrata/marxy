@@ -41,3 +41,11 @@ test('an event for the open Windows file spelled in another case, or with . and 
   assert.deepEqual(effectForOpenDocument([{ kind: 'modified', path: r`C:\Notes\ıPlan.md` }], r`C:\Notes\IPlan.md`), { action: 'ignore' });
   assert.deepEqual(effectForOpenDocument([{ kind: 'modified', path: '/r/Plan.md' }], '/r/plan.md'), { action: 'ignore' });
 });
+
+test('a rename that changes only the case of the open Windows file\'s name is followed, once', () => {
+  const event = { kind: 'renamed', path: 'C:/r/readme.md', to: 'C:/r/README.md' } as const;
+  assert.deepEqual(effectForOpenDocument([event], 'C:/r/readme.md'), { action: 'follow', path: 'C:/r/README.md' });
+  // Heard again once the page is on the new name, and a file replaced in place, are the same file's new bytes.
+  assert.deepEqual(effectForOpenDocument([event], 'C:/r/README.md'), { action: 'reload' });
+  assert.deepEqual(effectForOpenDocument([{ kind: 'renamed', path: 'C:/r/readme.md', to: 'C:/r/readme.md' }], 'c:/r/readme.md'), { action: 'reload' });
+});

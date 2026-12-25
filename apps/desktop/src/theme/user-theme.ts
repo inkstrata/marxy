@@ -16,7 +16,7 @@ export interface UserThemeShell {
   assetUrl(path: string): string;
   mark(name: string, t: number, data?: string): Promise<void>;
   configPaths?(): Promise<{ config: string; data: string }>;
-  markOpened?(path: string, as?: 'file' | 'root'): Promise<void>;
+  markOpened?(path: string, as?: 'file' | 'root'): Promise<unknown>;
 }
 
 const DEBOUNCE_MS = 100;
