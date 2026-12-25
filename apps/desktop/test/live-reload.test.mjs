@@ -1047,6 +1047,7 @@ test('a rename of the open file follows it and leaves opens working', async () =
     await page.evaluate(async (text) => {
       const shell = window.__marxyHandle.shell;
       await shell.writeFileAtomic('/r/A-renamed.md', new TextEncoder().encode(text));
+      shell.remove('/r/A.md');
       shell.emit([{ kind: 'renamed', path: '/r/A.md', to: '/r/A-renamed.md' }]);
     }, A);
     await page.waitForFunction(() => window.__marxyHandle.currentPath() === '/r/A-renamed.md', null, { timeout: 5000 });

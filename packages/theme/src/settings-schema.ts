@@ -3,7 +3,7 @@
 // these rows and nothing else, so a setting with no key in config.toml cannot be drawn, and `settings-schema.test.ts` fails
 // for a key that `KNOWN_KEYS` lists and no row names (and for a row whose key `config.ts` does not parse).
 import { parse } from 'smol-toml';
-import { COPY_FORMATS, CHROME_SIZE_MAX, CHROME_SIZE_MIN, KNOWN_KEYS, parseConfig, tomlString } from './config.ts';
+import { COPY_FORMATS, CHROME_SIZE_MAX, CHROME_SIZE_MIN, KNOWN_KEYS, MEASURE_MAX, MEASURE_MIN, SIZE_MAX, SIZE_MIN, parseConfig, tomlString } from './config.ts';
 import type { Config } from './config.ts';
 import { PROPOSALS } from './proposals.ts';
 import { LOOKS } from './looks.ts';
@@ -77,6 +77,8 @@ export interface SettingRow {
   /** The effective value in `config`, as the control shows it. */
   readonly read: (config: Config) => SettingValue;
   readonly coupling?: Coupling;
+  /** A look sets this too: while one paints the page the row says what the look has, and nothing is written for the key. */
+  readonly byLook?: true;
   /** False for a table: the dot and the reset do not apply, since the key is not one line. */
   readonly resettable: boolean;
 }
@@ -155,6 +157,7 @@ export const SETTINGS: readonly SettingRow[] = [
     defaultLabel: 'Ink',
     // `theme = "ink"` names the default by name: shown as the default's option, not as a folder.
     read: (c) => (c.theme?.trim() === 'ink' ? '' : (c.theme ?? '')),
+    byLook: true,
     resettable: true,
   },
   {
@@ -174,6 +177,10 @@ export const SETTINGS: readonly SettingRow[] = [
     default: 'dark',
     defaultLabel: 'Dark',
     read: (c) => c.variant,
+    coupling: {
+      disabledWhen: { key: 'theme', value: 'fjord', reason: 'Fjord is drawn dark only. Another theme has a light page too.' },
+    },
+    byLook: true,
     resettable: true,
   },
   {
@@ -206,10 +213,11 @@ export const SETTINGS: readonly SettingRow[] = [
     label: 'Text size',
     description: 'The size of body text, in pixels. Mod+= and Mod+- change it too.',
     words: ['font', 'zoom', 'larger', 'smaller', 'bigger', 'body', 'type'],
-    control: { kind: 'range', min: 15, max: 50, step: 1, unit: 'px' },
+    control: { kind: 'range', min: SIZE_MIN, max: SIZE_MAX, step: 1, unit: 'px' },
     default: 20,
     defaultLabel: '20 px',
     read: (c) => c.size,
+    byLook: true,
     resettable: true,
   },
   {
@@ -218,13 +226,14 @@ export const SETTINGS: readonly SettingRow[] = [
     label: 'Measure',
     description: 'Average characters per line, from 45 to 80. Counted in characters, never in the width of a screen.',
     words: ['line length', 'width', 'column', 'characters', 'narrow', 'wide'],
-    control: { kind: 'range', min: 45, max: 80, step: 1, unit: 'characters' },
+    control: { kind: 'range', min: MEASURE_MIN, max: MEASURE_MAX, step: 1, unit: 'characters' },
     default: 66,
     defaultLabel: '66 characters',
     read: (c) => c.measure,
     coupling: {
       disabledWhen: { key: 'typeset', value: false, reason: 'Needs Typeset. With Typeset off, Marxy leaves each line to the browser and sets no measure.' },
     },
+    byLook: true,
     resettable: true,
   },
   {

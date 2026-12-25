@@ -32,7 +32,13 @@ What happens on open (`document/open.ts`):
    if it was renamed, the page follows it, and what Marxy kept for the file goes with it: its tab, its reading place, its line
    in Recent and its pin, the kind chosen for it, how the reader chose to read it (its encoding, as bytes, in Source), its margin
    notes, the trust given it and its earlier copies (a rename onto a name that has earlier copies of its own leaves the file's
-   copies under the old name, and says so in the console). A file renamed over another keeps the margin notes of both. A file
+   copies under the old name, and says so in the console). A file renamed over another keeps the margin notes of both. A page
+   shown is followed to another folder too, renamed on the way or not, when that folder is in the project of the open document or
+   in a watched folder; text typed and not saved goes along, still unsaved, and Save writes to the new place. A page says its file
+   was removed, and stays with its text, when the file left the project or went to another volume, was copied and then
+   removed, was moved onto a name that already had a file, or had gone on from its new name to where no watch hears. A file
+   moved while Marxy was saving it is not followed: the save made the old name again, the page stays there, and a notice says
+   the moved file has the text from before. A file
    whose tab is behind another follows the same way when Marxy hears of the rename: in the folder of a page it still holds (the
    pages shown and the last three tabs left), and anywhere in the project of the open document or in a watched folder. A tab
    renamed elsewhere, moved out of what is watched, or renamed while Marxy was closed is not followed: the tab says nothing is
@@ -642,6 +648,12 @@ refuses to write if the file changed on disk or is not valid TOML. A hand edit t
 once; a field you are typing in, or a slider you are dragging, keeps what you gave it, and a notice
 names it. A changed row has a dot that resets it.
 
+Theme, Variant, Text size and Measure are the look's while a look paints the page ([Looks](#looks)). Settings then shows
+what the look has on those rows, with *Open Look* in place of a control and *Use the theme* on Theme, which gives the page
+back to the theme and these rows to `config.toml`. The keys for the text size and for day or night change whichever paints
+the page, and a theme chosen in the Line takes it. What cannot change the page says so and writes nothing: Fjord is drawn
+dark only, and a rule may set a page's size.
+
 | Section | Setting | Key | Values (default) |
 | --- | --- | --- | --- |
 | General | External editor | `external_editor` | a command with `{file}` and `{line}` (none: Notepad on Windows; set a command here for another editor) |
@@ -672,7 +684,7 @@ names it. A changed row has a dot that resets it.
 
 Privacy also lists the files Marxy keeps and what can leave the machine (opening a link, loading a
 message's remote images when asked, copying to the clipboard). Advanced shows the file's path, the
-keys Marxy does not know (kept as they are) and the warnings from reading it. A config.toml that exists but cannot be read, or is not valid TOML, raises a notice with the reason at launch and every setting is at its default; a missing file says nothing.
+keys Marxy does not know (kept as they are) and the warnings from reading it. A value its key does not take (`size = 12`) raises a notice at launch that names the one in force: the nearest end of the range, or the default. A config.toml that exists but cannot be read, or is not valid TOML, raises a notice with the reason at launch and every setting is at its default; a missing file says nothing.
 
 ### Optional features
 

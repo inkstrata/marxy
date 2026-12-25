@@ -139,6 +139,7 @@ test('2: a rename followed while the buffer has unsaved edits keeps them, dirty,
   await clickCheckbox(page, 0);
   await page.evaluate(async () => {
     await __sh.writeFileAtomic('/d/moved.md', new TextEncoder().encode('# T\n\n- [ ] one\n- [ ] two\n'));
+    __sh.remove('/d/a.md');
     __sh.emit([{ kind: 'renamed', path: '/d/a.md', to: '/d/moved.md' }]);
   });
   await page.waitForFunction(() => __h.currentPath() === '/d/moved.md');
@@ -154,6 +155,7 @@ test('2: a rename followed while the buffer has unsaved edits keeps them, dirty,
 test('2b: a rename with nothing unsaved is still followed', () => withPage(async (page) => {
   await page.evaluate(async () => {
     await __sh.writeFileAtomic('/d/moved.md', new TextEncoder().encode('# T\n\n- [ ] one\n- [ ] two\n'));
+    __sh.remove('/d/a.md');
     __sh.emit([{ kind: 'renamed', path: '/d/a.md', to: '/d/moved.md' }]);
   });
   await page.waitForFunction(() => __h.currentPath() === '/d/moved.md');

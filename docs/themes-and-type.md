@@ -18,7 +18,10 @@ properties on the window and on each pane, so a pane holding a log can wear a di
 measure from one holding an essay. When looks are off, `clearEl` removes everything painted and the
 theme sheet named in `config.toml` paints the page.
 
-Looks are on once `look.toml` exists in the settings folder and does not say `on = false`.
+Looks are on once `look.toml` exists in the settings folder and does not say `on = false`. The keys and
+commands for the text size and for light or dark change whichever paints the page
+(`apps/desktop/src/commands/size-and-variant.ts`), and Settings says what a look has on the rows it sets
+(`settings/by-look.ts`).
 
 ## Bundled themes and looks
 
