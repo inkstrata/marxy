@@ -3,7 +3,7 @@
 // list's own order, so the cursor walks the tiles as it walks the rows and the parts and addresses are the list's. Windowed
 // as the list is; a tile's embed is made only as it nears the view and let go when it leaves it (destroyed, its entry
 // released from a pool of its own), at most TILES_LIVE at once. A folder's preview is its files as the same tiles.
-import { sortedKids, type ArchiveNode, type ArchiveRow } from '@marxy/core/src/viewer/archive.ts';
+import { sortedKids, sumWords, type ArchiveNode, type ArchiveRow } from '@marxy/core/src/viewer/archive.ts';
 import type { EntryReading } from '@marxy/core/src/viewer/archive-reading.ts';
 import { FILE_TYPES } from '@marxy/core/src/kind/registry.ts';
 import type { ArchiveEntry, ArchiveListing } from '@marxy/shell-api';
@@ -324,8 +324,11 @@ interface TileParts {
   readonly says: HTMLElement;
 }
 
+/** What a folder's files unpack to, as a phrase beside other facts. */
+const folderSize = (n: ArchiveNode): string => (n.short && n.size === 0 ? 'size not said' : sumWords(n.size, n.short));
+
 function saysOf(d: TileDeps, n: ArchiveNode): { text: string; warn: boolean } {
-  if (n.dir) return { text: `${plural(n.files, 'file')}, ${sizeWords(n.size)}`, warn: false };
+  if (n.dir) return { text: `${plural(n.files, 'file')}, ${folderSize(n)}`, warn: false };
   const s = d.says(n);
   const size = n.entry?.size;
   return { text: `${s.text} · ${size === null || size === undefined ? 'its size not said' : sizeWords(size)}`, warn: s.warn };
@@ -508,7 +511,7 @@ export function createSheet(o: SheetOptions): Sheet {
     const b = el('b', 'marxy-arch-shead-name');
     setMarked(b, o.shown(n.path));
     const held = o.matching(n);
-    h.append(b, el('span', '', `${held === null ? '' : `${n2(held)} of `}${plural(n.files, 'file')}, ${sizeWords(n.size)}`));
+    h.append(b, el('span', '', `${held === null ? '' : `${n2(held)} of `}${plural(n.files, 'file')}, ${folderSize(n)}`));
     const id = o.idOf(n);
     h.addEventListener('click', () => setTimeout(() => o.go(id), 0));
     return h;

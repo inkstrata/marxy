@@ -514,11 +514,61 @@ test('a damaged tar lists what came before the damage', async () => {
   second[1024 + 148] = 0x5a;
   const l = await list(second);
   assert.equal(l?.entries.length, 1);
-  assert.match(l?.truncated ?? '', /^The listing stopped at a damaged part: /);
+  assert.equal(l?.truncated, "The listing stopped at a damaged part: an entry's header is damaged.");
   assert.equal(l?.unpacked, null);
   const first = Uint8Array.from(bytes);
   first[148] = 0x5a;
   await refuses(list(first), 'invalid', /^The listing could not be read: /);
+});
+
+test('a cut tar says it ends early, in the app\'s words, and a whole one without its end blocks does not', async () => {
+  const bytes = tar([{ name: 'a.txt', data: enc('x') }, { name: 'b.bin', data: new Uint8Array(5_000).fill(7) }]);
+  const early = 'The listing stopped at a damaged part: the archive ends before its last entry does.';
+  const cuts: [string, number, number, string | null][] = [
+    ['inside the last entry', 2_600, 2, early],
+    ['at a block inside it', 2_048, 2, early],
+    ['inside a header', 1_100, 1, early],
+    ['after its last byte, unpadded', 1_024 + 512 + 5_000, 2, null],
+    ['before its end blocks', 1_024 + 512 + 5_120, 2, null],
+  ];
+  for (const [what, length, entries, says] of cuts) {
+    for (const b of [bytes.subarray(0, length), new Uint8Array(gzipSync(bytes.subarray(0, length)))]) {
+      const l = await list(b);
+      assert.deepEqual([l?.entries.length, l?.truncated], [entries, says], what);
+    }
+  }
+});
+
+test('an empty tar is listed as empty; a file of zeros by any other name is no archive', async () => {
+  for (const [name, length, taken] of [
+    ['empty.tar', 10_240, true], ['EMPTY.TAR', 1_024, true], ['short.tar', 512, false], ['odd.tar', 1_500, false],
+    ['disk.img', 10_240, false], ['tar', 10_240, false],
+  ] as const) {
+    const l = await listArchiveBytes(new Uint8Array(length), name, inflate);
+    assert.equal(l !== null, taken, name);
+    if (l) assert.deepEqual([l.format, l.entries.length, l.truncated, l.skipped], ['tar', 0, null, 0], name);
+  }
+  const last = new Uint8Array(10_240);
+  last[10_239] = 1;
+  assert.equal(await listArchiveBytes(last, 'last.tar', inflate), null, 'one byte that is not zero');
+});
+
+test('a lone gz says no size, whatever its last bytes read as', async () => {
+  const gz = new Uint8Array(gzipSync(enc('a lone file')));
+  const over = Uint8Array.from(gz);
+  over.set(le(1_073_741_831, 4), over.length - 4);
+  const files: [string, Uint8Array][] = [
+    ['whole', gz],
+    ['over 4 GB', over],
+    ['joined', concat([gz, new Uint8Array(gzipSync(enc('five.')))])],
+    ['padded', concat([gz, new Uint8Array(64)])],
+    ['cut', gz.subarray(0, gz.length - 10)],
+    ['junk after its header', concat([gz.subarray(0, 10), new Uint8Array(60).fill(9)])],
+  ];
+  for (const [what, b] of files) {
+    const l = await listArchiveBytes(b, 'said.txt.gz', inflate);
+    assert.deepEqual([l?.format, l?.entries[0]?.size], ['gz', null], what);
+  }
 });
 
 test('a lone gz is one entry named by its header or its file name', async () => {
@@ -527,7 +577,7 @@ test('a lone gz is one entry named by its header or its file name', async () => 
   assert.equal(l?.format, 'gz');
   assert.equal(l?.entries.length, 1);
   assert.equal(l?.entries[0]?.path, 'notes.txt');
-  assert.equal(l?.entries[0]?.size, 14);
+  assert.equal(l?.entries[0]?.size, null);
   assert.equal(l?.entries[0]?.mtime, null);
   assert.equal(l?.unpacked, null);
   assert.equal(dec(await readArchiveEntryBytes(gz, 'notes.txt.gz', 0, 'notes.txt', inflate)), 'lone file body');

@@ -3,7 +3,7 @@
 // asked what else its name leads to (leads-to.ts), inside the same repository. Every caller gets one answer: open this,
 // choose among these, or the words that say why neither. `linkHere` is the same question asked of the index alone, for what
 // is drawn before anyone follows it (the Links panel, a menu).
-import { dirname, isInsideImageRoot, normalizePath } from '@marxy/core';
+import { basename, collapsePath, dirname, isInsideImageRoot, normalizePath } from '@marxy/core';
 import { leadsTo, readName, type FilesHere, type From, type Lead } from './leads-to.ts';
 import { fromTheTop, localLinkTarget } from './link-target.ts';
 import { lookAt, NOT_THERE, type LookShell } from './there.ts';
@@ -21,10 +21,36 @@ export interface Names {
   places(): readonly string[];
 }
 
-/** Where a name is read from: the page at `doc`, or nowhere for a page that is no file. */
-export function fromOf(names: Names, doc: string | null): From {
+/**
+ * Where a name is read from: the page at `doc`, or nowhere for a page that is no file. `cwd` is the folder the writer of
+ * that part of the page was working in, as the page says: its names are read as if the page lay there, when that folder is
+ * in one of the reader's places. Anywhere else it is only what a file claims, and counts for nothing.
+ */
+export function fromOf(names: Names, doc: string | null, cwd: string | null = null): From {
+  const worked = doc === null || cwd === null ? null : workedAt(names, doc, cwd);
+  if (worked !== null) {
+    const { fold } = names.here();
+    const top = names.root(worked.doc);
+    // A repository that goes on above the place is read no further than the place.
+    return { doc: worked.doc, root: isInsideImageRoot(fold(top), fold(worked.place)) ? top : worked.place, places: names.places() };
+  }
   const root = doc === null ? '' : names.root(doc);
   return root === '' ? { doc: null, root: null, places: names.places() } : { doc, root, places: names.places() };
+}
+
+/** The same once the top of that folder's repository, or of the page's, has been asked. */
+export async function fromSoon(names: Names, doc: string, cwd: string | null): Promise<From> {
+  await names.rootSoon(workedAt(names, doc, cwd)?.doc ?? doc);
+  return fromOf(names, doc, cwd);
+}
+
+/** The page as if it lay in `cwd`, and the reader's place that folder is in; null for a folder in none of them. */
+function workedAt(names: Names, doc: string, cwd: string | null): { readonly doc: string; readonly place: string } | null {
+  const folder = cwd === null ? null : collapsePath(normalizePath(cwd));
+  if (folder === null) return null;
+  const { fold } = names.here();
+  const place = names.places().find((p) => isInsideImageRoot(fold(folder), fold(normalizePath(p))));
+  return place === undefined ? null : { doc: `${folder}/${basename(doc)}`, place: normalizePath(place) };
 }
 
 export type Answer =
@@ -99,19 +125,23 @@ export async function followLinkFrom(names: Names, doc: string, href: string): P
 /**
  * What following a name written in `doc` comes to (a path in a code span or in plain words, never a link's address): what
  * the index says it leads to, and when that is nothing, one look for a file it has not heard of or leaves out (`dist/`),
- * beside the page and from the repository's top. Such a look is refused whatever a link there is refused.
+ * beside the page and from the repository's top. Such a look is refused whatever a link there is refused. A name read from
+ * the folder `cwd` (`fromOf`) is looked for there, and never out of the page's own repository: a page that says it was
+ * written in some folder of the reader's is no reason to open what the index leaves out of it.
  */
-export async function followNameFrom(names: Names, doc: string, written: string): Promise<Answer> {
+export async function followNameFrom(names: Names, doc: string, written: string, cwd: string | null = null): Promise<Answer> {
   const name = readName(written);
   const none: Answer = { kind: 'none', say: `Nothing here is called ${name?.path ?? written} · nothing was opened.` };
   if (name === null) return none;
   const root = await names.rootSoon(doc);
   const fragment = name.line === undefined ? name.anchor : `L${name.line}${name.to === undefined ? '' : `-L${name.to}`}`;
-  const leads = leadsTo(name.path, fromOf(names, doc), names.here());
-  if (leads.length > 1) return { kind: 'choose', name: name.path, among: leads, root, ...landing(false, fragment) };
-  if (leads.length === 1) return openLead(names, leads[0]!, topOver(names, leads[0]!, root), fragment);
+  const from = await fromSoon(names, doc, cwd);
+  const top = from.root ?? root;
+  const leads = leadsTo(name.path, from, names.here());
+  if (leads.length > 1) return { kind: 'choose', name: name.path, among: leads, root: top, ...landing(false, fragment) };
+  if (leads.length === 1) return openLead(names, leads[0]!, topOver(names, leads[0]!, top), fragment);
   const address = name.path.split(/[\\/]/).map(encodeURIComponent).join('/');
-  for (const at of [localLinkTarget(doc, address, root), fromTheTop(doc, `/${address}`, root)]) {
+  for (const at of [localLinkTarget(from.doc ?? doc, address, root), fromTheTop(doc, `/${address}`, root)]) {
     if (at === null || 'refused' in at) continue;
     const there = await lookAt(names.shell, at.target, root);
     if (!('refused' in there)) return { kind: 'open', open: there.open, path: at.target, folder: there.folder, elsewhere: false, ...landing(there.folder, fragment) };

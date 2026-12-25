@@ -142,6 +142,25 @@ test('a name in the text lands on its line, is looked for once on the disk, and 
   assert.equal(await at(away, 'src/app.ts'), LEADS_OUT, 'nor does a symlink take a name out of the repository');
 });
 
+test('a name is read from the folder its writer says, when that is in a place of the reader’s, and gains no more by it', async () => {
+  const PAGE = '/logs/p/s.jsonl';
+  const on = async (n: Names, name: string, cwd: string | null) => pathsOf(await followNameFrom(n, PAGE, name, cwd));
+  // Each folder of `/r` is in its repository; the page is in none.
+  const over = (n: Names & { looked: string[] }) => ({ ...n, rootSoon: async (doc: string) => (doc.startsWith('/r/') ? '/r' : '/logs/p'), root: (doc: string) => (doc.startsWith('/r/') ? '/r' : '/logs/p') });
+  const disk = [...FILES, '/r/dist/app.js', '/etc/x.md', '/logs/p/near.md'];
+  const n = over(names([...FILES, '/r/a/src/app.ts', '/etc/x.md'], disk.concat('/r/a/src/app.ts')));
+  assert.deepEqual(await on(n, 'src/app.ts:3', '/r'), ['/r/src/app.ts']);
+  assert.deepEqual(await on(n, 'src/app.ts:3', '/r/a/'), ['/r/a/src/app.ts'], 'the folder it was in then');
+  assert.deepEqual(await on(n, 'deep/only.ts', '/r/docs'), ['/r/core/src/deep/only.ts'], 'and its repository');
+  assert.deepEqual(await on(n, 'near.md', null), ['/logs/p/near.md'], 'with none said, beside the page');
+  n.looked.length = 0;
+  for (const cwd of ['/etc', '/', '/r/../etc', '/r/../../etc', 'etc', '', '//host/share']) assert.deepEqual(await on(n, 'x.md', cwd), [], `${cwd} is no place`);
+  assert.deepEqual(n.looked.filter((p) => !p.startsWith('/logs/p')), [], 'and is never looked in');
+  assert.deepEqual(await on(n, 'dist/app.js', '/r'), [], 'what the index leaves out is the page’s own repository’s to open');
+  assert.deepEqual(n.looked.filter((p) => p.startsWith('/r')), []);
+  assert.deepEqual(pathsOf(await followNameFrom({ ...n, rootSoon: async () => '/r' }, '/r/docs/s.jsonl', 'dist/app.js', '/r')), ['/r/dist/app.js'], 'a session kept in it may');
+});
+
 test('the disk is asked before the index, and a symlink out of the repository stays refused', async () => {
   // `index.ts` is there beside the page, though the index has not heard of it and holds two others.
   const a = await followLinkFrom(names(FILES, [...FILES, '/r/docs/guide/index.ts']), DOC, 'index.ts');
