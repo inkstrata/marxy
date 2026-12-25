@@ -139,14 +139,14 @@ pub fn open_judged(set: &RwLock<OpenedSet>, raw: &str) -> Result<(File, PathBuf)
     let path = match resolve(set, Path::new(raw)) {
         Ok(p) => p,
         Err(Refusal::Outside) => {
-            return Err(ShellError::permission(raw, "not a file Marxy has opened"))
+            return Err(ShellError::outside(raw));
         }
         Err(Refusal::NotFound) => return Err(ShellError::not_found(raw, "no such file")),
         Err(Refusal::Io(e)) => return Err(ShellError::io(raw, e)),
     };
     let file = super::open_unblocked(&path).map_err(|e| ShellError::io(raw, e.to_string()))?;
     if !handle_served(set, &file, &path) {
-        return Err(ShellError::permission(raw, "not a file Marxy has opened"));
+        return Err(ShellError::outside(raw));
     }
     if !file.metadata().is_ok_and(|m| m.is_file()) {
         return Err(ShellError::invalid(raw, "not a file"));

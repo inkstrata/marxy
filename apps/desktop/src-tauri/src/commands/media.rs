@@ -124,8 +124,8 @@ mod tests {
         assert_eq!(facts_in(&set, &a).unwrap().unwrap().container, "wav");
         assert_eq!(envelope_in(&set, &a, 64).unwrap().unwrap().peaks.len(), 64);
         let b = outside.join("b.wav").to_string_lossy().into_owned();
-        assert_eq!(facts_in(&set, &b).unwrap_err().code, "permission");
-        assert_eq!(envelope_in(&set, &b, 64).unwrap_err().code, "permission");
+        assert_eq!(facts_in(&set, &b).unwrap_err().code, "outside");
+        assert_eq!(envelope_in(&set, &b, 64).unwrap_err().code, "outside");
         fs::write(inside.join("notes.txt"), b"text").unwrap();
         let notes = inside.join("notes.txt").to_string_lossy().into_owned();
         assert_eq!(facts_in(&set, &notes).unwrap(), None);

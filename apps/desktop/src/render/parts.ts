@@ -15,6 +15,7 @@ import {
 } from '@marxy/core/src/reading/parts.ts';
 import type { PartChoices } from '@marxy/core/src/reading/part-choices.ts';
 import { langOfFence } from '@marxy/core';
+import { moveMap, type PathMove } from '../files/moved.ts';
 
 // ---- the reader's choices --------------------------------------------------------------------------------------------
 
@@ -79,6 +80,9 @@ export function choosePart(path: string, key: string, reading: PartReading | nul
   }
   for (const cb of [...listeners]) cb(path);
 }
+
+/** A file or folder moved: how its parts are read goes with it. Whether anything changed; no listener is told, the pages follow the file themselves. */
+export const movePartChoices = (move: PathMove): boolean => moveMap(chosen, move, (moved, there) => new Map([...there, ...moved])).length > 0;
 
 export function onPartChoice(cb: (path: string) => void): () => void {
   listeners.add(cb);

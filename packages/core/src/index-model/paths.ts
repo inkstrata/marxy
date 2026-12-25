@@ -28,6 +28,9 @@ export function comparablePath(path: string): string {
   return p;
 }
 
+/** A verbatim Windows path once normalised, as a listing or a watch of a share or a long path names it. */
+const VERBATIM = /^\/\/\?\/(UNC\/|[A-Za-z]:(\/|$))/;
+
 /**
  * The one key every spelling of a file shares, for maps and comparisons keyed by file; never a path to hand the shell.
  *
@@ -40,7 +43,7 @@ export function comparablePath(path: string): string {
  * Anything else is its own key.
  */
 export function fileKey(path: string): string {
-  if (!isWindowsPath(path)) {
+  if (!isWindowsPath(path) && !VERBATIM.test(path)) {
     if (!path.startsWith('/')) return path;
     return `/${path.split('/').filter((s) => s !== '' && s !== '.').join('/')}`;
   }

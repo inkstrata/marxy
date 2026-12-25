@@ -6,7 +6,8 @@
 import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
 import { documentName, isUntitled } from '../../document/untitled.ts';
 import type { Note } from '../../notes/anchor.ts';
-import { allNotes, notesFor, onNotes, setNotes } from '../../notes/store.ts';
+import { remap, type PathMove } from '../../files/moved.ts';
+import { allNotes, notesFor, onNotes, onNotesMoved, setNotes } from '../../notes/store.ts';
 import { proposalOn } from '../../proposals/state.ts';
 import { byteOfLine } from '../../line/refs.ts';
 import { partPiece, pieceOf, pieceRef, type Piece } from '../../tray/markdown.ts';
@@ -20,7 +21,7 @@ import { composing } from '../../keys/event.ts';
  * What `e` is editing: a note (in its file) or a tray piece, held as the note or the piece itself and refound when the notes
  * or the tray change (notes-keep.ts), never by a line number or a place in the tray, which move while the field is open.
  */
-type Editing = { kind: 'note'; readonly path: string; note: Note; prev: readonly Note[] } | { kind: 'piece'; piece: Piece; i: number };
+type Editing = { kind: 'note'; path: string; note: Note; prev: readonly Note[] } | { kind: 'piece'; piece: Piece; i: number };
 
 export interface NotesState {
   /** The filter `/` writes. */
@@ -45,7 +46,11 @@ function follow(ctx: Ctx): void {
     track(ctx.st);
     ctx.redraw();
   };
-  ctx.st.offs ??= [onNotes(changed), onTray(changed)];
+  const moved = (move: PathMove): void => {
+    const e = ctx.st.editing;
+    if (e?.kind === 'note') e.path = remap(move, e.path) ?? e.path;
+  };
+  ctx.st.offs ??= [onNotes(changed), onNotesMoved(moved), onTray(changed)];
 }
 
 /** The edit's note or piece after a change: held where it went; when it is gone the edit stays as it was, and Enter says so. */

@@ -3,6 +3,7 @@
 // actually landed on, so a refused open (unsaved edits, a read that failed) never leaves a tab behind.
 import { appPageName, isAppPage } from '../document/page-address.ts';
 import { isTransient } from './tabs.ts';
+import { remap, type PathMove } from '../files/moved.ts';
 
 /** The most tabs the window holds; one more closes the oldest that no pane shows. */
 export const WINDOW_TAB_CAP = 48;
@@ -197,6 +198,24 @@ export class WindowTabs {
     if (moving && had) this.list = this.list.filter((t) => t !== moving);
     else if (moving) this.replace(moving, { path: to });
     this.list = this.list.map((t) => (t.pair === from ? { ...t, pair: to } : t));
+    this.closed = this.closed.map((c) => (c.path === from ? { ...c, path: to } : c)).filter((c, i, all) => all.findIndex((x) => x.path === c.path) === i);
+  }
+
+  /** A file or folder moved, whichever tabs, steps and closed tabs name it; whether any did. */
+  moved(move: PathMove): boolean {
+    const named = new Set([
+      ...this.list.flatMap((t) => (t.pair === null ? [t.path] : [t.path, t.pair])),
+      ...[...this.views.values()].flatMap((v) => v.steps.map((s) => s.path)),
+      ...this.closed.map((c) => c.path),
+    ]);
+    let any = false;
+    for (const path of named) {
+      const to = remap(move, path);
+      if (to === null || to === path) continue;
+      this.renamed(path, to);
+      any = true;
+    }
+    return any;
   }
 
   /** The tab a pane showing `id` goes to when it closes: its right neighbour, else its left; null when none is left. */
