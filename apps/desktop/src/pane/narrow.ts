@@ -121,7 +121,7 @@ export function keepTwoColumns(panes: AppPanes, main: HTMLElement, hooks: Narrow
             stayedAt: stays.view.position().byteOffset,
             mode: modeOf(leaves),
             at: leaves.view.position().byteOffset,
-            mark: markAt(leaves.view, leaves.view.position().byteOffset),
+            mark: markAt(leaves.view, leaves.view.position()),
             ratio: panes.ratio,
             focusedSide: panes.focused === left ? 0 : 1,
           }

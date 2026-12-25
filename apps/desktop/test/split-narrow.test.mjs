@@ -143,6 +143,27 @@ test('a given-back document that another program changed comes back at the text 
   }, { '/r/L.md': long });
 });
 
+test('a given-back document left at its top is at its top when text was put above', async () => {
+  await withPage(['/r/A.md', '/r/B.md'], async (page) => {
+    await narrow(page);
+    await count(page, 1);
+    await page.evaluate(async (text) => {
+      const { shell } = window.__marxyHandle;
+      await shell.writeFileAtomic('/r/B.md', new TextEncoder().encode(text));
+      shell.emit([{ kind: 'modified', path: '/r/B.md' }]);
+    }, `# New\n\n${para('New').repeat(30)}\n\n${files['/r/B.md']}`);
+    await narrow(page, 1920);
+    await count(page, 2);
+    await restored(page, ['/r/A.md', '/r/B.md'], 0);
+    await idle(page);
+    const at = await page.evaluate(() => {
+      const { view } = window.__marxyHandle.panes().panes[1];
+      return { byte: view.position().byteOffset, top: view.scroller.scrollTop, shown: view.host.article.textContent.includes('New runs long') };
+    });
+    assert.deepEqual(at, { byte: 0, top: 0, shown: true });
+  });
+});
+
 test('the focused pane is the one that stays, left or right', async () => {
   await withPage(['/r/A.md', '/r/B.md'], async (page) => {
     await page.evaluate(() => { const s = window.__marxyHandle.panes(); s.focus(s.panes[1]); });

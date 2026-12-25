@@ -29,7 +29,8 @@ What happens on open (`document/open.ts`):
    as written, an HTML file, a mail message), how far down it the reader was. A text file that changed on disk while no page
    showed it comes back at the text the reader left, wherever that is now, whether by Back, Forward, its tab, a split that comes
    back or the next launch: at the same block, at what stands between the same two lines now when the block itself was edited, or
-   at the start of its heading when the block is gone. It is looked for up to 1 MB either side of where it was. Past that, or with
+   at the start of its heading when the block is gone. In a file of like parts, such as a list of tasks under each day, the part it
+   was under decides. It is looked for up to 1 MB either side of where it was. Past that, or with
    its heading gone too, the page is shown at the byte it was left at, which may be other text. Marxy says nothing of it. Large
    files are parsed and drawn in slices: the first screens appear at once and the rest follows while the page is idle.
 5. The file's folder is watched. When the file changes on disk, the page reloads and keeps its place;

@@ -6,8 +6,13 @@ import type { RenderedView } from '../view/rendered-view.ts';
 
 type Marking = Pick<RenderedView, 'store'>;
 
-/** The mark of byte `at` of the document `view` shows; undefined with no text document, or nothing to tell the place by. */
-export function markAt(view: Marking, at: number): string | undefined {
+/**
+ * The mark of a place in the document `view` shows; undefined with no text document, or nothing to tell the place by. The
+ * file's very top has none: a reader there reads whatever comes first, and stays at the top when text is put above.
+ */
+export function markAt(view: Marking, place: { readonly byteOffset: number; readonly fraction: number }): string | undefined {
+  const at = place.byteOffset;
+  if (at === 0 && place.fraction === 0) return undefined;
   const store = view.store();
   if (!store) return undefined;
   // unfolded: the place is a byte of the store's document, whatever is typed over it

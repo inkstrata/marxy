@@ -94,6 +94,51 @@ test('like parts: a day put above, or below, does not take the place to another 
   assert.equal(inDay(days + day('Tuesday')), 'Thursday');
 });
 
+/** The part of `after` a reader left at `at` in `before` comes to: the last heading above it, and the line itself. */
+function partOf(before: string, at: number, after: string): [string, string] {
+  const byte = byteOf2(before, at);
+  const found = findPlace(bytesOf(after), { byteOffset: byte, fraction: 0 }, placeMark(bytesOf(before), byte, headingsOver(before, byte))!);
+  assert.ok(found);
+  const text = new TextDecoder().decode(bytesOf(after).subarray(0, found.byteOffset));
+  const rest = after.slice(text.length).split('\n')[0]!;
+  return [[...`${text}${rest}`.matchAll(/^## (.*)$/gm)].at(-1)?.[1] ?? '', rest];
+}
+
+test('like parts: one put on top and one dropped at the end, as long as the rest, leave the place in its own part', () => {
+  const day = (d: string): string => `## ${d}\n\n- [ ] mail\n- [ ] review\n- [ ] notes\n\n`;
+  const days = ['Friday', 'Monday', 'Sunday'].map(day).join('');
+  const at = days.indexOf('- [ ] review');
+  const next = `${day('Sunday')}${day('Friday')}${day('Monday')}## Rest\n\nNo.\n`;
+  assert.deepEqual(partOf(days, at, next), ['Friday', '- [ ] review']);
+  assert.deepEqual(partOf(days, at, next.replace(day('Friday'), day('Friday').replace('- [ ] review', '- [x] review'))), ['Friday', '- [x] review'], 'ticked');
+  assert.deepEqual(partOf(days, at, next.replace(day('Friday'), day('Friday').replace('- [ ] mail', '- [x] mail'))), ['Friday', '- [ ] review'], 'the task above it ticked');
+  assert.deepEqual(partOf(days, at, next.replace(day('Friday'), day('Friday').replace('- [ ] review\n', ''))), ['Friday', '## Friday'], 'taken out');
+  // The day itself is gone: the same words, no further off than the place was.
+  assert.equal(partOf(days, at, next.replace(day('Friday'), ''))[1], '- [ ] review');
+
+  const run = (n: number): string => `## Run ${n}\n\n### Result\n\nThe build passed on every machine it was tried on.\n\n`;
+  const runs = (from: number, to: number): string => `# Log\n\n${Array.from({ length: from - to + 1 }, (_, i) => run(from - i)).join('')}`;
+  const log = runs(105, 101);
+  const left = log.indexOf('The build', log.indexOf('## Run 103'));
+  assert.equal(partOf(log, left, runs(106, 102))[0], 'Run 103');
+  assert.equal(partOf(log, left, `${runs(106, 102)}The end.\n`)[0], 'Run 103');
+  const failed = runs(106, 102).replace(run(103), run(103).replace(/The build.*\n\n/, ''));
+  assert.deepEqual(partOf(log, left, failed), ['Run 103', '### Result'], 'its result taken out');
+  assert.equal(partOf(log, left, runs(106, 102).replace(run(103), ''))[1], 'The build passed on every machine it was tried on.', 'the run itself gone');
+});
+
+test('a paragraph moved to another part is followed there', () => {
+  assert.deepEqual(back(doc, para(131), insert(doc.replace(`${para(131)}\n\n`, ''), para(170), `${para(131)}\n\n`)), { text: para(131), fraction: 0.25 });
+});
+
+test('a line of a few characters has no number, and the place on it is found by its neighbours', () => {
+  const pins = `${para(1)}\n\n4711\n\n${para(2)}\n`;
+  const at = byteOf(pins, '4711');
+  const mark = placeMark(bytesOf(pins), at)!;
+  assert.equal(mark, placeMark(bytesOf(pins.replace('4711', '1234')), at), 'the mark says nothing of which');
+  assert.equal(findPlace(bytesOf(`${tall}${pins}${tall}`), { byteOffset: at, fraction: 0 }, mark)!.byteOffset, bytesOf(tall).length + at);
+});
+
 test('line endings, indents and trailing blanks changed all over leave the place', () => {
   const crlf = doc.replaceAll('\n', '\r\n');
   assert.deepEqual(back(doc, para(131), crlf), { text: `${para(131)}\r`, fraction: 0.25 });
@@ -118,7 +163,7 @@ test('a short line alone is not taken for the place', () => {
 
 test('what is no mark finds nothing, and one long line has none', () => {
   const place = { byteOffset: 4, fraction: 0 };
-  for (const no of ['', '1', '2.1.1.1.1.1.1', '1.x!.1', '1.1.1.1.1.1.1.1.1.1.1', `1.${'z'.repeat(PLACE_MARK_MAX)}`, '1..1.1.1.1.1']) assert.equal(findPlace(bytesOf(doc), place, no), null, no);
+  for (const no of ['', '1', '2.1.1.1.1.1', '1.1.1.1.1.1.1', '1.x!.1', '1.1.1.1.1.1.1.1.1.1.1', `1.${'z'.repeat(PLACE_MARK_MAX)}`, '1..1.1.1.1']) assert.equal(findPlace(bytesOf(doc), place, no), null, no);
   assert.equal(placeMark(bytesOf('x'.repeat(200_000)), 150_000), undefined);
   assert.equal(placeMark(new Uint8Array(0), 0), undefined);
 });

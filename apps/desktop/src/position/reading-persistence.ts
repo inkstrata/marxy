@@ -124,15 +124,14 @@ export function createReadingPersistence(
   const pageKeepsOwn = (view: RenderedView): boolean => view.mode === 'rendered' && view.viewer()?.owns('rendered') === true;
 
   /**
-   * Keeps `p`, a place in the page `f` shows. A share of the scroll range is stamped, as such; any other but the file's top
-   * is kept with the mark it is found by, made once for as long as the reader stays at the same byte of the same text.
+   * Keeps `p`, a place in the page `f` shows. A share of the scroll range is stamped, as such; any other is
+   * kept with the mark it is found by, made once for as long as the reader stays at the same byte of the same text.
    */
   function note(f: Followed, path: string, p: ReadingPosition): void {
     const at = inFile(f.view, path, p);
     if ('share' in p && p.share === true) return positions?.note(path, at, SHARE_STAMP);
-    if (p.byteOffset === 0 && p.fraction === 0) return positions?.note(path, at);
     const bytes = f.view.store()?.snapshot().buffer.bytes; // unfolded: a place is a byte of the store's document
-    if (!f.marked || f.marked.bytes !== bytes || f.marked.at !== p.byteOffset) f.marked = { bytes, at: p.byteOffset, mark: markAt(f.view, p.byteOffset) };
+    if (!f.marked || f.marked.bytes !== bytes || f.marked.at !== p.byteOffset || p.byteOffset === 0) f.marked = { bytes, at: p.byteOffset, mark: markAt(f.view, p) };
     positions?.note(path, at, undefined, f.marked.mark);
   }
 
