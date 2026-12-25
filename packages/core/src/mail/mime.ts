@@ -696,7 +696,9 @@ export function parseMessage(bytes: Uint8Array, reading: MailReading = {}): Mail
   const capped: string[] = [];
   const w: Walk = { bytes, reading, capped, parts: budget(MAIL_LIMITS.parts) };
   w.parts.take();
-  const root = readPart(w, 0, bytes.length, '1', 0, null);
+  // A file's own byte-order mark stands before its first line and is no part of it.
+  const start = bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf ? 3 : 0;
+  const root = readPart(w, start, bytes.length, '1', 0, null);
   const parts = [...walk(root)];
   const { html, text, related } = bodies(root);
   const inline = new Map<string, MailPart>();
