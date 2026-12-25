@@ -81,5 +81,5 @@ test('each answer refuses its own calls alone: a file is still shown in its fold
   await assert.rejects(shell.openInSystem('/home/ada/scratch/a.md', 'open'), refused);
   await shell.openInSystem('/home/ada/scratch/a.md', 'reveal');
   await assert.rejects(shell.openExternal('https://example.org/'), refused);
-  assert.equal((await shell.runCommand('any', new TextEncoder().encode('kept'), null)).status, 0);
+  assert.equal((await shell.runCommand('any', new Uint8Array([0x61]), null)).status, 0);
 });
