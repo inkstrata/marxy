@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 24, 19:31 PT. Week of 2026-12-11.
+Updated Dec 24, 20:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261224-0030: 1 opened, 1 repaired, stopped: queue blocked behind an open piece, top-up done (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-night.md))
@@ -55,6 +55,7 @@ none
 
 ## Changelog
 **2026-12-24**
+- #1138 fix(left): a held key runs a row's verb once
 - #1136 feat(look): the specimen and Fit as pages of the app's own
 - #1131 feat(names): a written name leads to the same place from the Line, the Links panel and every page
 - #1118 fix(shell): answer a command only for the app's own page
@@ -149,31 +150,17 @@ none
 - #1038 feat(viewers): the file card's actions at its top, and bytes by choice named for what they are
 - #1040 docs(research): Marxy on iOS and Android
 - #1037 feat(kits): Kits arranges the rail, in the drawer beside it
-- #1026 feat(render): the article takes the direction of its first strong block
-- #1024 refactor(tests): one Chromium launcher for the browser tests
-- #1030 docs(work): triage the owner's reports of 17 December
-- #1032 docs(work): HTML pages design: a trust ladder, a Pages kit, Lockdown, and which to build
-- #1034 docs(work): design the Keys and Kits kits
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
-- PR #1138 fix(left): a held key runs a row's verb once: CODEOWNERS on main could not be read
-- PR #1137 feat(report): tables set to be looked up, and names in thei...: CODEOWNERS on main could not be read
-- PR #1135 refactor(keys): one owner says who has the keyboard: CODEOWNERS on main could not be read
-- PR #1134 feat(frame): a session goes by its own title in its tab, th...: CODEOWNERS on main could not be read
-- PR #1133 fix(files): one file keeps one line, one pin and its notes...: CODEOWNERS on main could not be read
-- PR #1132 fix(explorer): columns and the table follow the disk: CODEOWNERS on main could not be read
-- PR #1128 perf(open): a big page shows its first screen before the re...: CODEOWNERS on main could not be read
-- PR #1124 feat(drafts): what you typed and did not save is offered ba...: CODEOWNERS on main could not be read
-- PR #1112 plan(week): 2026-12-25: plan has no intake; CODEOWNERS on main could not be read
-- PR #1089 feat(core): name what Marxy cannot read from a hand-checked...: CODEOWNERS on main could not be read
-- PR #1067 docs(work): design the verbs that change files: labelled hold; CODEOWNERS on main could not be read
-- PR #1033 plan(week): 2026-12-18: plan intake is for an older head; CODEOWNERS on main could not be read
-- PR #1006 perf(view): skip the page's measuring while an empty articl...: CODEOWNERS on main could not be read
-- PR #949 perf: palette hold on 2 MB pages (partial): CODEOWNERS on main could not be read
+- PR #1140 fix: the small ends the day's reviews left: waits for the owner: CODEOWNERS paths scripts/auto/lib/github.mjs, scripts/auto/lib/githu...
+- PR #1139 feat(shell): a shell says what it can do, and the app reads...: waits for the owner: CODEOWNERS paths scripts/check.mjs
+- PR #1112 plan(week): 2026-12-25: plan has no intake
+- PR #1067 docs(work): design the verbs that change files: labelled hold
+- PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 0m ago
+- main CI: in_progress, 4m ago
 - windows: ok, verify ok, 14h ago, installer exit 0; kept D:\Dev\marxy\builds\20261224-0550-b49c2aa3\Mar...
 - macos: ok, 4d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
