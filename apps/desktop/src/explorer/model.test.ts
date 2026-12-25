@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { BrowseEntry, ComputerVolume } from '@marxy/shell-api';
 import {
-  chainOf, completed, completionOf, jumpTo, parentOf, readTyped, computerRows, COLUMN_MAX, COLUMN_MIN, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, listingRows, readsHead, opensColumn, plainPath, rootOf,
+  chainOf, completed, completionOf, jumpTo, parentOf, readTyped, computerRows, COLUMN_MAX, COLUMN_MIN, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, listingRows, nearestListed, pickedEntry, readsHead, opensColumn, plainPath, rootOf,
 } from './model.ts';
 
 const GB = 1_000_000_000;
@@ -212,4 +212,20 @@ test('repeated separators after a drive fold to one, so C:// and C:\\\\ are the 
   assert.deepEqual(readTyped('C:\\\\Users//ada', HOME), { kind: 'path', path: 'C:/Users/ada' });
   // A path that is not a drive's keeps its spelling here: only the shell says what it is.
   assert.equal(plainPath('/a//b'), '/a//b');
+});
+
+test('a picked name is matched exactly, else by the one entry that is it in another case', () => {
+  const two = [entry('/a/readme.md'), entry('/a/Readme.md')];
+  assert.equal(pickedEntry(two, 'Readme.md')?.path, '/a/Readme.md');
+  assert.equal(pickedEntry(two, 'README.md'), undefined, 'two in another case: no guess');
+  assert.equal(pickedEntry([entry('/a/.Env', { hidden: true }), entry('/a/b')], '.env')?.path, '/a/.Env');
+  assert.equal(pickedEntry(two, 'other.md'), undefined);
+});
+
+test('a cursor whose row left the list goes to the next row below, else above', () => {
+  const rows = listingRows({ entries: ['a', 'b', 'c', 'd'].map((n) => entry(`/x/${n}`)), total: 4 }, true);
+  const [a, , , d] = rows;
+  assert.equal(nearestListed(rows, [a!, d!], '/x/b')?.key, '/x/d');
+  assert.equal(nearestListed(rows, [a!], '/x/c')?.key, '/x/a');
+  assert.equal(nearestListed(rows, [], '/x/b'), undefined);
 });
