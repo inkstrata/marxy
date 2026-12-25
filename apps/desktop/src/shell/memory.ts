@@ -18,6 +18,7 @@ import type { OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
 import { archiveCall, boundedInflate, PAGE_ARCHIVE_LIMITS } from '../viewers/archive-bytes.ts';
 import { clipboard } from './clipboard.ts';
+import { spelledAsAsked } from './watch-filter.ts';
 import type { HistoryLog } from '../versions/history.ts';
 
 const { BUNDLE_ID, CONCEALED, READABLE, SOURCE, TRANSIENT, checkWrite, shellError } = clipboard;
@@ -1064,8 +1065,9 @@ export function createMemoryShell(
       // A folder's own watch also hears where the documents linked in it are.
       const linked = recursive ? [] : [...fileLinks].filter(([from]) => dirname(from) === top).map(([from]) => dirname(followed(from)));
       const seen = watchScope(top, recursive, opts?.ignore ?? [], linked);
+      const asked = spelledAsAsked(root, top);
       const hear = (events: readonly WatchEvent[]): void => {
-        const mine = seen.of(events);
+        const mine = seen.of(events).map((e) => (e.to === undefined ? { ...e, path: asked(e.path) } : { ...e, path: asked(e.path), to: asked(e.to) }));
         if (mine.length > 0) onEvents(mine);
       };
       watches.add(hear);
@@ -1075,7 +1077,7 @@ export function createMemoryShell(
           if (!recursive || !watches.has(hear)) return;
           const before = watchScope(top, recursive, seen.ignored());
           seen.ignore(ignore);
-          const back = [...store.keys()].filter((path) => seen.holds(path) && !before.holds(path)).map((path) => ({ kind: 'created' as const, path }));
+          const back = [...store.keys()].filter((path) => seen.holds(path) && !before.holds(path)).map((path) => ({ kind: 'created' as const, path: asked(path) }));
           if (back.length > 0) onEvents(back);
         },
         close() {
