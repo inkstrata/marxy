@@ -32,7 +32,7 @@ import { renderRecord, spliceRendered, type RenderRecord } from '../render/incre
 import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
-import { markFindings, unmarkFindings } from '../render/findings.ts';
+import { createReportMarks } from './report-marks.ts';
 import { guardLongRuns } from '../render/long-runs.ts';
 import { markArticleDirection, markBlockDirections } from '../render/direction.ts';
 import { installWideTables } from '../render/wide-tables.ts';
@@ -1615,13 +1615,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     putBack({ ...pos, path: openPath, mode: 'rendered' }, offset);
   }
 
-  async function kindChanged(): Promise<void> {
-    if (!shown || derived || reading) return;
-    if (kindNow() === 'report') markFindings(doc);
-    else unmarkFindings(doc);
-    wideTables.measure();
-    await relayoutForTheme();
-  }
+  const { entering, kindChanged } = createReportMarks(doc, kindNow, () => Boolean(shown) && !derived && !reading, () => { wideTables.measure(); return relayoutForTheme(); });
 
   /**
    * Whether the page is behind Source. A hidden element keeps no computed style, so a grid pass over a hidden article
@@ -2810,11 +2804,6 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     guardLongRuns(parsed);
     stripNonLocalImages(parsed, file);
     markBlockDirections(parsed);
-  }
-
-  /** What blocks get as they go on the page, by the kind the pane has then. */
-  function entering(blocks: ParentNode & Node): void {
-    if (kindNow() === 'report') markFindings(blocks);
   }
 
   function mountDocument(html: string, file: string, page: PartsPage | null, landing?: number, start?: Promise<unknown>, parsed?: HTMLElement): ProgressiveMount {
