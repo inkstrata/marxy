@@ -5,7 +5,8 @@
 //! channel, goes back as a frame of its own. Everything but the webview is what ships: the argument names, the headers,
 //! the check of who asks, the scope, the disk.
 //!
-//! What a window or the system answers (dialogs, the clipboard, the menu, full screen, the network) is not asked here.
+//! What a window or the system answers (dialogs, the clipboard, the menu, full screen, the network) is not asked here, but
+//! for what Lockdown refuses, which is asked for once it is on.
 //!
 //! A frame is its header's length and the header (JSON), then its body's length and the body, both little-endian u32.
 
