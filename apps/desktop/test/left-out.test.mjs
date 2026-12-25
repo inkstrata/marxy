@@ -208,6 +208,27 @@ test('a bundle of the two plans: the files byte for byte, CRCs right, the manife
   });
 });
 
+test('The files they point to: a link to a line of the file beside the page puts that file in the bundle, once', async () => {
+  const INDEX = '/r/plans/index.md';
+  const text = '# Plans\n\n[Rolling back](pg16-upgrade-plan.md:11) and [its scope](pg16-upgrade-plan.md:5-7), or [ask](mailto:ada@example.invalid).\n';
+  await withFrame({ files: { ...FILES, [INDEX]: text }, open: [INDEX] }, async (page) => {
+    await tick(page, INDEX);
+    await show(page, 'export');
+    await click(page, 'w:ticked');
+    await click(page, 'a:zip');
+    await click(page, 'b:pointed');
+    await page.waitForFunction(() => document.querySelector('.marxy-drawer [data-marxy-left-row="b:pointed"] .marxy-l-ck.marxy-l-on'));
+    await queueSave(page, '/out/index.zip');
+    await button(page, 'Build ');
+    await written(page, '/out/index.zip');
+    const z = unzip(await bytesAt(page, '/out/index.zip'));
+    assert.deepEqual(z.map((e) => e.name), ['plans/index.md', 'plans/pg16-upgrade-plan.md', 'manifest.md']);
+    assert.ok(same(z[1].data, utf8(PG_TEXT)), 'byte for byte');
+    const man = new TextDecoder().decode(Uint8Array.from(z[2].data));
+    assert.equal(man.split('pg16-upgrade-plan.md').length - 1, 1, `the manifest lists it once, and never by its line: ${man}`);
+  });
+});
+
 test('with a staged change the bundle holds the file as on disk, and the patch applies to it', async () => {
   await withFrame({ files: FILES, open: [PG] }, async (page) => {
     await stage(page, PG, { kind: 'insertAfterLine', line: 8, text: 'A line added and not saved.' });

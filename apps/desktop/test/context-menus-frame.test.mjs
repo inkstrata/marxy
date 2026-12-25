@@ -238,6 +238,25 @@ test('a heading\'s menu in Source copies the section with what was just typed, a
   });
 });
 
+test('of headings that repeat, Copy section takes the one its menu names, with releases typed in above and below it', async () => {
+  const log = '# Log\n\n## 1.0\n\n### Fixed\n\n- the first\n\n## 0.9\n\n### Fixed\n\n- the older\n';
+  await withFrame({ files: { [NOTES]: log }, open: [NOTES] }, async (page) => {
+    await page.waitForSelector('[data-marxy-pane="0"] .marxy-spine:not([hidden]) .marxy-spine-tick');
+    // The spine's ticks: the title, 1.0, its Fixed, 0.9, its Fixed.
+    const menu = await rightClickAt(page, (await tickPoints(page))[2]);
+    assert.equal(menu.head, 'Section · Fixed');
+    // Changed while the menu is up: what 1.0 said is under 0.9.9 now, a new item under 1.0, and one more release at the end.
+    await page.evaluate(async (text) => {
+      const store = window.__marxyHandle.document();
+      const { bytes } = store.snapshot().buffer;
+      await store.apply({ range: { start: 0, end: bytes.length }, replacement: text, label: 'typed', baseVersion: store.snapshot().version });
+    }, log.replace('- the first', '- the next\n\n## 0.9.9\n\n### Fixed\n\n- the first').concat('\n## 0.8\n\n### Fixed\n\n- the oldest\n'));
+    await runRow(page, 'Copy section');
+    await page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'clipboardWriteItem'));
+    assert.deepEqual((await pasted(page)).map((s) => s.trimEnd()), ['### Fixed\n\n- the first']);
+  });
+});
+
 test('a heading typed away in Source: its menu says so, and copies nothing', async () => {
   await withFrame({ files: FILES, open: [NOTES] }, async (page, { mod }) => {
     await inSource(page, mod);

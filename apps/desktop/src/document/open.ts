@@ -139,6 +139,8 @@ export interface OpenPath {
   /** Show this pane's path again through the store the registry now holds for it, at the place it was. */
   rejoin(): Promise<void>;
   currentPath(): string | null;
+  /** Counts what has been asked to open here, from the moment it is asked: what waits to move the page sees that something newer was. */
+  asks(): number;
   /** What a scratch document was opened as ("a.md against b.md"), for its tab; undefined for a file or an unnamed scratch. */
   scratchLabel(): string | undefined;
   /** The open document's store, or null (a file shown by a viewer has none). */
@@ -347,8 +349,11 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     ask(() => void serially(() => openReplacing(file, at, scratch, again, true).then(() => undefined)), () => undefined);
   }
 
+  let asks = 0;
+
   /** `openNamed`, once a name that may be the open document under another spelling has been put to the disk. */
   async function open(file: string, opts?: OpenOptions): Promise<void> {
+    asks++;
     const shown = currentPath();
     if (!deps.spelling || shown === null || otherSpellings(shown, [file]).length === 0) return openNamed(file, opts);
     // Taken for another document, it would ask to leave the typing in the very file it opens.
@@ -492,6 +497,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     open,
     replace: (file, opts) => {
       // The reader's doing (the left pane closed over the right), so newer than a run of opens still going: counted as asked.
+      asks++;
       s.requests++;
       return serially(async () => {
         s.glance = opts?.glance ?? null;
@@ -500,6 +506,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       });
     },
     currentPath,
+    asks: () => asks,
     store: () => s.current,
     viewer: () => view.viewer(),
     detected: () => s.detected,

@@ -4,7 +4,8 @@
 // skeleton over the memory shell; where a name leads is names/follow.test.ts's.
 import { strict as assert } from 'node:assert';
 import { test as nodeTest } from 'node:test';
-import { skip, withApp } from './support/kit.mjs';
+import { holdMount, inFreshPage, skip, until, withApp } from './support/kit.mjs';
+import { bootTwoPanes } from './support/two-pane.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
 
@@ -210,6 +211,82 @@ test('on a page of 5,000 names only those near the screen are asked about', () =
     assert.ok((await count()).marked < 1200, 'and not those between');
   });
 });
+
+const PARAGRAPHS = 1500;
+const LAST = 'The last one is in src/app.ts:212 and in docs/plan.md.';
+const LONG = `# Long\n\n${Array.from({ length: PARAGRAPHS }, (_, i) => `Paragraph ${i} is about src/app.ts:${(i % 300) + 1} and what docs/plan.md says of it, at a length that fills a line.`).join('\n\n')}\n\n${LAST}\n`;
+
+// A page is held part-drawn, as its reader has it for a moment: the names in what is still to come are not told, which on a
+// long page is all but the first screens, and each is told as its block goes on the page.
+for (const path of ['/r/long.md', '/r/long.txt']) {
+  test(`a long page's names are told as its blocks go on it, and followed as ever: ${path.split('.').pop()}`, () =>
+    inFreshPage({}, async (page) => {
+      await holdMount(page);
+      await bootTwoPanes(page, { files: { ...files, [path]: LONG }, open: [path] });
+      const names = () => page.evaluate(async (s) => {
+        const { pendingBlocks, stillArriving } = await import('/src/render/progressive.ts');
+        const doc = document.getElementById('doc');
+        while (stillArriving(doc)) await new Promise((r) => setTimeout(r, 20));
+        const waiting = pendingBlocks(doc);
+        return { drawn: [...document.querySelectorAll(s)].map((e) => e.textContent), paragraphs: document.querySelectorAll('#doc p').length, waiting: waiting?.childElementCount ?? 0, told: waiting?.querySelectorAll('[data-marxy-name]').length ?? 0 };
+      }, NAMES);
+      const first = await names();
+      assert.ok(first.waiting > 20, `${first.waiting} blocks are still to come`);
+      assert.equal(first.told, 0, 'no name is told in a block that is still to come');
+      assert.ok(first.paragraphs > 5 && first.paragraphs < PARAGRAPHS);
+      assert.equal(first.drawn.length, 2 * first.paragraphs, 'every name on the page is told');
+      if (path.endsWith('.md')) {
+        // The last paragraph is changed on disk while it is still to come: the blocks put in its place are told once.
+        await page.evaluate(([path, text]) => {
+          const { shell } = window.__marxyHandle;
+          return shell.writeFileAtomic(path, new TextEncoder().encode(text)).then(() => shell.emit?.([{ kind: 'modified', path }]));
+        }, [path, LONG.replace(LAST, `${LAST} So it is.`)]);
+        await until(page, async () => {
+          const { pendingBlocks } = await import('/src/render/progressive.ts');
+          return /So it is\.\s*$/.test(pendingBlocks(document.getElementById('doc'))?.textContent ?? '');
+        });
+      }
+      await page.evaluate((n) => window.__marxyHandle.panes().panes[0].view.mountThrough(n), LONG.length - 5);
+      const whole = await names();
+      assert.equal(whole.waiting, 0);
+      assert.equal(whole.drawn.length, 2 * (PARAGRAPHS + 1));
+      assert.deepEqual(whole.drawn.slice(-4), [`src/app.ts:${((PARAGRAPHS - 1) % 300) + 1}`, 'docs/plan.md', 'src/app.ts:212', 'docs/plan.md']);
+      await page.evaluate((s) => { window.__holdMount = false; [...document.querySelectorAll(s)].at(-1).scrollIntoView({ block: 'center' }); }, NAMES);
+      const last = page.locator(NAMES).nth(whole.drawn.length - 2);
+      await until(page, (s) => [...document.querySelectorAll(s)].at(-2).getAttribute('data-marxy-name') === 'one', NAMES);
+      await last.click();
+      await until(page, () => window.__marxyHandle.panes().panes[1]?.path() === '/r/src/app.ts');
+    }));
+}
+
+test('telling a block’s names twice tells them once, keeps their answers, and takes no part of a longer word for one', () =>
+  withApp({ files, open: [DOC] }, async (page) => {
+    const got = await page.evaluate(async () => {
+      const { tellNames } = await import('/src/names/written.ts');
+      const { mountProgressively } = await import('/src/render/progressive.ts');
+      const { guardLongRuns } = await import('/src/render/long-runs.ts');
+      const { markFindings } = await import('/src/render/findings.ts');
+      // A list with no space in it, long enough for two breaks: the first falls inside `src/long.ts`.
+      const word = `lib/bb.ts,${'x,'.repeat(2041)}src/long.ts,${'y,'.repeat(2100)}`;
+      const holder = document.createElement('div');
+      const cell = 'src/app-one.ts:12 and `docs/plan-b.md`, but ada@a.org/some-long/plan-c.md is no name'.replace(/`([^`]+)`/, '<code>$1</code>');
+      mountProgressively(holder, `<p>In src/app.ts, <code>docs/plan.md</code></p><table><tr><td>${cell}</td></tr></table><p>${word} and then src/c.ts</p>`, { thresholdBytes: Infinity });
+      const text = holder.textContent;
+      const enter = () => { tellNames(holder); markFindings(holder); };
+      guardLongRuns(holder);
+      enter();
+      const first = [...holder.querySelectorAll('[data-marxy-name]')].map((e) => e.textContent);
+      holder.querySelector('[data-marxy-name]').setAttribute('data-marxy-name', 'one');
+      holder.querySelector('code').setAttribute('data-marxy-name', 'several');
+      const html = holder.innerHTML;
+      enter();
+      return { first, same: holder.innerHTML === html, text: holder.textContent === text, breaks: holder.querySelectorAll('.marxy-long-run wbr').length };
+    });
+    assert.equal(got.breaks, 2, 'the long word is cut');
+    assert.deepEqual(got.first, ['src/app.ts', 'docs/plan.md', 'src/app-one.ts:12', 'docs/plan-b.md', 'lib/bb.ts', 'src/c.ts']);
+    assert.ok(got.same, 'the second telling changes nothing');
+    assert.ok(got.text, 'and no character');
+  }));
 
 test('in a report’s table a name kept whole in pieces is still one name, marked and followed', () => {
   const row = (i) => `| MT-0${i} | \`src/app.ts:${i + 200}\` | High | docs/plan.md and src/app.ts:${i} |`;
