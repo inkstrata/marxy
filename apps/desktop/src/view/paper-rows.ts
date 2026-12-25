@@ -10,7 +10,7 @@ export const FOR_PAPER = 'data-marxy-paper-whole';
 
 /**
  * The most rows or lines drawn for paper: 320 sheets of a narrow table. Chromium's print of a table grows faster than the
- * table, and its page ran out of memory and closed at 20,000 rows of four columns.
+ * table, and its page crashed at 20,000 rows of four columns.
  */
 export const PAPER_MAX_ROWS = 10_000;
 /** The most markup made of them, in UTF-16 units, which holds rows of many columns and very long lines to as much. */
