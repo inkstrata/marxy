@@ -112,6 +112,7 @@ fn the_app_s_shell_keeps_every_promise_a_shell_makes() {
     let heard: Arc<OnceLock<Out>> = Arc::default();
     let hears = heard.clone();
     let app = mock_builder()
+        .manage(crate::commands::lockdown::Lockdown::off())
         .channel_interceptor(move |_, callback, index, body| {
             if let (Some(out), InvokeResponseBody::Json(json)) = (hears.get(), body) {
                 let message: Value = serde_json::from_str(json).unwrap();
@@ -148,6 +149,15 @@ fn the_app_s_shell_keeps_every_promise_a_shell_makes() {
                 crate::commands::archive::read_archive_heads,
                 crate::commands::search::search_content,
                 crate::commands::search::cancel_content_search,
+                crate::commands::os::open_external,
+                crate::commands::os::reveal_in_editor,
+                crate::commands::os::open_with_system,
+                crate::commands::run::run_command,
+                crate::remote::fetch_remote_image,
+                crate::commands::history::history_log,
+                crate::commands::history::history_read,
+                crate::commands::lockdown::lockdown_state,
+                crate::commands::lockdown::lock_down,
             ],
         ))
         .build(mock_context(noop_assets()))

@@ -2,6 +2,7 @@
 //! file the page has opened, judged as `font_facts` judges one. What runs is in `src/history`: three reads of git, in an
 //! environment built from nothing.
 
+use crate::commands::lockdown::{Lockdown, Reach};
 use crate::error::ShellError;
 use crate::history::{self, HistoryLog, HistoryRead, Refusal};
 use crate::scope::served::open_judged;
@@ -19,13 +20,19 @@ fn judged(set: &RwLock<OpenedSet>, raw: &str) -> Result<std::path::PathBuf, Shel
 }
 
 #[tauri::command]
-pub async fn history_log(path: String) -> Result<HistoryLog, ShellError> {
+pub async fn history_log(
+    lockdown: tauri::State<'_, Lockdown>,
+    path: String,
+) -> Result<HistoryLog, ShellError> {
+    lockdown.check(Reach::History)?;
+    let lockdown = lockdown.inner().clone();
     let shown = path.clone();
     let mine = LOGS_BEGUN.fetch_add(1, Ordering::SeqCst) + 1;
     crate::commands::fs::off_main(move || {
         let file = judged(scope::opened(), &path)?;
         Ok(history::log_of(&file, &|| {
-            LOGS_BEGUN.load(Ordering::SeqCst) != mine
+            // Turned on meanwhile, it stops the git already running as well.
+            LOGS_BEGUN.load(Ordering::SeqCst) != mine || lockdown.on()
         }))
     })
     .await
@@ -36,9 +43,11 @@ pub async fn history_log(path: String) -> Result<HistoryLog, ShellError> {
 /// (no git here, or the version is not on this computer), `refused` (too large, or a repository git will not read).
 #[tauri::command]
 pub async fn history_read(
+    lockdown: tauri::State<'_, Lockdown>,
     path: String,
     commit: String,
 ) -> Result<tauri::ipc::Response, ShellError> {
+    lockdown.check(Reach::History)?;
     let shown = path.clone();
     crate::commands::fs::off_main(move || {
         let file = judged(scope::opened(), &path)?;

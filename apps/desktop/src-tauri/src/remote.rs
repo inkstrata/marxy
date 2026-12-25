@@ -16,6 +16,7 @@ use std::time::Duration;
 
 use tauri::http::{header, Method, Request, Response, StatusCode, Uri};
 
+use crate::commands::lockdown::{Lockdown, Reach};
 use crate::error::ShellError;
 
 pub const SCHEME: &str = "marxy-remote";
@@ -280,8 +281,9 @@ fn agent(blocked: &Arc<AtomicBool>) -> ureq::Agent {
     )
 }
 
-/// Fetches `url` (or finds it held) and gives its id under `marxy-remote://`.
-pub fn fetch(url: &str) -> Result<u64, ShellError> {
+/// Fetches `url` (or finds it held) and gives its id under `marxy-remote://`. Lockdown is asked again before each request
+/// a redirect makes: it may have been turned on since the first.
+pub fn fetch(url: &str, lockdown: &Lockdown) -> Result<u64, ShellError> {
     if let Some(id) = store().lock().ok().and_then(|s| s.by_url.get(url).copied()) {
         return Ok(id);
     }
@@ -290,6 +292,7 @@ pub fn fetch(url: &str) -> Result<u64, ShellError> {
     let agent = agent(&blocked);
     let mut at = url.to_string();
     for _ in 0..=MAX_REDIRECTS {
+        lockdown.check(Reach::Image)?;
         let mut response = agent
             .get(&at)
             .header(
@@ -423,9 +426,14 @@ pub fn handle<R: tauri::Runtime>(
 }
 
 #[tauri::command]
-pub async fn fetch_remote_image(url: String) -> Result<String, ShellError> {
+pub async fn fetch_remote_image(
+    lockdown: tauri::State<'_, Lockdown>,
+    url: String,
+) -> Result<String, ShellError> {
+    lockdown.check(Reach::Image)?;
+    let lockdown = lockdown.inner().clone();
     let shown = url.clone();
-    crate::commands::fs::off_main(move || fetch(&url))
+    crate::commands::fs::off_main(move || fetch(&url, &lockdown))
         .await
         .map_err(|e| ShellError::io(&shown, e))?
         .map(|id| id.to_string())
@@ -635,7 +643,10 @@ mod tests {
         );
         assert_eq!(post.status(), StatusCode::METHOD_NOT_ALLOWED);
         // Asked again for the same address, the held image is given back, not fetched again.
-        assert_eq!(fetch("https://x.example/held.png").unwrap(), id);
+        assert_eq!(
+            fetch("https://x.example/held.png", &Lockdown::off()).unwrap(),
+            id
+        );
     }
 
     #[test]

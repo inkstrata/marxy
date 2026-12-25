@@ -10,6 +10,7 @@ use imagesize::{reader_size, ImageError};
 use serde::Serialize;
 
 use super::browse::{kept_online, Online};
+use crate::commands::lockdown::{Lockdown, Reach};
 use crate::error::ShellError;
 use crate::scope::OpenedSet;
 use crate::scope::{self, Need};
@@ -318,17 +319,24 @@ fn image_size_checked(
     measured
 }
 
+fn serve_folder(dir: &str) -> Result<(), ShellError> {
+    scope_directory(dir)?;
+    crate::scope::served::open_folder(dir)
+        .map(drop)
+        .map_err(|_| ShellError::invalid(dir, "not a folder that can be opened"))
+}
+
 /// Adds a folder, recursively, to what `marxy-file://` serves this session (src/scope/served.rs).
 #[tauri::command]
-pub async fn allow_asset_scope(dir: String) -> Result<(), ShellError> {
+pub async fn allow_asset_scope(
+    lockdown: tauri::State<'_, Lockdown>,
+    dir: String,
+) -> Result<(), ShellError> {
+    if scope::on_a_new_share(scope::opened(), &dir) {
+        lockdown.check(Reach::Share)?;
+    }
     let probe = dir.clone();
-    off_main_shell(&dir, move || {
-        scope_directory(&probe)?;
-        crate::scope::served::open_folder(&probe)
-            .map(drop)
-            .map_err(|_| ShellError::invalid(&probe, "not a folder that can be opened"))
-    })
-    .await
+    off_main_shell(&dir, move || serve_folder(&probe)).await
 }
 
 /// Lists immediate children of `dir`; deny-listed directory names are omitted.
@@ -1139,7 +1147,7 @@ mod tests {
         );
         for dir in refused {
             let dir = dir.to_string_lossy().into_owned();
-            let err = tauri::async_runtime::block_on(allow_asset_scope(dir.clone())).unwrap_err();
+            let err = serve_folder(&dir).unwrap_err();
             assert_eq!(err.code, "invalid", "{dir}");
         }
     }

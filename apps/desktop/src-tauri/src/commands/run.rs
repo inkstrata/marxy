@@ -16,6 +16,7 @@ use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 
+use crate::commands::lockdown::{Lockdown, Reach};
 use crate::error::ShellError;
 
 /// How long a command may run before it is killed.
@@ -587,10 +588,12 @@ fn frame(output: &RunOutput) -> Vec<u8> {
 /// `run` for the page. The input arrives as a raw body and the command's id and the folder in `x-marxy-run`, so a
 /// file's bytes are not sent as a JSON array; the answer is `frame`'s raw body.
 #[tauri::command]
-pub async fn run_command(
-    app: tauri::AppHandle,
+pub async fn run_command<R: tauri::Runtime>(
+    app: tauri::AppHandle<R>,
+    lockdown: tauri::State<'_, Lockdown>,
     request: tauri::ipc::Request<'_>,
 ) -> Result<tauri::ipc::Response, ShellError> {
+    lockdown.check(Reach::Command)?;
     let tauri::ipc::InvokeBody::Raw(input) = request.body() else {
         return Err(
             RunError::Invalid("run_command: expected the input as a raw body".into()).into(),
