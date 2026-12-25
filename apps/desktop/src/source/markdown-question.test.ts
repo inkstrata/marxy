@@ -18,16 +18,10 @@ test('Source structure: a Markdown page has sections from the parse, any other f
   ] as const) assert.equal(structureKindFor(path), want, path);
 });
 
-test('a link opens inside Marxy to a Markdown page or plain text; anything else is refused unless it is followed beside', () => {
-  for (const [href, opens] of [
-    ['b.md', true], ['b.markdown', true], ['b.mdx', true], ['b.txt', true], ['b.qmd', true], ['b.Rmd', true], ['b.mkdn', true], ['llms.txt', true],
-    ['b.ts', false], ['b.rst', false], ['b.png', false], ['b.zzz', false], ['NOTICE', false],
-  ] as const) {
-    const got = localLinkTarget('/r/a.md', href, '/r');
-    assert.equal('target' in got, opens, href);
-    if (!opens) assert.deepEqual(got, { refused: 'Only markdown documents open inside Marxy.' }, href);
+test('a link in a page leads to any file or folder under it, whatever its kind', () => {
+  for (const href of ['b.md', 'b.qmd', 'b.txt', 'b.ts', 'b.rst', 'b.png', 'b.exe', 'b.zzz', 'NOTICE', 'COPYING.LESSER', 'sub', '.env']) {
+    assert.deepEqual(localLinkTarget('/r/a.md', href, '/r'), { target: `/r/${href}`, fragment: undefined }, href);
   }
-  for (const href of ['b.ts', 'NOTICE', 'LICENSE.mit', 'COPYING.LESSER']) assert.ok('target' in localLinkTarget('/r/a.md', href, '/r', { allowSource: true }), `${href} beside`);
 });
 
 test('tab width: a Markdown page keeps the default and reads no .editorconfig; any other file looks for one', async () => {

@@ -6,7 +6,7 @@
 import { contentHash } from '@marxy/core';
 import { appendedBytes, tailRead, type TailRead } from '@marxy/core/src/buffer/tail.ts';
 import { pageLangOf } from '@marxy/core/src/kind/registry.ts';
-import { LINES_FROM, knownUtf8, noteUtf8 } from '@marxy/core/src/reading/lines.ts';
+import { knownUtf8, noteUtf8 } from '@marxy/core/src/reading/lines.ts';
 import { followPath, offsetThroughEdit, restorePosition } from '@marxy/core/src/position/restore.ts';
 import { effectForOpenDocument } from '@marxy/core/src/position/watch-events.ts';
 import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
@@ -488,7 +488,6 @@ export async function watchDocument(
     let outcome: Awaited<ReturnType<DocumentStore['append']>>;
     try {
       outcome = await store.append(added, { from: held.length, holds: unfoldedSourceInAnyView, readAt,
-        keepReplaced: held.length < LINES_FROM,
         // The appended bytes passed the UTF-8 check: the new array is UTF-8 when the old one was known to be.
         spliced: (bytes) => knownUtf8(held) === true && noteUtf8(bytes, true),
       });

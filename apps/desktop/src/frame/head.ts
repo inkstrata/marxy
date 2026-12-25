@@ -22,6 +22,7 @@ import { mountHeadChips } from './head-chips.ts';
 import { icon } from './icons.ts';
 import { anchorBelow, openMenu, type MenuItem } from './menu.ts';
 import { mountSpine } from './spine.ts';
+import { followSinceMarks } from '../since/marks.ts';
 import { followSpineJoins } from './spine-joins.ts';
 import type { Frame, FramePane, Head } from './types.ts';
 import { isArchiveEntry } from '../document/entries.ts';
@@ -92,12 +93,13 @@ export function mountHead(pane: FramePane, frame: Frame, opts: { readonly sayGue
   source.textContent = 'Source';
   modes.append(read, source);
   const chips = mountHeadChips(pane, handle);
-  ktools.append(guess, encoding, chips.reveal, modes, chips.unsaved);
+  ktools.append(chips.changed, guess, encoding, chips.reveal, modes, chips.unsaved);
 
   el.append(history, crumbs.el, ktools);
   pane.host.prepend(el);
   const spine = mountSpine(pane);
-  const offSpineJoins = followSpineJoins(pane);
+  const offSpineJoins = followSpineJoins(pane, handle.panes().since);
+  const offSinceMarks = followSinceMarks(pane, handle.panes().since);
 
   const panes = () => handle.panes();
   let shownMark: GuessMark | null = null;
@@ -123,6 +125,7 @@ export function mountHead(pane: FramePane, frame: Frame, opts: { readonly sayGue
       crumbs.destroy();
       chips.destroy();
       offSpineJoins();
+      offSinceMarks();
       spine.destroy();
       pane.host.removeEventListener('wheel', keepOnRead);
       pane.host.removeEventListener('touchmove', keepOnRead);

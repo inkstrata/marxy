@@ -43,7 +43,7 @@ a test of `isComposing` alone.
 | `]` / `[` | next / previous top-level heading |
 | `g g` / `G` | first / last part |
 | `Enter` | the verb menu for the part (or for any selection), the one a right-click opens; it names every verb the verb bar does |
-| `Esc` | leave "only this" or a lens, then clear the cursor |
+| `Esc` | leave "only this" or a lens, then put the marks of what changed away, then clear the cursor |
 | Alt+Shift+↓ / Alt+Shift+↑ | extend to the next block / select the parent block |
 
 ## Verbs on the part under the cursor
@@ -67,6 +67,7 @@ a test of `isComposing` alone.
 | `y` / `T` | collect into the tray / open the tray |
 | `n` / `Y` | write a margin note / open the reply page of the file's notes |
 | `R` | read the unsaved changes as a patch |
+| `w` / `W` | what another program changed in this file since you last saw it: mark it and go to the first change from here, then the next, and after the last put the marks away / both sides on a page of their own |
 
 ## The Line and its scopes
 
