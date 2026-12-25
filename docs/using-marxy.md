@@ -83,6 +83,10 @@ a font, a video) stay centred, and Source fills its pane.
 date or a name in code is never cut in two: a path goes on to the next line after a slash. *Read this file as…* in the
 palette gives the page another kind's setting.
 
+**A report's findings**, items and headings that open with an id such as `MT-02` or `REL-WIN-12b`, have the id in the margin
+where a bullet would be, so you can run your eye down the ids; a tag after it, `[SHOULD]`, is small and quiet. In a narrow
+window a list moves in to make room and a heading has its id in front. The id is still text: find, select and copy it.
+
 Mod+E or `\` switches; Mod+1, Mod+2 and Mod+3 choose Read, Read beside Source, or Source. The place is
 kept across the switch: Source opens at the reading line's byte, and Read comes back to the byte it
 left. Mod+E, the Source button and `\` leave the caret in the editor with the keys: at the reading line, or where it was when Source was last left and Read was not scrolled. In Source, a line or match picked in Line (`:N`, `/`) puts the caret there (only the Line does; other jumps leave the keys as they were). Source opened another way (Split, a restored layout) leaves the keys where they were. Typing in Source is folded into the document when Source is left, as one undo step.

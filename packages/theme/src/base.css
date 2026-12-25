@@ -493,6 +493,19 @@ h5, h6 { font-style: italic; font-synthesis: none; }
 
 /* Text blocks: half a line apart, so every top lands on the grid unit. */
 p, ul, ol, dl, blockquote, table, figure { margin: 0 0 var(--marxy-half); }
+dd { margin: 0 0 0 calc(var(--lb) * 1.25); }
+dt { --marxy-wght: calc(var(--marxy-weight-heading) + var(--marxy-weight-offset)); font-weight: var(--marxy-wght); }
+
+/* Lists. At the top level the markers hang in the margin, so the text of an item aligns with the
+   paragraphs around it; nested lists indent. A mark hangs only as far as there is room: the margin is
+   what the column leaves, down to a minimum gutter (Reader Typography ch.4 "Margins"), and a hang
+   spends that margin as protrusion does (ch.5 "Microtypography"), never past its floor. So a top-level
+   list indents by the part of its hang the room cannot hold: at 480 px and below it does not hang at
+   all, and at 20 px type a bullet hangs fully from about 710 px, a number from about 750 px.
+   Bullets (their ink is 1.15em) and checkboxes hang within 1.25em, ordered markers 2.25em (below). */
+ul, ol { padding-inline-start: 1.25em; }
+:is(.marxy-article, .marxy-article > :where(div[data-marxy-s]:not(.marxy-part))) > :is(ul, ol) { padding-inline-start: max(0em, 1.25em - var(--marxy-room-start)); }
+:is(.marxy-article, .marxy-article > :where(div[data-marxy-s]:not(.marxy-part))) > ol, .marxy-footnotes { padding-inline-start: max(0em, 2.25em - var(--marxy-room-start)); }
 /* Findings (render/findings.ts): an item or a heading of a report that opens with an id. The id hangs in the margin where
    the bullet was, small and in the mono face, so the ids make one column to run an eye down; the tag after it is as quiet;
    the sentence is as the author wrote it. The box is as wide as the list's longest id and half an em, and holds the text's
@@ -511,7 +524,7 @@ ul:where(.marxy-findings) { padding-inline-start: var(--marxy-id-box); }
   --marxy-id-indent: round(down, max(0px, var(--marxy-id-box) - var(--marxy-room-start) - var(--marxy-gutter) / 2), 4px);
   padding-inline-start: var(--marxy-id-indent);
 }
-li:where(.marxy-finding) { margin-block-end: var(--marxy-half); list-style: none; }
+li.marxy-finding { margin-block-end: var(--marxy-half); list-style: none; }
 .marxy-hung {
   float: inline-start;
   box-sizing: border-box;
@@ -536,11 +549,11 @@ li:where(.marxy-finding) { margin-block-end: var(--marxy-half); list-style: none
 .marxy-tag { --marxy-wght: calc(500 + var(--marxy-weight-offset)); font-size: 0.82em; letter-spacing: 0.02em; }
 .marxy-separator { width: 0; margin: 0; }
 .marxy-separator > .marxy-id { font-size: 0; }
-/* A heading must not start at an edge of its own, so its id hangs whole or not at all: where the margin cannot hold the box
-   (`--marxy-id-hang` is then 0, else the box) the float stands at the text's edge, before the words, its separator shown. */
+/* A heading must not start at an edge of its own, so its id hangs whole or not at all: where the margin cannot hold the box,
+   but for the same 4 px (`--marxy-id-hang` is then 0, else the box) the float stands at the text's edge, before the words, its separator shown. */
 :is(h2, h3, h4):where(.marxy-finding) {
   --marxy-id-room: 0px;
-  --marxy-id-hang: min(var(--marxy-id-box), max(0px, (var(--marxy-id-room) - var(--marxy-id-box)) * 1000));
+  --marxy-id-hang: min(var(--marxy-id-box), max(0px, (var(--marxy-id-room) - var(--marxy-id-box) + 4px) * 1000));
   --marxy-id-face: var(--marxy-font-heading);
 }
 h2:where(.marxy-finding) { --marxy-id-strut: var(--marxy-size-h2); --marxy-id-line: var(--marxy-line-h2); }
@@ -554,20 +567,6 @@ h2:where(.marxy-finding) { --marxy-id-strut: var(--marxy-size-h2); --marxy-id-li
 .marxy-finding:is(h2, h3, h4) .marxy-joined { margin-inline-end: 0; }
 .marxy-finding:is(h2, h3, h4) .marxy-separator { min-width: 0; margin-inline-start: 0; }
 .marxy-finding:is(h2, h3, h4) .marxy-separator > .marxy-id { font-size: min(var(--marxy-id-size), var(--marxy-id-box) - var(--marxy-id-hang)); }
-
-dd { margin: 0 0 0 calc(var(--lb) * 1.25); }
-dt { --marxy-wght: calc(var(--marxy-weight-heading) + var(--marxy-weight-offset)); font-weight: var(--marxy-wght); }
-
-/* Lists. At the top level the markers hang in the margin, so the text of an item aligns with the
-   paragraphs around it; nested lists indent. A mark hangs only as far as there is room: the margin is
-   what the column leaves, down to a minimum gutter (Reader Typography ch.4 "Margins"), and a hang
-   spends that margin as protrusion does (ch.5 "Microtypography"), never past its floor. So a top-level
-   list indents by the part of its hang the room cannot hold: at 480 px and below it does not hang at
-   all, and at 20 px type a bullet hangs fully from about 710 px, a number from about 750 px.
-   Bullets (their ink is 1.15em) and checkboxes hang within 1.25em, ordered markers 2.25em (below). */
-ul, ol { padding-inline-start: 1.25em; }
-:is(.marxy-article, .marxy-article > :where(div[data-marxy-s]:not(.marxy-part))) > :is(ul, ol) { padding-inline-start: max(0em, 1.25em - var(--marxy-room-start)); }
-:is(.marxy-article, .marxy-article > :where(div[data-marxy-s]:not(.marxy-part))) > ol, .marxy-footnotes { padding-inline-start: max(0em, 2.25em - var(--marxy-room-start)); }
 li { margin: 0; }
 li > :is(ul, ol) { margin-bottom: 0; }
 li::marker { color: var(--marxy-color-text-secondary); font-variant-numeric: tabular-nums; }

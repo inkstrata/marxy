@@ -160,6 +160,27 @@ of a novel or of philosophy, and next to no recipe or minutes, for one. It is wr
 *Read this file as…* in the palette puts either right for that file and is remembered (`kinds.json`); a `[[kind]]` rule
 does it for a folder. Metadata gives the signs that decided.
 
+### A finding in a report
+
+`packages/core/src/outline/findings.ts` tells a finding by its shape, with no word list, and only a page of the kind report is
+asked. The rule reads the first 64 characters of a block, across its inline elements, so its cost is the block's and not the file's.
+
+- **An id** is one to three groups of one to eight capitals joined by hyphens, then a number of up to four digits, with an
+  optional hyphen before it and an optional small letter after it: `MT-02`, `B174`, `REL-WIN-12b`.
+- **A tag** is a square bracket of 1 to 24 characters straight after the id, never a link: `[SHOULD]`.
+- **A separator** after the id is `·`, `:`, `.`, a dash or a hyphen, with a space after it.
+
+| Where | It is a finding when |
+| --- | --- |
+| an item of an unordered list | at least half the items open with an id, and two ids share their letters or one item has a tag |
+| a heading of level 2 to 4 | it opens with an id, and a tag or a separator follows |
+| a row of a table | the first cell of every body row is exactly an id |
+
+Numbered lists and task lists are left alone. In a table the sentence is the first column of words after the id: at least half its
+filled cells hold more than 20 characters outside code and paths, a wide character (Chinese, Japanese, Korean) counting as two.
+`findingsOf` gives the headings, items and rows in the page's order. A term that has the shape of an id (`SHA-256: how it is
+used` as a heading) is taken for one; it then stands in the margin, and no word is lost.
+
 ### Log lines
 
 `logHead` (`packages/core/src/log/head.ts`) says whether a line opens as a log's lines do, and where

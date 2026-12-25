@@ -193,7 +193,8 @@ export function markFindings(root: ParentNode & Node): void {
 /** Takes every mark out again: the page of another kind, element for element. */
 export function unmarkFindings(root: ParentNode): void {
   const split = new Set<Element>();
-  for (const wbr of root.querySelectorAll(`.${NAME_CLASS} + wbr`)) wbr.remove();
+  // Only a break put between two pieces: one with text before it is another's (long-runs.ts).
+  for (const wbr of root.querySelectorAll(`.${NAME_CLASS} + wbr`)) if (wbr.previousSibling === wbr.previousElementSibling) wbr.remove();
   for (const span of root.querySelectorAll(`.${NAME_CLASS}, ${PARTS}`)) {
     if (span.parentElement) split.add(span.parentElement);
     while (span.firstChild) span.before(span.firstChild);
