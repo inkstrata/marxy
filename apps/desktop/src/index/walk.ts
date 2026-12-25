@@ -19,6 +19,7 @@ import { noteContent, wantsContent, type ContentSignals } from '@marxy/core/src/
 import { derivesTranscript } from '@marxy/core';
 import { textOfHead } from '../document/encoding.ts';
 import { basename, dirname, joinPath, normalizePath, relativePath } from '@marxy/core/src/index-model/paths.ts';
+import type { Lent } from './nested.ts';
 
 /** Shell surface the index walk needs (`readDir`, byte reads for headings). */
 export interface IndexLoadShell {
@@ -48,12 +49,16 @@ export interface IndexWalk {
    * watch event can be judged by the same rules without walking again. Empty on a disabled walk.
    */
   readonly ignoreRules: readonly IgnoreRule[];
+  /** The text of each ignore file this walk went by, by its path. */
+  readonly ignoreTexts: ReadonlyMap<string, string>;
   /** The walk stopped at its directory budget: how many folders it listed before it did. */
   readonly stoppedAt?: number;
   /** The `skip` folders this walk met and left unlisted, for the notice that names them. */
   readonly skipped?: readonly string[];
   /** The folders the root's ignore files and the deny globs left out, outermost only: the tree watch leaves them out too. */
   readonly ignoredDirs?: readonly string[];
+  /** The folders in which those rules left out a file. */
+  readonly ignoredIn?: ReadonlySet<string>;
 }
 
 /** What a walk may not do: list more than `budget` directories, or list a folder in `skip`. */
@@ -62,6 +67,8 @@ export interface WalkLimits {
   readonly skip?: readonly string[];
   /** Aborted when the root is let go or a newer walk replaces this one: the walk rejects with the abort and reads no more. */
   readonly signal?: AbortSignal;
+  /** Folders another root has listed (`lentTo`): taken from it, and neither listed nor read here. */
+  readonly lent?: Lent;
 }
 
 function indexDisabled(shell: IndexLoadShell): boolean {
@@ -76,7 +83,7 @@ export async function loadIndex(
   previous?: IndexSnapshot,
 ): Promise<IndexWalk> {
   if (indexDisabled(shell)) {
-    return { entries: [], calls: 0, ignoreRules: [] };
+    return { entries: [], calls: 0, ignoreRules: [], ignoreTexts: new Map() };
   }
   const root = await detectIndexRootAsync(shell, openedPath);
   return walkRoot(shell, root, openedPath, openedBytes, previous);
@@ -100,7 +107,7 @@ export async function walkRoot(
   kinds: ReaderKinds = {},
 ): Promise<IndexWalk> {
   if (indexDisabled(shell)) {
-    return { entries: [], calls: 0, ignoreRules: [] };
+    return { entries: [], calls: 0, ignoreRules: [], ignoreTexts: new Map() };
   }
   let calls = 0;
   const counted: IndexLoadShell = {
@@ -120,13 +127,17 @@ export async function walkRoot(
   const { reader, ignoreTexts, stoppedAt, skipped } = await prefetchDirectoryReader(counted, root, deny, limits);
   limits.signal?.throwIfAborted();
   const ignoredDirs: string[] = [];
-  const candidates = collectFiles(root, reader, { extraRules: deny, ignoredDirs });
-  await detectContent(shell, candidates.map((c) => c.path));
+  const ignoredIn = new Set<string>();
+  const candidates = collectFiles(root, reader, { extraRules: deny, ignoredDirs, ignoredIn });
+  const lent = limits.lent?.entries;
+  // What a lent file's head says is known since the walk that read it.
+  await detectContent(shell, candidates.flatMap((c) => (lent?.has(c.path) ? [] : c.path)));
   const reusable = new Map<string, IndexEntry>();
   if (previous && previous.root === root) {
     const { fresh } = invalidateByMtime(previous, candidates);
     for (const entry of fresh) if (entry.kind === 'markdown' || derivesTranscript(entry.path)) reusable.set(entry.path, entry);
   }
+  for (const [path, entry] of lent ?? []) if (entry.kind === 'markdown' || derivesTranscript(path)) reusable.set(path, entry);
   const opened = openedPath === undefined ? undefined : normalizePath(openedPath);
   const withHeadings = await inPool(
     candidates,
@@ -159,7 +170,7 @@ export async function walkRoot(
     const kept = reusable.get(entry.path);
     return kept ? { ...entry, title: kept.title, headings: kept.headings } : entry;
   });
-  return { entries, notice: built.notice, calls, ignoreRules: ignoreRulesFrom(root, ignoreTexts), stoppedAt, skipped, ignoredDirs };
+  return { entries, notice: built.notice, calls, ignoreRules: ignoreRulesFrom(root, ignoreTexts), ignoreTexts, stoppedAt, skipped, ignoredDirs, ignoredIn };
 }
 
 /** `fn` over `items` with at most `limit` running at once; results in the order of `items`. */
@@ -256,7 +267,8 @@ async function prefetchDirectoryReader(
     }
     const key = queue[at]!;
     if (dirCache.has(key)) continue;
-    const stats = await shell.readDir(key);
+    const known = limits.lent?.listing.get(key);
+    const stats = known ?? (await shell.readDir(key));
     limits.signal?.throwIfAborted();
     const entries: WalkEntry[] = [];
     for (const stat of stats) {
@@ -270,6 +282,11 @@ async function prefetchDirectoryReader(
       });
     }
     dirCache.set(key, entries);
+    // A lent folder's listing names no ignore file: their texts come with it.
+    for (const name of known ? ['.gitignore', '.ignore'] : []) {
+      const text = limits.lent!.texts.get(joinPath(key, name));
+      if (text !== undefined) textCache.set(joinPath(key, name), text);
+    }
     // Read an ignore file only where this listing shows one.
     for (const entry of entries) {
       if (entry.isDir || (entry.name !== '.gitignore' && entry.name !== '.ignore')) continue;
