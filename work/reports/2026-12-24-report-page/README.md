@@ -12,7 +12,7 @@ rewritten in the drawer by a script. Every picture has its number in the bar at 
   outstanding work is more than a third shorter, and its six columns fit in a wide window.
 - **Tables still run to the right only.** Their left edge stays with the text.
 - **A table of findings that does not fit becomes a list of findings,** so severity and handling are never out of sight.
-- **Ids, dates and names never break;** a path breaks after a slash and nowhere else.
+- **Ids, dates and names in code never break;** a path breaks after a slash and nowhere else.
 - **The outline shows findings as id and sentence,** also those in lists and tables. In a long page it is open only where you are.
 - **No colour** says how bad a finding is. That needs the owner's word: see [For the owner](#for-the-owner).
 
@@ -48,7 +48,7 @@ Where they are looked for, in a page of the kind `report` only:
 
 Numbered lists and task lists are left alone: a number and a box are marks already.
 
-Counted over this repository's 690 Markdown files ([`count.mjs`](count.mjs)): 116 pages have findings, 905 as headings, 1,197 as
+Counted over this repository's 690 Markdown files of that morning ([`count.mjs`](count.mjs)): 116 pages have findings, 905 as headings, 1,197 as
 rows in 95 tables, 239 as items in 37 lists. So a setting for lists alone would have missed nine findings in ten. No `UTF-8`,
 `SHA-256` or `ISO-8601` was taken for one there. It can happen: a heading "SHA-256: how it is used", or a list that says what `F3` and
 `F4` do. The cost is a term in the margin, in the mono face, which reads well enough. No word is lost by it.
@@ -77,7 +77,7 @@ Rules:
 
 - **It hangs by the list marker's own rule** (`base.css`, "a mark hangs only as far as there is room"): the list indents by the
   part of the box the margin cannot hold, `max(0px, box − --marxy-room-start − --marxy-gutter / 2)`. At 620 px the text moves
-  in by what is missing: [1a at 620](pictures/1a-narrow.png). A remainder under 4 px is dropped, `round(down, …, 4px)`, or the text
+  in by what is missing: [1a at 620](pictures/1a-narrow.png), [at 1800](pictures/1a-wide.png). A remainder under 4 px is dropped, `round(down, …, 4px)`, or the text
   stands a hair off the paragraphs' edge, as `SEC-01` does in the [picture of several styles](pictures/1a-styles.png). A list inside another block or item indents by the whole box.
 - **The id is real text** in a box that floats at the start: `float: inline-start`, a negative start margin of its own width, a
   height one pixel under the line box so it can never push a second line. [The same page with the id left in the
@@ -90,7 +90,7 @@ Rules:
 
 **In a heading** the same: the id hangs, the heading's words start at the text's edge ([picture](pictures/1a-headings.png)). There
 it is all or nothing. When the margin cannot hold the whole box the id is run in before the tag
-([at 620](pictures/1a-headings-narrow.png)), because a heading must not start at an edge of its own. The id's size follows the
+([at 620](pictures/1a-headings-narrow.png); [at 1800](pictures/1a-headings-wide.png) it hangs), because a heading must not start at an edge of its own. The id's size follows the
 body, not the heading.
 
 **Ids in several styles** on one page each get this treatment, list by list: [picture](pictures/1a-styles.png). A separator is
@@ -131,13 +131,20 @@ scrolls sideways, and it is the same page as section 1. In 4b half the columns a
 | Part | Set as |
 | --- | --- |
 | Left column | the id, and under it the tag. As wide as the longest of the two, plus 14 px |
-| The second column's cell | the sentence: 17 px on 24, the text's colour |
-| Every other cell | under it in the table's order, 15 px on 22, secondary, after its column's name (13 px, faint) |
+| The sentence | 17 px on 24, the text's colour |
+| Every other cell | a named field, 15 px on 22, secondary, after its column's name (13 px, faint) |
 | Short cells | a run of cells of at most 20 characters each shares a line, 1.2em apart |
 | Empty cells | not shown |
 | Between rows | 9 px, a rule, 10 px |
 
-- **Which table:** a table of findings with three columns or more. With two there is nothing to gain, and it wraps.
+- **Which cell is the sentence:** the first column of words after the id that does not hold bracketed tags only. A column is of words when at least half of its
+  filled cells have more than 20 characters (a wide character counts as two). Of the 96 tables of findings that a simpler,
+  line-by-line count sees in this repository (the count above has 95), that is the second column 94 times and the third once, after a column of dates ([`count-sentence.mjs`](count-sentence.mjs)). With the tag or a date first:
+  [picture](pictures/4a-tag-first.png).
+- **Nothing changes places.** The sentence and the fields stand in the table's own order, so what is seen, read aloud and
+  copied is in one order. Only the id and the tag stand to the left.
+- **Which table:** a table of findings with three columns or more **and** a sentence. One without a column of words is a table of figures with
+  ids in front. It stays a table and scrolls, since numbers are read down a column (the 96th).
 - **Which column is the tag:** the first column after the id whose every filled cell is a bracketed tag of at most 12
   characters. When there is none, all are named fields. A column called "severity" with bare words is a named field too: its
   name stands before it.
@@ -198,7 +205,7 @@ the tag, a bar and a count, and cuts the sentence after a word or two.
 - **The row:** the id in the mono face, 0.9 of the row, faint; then the sentence in the text's colour. No tag, bar or count. The tooltip keeps them:
   `REL-04 [SHOULD] The workflow never checks… · 47 words`.
 - **The sentence** is the strong run the item opens with, less id and tag. When there is none, it is the item's text to its first full stop, at most 120
-  characters. In a table it is the second cell.
+  characters. In a table it is the cell section 4 calls the sentence; the rows of a table without one are not listed.
 - **Findings in lists and tables get rows** under the section they are in, one level deeper, in the page's order:
   [picture](pictures/6a-list.png). `Enter` goes to them as to a heading. They cannot be moved, promoted or folded, so those
   verbs are not offered.
@@ -218,17 +225,20 @@ the tag, a bar and a count, and cuts the sentence after a word or two.
 | --- | --- | --- | --- |
 | An id (`MT-02`) | never | never | never |
 | A date or range (`2026-11-26`, `221-229`) | never | never | never |
-| A name (`src-tauri`, `wide-tables.ts`) | never | at the hyphen, as today | never |
+| A name with a digit, dot or underscore (`wide-tables.ts`) | never | at the hyphen, as today | never |
+| A name of words only (`src-tauri`) | at the hyphen, as today: in plain text it cannot be told from `read-only` | at the hyphen, as today | never |
 | A path | after a slash | after a slash, as today | after a slash, as today |
 | A piece over 32 characters with no slash | anywhere, as today | as today | as today |
 
 ![7a](pictures/7a.png)
 
-- **Cells are the browser's,** so the pass marks them. A run without spaces that holds a slash, or a hyphen together with a digit, dot or underscore, is wrapped in
-  `span.marxy-name` (`white-space: nowrap`), with a `<wbr>` after each slash (`wbr` gets `white-space: normal`). A run with a piece over 32
-  characters is left alone, or it would hold the column open. In a code span the class goes on the span's text the same way.
-- **Paragraphs are the typesetter's.** `collectTokens` gives no break after a hyphen when a digit follows it and a digit or capital
-  stands before it. This one is for **every kind**: "30-" at the end of a line is wrong in an essay too. The aesthetics goldens move
+- **Cells are the browser's,** so the pass marks them. A run without spaces is wrapped in `span.marxy-name` (`white-space: nowrap`), with a `<wbr>`
+  after each slash (`wbr` gets `white-space: normal`), when it holds a slash, or a hyphen together with a digit, dot or underscore. **In a code
+  span any hyphen is enough,** so `src-tauri`, `web-shell` and `open-with` stay whole. A run with a piece over 32
+  characters is left alone, or it would hold the column open.
+- **Paragraphs are the typesetter's.** `collectTokens` gives no break after a hyphen that stands after a digit or a capital when the
+  text after it begins `/^(?:[A-Z]{1,8}-?){0,2}\d/`: a number, or one or two groups of capitals and then a number. So `MT-02`, `REL-WIN-12b`, `2026-11-26` and
+  `221-229` stay whole, and `CI-only` and `read-only` break as today. This one is for **every kind**: "30-" at the end of a line is wrong in an essay too. The aesthetics goldens move
   for the lines it touches, and the builder says which.
 
 ## Where it is built
@@ -245,7 +255,9 @@ need `span` and `wbr` through the sanitiser, which today drops both, and move ev
   removes none. It runs only when the pane's kind is `report`. Other kinds pay one comparison and their page is, element for element, what it was.
 - **When the kind changes after the mount** (the reader's *show as*, or `kinds.json` read late at launch: `decideLaunchKind`), the
   pass runs once over the mounted page where the kind is set. It is marked done by an attribute, so running it again does nothing. Away from
-  `report` the marks stay: they have no style there, and a `<wbr>` is a chance to break a path after a slash.
+  `report`, `unmarkFindings` takes the spans, classes and `<wbr>`s out again, so the page is what it would have been. Both ways the lines
+  already set are wrong: an id has joined or left the first line, and text nodes were split. So the lines are undone before the pass and set again after it, with
+  the typesetter's `relayout('theme')`, and `wide-tables.ts` measures again.
 - **A list cut by a reload:** a patch replaces whole top-level blocks, so a list is always judged whole.
 - **The sheet** is in `packages/theme/src/base.css` beside the rules it changes, each under `[data-marxy-kind="report"]` and with
   no more weight than the rule beside it, so that a theme's own rules still win.
@@ -283,7 +295,7 @@ The sheet is shared with docs, notes and changelogs, and so are `wide-tables.ts`
 - Tables, lists and headings of every other kind keep today's rules. No value they read is changed; the new ones are set under the
   report's own selector.
 - The outline of another kind has no finding rows and starts open, whatever its length.
-- The one change for all is the hyphen before a digit in a paragraph (section 7).
+- The one change for all is the hyphen inside an id, a date or a range in a paragraph (section 7).
 - The reader who does not want it has *show as*: the page as notes or as a document is set as those are.
 
 ## On paper
@@ -309,12 +321,12 @@ An HTML export writes the elements without the marks, as a copy does, and looks 
 One pull request each, each of use alone. The row F111 is closed by the last.
 
 1. **Tables** (S). Sections 3, 5, and the cells of 7: the sheet, and the pass with names only. Tests: a one-line row is 36 px and a header 32
-   at 20 on 30; the text after a table is on the half line; no cell of the four reports breaks but at a space or after a slash; a notes page with the same table is as before;
+   at 20 on 30; the text after a table is on the half line; in the cells of the four reports no code span, id, date or name with a digit, dot or underscore breaks but after a slash; a notes page with the same table is as before;
    `textContent` unchanged.
-2. **Findings** (M). Core's rule with its counts as a test, the marks for lists and headings, sections 1 and 2, the typesetter's
-   two changes (the hung id, the hyphen before a digit). Tests: text edge and ids' edge at 620, 1200 and 1800; the line box is 30; find `MT-02`,
+2. **Findings** (M). Core's rule with its counts as a test (`leadOf`, `findingsOf` and which column is the sentence), the marks for lists and headings, sections 1 and 2, the typesetter's
+   two changes (the hung id, the hyphen inside an id, a date or a range). Tests: `REL-WIN-12b` at every width of a paragraph; text edge and ids' edge at 620, 1200 and 1800; the line box is 30; find `MT-02`,
    copy an item, `j` over the list, `v`; a reload that adds a finding; *show as* to report and back.
-3. **The list form** (M). Section 4 and the print's own measuring. Tests: the table at 1800 is a table, at 620 a list; widening brings it back; every
+3. **The list form** (M). Section 4 and the print's own measuring. Tests: the table at 1800 is a table, at 620 a list; widening brings it back; `ID | Severity | Finding` has its sentence; a table of figures stays a table; every
    cell's text is on the screen's width; roles; the cell cursor.
 4. **The outline** (M). Section 6. Tests: rows for a heading, a list and a table; the filter by tag; 51 headings start closed but for one; the reader's
    choice stands after a scroll and a reload; a docs page starts open.

@@ -1,7 +1,7 @@
 // How the finding rule reads every Markdown page of the repository. node count.mjs <checkout>
 import { execSync } from 'node:child_process'; import { readFileSync } from 'node:fs'; import { pathToFileURL } from 'node:url';
 const root = process.argv[2]; const core = await import(pathToFileURL(root + '/packages/core/src/index.ts').href);
-const ID = /^[A-Z]{1,8}(?:-[A-Z]{1,8}){0,2}-?\d{1,4}[a-z]?(?!\w)/; const TAG = /^\s*\[[^\]\n]{1,24}\]/; const SEP = /^\s?[·:.\u2014-](?=\s)/;
+const ID = /^[A-Z]{1,8}(?:-[A-Z]{1,8}){0,2}-?\d{1,4}[a-z]?(?!\w)/; const TAG = /^\s*\[[^\]\n]{1,24}\]/; const SEP = /^\s?[·:.\u2013\u2014-](?=\s)/;
 const text = (n) => n.value ?? (n.children ?? []).map(text).join('');
 const files = execSync('git ls-files "*.md"', { cwd: root, encoding: 'utf8' }).trim().split('\n').filter((f) => !f.startsWith('fixtures/corpus'));
 const n = { pages: 0, lists: 0, items: 0, heads: 0, tables: 0, rows: 0, one: 0 }; const odd = new Map(); const pages = new Set(); let headsBySection = [];

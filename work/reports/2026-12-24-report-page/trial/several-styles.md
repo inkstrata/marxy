@@ -24,3 +24,15 @@ A page in the shape of a report, with `src/a.ts`, `src/b.ts:12`, `docs/c.md` and
 - UTF-8 is read as it stands.
 - A byte order mark is kept.
 - Line endings are never changed.
+
+## A table with the tag first, and one of figures
+
+| ID | Severity | Dates | Finding | Where |
+| --- | --- | --- | --- | --- |
+| WEB-01 | [BLOCKER] | 3 to 5 Dec | The first screen waits for a font that is never on the page, so nothing is painted for a second | `packages/theme/src/font-faces.ts:120-164` |
+| WEB-02 | [SHOULD] | 5 Dec | A held key opens the same file eleven times over and leaves eleven watchers behind it | `apps/desktop/src/document/open.ts:47` |
+
+| ID | Runs | Median | p95 | Worst |
+| --- | --- | --- | --- | --- |
+| WEB-01 | 40 | 212 ms | 340 ms | 1,204 ms |
+| WEB-02 | 40 | 18 ms | 22 ms | 61 ms |

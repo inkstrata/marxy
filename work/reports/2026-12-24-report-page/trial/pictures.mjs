@@ -22,7 +22,9 @@ export default async ({ boot, shot, plantText, open }) => {
     if (only && !only.includes(v.file)) continue;
     const doc = v.docs[0];
     const [w, h] = sizes[v.sizes[0]];
-    const page = await boot('README.md', { w, h, scale: v.scale ?? 1 });
+    let page;
+    // A busy machine can take longer to serve the first page than the scene waits.
+    for (let tries = 0; !page; tries++) page = await boot('README.md', { w, h, scale: v.scale ?? 1 }).catch((e) => { if (tries > 4) throw e; });
     if (v.css) {
       await page.addStyleTag({ content: v.css.map(sheet).join('\n') });
       await page.evaluate(`(${here('marks.js').replace(/^\/\/.*\n/, '')})(${JSON.stringify(v.opts ?? {})})`);

@@ -2,7 +2,7 @@
 (opts) => {
   const ID = /^[A-Z]{1,8}(?:-[A-Z]{1,8}){0,2}-?\d{1,4}[a-z]?(?![\w])/;
   const TAG = /^\s*\[([^\]\n]{1,24})\]/;
-  const SEP = /^\s?[·:.\u2014-](?=\s)/;
+  const SEP = /^\s?[·:.\u2013\u2014-](?=\s)/;
   const firstText = (el) => { let n = el.firstChild; while (n && n.nodeType === 1 && !/^(UL|OL|PRE|TABLE|IMG|INPUT|BR)$/.test(n.nodeName)) n = n.firstChild; return n && n.nodeType === 3 ? n : null; };
   const span = (cls, text) => { const s = document.createElement('span'); s.className = cls; s.textContent = text; return s; };
   const lead = (el) => { const t = firstText(el); if (!t) return null; const s = t.data.replace(/^\s+/, ''); const m = ID.exec(s); if (!m) return null; const rest = s.slice(m[0].length); const sep = SEP.exec(rest)?.[0] ?? ''; const tag = TAG.exec(rest); const after = t.parentNode.nodeName === 'CODE' && !rest ? t.parentNode.nextSibling : null; if (after?.nodeType === 3) after.data = after.data.replace(SEP, '').replace(/^\s+/, ''); return { t, id: m[0], sep, tag: tag?.[0] ?? '', rest: rest.slice(sep.length || (tag?.[0].length ?? 0)) }; };
@@ -31,16 +31,18 @@
       const ids = rows.length > 0 && whole.filter(Boolean).length === rows.length;
       table.dataset.cols = String(heads.length);
       if (ids) { table.dataset.marxyIds = String(Math.max(...whole.map((w) => w.length))); table.style.setProperty('--ids', table.dataset.marxyIds); }
+      const said = rows.length && ids ? heads.findIndex((_, i) => { if (i === 0) return false; const v = rows.map((r) => r.cells[i]?.textContent.trim() ?? '').filter(Boolean); return v.length > 0 && !v.every((x) => /^\[[^\]]{1,24}\]$/.test(x)) && v.filter((x) => x.length > 20).length * 2 >= v.length; }) : -1;
+      if (said > 0) table.dataset.says = String(said);
       for (const r of rows) [...r.cells].forEach((c, i) => {
-        c.dataset.head = heads[i] ?? '';
-        const txt = c.textContent.trim(); if (i > 1 && txt.length <= 20) c.classList.add('marxy-short');
+        c.dataset.head = heads[i] ?? ''; if (i === said) c.classList.add('marxy-says');
+        const txt = c.textContent.trim(); if (i > 0 && i !== said && txt.length <= 20) c.classList.add('marxy-short');
         if (/^\[[^\]]{1,24}\]$/.test(txt)) { c.classList.add('marxy-tagcell'); c.replaceChildren(span('marxy-tag', txt)); r.dataset.tag = txt.slice(1, -1); return; }
         if (ids && i === 0) { c.replaceChildren(span('marxy-id', txt)); return; }
         const w = document.createTreeWalker(c, NodeFilter.SHOW_TEXT); const ns = []; while (w.nextNode()) ns.push(w.currentNode);
         for (const n of ns) {
           const out = []; let from = 0;
           for (const m of n.data.matchAll(/[^\s]+/g)) {
-            const tok = m[0]; if (!(tok.includes('/') || (tok.includes('-') && /[\d._]/.test(tok)))) continue;
+            const tok = m[0]; if (!(tok.includes('/') || (tok.includes('-') && (/[\d._]/.test(tok) || n.parentElement.closest('code'))))) continue;
             const segs = tok.split(/(?<=\/)/); if (Math.max(...segs.map((s) => s.length)) > 32) continue;
             out.push(document.createTextNode(n.data.slice(from, m.index))); const s = span('marxy-name', '');
             segs.forEach((g, k) => { if (k) s.append(document.createElement('wbr')); s.append(g); }); out.push(s); from = m.index + tok.length;
