@@ -300,3 +300,204 @@ test('in a report’s table a name kept whole in pieces is still one name, marke
     await opened(app, ['/r/reviews/audit.md', '/r/src/app.ts']);
   });
 });
+
+/** What each paragraph of `FAR` names, one of them a path long enough to be cut at a line's end if it is told once the line is set. */
+const FAR_COUNT = 5000;
+const FAR_NAMES = (i) => [`src/a-long-folder-of-parts/and-one-more/app-${i}.ts:${(i % 300) + 1}`, 'docs/plan.md', 'src/app.ts:212'];
+const FAR_TEXT = Array.from({ length: FAR_COUNT }, (_, i) => `Paragraph ${i} of the page says at some length what ${FAR_NAMES(i)[0]} is for, and what docs/plan.md says of it, before it ends in \`src/app.ts:212\` once more.`);
+const FAR = { '/r/far.md': `# Far\n\n${FAR_TEXT.join('\n\n')}\n`, '/r/list.md': `# Far\n\n${FAR_TEXT.map((t) => `- ${t}`).join('\n')}\n` };
+const FAR_WANT = Array.from({ length: FAR_COUNT }, (_, i) => FAR_NAMES(i)).flat();
+
+// The rest of the page is held back, so what is counted is what the jump put in.
+const atFar = (path, fn) =>
+  inFreshPage({}, async (page) => {
+    await holdMount(page);
+    await bootTwoPanes(page, { files: { ...files, ...FAR }, open: [path] });
+    await page.evaluate(async () => {
+      const { pendingBlocks, stillArriving } = await import('/src/render/progressive.ts');
+      const doc = document.getElementById('doc');
+      while (stillArriving(doc) || doc.textContent.length + (pendingBlocks(doc)?.textContent.length ?? 0) < 700_000) await new Promise((r) => setTimeout(r, 20));
+    });
+    await fn(page);
+  });
+/** Of the page's paragraphs or items: which have a name told, and those whose names are not the three written there. */
+const toldIn = (page, what) =>
+  page.evaluate(([what, want]) => {
+    const out = { of: 0, told: 0, wrong: [] };
+    for (const [i, el] of [...document.querySelectorAll(`#doc ${what}`)].entries()) {
+      out.of++;
+      const names = [...el.querySelectorAll('[data-marxy-name]')].map((e) => e.textContent);
+      if (names.length > 0) out.told++;
+      if (names.length > 0 && names.join() !== want.slice(3 * i, 3 * i + 3).join()) out.wrong.push([i, ...names]);
+    }
+    return out;
+  }, [what, FAR_WANT]);
+
+test('a page opened far down has the names near that place at once, and any other when it comes near, whole', () =>
+  atFar('/r/far.md', async (page) => {
+    const now = await page.evaluate(([s, end]) => {
+      const { view } = window.__marxyHandle.panes().panes[0];
+      view.mountThrough(end);
+      const told = [...document.querySelectorAll('#doc p')].map((p) => p.querySelectorAll('[data-marxy-name]').length);
+      // Back up the page: the paragraphs there have their lines set as they come near.
+      document.querySelectorAll('#doc p')[1000].scrollIntoView();
+      return { paragraphs: told.length, middle: told[1000], last: told.at(-1), all: document.querySelectorAll(s).length };
+    }, [NAMES, FAR['/r/far.md'].length - 5]);
+    assert.deepEqual([now.paragraphs, now.last], [FAR_COUNT, 3], 'the page is in to its end, and the names there are told');
+    assert.ok(now.middle === 0 && now.all < FAR_WANT.length / 2, `${now.all} names told in the task that put ${now.paragraphs} paragraphs in`);
+    await until(page, () => document.querySelectorAll('#doc p')[1000].querySelectorAll('[data-marxy-name]').length === 3);
+    await page.evaluate(() => { window.__holdMount = false; });
+    await until(page, () => document.querySelectorAll('#doc p')[1001].querySelectorAll('[data-marxy-name="one"]').length === 2);
+    await page.locator('#doc p').nth(1001).locator('[data-marxy-name="one"]').last().click();
+    await until(page, () => window.__marxyHandle.panes().panes[1]?.path() === '/r/src/app.ts');
+    const { told, wrong } = await toldIn(page, 'p');
+    assert.deepEqual(wrong, [], 'no name is told in part, or twice');
+    assert.ok(told > 100, `${told} paragraphs told`);
+  }));
+
+test('a page that is one long list is told an item at a time', () =>
+  atFar('/r/list.md', async (page) => {
+    const now = await toldIn(page, 'li');
+    assert.ok(now.of === FAR_COUNT && now.told < 500, `${now.told} of ${now.of} items told as the page went up`);
+    await page.evaluate(() => document.querySelectorAll('#doc li')[3000].scrollIntoView());
+    await until(page, () => document.querySelectorAll('#doc li')[3000].querySelectorAll('[data-marxy-name="one"]').length === 2);
+    assert.deepEqual((await toldIn(page, 'li')).wrong, []);
+  }));
+
+test('names told late leave the reader’s selection on its words, and which way it runs', () =>
+  atFar('/r/far.md', async (page) => {
+    const want = await page.evaluate((end) => {
+      window.__marxyHandle.panes().panes[0].view.mountThrough(end);
+      const p = (i) => document.querySelectorAll('#doc p')[i];
+      // From inside a name of one paragraph up to inside a name of another, neither told yet.
+      const [a, b] = [p(2012).firstChild, p(2009).firstChild];
+      getSelection().setBaseAndExtent(a, a.data.indexOf('plan.md'), b, b.data.indexOf('parts'));
+      return { words: getSelection().toString(), told: p(2012).querySelectorAll('[data-marxy-name]').length };
+    }, FAR['/r/far.md'].length - 5);
+    assert.equal(want.told, 0);
+    assert.ok(want.words.startsWith('parts/') && want.words.endsWith('docs/'), want.words);
+    await page.evaluate(() => document.querySelectorAll('#doc p')[2010].scrollIntoView());
+    await until(page, () => [2009, 2012].every((i) => document.querySelectorAll('#doc p')[i].querySelectorAll('[data-marxy-name]').length === 3));
+    const got = await page.evaluate(() => {
+      const sel = getSelection();
+      const at = document.createRange();
+      at.setStart(sel.anchorNode, sel.anchorOffset);
+      return { words: sel.toString(), backwards: at.comparePoint(sel.focusNode, sel.focusOffset) < 0 };
+    });
+    assert.deepEqual(got, { words: want.words, backwards: true });
+  }));
+
+test('Find lands on a name that is told only as it lands, and keeps the match', () =>
+  atFar('/r/far.md', async (page) => {
+    await page.evaluate((end) => window.__marxyHandle.panes().panes[0].view.mountThrough(end), FAR['/r/far.md'].length - 5);
+    const words = `what ${FAR_NAMES(2010)[0]} is for`;
+    await page.keyboard.press(`${process.platform === 'darwin' ? 'Meta' : 'Control'}+f`);
+    await until(page, () => document.querySelector('.marxy-find input') !== null);
+    await page.keyboard.type(words);
+    await until(page, () => document.querySelector('.marxy-find-count')?.textContent === '1 of 1');
+    await until(page, () => document.querySelectorAll('#doc p')[2010].querySelectorAll('[data-marxy-name]').length === 3);
+    await until(page, (w) => {
+      const p = document.querySelectorAll('#doc p')[2010].getBoundingClientRect();
+      const found = window.CSS?.highlights ? [...(CSS.highlights.get('marxy-find-current') ?? [])].map((r) => r.toString().replace(/\s+/g, ' ')) : [w];
+      return p.top > 0 && p.bottom < innerHeight && found.length === 1 && found[0] === w;
+    }, words);
+  }));
+
+test('a report’s tables have their names told before they are cut into pieces, however far away', () =>
+  withApp({ files, open: [DOC] }, async (page) => {
+    const got = await page.evaluate(async () => {
+      const { createPageMarks } = await import('/src/view/page-marks.ts');
+      const { mountProgressively } = await import('/src/render/progressive.ts');
+      const host = document.createElement('div');
+      let kind = 'report';
+      let sets = 0;
+      const marks = createPageMarks(host, () => kind, () => true, async () => void sets++, () => undefined);
+      const put = (html) => {
+        const alone = document.createDocumentFragment();
+        const holder = document.createElement('div');
+        mountProgressively(holder, html, { thresholdBytes: Infinity });
+        alone.append(...holder.childNodes);
+        marks.entering(alone, true);
+        host.append(alone);
+      };
+      const table = '<table><tr><td>src/app-one.ts:12</td></tr></table>';
+      const names = () => [...host.querySelectorAll('[data-marxy-name]')].map((e) => `${e.textContent} ${e.querySelectorAll('.marxy-name').length}`);
+      put(table);
+      put('<p>In docs/plan.md.</p>');
+      const out = { first: names() };
+      marks.late.before([host.querySelector('p')]);
+      out.then = names();
+      // A page that turns out to be a report while a table of it is still to be told.
+      host.replaceChildren();
+      kind = null;
+      put(table);
+      out.none = names();
+      kind = 'report';
+      await marks.kindChanged();
+      out.changed = names();
+      return { ...out, sets };
+    });
+    assert.deepEqual(got, { first: ['src/app-one.ts:12 2'], then: ['src/app-one.ts:12 2', 'docs/plan.md 0'], none: [], changed: ['src/app-one.ts:12 2'], sets: 1 });
+  }));
+
+// Rows and lines are made again each time they come back to the screen. Each is a file of more than the screens it draws.
+const LOG_LINES = 70_000;
+const LINES = Array.from({ length: LOG_LINES }, (_, i) => `2026-12-24T09:00:00Z ERROR src/app.ts:${(i % 300) + 1} failed, see docs/plan.md and src/lost${i}.ts`);
+const WINDOWED = {
+  '/r/build.log': { text: `${LINES.join('\n')}\n`, row: '.marxy-lines-row' },
+  '/r/runs.csv': { text: `run,where,also\n${Array.from({ length: 9000 }, (_, i) => `${i},src/app.ts:${(i % 300) + 1},docs/plan.md and src/lost${i}.ts`).join('\n')}\n`, row: '.marxy-reading-table tbody tr[data-marxy-s]' },
+};
+for (const [path, { text, row }] of Object.entries(WINDOWED)) {
+  test(`a path in a row that scrolled away is a link each time it is back: ${path}`, () =>
+    withApp({ files: { ...files, [path]: text }, open: [path] }, async (page, app) => {
+      const first = row === '.marxy-lines-row' ? `${row}[data-marxy-s="0"]` : `${row}:has(td:first-child)[data-marxy-s="${'run,where,also\n'.length}"]`;
+      const isMarked = (s) => [...document.querySelectorAll(`${s} [data-marxy-name]`)].map((e) => `${e.textContent} ${e.getAttribute('data-marxy-name')}`).join() === 'src/app.ts:1 one,docs/plan.md one,src/lost0.ts ';
+      await app.until(isMarked, first);
+      const scroll = (to) => page.evaluate((y) => { window.__marxyHandle.panes().panes[0].view.scroller.scrollTop = y; }, to);
+      for (let back = 0; back < 3; back++) {
+        await scroll(90_000 + back * 9_000);
+        await app.absent(first);
+        await app.until((s) => document.querySelector(`${s} [data-marxy-name="one"]`), row);
+        await page.evaluate(([s, body]) => {
+          window.__drawn = null;
+          new MutationObserver((_, self) => {
+            const el = document.querySelector(s);
+            if (el === null) return;
+            self.disconnect();
+            window.__drawn = el.querySelectorAll('[data-marxy-name="one"][role="link"]').length;
+          }).observe(document.querySelector(body), { childList: true });
+        }, [first, row === '.marxy-lines-row' ? '[data-marxy-lines]' : '.marxy-reading-table tbody']);
+        await scroll(0);
+        await app.until(() => window.__drawn !== null);
+        assert.equal(await page.evaluate(() => window.__drawn), 2, 'marked in the task that draws it');
+      }
+      const held = await page.evaluate(() => document.querySelectorAll('#doc [data-marxy-name]').length);
+      assert.ok(held < 900, `${held} names on the page, of ${text.split('\n').length} rows`);
+      // A file that comes is a link in the rows on the page, and in those drawn again.
+      await page.evaluate(async () => {
+        await window.__marxyHandle.shell.writeFileAtomic('/r/src/lost0.ts', new TextEncoder().encode('x\n'));
+        window.__marxyHandle.index.applyEvents([{ kind: 'created', path: '/r/src/lost0.ts' }]);
+      });
+      await app.until((s) => document.querySelectorAll(`${s} [data-marxy-name="one"]`).length === 3, first);
+      await page.locator(`${first} [data-marxy-name="one"]`).first().click();
+      await opened(app, [path, '/r/src/app.ts']);
+      await page.locator(`${first} [data-marxy-name="one"]`).nth(1).click({ button: 'right' });
+      await app.present('.marxy-verb-menu');
+      assert.equal((await menu(page)).head, 'docs/plan.md');
+    }));
+}
+
+test('a table drawn whole and then sorted keeps its names, and asks only for those near the screen', () => {
+  const rows = Array.from({ length: 1500 }, (_, i) => `${i},src/app.ts:${(i % 300) + 1}`);
+  return withApp({ files: { ...files, '/r/some.csv': `run,where\n${rows.join('\n')}\n` }, open: ['/r/some.csv'] }, async (page, app) => {
+    const at = (n) => app.until((n) => { const tr = [...document.querySelectorAll('.marxy-reading-table tbody tr[data-marxy-s]')].at(n); return tr?.querySelector('[data-marxy-name="one"]')?.textContent; }, n).then(() => page.evaluate((n) => [...document.querySelectorAll('.marxy-reading-table tbody tr[data-marxy-s]')].at(n).cells[0].textContent, n));
+    assert.equal(await at(0), '0');
+    await page.locator('.marxy-reading-table thead th').first().click();
+    await app.until(() => document.querySelector('.marxy-reading-table tbody tr[data-marxy-s]').cells[0].textContent === '1499');
+    assert.equal(await at(0), '1499');
+    const count = await page.evaluate(() => [document.querySelectorAll('#doc [data-marxy-name]').length, document.querySelectorAll('#doc [data-marxy-name="one"]').length]);
+    assert.ok(count[0] === 1500 && count[1] < 400, count.join());
+    await page.evaluate(() => { const { scroller } = window.__marxyHandle.panes().panes[0].view; scroller.scrollTop = scroller.scrollHeight; });
+    assert.equal(await at(-1), '0');
+  });
+});

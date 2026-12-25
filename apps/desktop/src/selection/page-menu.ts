@@ -16,7 +16,7 @@ import { fileTypeOf } from '@marxy/core';
 import { followLinkFrom, followNameFrom, fromOf, linkHere, readLink, type Answer } from '../names/follow.ts';
 import { leadsTo, readName } from '../names/leads-to.ts';
 import { canAsk, cwdOf, LEADS } from '../names/marks.ts';
-import { NAME, WRITTEN } from '../names/written.ts';
+import { NAME, nameIn, WRITTEN } from '../names/written.ts';
 import { notify } from '../notices/index.ts';
 
 function rectHasPoint(rect: DOMRect, x: number, y: number): boolean {
@@ -76,7 +76,7 @@ function linkFileRows(handle: AppHandle, ctx: AppContext, taken: readonly VerbMe
  * part that can be selected, so `ctx` is its paragraph: its verbs are left out for a name that leads somewhere.
  */
 function nameMenuOf(handle: AppHandle, ctx: AppContext, el: Element, at: MenuAnchor): ContextMenu {
-  const written = el.textContent ?? '';
+  const written = nameIn(el);
   const from = handle.currentPath();
   const { names } = handle;
   const name = readName(written);

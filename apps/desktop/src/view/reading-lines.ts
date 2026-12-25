@@ -25,7 +25,7 @@ import { scanHeadings, type ScannedHeadings } from '@marxy/core/src/reading/head
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import type { ViewerFind } from '../viewers/types.ts';
 import type { NearNames } from '../names/marks.ts';
-import { tellNames } from '../names/written.ts';
+import { tellLineNames } from '../names/written.ts';
 
 /** A slice of finding or ranking holds the main thread about this long. */
 const SLICE_MS = 8;
@@ -201,7 +201,8 @@ export function mountLines(o: LinesOptions): LinesView {
     for (let k = first; k < last; k++) parts.push(lineHtml(lines, lineAtView(k)));
     template.innerHTML = parts.join('');
     // Rows are made again whenever they come back, so their names are told, and marked, with them.
-    tellNames(template.content);
+    // scale: the rows drawn, a screen and what is kept either side
+    for (const text of template.content.querySelectorAll('.marxy-lines-text')) tellLineNames(text);
     top.style.height = `${topPx}px`;
     bottom.style.height = `${bottomPx}px`;
     body.replaceChildren(top, template.content, bottom);

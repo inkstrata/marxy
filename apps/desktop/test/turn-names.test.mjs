@@ -54,6 +54,11 @@ const over = (path, body, fn, { place = true, ...more } = {}) =>
     if (place) await page.evaluate(() => window.__marxyHandle.index.ensureRoot('/r', { recent: true }));
     await fn(page, app);
   });
+const copied = (page) => page.evaluate(() => {
+  const data = new DataTransfer();
+  document.dispatchEvent(new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true }));
+  return data.getData('text/plain');
+});
 const marked = (app, n) => app.until(([s, n]) => document.querySelectorAll(`${s}:not([data-marxy-name=""])`).length === n, [NAMES, n]);
 
 test('the names in a session’s turns lead where its own folder says, and the rest is text', () =>
@@ -129,12 +134,7 @@ test('what is copied and found in a turn is its text', () =>
     await marked(app, 6);
     await page.evaluate(() => getSelection().selectAllChildren(document.querySelector('.marxy-derived-plain')));
     await page.keyboard.press(`${app.mod}+c`);
-    const copied = await page.evaluate(() => {
-      const data = new DataTransfer();
-      document.dispatchEvent(new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true }));
-      return data.getData('text/plain');
-    });
-    assert.equal(copied.trim().replace(/\s+/g, ' '), 'Why does src/app.ts:40 fail? See docs/plan.md and /r/src/app.ts:7 too.');
+    assert.equal((await copied(page)).trim().replace(/\s+/g, ' '), 'Why does src/app.ts:40 fail? See docs/plan.md and /r/src/app.ts:7 too.');
     await page.evaluate(() => getSelection().removeAllRanges());
     await page.keyboard.press(`${app.mod}+f`);
     await app.present('.marxy-find input');
@@ -208,4 +208,76 @@ test('in a big log read as lines a path opens beside at its line, however often 
     await app.present('.marxy-verb-menu');
     assert.equal((await menu(page)).head, 'src/app.ts');
   });
+});
+
+test('a path in a log line is one name whatever colours cut it, and what is copied and found is the line’s', () => {
+  const log = '/r/colours.log';
+  const [E, red, off] = ['\x1b', '\x1b[1;31m', '\x1b[0m'];
+  const lines = [
+    `see src/${red}other${off}/app.ts now`,
+    `open src/${red}app${off}.ts`,
+    // A search tool's own: the file, the colon and the line, each in its colour.
+    `${E}[35msrc/app.ts${off}${E}[36m:${off}${E}[32m212${off}${E}[36m:${off}const ${red}app${off}.ts`,
+    `é src/${red}app.ts:40 docs/plan.md, a${off}/index.ts`,
+    `${red}src/app.ts${off} and ${red}no${off}thing/here`,
+    `2026-12-24T09:00:00Z ${red}ERROR${off} src/app.ts:7`,
+    'src/app.ts:9:const n = 1;',
+  ];
+  const body = `${lines.join('\n')}\n${'2026-12-24T09:00:00Z INFO nothing to say in this line at all\n'.repeat(90_000)}`;
+  // Each piece of the cut path is a name of something else.
+  const files = { ...project, '/r/app.ts': code, '/r/other/app.ts': code, '/r/src/other/app.ts': code, [log]: body };
+  return over(log, body, async (page, app) => {
+    await app.present('.marxy-lines-row');
+    const names = () => page.evaluate(async (s) => {
+      const { nameIn } = await import('/src/names/written.ts');
+      return [...document.querySelectorAll(s)].map((e) => [nameIn(e), e.getAttribute('data-marxy-name'), e.getAttribute('title')]);
+    }, NAMES);
+    await marked(app, 10);
+    assert.deepEqual(await names(), [
+      ['src/other/app.ts', 'one', 'src/other/app.ts'],
+      ['src/app.ts', 'one', 'src/app.ts'],
+      ['src/app.ts:212', 'one', 'src/app.ts · line 212'], ['app.ts', 'one', 'r/app.ts'],
+      ['src/app.ts:40', 'one', 'src/app.ts · line 40'], ['docs/plan.md', 'one', 'docs/plan.md'], ['a/index.ts', 'one', 'a/index.ts'],
+      ['src/app.ts', 'one', 'src/app.ts'], ['nothing/here', '', null],
+      ['src/app.ts:7', 'one', 'src/app.ts · line 7'],
+      ['src/app.ts:9', 'one', 'src/app.ts · line 9'],
+    ]);
+    // The rows hold the file's text, sequences and all, and each piece that was cut says the bytes it holds.
+    assert.deepEqual(await page.evaluate(async (path) => {
+      const bytes = await window.__marxyHandle.shell.readFile(path);
+      const plain = (el) => {
+        const copy = el.cloneNode(true);
+        for (const g of copy.querySelectorAll('.marxy-invisible-glyph')) g.remove();
+        return copy.textContent;
+      };
+      const rows = [...document.querySelectorAll('.marxy-lines-text')].slice(0, 7);
+      return {
+        rows: rows.map(plain),
+        wrong: rows.flatMap((r) => [...r.querySelectorAll('[data-marxy-s]')]).filter((e) => new TextDecoder().decode(bytes.subarray(+e.dataset.marxyS, +e.dataset.marxyE)) !== plain(e)).map(plain),
+      };
+    }, log), { rows: lines, wrong: [] });
+    const selected = await page.evaluate(() => {
+      const sel = getSelection();
+      sel.selectAllChildren(document.querySelector('.marxy-lines-text'));
+      const text = sel.toString();
+      sel.removeAllRanges();
+      return text;
+    });
+    assert.equal(selected, lines[0].replaceAll(E, ''));
+    const matched = page.locator(NAMES).nth(2);
+    await matched.click();
+    await opened(app, [log, '/r/src/app.ts']);
+    await nearLine(page, app, 212);
+    await page.locator(NAMES).first().focus();
+    await page.keyboard.press('Enter');
+    await opened(app, [log, '/r/src/other/app.ts']);
+    await page.locator(NAMES).first().click({ button: 'right' });
+    await app.present('.marxy-verb-menu');
+    assert.equal((await menu(page)).head, 'src/other/app.ts');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press(`${app.mod}+f`);
+    await app.present('.marxy-find input');
+    await page.keyboard.type('open src/');
+    await app.until(() => document.querySelector('.marxy-find-count')?.textContent === '1 of 1');
+  }, { files });
 });

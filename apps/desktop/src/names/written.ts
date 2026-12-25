@@ -1,8 +1,9 @@
 // The names a page's author wrote in its text: a path, a path with a line, a file's name, in a code span or in plain words.
 // This is their shape alone, told of each block just before it goes on the page (view/page-marks.ts), so that a page costs
 // what is put on it and nothing on it moves later: a code span that reads as a name takes an attribute, and one in plain
-// words is put in a `span` of its own with it, which changes no character and draws nothing. Where each leads is asked once
+// words is put in a `span` of its own with it, which changes no character and draws nothing. Blocks put in a whole page at once are told a little later (late.ts). Where each leads is asked once
 // it is near the screen (marks.ts).
+import { ANSI_ESC_CLASS } from '@marxy/core/src/log/ansi.ts';
 import { LONG_RUN_CLASS } from '../render/long-runs.ts';
 import { readName } from './leads-to.ts';
 
@@ -33,6 +34,9 @@ const SIGN = /[\\/]|\.[A-Za-z]/g;
 /** In plain words an ending starts with a letter (`0.3` is a number), and a full stop after a name is the sentence's. */
 const IN_WORDS = /[\\/]|\.[A-Za-z][A-Za-z0-9]{0,11}(?:[:#]|$)/;
 
+/** A file and its line with more text run on to them, as a search tool prints a match (`app.ts:12:const n`): the name ends at the line. */
+const MATCHED = /\.[A-Za-z][A-Za-z0-9]{0,11}:\d+(?::\d+)?(?=:)/;
+
 /** Where the names in a stretch of plain words are: pairs of offsets, start and end. */
 export function namesIn(text: string): number[] {
   const out: number[] = [];
@@ -48,6 +52,8 @@ export function namesIn(text: string): number[] {
     if (past - start > 1024) continue;
     let end = past;
     while (end > start && '.:!?…'.includes(text[end - 1]!)) end--;
+    const matched = MATCHED.exec(text.slice(start, end));
+    if (matched !== null) end = start + matched.index + matched[0].length;
     const word = text.slice(start, end);
     if (word.length > 2 && IN_WORDS.test(word) && !word.includes('@') && readsAsName(word)) out.push(start, end);
   }
@@ -64,13 +70,17 @@ function goesOn(node: Text, from: number, to: number): boolean {
   return node.nextSibling?.nodeName === 'WBR' && !/[^.:!?…]/.test(node.data.slice(to));
 }
 
+/** Told of a text node about to be cut: what it returns is called with the pieces that took its place. */
+export type Cutting = (node: Text) => ((pieces: readonly Text[]) => void) | undefined;
+
 /**
  * Tells the names written under `root`: blocks about to go on the page, or a piece of one. Blocks told already (a change
- * put them among those still to come) are left as they are, answers and all.
+ * put them among those still to come) are left as they are, answers and all. `cutting` is for a piece that is on the page
+ * (late.ts).
  */
-export function tellNames(root: ParentNode): void {
+export function tellNames(root: ParentNode, cutting?: Cutting): void {
   const doc = root instanceof Document ? root : root.ownerDocument;
-  if (doc === null) return;
+  if (doc === null || (root instanceof Element && root.closest(NOT_HERE) !== null)) return;
   // scale: each piece of the page once, as it goes on it
   for (const code of root.querySelectorAll('code')) {
     if (!code.hasAttribute(NAME) && readsAsName(code.textContent ?? '') && code.closest(NOT_HERE) === null) code.setAttribute(NAME, '');
@@ -96,6 +106,97 @@ export function tellNames(root: ParentNode): void {
     }
     if (from === 0) continue;
     if (from < text.length) parts.append(text.slice(from));
+    const cut = cutting?.(node);
+    const pieces = cut && [...parts.childNodes].map((n) => (n.firstChild ?? n) as Text);
     node.replaceWith(parts);
+    if (pieces) cut(pieces);
   }
+}
+
+/** The name `el` holds, as it is read on the page: a colour a terminal changed inside it left its sequence there, out of sight. */
+export function nameIn(el: Element): string {
+  if (el.querySelector(`:scope > .${ANSI_ESC_CLASS}`) === null) return el.textContent ?? '';
+  let name = '';
+  for (const node of el.childNodes) if (!isEscape(node)) name += node.textContent ?? '';
+  return name;
+}
+
+const isEscape = (node: Node): boolean => node instanceof Element && node.classList.contains(ANSI_ESC_CLASS);
+
+/**
+ * Tells the names in `line`, the text of one line of a big file (core's `lineHtml`). A program that colours its output may
+ * change colour inside a path (a match in it, its last part, the line after it), so a line with colours is read whole, over
+ * the pieces they cut it into, and a name in several of them has its `span` around them all. Its time and its level are
+ * no part of a name.
+ */
+export function tellLineNames(line: Element): void {
+  if (line.querySelector(`:scope > .${ANSI_ESC_CLASS}`) === null) return tellNames(line);
+  const runs: { text: string; readonly pieces: { readonly node: Text; readonly at: number }[] }[] = [{ text: '', pieces: [] }];
+  for (const child of line.childNodes) {
+    if (isEscape(child)) continue;
+    const node = child instanceof Text ? child : child.firstChild;
+    if (!(node instanceof Text) || (child instanceof Element && child.matches('.marxy-lines-time, .marxy-lines-level'))) {
+      runs.push({ text: '', pieces: [] });
+      continue;
+    }
+    const run = runs.at(-1)!;
+    run.pieces.push({ node, at: run.text.length });
+    run.text += node.data;
+  }
+  for (const { text, pieces } of runs) {
+    const at = namesIn(text);
+    // The last first: a cut leaves what stands before it where it was.
+    for (let i = at.length - 2; i >= 0; i -= 2) {
+      const [from, to] = [at[i]!, at[i + 1]!];
+      const first = pieces.findLast((p) => p.at <= from)!;
+      const last = pieces.findLast((p) => p.at < to)!;
+      const span = line.ownerDocument.createElement('span');
+      span.className = WRITTEN;
+      span.setAttribute(NAME, '');
+      if (first === last) {
+        const name = first.node.splitText(from - first.at);
+        name.splitText(to - from);
+        name.replaceWith(span);
+        span.append(name);
+        continue;
+      }
+      if (!canCut(first.node) || !canCut(last.node)) continue;
+      cutPiece(last.node, to - last.at);
+      const start = cutPiece(first.node, from - first.at);
+      const end = pieceOf(last.node);
+      start.before(span);
+      while (span.lastChild !== end) span.append(span.nextSibling!);
+    }
+  }
+}
+
+/** The child of the line that holds `node`: a coloured span, or the text itself. */
+const pieceOf = (node: Text): ChildNode => (node.parentElement!.classList.contains('marxy-lines-text') ? node : node.parentElement!);
+
+const utf8Length = (text: string): number => new TextEncoder().encode(text).length;
+
+/** Whether the bytes a coloured piece says it holds can be shared out by its characters: not where some were no UTF-8. */
+function canCut(node: Text): boolean {
+  const piece = pieceOf(node);
+  if (!(piece instanceof Element) || !piece.hasAttribute('data-marxy-s')) return true;
+  return Number(piece.getAttribute('data-marxy-e')) - Number(piece.getAttribute('data-marxy-s')) === utf8Length(piece.textContent ?? '');
+}
+
+/** Cuts the piece holding `node` at `offset` of its text, each part keeping its colour and its own bytes; returns the part from there on. */
+function cutPiece(node: Text, offset: number): ChildNode {
+  const piece = pieceOf(node);
+  if (offset === 0) return piece;
+  if (!(piece instanceof Element)) return offset < node.length ? node.splitText(offset) : piece;
+  if (offset === node.length) return piece;
+  const rest = piece.cloneNode(false) as Element;
+  // What follows in it goes along: a name told before this one.
+  node.splitText(offset);
+  while (node.nextSibling !== null) rest.append(node.nextSibling);
+  if (piece.hasAttribute('data-marxy-s')) {
+    const mid = String(Number(piece.getAttribute('data-marxy-s')) + utf8Length(node.data));
+    piece.setAttribute('data-marxy-e', mid);
+    rest.setAttribute('data-marxy-s', mid);
+  }
+  piece.after(rest);
+  return rest;
 }

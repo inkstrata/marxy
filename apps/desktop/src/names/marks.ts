@@ -5,14 +5,15 @@
 // goes stale with the index, so a changed index has the names near the screen asked again.
 //
 // Which names are near is asked of the browser for a page that is all there (`mark`). A page that knows it itself says so
-// (`near`): one that holds only the rows near the screen, drawn again as it scrolls, or a session, too long to watch each
+// (`near`): one whose rows are drawn again as it scrolls (a big table, a big text), or a session, too long to watch each
 // of its parts. Rows drawn again take the answers already had, as they are drawn.
 import { basename, fileTypeOf } from '@marxy/core';
 import { runSliced } from '../scheduler/index.ts';
 import { whenIdle } from '../startup/idle-work.ts';
 import { fromSoon, type Names } from './follow.ts';
 import { leadsTo, readName, whereOf, type FilesHere, type From, type Lead, type WrittenName } from './leads-to.ts';
-import { NAME } from './written.ts';
+import type { LateNames } from './late.ts';
+import { NAME, nameIn } from './written.ts';
 
 /** A name that is known to lead somewhere. */
 export const LEADS = `[${NAME}="one"], [${NAME}="several"]`;
@@ -23,7 +24,7 @@ export const LEADS = `[${NAME}="one"], [${NAME}="several"]`;
  */
 export function canAsk(el: Element): boolean {
   if (el.matches(LEADS)) return true;
-  const path = readName(el.textContent ?? '')?.path ?? '';
+  const path = readName(nameIn(el))?.path ?? '';
   return el.hasAttribute(NAME) && (/[\\/]/.test(path) || fileTypeOf(path) !== undefined);
 }
 
@@ -54,8 +55,8 @@ export interface NearNames {
 }
 
 export interface NameMarks {
-  /** Marks the names of `article`, the page of `file`, from now on: again after each change of the page. */
-  mark(article: HTMLElement, file: string): void;
+  /** Marks the names of `article`, the page of `file`, from now on: again after each change of the page. `late` has those still to be told. */
+  mark(article: HTMLElement, file: string, late?: Pick<LateNames, 'owed' | 'tell'>): void;
   /** The names under `root`, part of the page of `file`, whose parts near the screen are what `near` says they are. */
   near(root: HTMLElement, file: string, near: () => readonly Element[]): NearNames;
   destroy(): void;
@@ -147,7 +148,7 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
             continue;
           }
           const { el, cwd } = queue.pop()!;
-          const text = el.textContent ?? '';
+          const text = nameIn(el);
           const key = keyOf(cwd, text);
           let mark = page.answers.get(key);
           if (mark === undefined) {
@@ -183,9 +184,11 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
   });
 
   return {
-    mark(article, file) {
+    mark(article, file, late) {
       close(article);
       if (typeof IntersectionObserver === 'undefined') return;
+      // What is still to be told is watched as the names in it would be, and told when it comes near.
+      const untold = new Set(late?.owed());
       // A page that says itself what is near has its names asked about already.
       for (const root of pages.keys()) if (article.contains(root)) return;
       const units = new Map<Element, HTMLElement[]>();
@@ -195,7 +198,7 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
         if (held) held.push(el);
         else units.set(unit, [el]);
       }
-      if (units.size === 0) return;
+      if (units.size + untold.size === 0) return;
       const observer = new IntersectionObserver(
         (entries) => {
           for (const { target, isIntersecting } of entries) {
@@ -207,11 +210,17 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
         },
         { rootMargin: '100% 0px' },
       );
+      const namesOf = (unit: Element): Iterable<HTMLElement> => {
+        if (!untold.has(unit)) return units.get(unit)!;
+        late!.tell(unit);
+        return unit.querySelectorAll<HTMLElement>(`[${NAME}]`);
+      };
       const watch = (): void => {
         observer.disconnect();
         for (const unit of units.keys()) observer.observe(unit);
+        for (const unit of untold) observer.observe(unit);
       };
-      const page = pageOf({ file, namesOf: (unit) => units.get(unit)!, again: watch, off: () => observer.disconnect() });
+      const page = pageOf({ file, namesOf, again: watch, off: () => observer.disconnect() });
       pages.set(article, page);
       watch();
     },
@@ -237,7 +246,7 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
           const cwd = cwdOf(unit);
           let ask = false;
           for (const el of page.namesOf(unit)) {
-            const mark = page.answers.get(keyOf(cwd, el.textContent ?? ''));
+            const mark = page.answers.get(keyOf(cwd, nameIn(el)));
             if (mark === undefined) ask = true;
             else put(el, mark);
           }

@@ -28,7 +28,7 @@ import { readLink, type Names } from '../names/follow.ts';
 import { goToLink, goToName, type Opening } from '../names/go.ts';
 import { hasScheme } from '../names/link-target.ts';
 import { LEADS } from '../names/marks.ts';
-import { NAME } from '../names/written.ts';
+import { NAME, nameIn } from '../names/written.ts';
 import type { NodeMap } from '../render/post.ts';
 import {
   blockAt,
@@ -599,7 +599,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     const panes = panesNow();
     if (!path) return;
     const beside = panes !== undefined && splitRefusal(panes) === null;
-    await goToName(opts.names, path, el.textContent ?? '', { at: el, open: (to) => openLink(record, to, beside && to.open !== record.target.currentPath()) });
+    await goToName(opts.names, path, nameIn(el), { at: el, open: (to) => openLink(record, to, beside && to.open !== record.target.currentPath()) });
   };
 
   /** What a followed link came to, opened from `record`'s page: here, with Back to it, or beside. */
