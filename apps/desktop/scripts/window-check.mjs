@@ -3,7 +3,7 @@
 // `pnpm --filter @marxy/desktop check:tauri` runs it there, on the built app or the one named after it; on Windows that
 // command is tauri-check.mjs, which drives WebView2 through many more. Prints PASS or FAIL for each case and ends with the
 // number that failed; MARXY_CHECK_SHOTS names a folder for a picture of each. The window has a data folder of its own, and
-// nothing of the reader's is read or written.
+// nothing of the reader's is read or written, but on macOS the clipboard: a line of the run's own is left in it.
 //
 // A driver (window-linux.mjs, window-mac.mjs) gives the window; keys are the system's own on both, never made in the page.
 import { spawn } from 'node:child_process';
@@ -141,8 +141,8 @@ export const CASES = [
       const cursor = await until(() => m.ev(() => !!document.querySelector('[data-marxy-pane="0"] .marxy-cursor')));
       need(cursor, 'j put the cursor on no part');
       await m.press('c');
-      const copied = await until(() => m.desk.clipboard(), (t) => t !== '');
-      need(copied === 'The first page.', `the clipboard holds ${quote(copied)}`);
+      const copied = await until(() => m.desk.clipboard(), (t) => t === m.first);
+      need(copied === m.first, `the clipboard holds ${quote(copied)}`);
     },
   ],
   [
@@ -292,8 +292,10 @@ const PNG = fileURLToPath(new URL('../src-tauri/icons/128x128.png', import.meta.
 function writeFiles(root) {
   const folder = join(root, 'log');
   mkdirSync(folder);
+  // New each time: the clipboard may still hold what the last run copied.
+  const first = `The first page, ${Date.now()}.`;
   const files = {
-    'start.md': '# Harbour log\n\nThe first page.\n',
+    'start.md': `# Harbour log\n\n${first}\n`,
     'found.md': '# Found\n\nA quillwort by the slip.\n',
     'release.json': '{ "name": "tidemark", "parts": [1, 2, 3] }\n',
     'crlf.md': utf8WithBom('# Crlf\r\n\r\nsecond line\r\n'),
@@ -309,7 +311,7 @@ function writeFiles(root) {
   copyFileSync(PNG, join(folder, 'mark.png'));
   const outside = join(root, 'outside.txt');
   writeFileSync(outside, 'never opened');
-  return { folder, outside };
+  return { folder, outside, first };
 }
 
 /** Runs the cases whose names hold `only` on the app at `exe`; the number that failed. */
