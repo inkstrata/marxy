@@ -21,6 +21,7 @@
 import { isDeniedName } from '@marxy/core/src/index-model/deny.ts';
 import { denyRulesFor } from '@marxy/core/src/index-model/collection.ts';
 import { isIgnored } from '@marxy/core/src/index-model/ignore.ts';
+import { otherSpellings } from '@marxy/core/src/index-model/paths.ts';
 import { remap, type PathMove } from '../files/moved.ts';
 
 /** At most this many versions of one file. */
@@ -198,7 +199,8 @@ export interface VersionStore {
   /**
    * A file or folder moved: the copies of each file under `move.from` are filed again under its new path (the key is made
    * from the path), copy first and the old record emptied last, so a failure part way leaves the copies where they were.
-   * A file whose new path already has copies of its own is left as it is and named in `refused`: nothing is overwritten.
+   * A file whose new path already has copies of its own is left as it is and named in `refused`: nothing is overwritten. A
+   * file found under two spellings of its name (a move said `again` between them) has the copies of both put together.
    */
   move(move: PathMove): Promise<{ readonly moved: number; readonly refused: readonly string[]; readonly errors: readonly unknown[] }>;
   /** Every file with versions whose manifest this store reads, with its versions newest first (no slot is read). */
@@ -491,6 +493,43 @@ export function createVersionStore(io: VersionsIo, opts: VersionStoreOptions = {
     return { dropped, errors };
   }
 
+  /**
+   * The copies of `from` filed with those of `into`, in the order they were kept and within the limits, oldest dropped first. The
+   * bytes go into slots nothing names, then the record, then the old one is emptied: a failure part way loses neither.
+   */
+  async function join(data: string, from: { readonly key: string; readonly manifest: Manifest }, into: { readonly key: string; readonly manifest: Manifest }): Promise<void> {
+    const { manifest: m } = into;
+    const theirs = new Set<VersionEntry>(from.manifest.versions);
+    const all = [...m.versions, ...from.manifest.versions].sort((a, b) => a.time - b.time);
+    const used = slotsOf(m.versions);
+    const slotFor = new Map([...m.versions].map((v) => [v.hash, v.slot]));
+    const versions: VersionEntry[] = [];
+    let next = m.next;
+    for (const v of withinLimits(all, io.now(), 0)) {
+      let slot = theirs.has(v) ? slotFor.get(v.hash) : v.slot;
+      if (slot === undefined) {
+        slot = 1;
+        while (used.has(slot)) slot++;
+        // Every slot is taken by copies kept until this one is written: the older record stays as it is, and nothing is lost.
+        if (slot > VERSIONS_SLOTS_MAX) throw new Error('no slot is free for the copies kept under another spelling of the name');
+        let bytes: Uint8Array;
+        try {
+          bytes = await io.readFile(slotPath(data, from.key, v.slot));
+        } catch (error) {
+          if (isNotFound(error)) continue;
+          throw error;
+        }
+        await io.writeFileAtomic(slotPath(data, into.key, slot), bytes);
+        used.add(slot);
+        slotFor.set(v.hash, slot);
+      }
+      versions.push({ ...v, id: next++, slot });
+    }
+    const saved = Math.max(m.saved ?? 0, from.manifest.saved ?? 0);
+    await commitDrop(data, into.key, m, { path: m.path, next, saved: saved === 0 ? null : saved, versions });
+    await clearKey(data, from.key, from.manifest.path, slotsOf(from.manifest.versions), 0);
+  }
+
   async function clearKey(data: string, key: string, path: string | null, slots: Iterable<number>, count: number): Promise<number> {
     // The manifest first: once it names nothing, no slot is a version any more, even if emptying one fails.
     await io.writeFileAtomic(manifestPath(data, key), formatManifest({ path: path ?? '', next: 1, saved: null, versions: [] }));
@@ -772,7 +811,11 @@ export function createVersionStore(io: VersionsIo, opts: VersionStoreOptions = {
               const target = await versionsKey(to);
               const there = await readManifest(data, target);
               if (there.kind === 'ok' && there.manifest.versions.length > 0) {
-                refused.push(to);
+                // One file under two spellings (files/spelling.ts): the copies under both are its copies.
+                if (move.again === true && otherSpellings(to, [before.path]).length > 0 && there.manifest.path === to) {
+                  await join(data, { key, manifest: before }, { key: target, manifest: there.manifest });
+                  moved++;
+                } else refused.push(to);
                 continue;
               }
               // A damaged or newer record at the new key is not ours to replace.

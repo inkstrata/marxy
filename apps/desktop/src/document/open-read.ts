@@ -73,7 +73,7 @@ export function createReading(c: OpenCtx) {
     const shown = claimed ?? (glance ? null : deps.stores?.held(file)) ?? null;
     // Every open passes here (launch, a link, history, the restored layout, a drop): the shell reads only what the
     // reader opened, so it is told before the first read. A refusal is the read's to report.
-    if (!untitled && !isArchiveEntry(file) && !glance) await shell.markOpened?.(file).catch(() => undefined);
+    if (!untitled && !isArchiveEntry(file) && !glance && s.marked !== file) await shell.markOpened?.(file).catch(() => undefined);
     // Read as › Bytes: the floor's card and the bytes, never read whole, whatever another pane holds.
     if (!untitled && !isArchiveEntry(file) && bytesChosen(file)) {
       await applying;

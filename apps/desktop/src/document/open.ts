@@ -21,6 +21,7 @@ import type { RenderedView } from '../view/rendered-view.ts';
 import type { DocumentWatch } from './live-reload.ts';
 import type { PaneViewer } from '../viewers/types.ts';
 import { WORKING } from '../render/working.ts';
+import type { Spelling } from '../files/spelling.ts';
 import type { StoreRegistry } from './registry.ts';
 import { type DocumentSnapshot, type DocumentStore } from './store.ts';
 import { isUntitled } from './untitled.ts';
@@ -108,6 +109,8 @@ export interface OpenPathDeps {
   sliced?(): boolean;
   /** A file the pane shows as a viewer (a picture, a PDF) was renamed by another program: what is kept for it follows (`files/moved.ts`). */
   pathMoved?(from: string, to: string, again?: boolean): Promise<unknown>;
+  /** Spells what is opened as the disk writes it (`files/spelling.ts`); without it a path is opened as it is asked for. */
+  readonly spelling?: Spelling;
   /** Every batch a viewer's watch hears (`files/heard.ts`). */
   heard?(events: readonly WatchEvent[]): void;
   /** This open path's document titles the window (the focused pane's); unset, it always does. */
@@ -231,6 +234,14 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
     // covered exactly this; typing after it is new, and is asked about again.
     s.typedBase = s.current ? { store: s.current, version: s.current.snapshot().version, views: new Map(c.viewsOf(s.current).map((v) => [v, sourceHeld(v)])) } : null;
     const openPath = currentPath();
+    s.marked = null;
+    if (deps.spelling && file !== openPath && !s.glance && !isUntitled(file) && !isArchiveEntry(file) && !isAppPage(file)) {
+      // Before anything is looked up under it: the place, the notes and the rest are under the disk's spelling.
+      file = await deps.spelling.opened(file);
+      s.marked = file;
+      if (s.closed) return false;
+    }
+    s.openedAs = file;
     // An app page asked for at another address of the page already shown answers in place: nothing is read or drawn again.
     if (!again && !at && isAppPage(file) && openPath !== null && file !== openPath && s.viewing === openPath && view.viewer()?.retarget?.(file)) {
       s.viewing = file;
@@ -369,7 +380,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
           return;
         }
         // Only once `file` is on screen: after a confirmed "Save and open" too, never on the old document.
-        if (currentPath() === file) opts?.onLanded?.();
+        if (currentPath() === s.openedAs) opts?.onLanded?.();
       };
       return serially(async () => {
         // Asked past while it waited for the open before it: the reader never saw this one, and nothing is read for it.
@@ -432,7 +443,7 @@ export function createOpenPath(deps: OpenPathDeps): OpenPath {
       serially(async () => {
         s.glance = opts?.glance ?? null;
         await openAsking(file, opts?.at, opts?.scratch);
-        if (currentPath() === file) opts?.onLanded?.();
+        if (currentPath() === s.openedAs) opts?.onLanded?.();
       }),
     currentPath,
     store: () => s.current,

@@ -122,7 +122,8 @@ export function moveStoredPositions(
   const positions = { ...envelope.positions };
   for (const key of stale) delete positions[key];
   for (const [key] of moves) delete positions[key];
-  for (const [key, next] of moves) positions[next] = envelope.positions[key]!;
+  // Two spellings of one file can each have kept a place: the later one is where the reader was.
+  for (const [key, next] of moves) if (!(positions[next] && positions[next].at > envelope.positions[key]!.at)) positions[next] = envelope.positions[key]!;
   return { ...envelope, positions };
 }
 
