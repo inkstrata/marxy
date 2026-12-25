@@ -76,6 +76,8 @@ export interface TypesetOptions {
    * matches are Ranges placed from a walk of the text nodes): every paragraph is then set in place. Polled per batch.
    */
   readonly inPlace?: () => boolean;
+  /** Called with the paragraphs a pass is about to read and set: the last moment to write what must be in their text while it is whole. */
+  readonly beforeSet?: (paragraphs: readonly HTMLElement[]) => void;
 }
 
 export interface TypesetStats {
@@ -655,6 +657,7 @@ export function attach(article: HTMLElement, opts: TypesetOptions): TypesetContr
     // Changes made by someone else before this batch are handled first; this batch's own writes
     // (breaks, hang, reverts) are dropped from the change watcher below once it is done.
     resetChanged(changes?.takeRecords() ?? []);
+    opts.beforeSet?.(paragraphs);
     const candidates = paragraphs.map(candidate).filter((x): x is Candidate => x !== null);
     // Read in the native layout the candidates were just measured in: no layout of its own.
     // scale: the batch's candidates, reads only, so one layout

@@ -5,7 +5,9 @@ import { lfLinesOf } from '../util/text.ts';
 /** Whether `bytes` open like a message: a run of header lines that names a sender and something only mail carries. */
 export function looksLikeMessage(head: Uint8Array): boolean {
   let text = '';
-  for (const b of head.subarray(0, 8192)) text += String.fromCharCode(b);
+  // A byte-order mark before the first header is no part of it.
+  const start = head[0] === 0xef && head[1] === 0xbb && head[2] === 0xbf ? 3 : 0;
+  for (const b of head.subarray(start, 8192)) text += String.fromCharCode(b);
   const block = text.split(/\r?\n\r?\n/, 1)[0] ?? '';
   const lines = lfLinesOf(block);
   if (lines.length < 3) return false;

@@ -65,6 +65,9 @@ came to be and bind nobody.
   the Side. What is only being seen (a look tried, Before, day or night) writes nothing. (12 Dec 2026)
 - A look saved from a page a rule gives its look stays on that page: the rule takes the new look, and the window keeps
   what it wears. (12 Dec 2026)
+- While a look paints the page, its size, measure, theme and light or dark are the look's. Every key and command for them
+  changes whichever paints the page, Settings offers no control for what the look has set, and a theme chosen takes the
+  page back. Nothing is written to `config.toml` that the page does not show. (25 Dec 2026)
 - A page of a heavy file is never styled again for something only being shown: its screen stands in for it. (24 Dec 2026)
 - One chord means one thing in one place. Every command's chord can be changed, in the settings file, under
   the command's stable name. (17 Dec 2026)
@@ -95,6 +98,9 @@ came to be and bind nobody.
 - Raw HTML and remote images are granted per file, and an image's host by name.
 - One piece of code reaches the network: the fetch of a remote image the reader allowed.
 - Marxy calls no model. AI reaches Marxy through files. (17 Dec 2026)
+- On Linux a player plays from a file the shell hands to a file input of the page's own, since WebKitGTK's player reads no
+  scheme of ours before 2.54.5. No local web server, which every program on the machine could reach, and no `file:`
+  address, which would open the disk to a page. (25 Dec 2026)
 - Marxy adds no way in of its own to a release for a test: what the window check needs inside the app is behind a cargo
   feature that a release does not compile with. The web views' own stay as their makers ship them (WebView2's debugging
   port, WebKitGTK's automation): each is off until an environment variable is set before Marxy starts. (25 Dec 2026)

@@ -6,7 +6,6 @@
     "explorer/goto.ts": 1,
     "export/viewer-dialog.ts": 1,
     "find/view.ts": 1,
-    "frame/app-page.ts": 1,
     "frame/frame.ts": 3,
     "kinds/log-view.ts": 1,
     "kinds/table-lens/events.ts": 1,

@@ -1,7 +1,7 @@
 // The names a page's author wrote in its text: a path, a path with a line, a file's name, in a code span or in plain words.
 // This is their shape alone, told of each block just before it goes on the page (view/page-marks.ts), so that a page costs
 // what is put on it and nothing on it moves later: a code span that reads as a name takes an attribute, and one in plain
-// words is put in a `span` of its own with it, which changes no character and draws nothing. Where each leads is asked once
+// words is put in a `span` of its own with it, which changes no character and draws nothing. Blocks put in a whole page at once are told a little later (late.ts). Where each leads is asked once
 // it is near the screen (marks.ts).
 import { LONG_RUN_CLASS } from '../render/long-runs.ts';
 import { readName } from './leads-to.ts';
@@ -64,13 +64,17 @@ function goesOn(node: Text, from: number, to: number): boolean {
   return node.nextSibling?.nodeName === 'WBR' && !/[^.:!?…]/.test(node.data.slice(to));
 }
 
+/** Told of a text node about to be cut: what it returns is called with the pieces that took its place. */
+export type Cutting = (node: Text) => ((pieces: readonly Text[]) => void) | undefined;
+
 /**
  * Tells the names written under `root`: blocks about to go on the page, or a piece of one. Blocks told already (a change
- * put them among those still to come) are left as they are, answers and all.
+ * put them among those still to come) are left as they are, answers and all. `cutting` is for a piece that is on the page
+ * (late.ts).
  */
-export function tellNames(root: ParentNode): void {
+export function tellNames(root: ParentNode, cutting?: Cutting): void {
   const doc = root instanceof Document ? root : root.ownerDocument;
-  if (doc === null) return;
+  if (doc === null || (root instanceof Element && root.closest(NOT_HERE) !== null)) return;
   // scale: each piece of the page once, as it goes on it
   for (const code of root.querySelectorAll('code')) {
     if (!code.hasAttribute(NAME) && readsAsName(code.textContent ?? '') && code.closest(NOT_HERE) === null) code.setAttribute(NAME, '');
@@ -96,6 +100,9 @@ export function tellNames(root: ParentNode): void {
     }
     if (from === 0) continue;
     if (from < text.length) parts.append(text.slice(from));
+    const cut = cutting?.(node);
+    const pieces = cut && [...parts.childNodes].map((n) => (n.firstChild ?? n) as Text);
     node.replaceWith(parts);
+    if (pieces) cut(pieces);
   }
 }
