@@ -45,16 +45,25 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
 
   /**
    * The section a row names, in the document as it is at the press: the page may have scrolled and Source been typed in
-   * since the draw. Headings repeat (a changelog's), so it is the one in the same turn among those with its level and
-   * words; where their number changed, the one nearest where it was, moved by what the file grew.
+   * since the draw. Headings repeat (a changelog's), so it is told by the order of all of them: the same place from the
+   * top where every heading down to it is as it was, else from the end where every heading from it on is, else the only
+   * one of its level and words, then and now. Otherwise none: another of its name must not be copied for it.
    */
   const sectionNamed = (was: DocumentSnapshot, named: HeadingRow, now: DocumentSnapshot): { heading: HeadingRow; text: string } | null => {
-    const alike = (snap: DocumentSnapshot): readonly HeadingRow[] => headingsOf(snap).filter((r) => r.level === named.level && r.text === named.text);
-    const before = alike(was);
-    const after = alike(now);
-    const expected = named.start + now.buffer.bytes.length - was.buffer.bytes.length;
-    const nearest = (): HeadingRow | undefined => [...after].sort((a, b) => Math.abs(a.start - expected) - Math.abs(b.start - expected))[0];
-    const heading = before.length === after.length ? after[before.findIndex((r) => r.start === named.start)] : nearest();
+    const before = headingsOf(was);
+    const after = headingsOf(now);
+    const same = (a: HeadingRow, b: HeadingRow | undefined): boolean => a.level === b?.level && a.text === b.text;
+    const at = before.findIndex((r) => r.start === named.start);
+    const fromEnd = after.length - (before.length - at);
+    const only = (rows: readonly HeadingRow[]): HeadingRow | undefined => {
+      const alike = rows.filter((r) => same(r, named));
+      return alike.length === 1 ? alike[0] : undefined;
+    };
+    const heading = before.slice(0, at + 1).every((r, i) => same(r, after[i]))
+      ? after[at]
+      : fromEnd >= 0 && before.slice(at).every((r, i) => same(r, after[fromEnd + i]))
+        ? after[fromEnd]
+        : only(before) && only(after);
     return heading ? { heading, text: textOf(now, heading) } : null;
   };
 
@@ -88,14 +97,14 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
     const drawn = store.snapshot();
     const here = store.parsed() ? sectionHere(drawn) : null;
     if (here) {
-      /** A copy of the section these rows name, or a word that it is gone. */
+      /** A copy of the section these rows name, or a word that it cannot be found for sure. */
       const copyNamed = (from: (text: string) => { readonly text: string; readonly said: string }) => (): void =>
         void asTyped(store).then((snap) => {
           const now = sectionNamed(drawn, here.heading, snap);
           const app = buildAppContext(handle);
           if (!now) {
-            app.showNotice(`§ ${here.heading.text} is no longer in the file · nothing was copied · the file is unchanged`, { kind: 'info', fades: true });
-            // The rows named what is gone: drawn again, they name what is there.
+            app.showNotice(`§ ${here.heading.text} is gone or can’t be told apart · nothing was copied · the file is unchanged`, { kind: 'info', fades: true });
+            // The rows named what cannot be found: drawn again, they name what is there.
             return draw();
           }
           const got = from(now.text);

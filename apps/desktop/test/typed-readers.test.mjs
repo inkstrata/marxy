@@ -206,7 +206,7 @@ test('Clip: a section whose heading is gone from the typing says so and copies n
     await drawerShows(page, 'clip');
     await typeInSource(page, app, 'Was ', ['Home', 'Delete', 'Delete']);
     await page.locator('.marxy-drawer .marxy-ditem', { hasText: 'Copy it as Markdown' }).click();
-    await page.waitForFunction(() => document.querySelector('#marxy-notices')?.textContent.includes('is no longer in the file'));
+    await page.waitForFunction(() => document.querySelector('#marxy-notices')?.textContent.includes('is gone or can’t be told apart'));
     assert.equal(await copied(page), null);
   });
 });
@@ -221,37 +221,87 @@ test('Read this file as a kind over typed Source says why, and keeps no choice',
   });
 });
 
+/** Clip over the repeated headings, its rows naming the first `Fixed`, with Source open. Returns the Markdown row. */
+async function namingFirstFixed(page, app) {
+  await run(page, 'branch.clip');
+  await drawerShows(page, 'clip');
+  const row = page.locator('.marxy-drawer .marxy-ditem', { hasText: 'Copy it as Markdown' });
+  await row.waitFor();
+  // The first `Fixed` brought to the top of the page, and pressed, so the rows name it.
+  const fixed = page.locator('article#doc h3').first();
+  await page.evaluate(() => {
+    const handle = window.__marxyHandle;
+    handle.panes().focused.view.landOn(handle.document().snapshot().buffer.text.indexOf('### Fixed'));
+  });
+  await page.waitForFunction(() => {
+    const handle = window.__marxyHandle;
+    return handle.panes().focused.view.position().byteOffset === handle.document().snapshot().buffer.text.indexOf('### Fixed');
+  });
+  await fixed.click();
+  const named = () => page.waitForFunction(() => document.querySelector('.marxy-drawer')?.textContent.includes('§ Fixed'));
+  await named();
+  await page.keyboard.press(`${app.mod}+e`);
+  await page.waitForFunction(() => document.querySelector('.cm-editor .cm-content'));
+  await named();
+  return row;
+}
+
+/**
+ * Each of `edits` replaces the first `find` with `insert`, or puts `insert` before or after it. Put in through the editor,
+ * so no key redraws the rows.
+ */
+const typeAround = (page, edits) =>
+  page.evaluate(async (list) => {
+    const { view } = (await import('/src/source/editor.ts')).activeSourceEditor();
+    const doc = view.state.doc.toString();
+    view.dispatch({
+      changes: list.map(({ find, insert, where }) => {
+        const at = doc.indexOf(find);
+        return { from: where === 'after' ? at + find.length : at, to: where === 'over' ? at + find.length : undefined, insert };
+      }),
+    });
+  }, edits);
+
+const LONG_TAIL = ` and ${'a long tail '.repeat(5)}`;
+
 test('Clip: of headings that repeat, the row copies its own when Source is typed in above and below it', async () => {
   await withApp({ files: FILES, open: [TWINS] }, async (page, app) => {
-    await run(page, 'branch.clip');
-    await drawerShows(page, 'clip');
-    const row = page.locator('.marxy-drawer .marxy-ditem', { hasText: 'Copy it as Markdown' });
-    await row.waitFor();
-    // The first `Fixed` brought to the top of the page, and pressed, so the rows name it.
-    const fixed = page.locator('article#doc h3').first();
-    await page.evaluate(() => {
-      const handle = window.__marxyHandle;
-      handle.panes().focused.view.landOn(handle.document().snapshot().buffer.text.indexOf('### Fixed'));
-    });
-    await page.waitForFunction(() => {
-      const handle = window.__marxyHandle;
-      return handle.panes().focused.view.position().byteOffset === handle.document().snapshot().buffer.text.indexOf('### Fixed');
-    });
-    await fixed.click();
-    const named = () => page.waitForFunction(() => document.querySelector('.marxy-drawer')?.textContent.includes('§ Fixed'));
-    await named();
-    await page.keyboard.press(`${app.mod}+e`);
-    await page.waitForFunction(() => document.querySelector('.cm-editor .cm-content'));
-    await named();
-    // Typed above it, then under it, more than lies between the two. Put in through the editor, so no key redraws the rows.
-    await page.evaluate(async (tail) => {
-      const { view } = (await import('/src/source/editor.ts')).activeSourceEditor();
-      const under = view.state.doc.toString().indexOf('- two') + '- two'.length;
-      view.dispatch({ changes: [{ from: 0, insert: 'Intro.\n\n' }, { from: under, insert: tail }] });
-    }, ` and ${'a long tail '.repeat(5)}`);
+    const row = await namingFirstFixed(page, app);
+    // Typed above it, then under it, more than lies between the two.
+    await typeAround(page, [{ find: '# Log', insert: 'Intro.\n\n', where: 'before' }, { find: '- two', insert: LONG_TAIL, where: 'after' }]);
     await row.click();
     await copiedHolds(page, 'a long tail');
     assert.match(await copied(page), /^### Fixed\n\n- two/);
+  });
+});
+
+test('Clip: a release with its own same-named heading typed in below the named one leaves the row on its own', async () => {
+  await withApp({ files: FILES, open: [TWINS] }, async (page, app) => {
+    const row = await namingFirstFixed(page, app);
+    await typeAround(page, [{ find: '- two\n\n', insert: '## 1.5.0\n\n### Fixed\n\n- between\n\n', where: 'after' }]);
+    await row.click();
+    await copiedHolds(page, '###');
+    assert.match(await copied(page), /^### Fixed\n\n- two/);
+  });
+});
+
+test('Clip: a named heading deleted while a same-named one remains says so and copies nothing', async () => {
+  await withApp({ files: FILES, open: [TWINS] }, async (page, app) => {
+    const row = await namingFirstFixed(page, app);
+    await typeAround(page, [{ find: '### Fixed\n\n- two\n\n', insert: '', where: 'over' }]);
+    await row.click();
+    await page.waitForFunction(() => document.querySelector('#marxy-notices')?.textContent.includes('§ Fixed is gone or can’t be told apart'));
+    assert.equal(await copied(page), null);
+  });
+});
+
+test('Clip: a release added above and a long bullet under the named heading leave the row on its own', async () => {
+  await withApp({ files: FILES, open: [TWINS] }, async (page, app) => {
+    const row = await namingFirstFixed(page, app);
+    await typeAround(page, [{ find: '### Fixed', insert: '## 3.0.0\n\n### Fixed\n\n- three\n\n', where: 'before' }, { find: '- two', insert: LONG_TAIL, where: 'after' }]);
+    await row.click();
+    await copiedHolds(page, '###');
+    assert.match(await copied(page), /^### Fixed\n\n- two and a long tail/);
   });
 });
 
