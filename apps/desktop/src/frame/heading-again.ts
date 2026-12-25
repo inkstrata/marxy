@@ -42,7 +42,7 @@ function nextAt(rows: readonly HeadingMark[], at: number): number {
   return next;
 }
 
-/** The heading whose section is `text`, where the only copy of `text` in `doc` is a whole section; none where there is no copy, or several. */
+/** The heading whose section is `text`, when that is the only copy of `text` in `doc`. */
 function wholeCopy<T extends HeadingMark>(doc: Headed<T>, text: string): T | undefined {
   const from = doc.buffer.text.indexOf(text);
   if (from < 0 || doc.buffer.text.indexOf(text, from + 1) >= 0) return undefined;
@@ -50,7 +50,10 @@ function wholeCopy<T extends HeadingMark>(doc: Headed<T>, text: string): T | und
   return at >= 0 && sectionOf(doc, at, nextAt(doc.rows, at), -1).section === text ? doc.rows[at] : undefined;
 }
 
-/** The number of the first heading some change may stand above the end of, and of the first with none from it on, in either. */
+/**
+ * Where the change to the text lies, in each document's headings: sections that end at `top` or before stand in the text
+ * the two begin with, and headings from `end` on in the text they end with.
+ */
 function untouched<T extends HeadingMark>(was: Headed<T>, now: Headed<T>): Two<{ readonly top: number; readonly end: number }> {
   const a = was.buffer.text;
   const b = now.buffer.text;
@@ -209,7 +212,7 @@ function typedIn(named: Namesake, was: readonly Namesake[], now: readonly Namesa
  * The heading at `at` of `was`, in `now`; undefined when it is gone, or when it might be another of its words.
  * One whose section is as it was, word for word, is found wherever it went. Of several that say the same, or say nothing,
  * the headings above tell which. One whose section was typed in is told by what is left of it.
- * Nothing is read when the text is as it was. The two texts are gone through at most a few times each, whatever changed.
+ * The two texts are gone through a few times at most, whatever changed, and not at all when they are the same.
  */
 export function headingAgain<T extends HeadingMark>(was: Headed<T>, at: number, now: Headed<T>): T | undefined {
   const mark = was.rows[at];
