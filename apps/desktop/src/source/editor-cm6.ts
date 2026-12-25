@@ -11,7 +11,7 @@ import { createSourceFrame, type SourceFrame } from './frame.ts';
 import { onColourChoice } from '../render/colour-tier.ts';
 import { attachLanguage, startColour } from './language.ts';
 import { resolveLineNumbers } from './line-numbers.ts';
-import { scrollSourceToByte } from './mode-switch.ts';
+import { scrollSourceTo } from './mode-switch.ts';
 import { readBack } from './stray-bytes.ts';
 import { recordTyping } from './typed.ts';
 
@@ -92,8 +92,13 @@ export async function createSourceEditor(
       frame?.bind(next);
     },
     scrollToByte(byteOffset: number) {
-      scrollSourceToByte(buffer, view, byteOffset, readingLine());
+      scrollSourceTo(view, typing.posAt(byteOffset), readingLine());
     },
+    scrollToPos(pos: number) {
+      scrollSourceTo(view, pos, readingLine());
+    },
+    placeAt: typing.placeAt,
+    posAt: typing.posAt,
     docText() {
       return textNow();
     },
