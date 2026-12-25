@@ -550,7 +550,7 @@ export function createKeeper(deps: KeeperDeps): Keeper {
     },
     async putBack(store, slot, draft) {
       const doc = track(store);
-      const snap = store.snapshot();
+      const { snap } = doc;
       const clean = (): boolean => !store.snapshot().dirty && !viewsOf(store).some((v) => v.sourceHasUnfoldedEdits());
       if (!clean()) return 'changed';
       const disk = snap.disk;
