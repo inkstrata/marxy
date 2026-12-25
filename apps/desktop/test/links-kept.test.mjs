@@ -67,10 +67,12 @@ const withApp = (open, fn, viewport = { width: 1800, height: 1000 }) =>
     });
   });
 
-const at = (page, href, slot = 0) => page.evaluateHandle(({ href, slot }) => {
-  const pane = window.__marxyHandle.panes().panes[slot].host;
-  return [...pane.querySelectorAll('a[href]')].find((a) => a.getAttribute('href') === href && !a.closest('.marxy-note-margin'));
-}, { href, slot });
+/** The link to `href` on the page itself, once it is drawn: not its copy in a margin note. */
+const at = async (page, href) => {
+  const link = page.locator('article:visible a[href]').and(page.locator(`[href="${href}"]`)).and(page.locator(':not(.marxy-note-margin *)')).first();
+  await link.waitFor();
+  return link;
+};
 const shows = (page, want) => page.waitForFunction((w) => JSON.stringify(window.__marxyHandle.panes().panes.map((p) => p.path())) === w, JSON.stringify(want));
 const browsed = (page) => page.evaluate(() => window.__marxyHandle.shell.calls.filter((c) => c.method === 'openExternal').map((c) => c.args[0]));
 const notices = (page) => page.evaluate(() => [...document.querySelectorAll('.marxy-notice .marxy-notice-text')].map((el) => el.textContent));
@@ -201,8 +203,10 @@ const copied = (page) => page.evaluate(() => window.__marxyHandle.shell.calls.fi
 /** A link's menu: `head` over `first`, *Copy address* and, for a file, the file's rows; the same by the menu key and Shift+F10. */
 async function givesMenu(page, link, { head, first, address, file }) {
   await link.evaluate((a) => a.scrollIntoView({ block: 'center' }));
+  await page.evaluate(() => addEventListener('contextmenu', (e) => { window.__dbg = [e.clientX, e.clientY, e.target.outerHTML.slice(0, 200), getSelection().toString()]; }, { capture: true, once: true }));
   await link.click({ button: 'right' });
   const by = await menu(page);
+  console.log(address, JSON.stringify(await page.evaluate(() => window.__dbg)), JSON.stringify(await link.evaluate((a) => [a.getBoundingClientRect(), a.parentElement.getBoundingClientRect(), a.isConnected])), by.head);
   assert.deepEqual([by.head, by.rows[0], by.rows.includes('Copy address'), by.rows.includes('Open beside'), by.rows.at(-1)], [head, first, true, file, 'All actions…'], `${address}: ${by.rows}`);
   await run(page, 'Copy address');
   await page.waitForFunction((a) => window.__marxyHandle.shell.calls.filter((c) => c.method === 'clipboardWriteItem').some((c) => new TextDecoder().decode(c.args[0][0].bytes) === a), address);
