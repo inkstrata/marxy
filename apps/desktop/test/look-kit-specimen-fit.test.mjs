@@ -246,17 +246,23 @@ test('a dial moves the look under the test and keeps the reader’s place in it;
   });
 });
 
-test('Fit opened from code sets the essay, in the look the code wears, and goes back to the code', async () => {
-  await withFrame({ files: { ...FILES, '/r/reading/main.rs': 'fn main() {}\n' }, open: ['/r/reading/main.rs'] }, async (page) => {
-    await pageIn(page, 'book');
+test('Fit opened from a log sets the essay, in the look a rule gives logs, and goes back to the log', async () => {
+  const log = '/r/app.log';
+  const text = Array.from({ length: 12 }, (_, i) => `2026-01-02T03:04:${10 + i}Z INFO step ${i} done`).join('\n');
+  await withFrame({ files: { ...FILES, [log]: `${text}\n` }, open: [log] }, async (page) => {
+    await page.evaluate(async () => {
+      const s = await import('/src/look/store.ts');
+      s.setLookState({ ...s.lookState(), rules: { logs: true } });
+    });
+    await pageIn(page, 'console');
     await openPage(page, 'Fit');
     await page.waitForSelector('.marxy-lk-fit .marxy-lk-fit-side .marxy-article p');
     assert.match(await page.evaluate(() => document.querySelector('.marxy-lk-fit-side .marxy-article').textContent), /A page is mostly the space around its words/);
-    assert.equal(await page.evaluate(() => document.querySelector('.marxy-lk-fit-side .marxy-lk-leaf').getAttribute('data-marxy-look')), 'book');
-    assert.equal(await pageLook(page), 'book', 'and the page around it');
+    assert.equal(await page.evaluate(() => document.querySelector('.marxy-lk-fit-side .marxy-lk-leaf').getAttribute('data-marxy-look')), 'console');
+    assert.equal(await pageLook(page), 'console', 'and the page around it');
     await page.keyboard.press('Escape');
-    await shows(page, '/r/reading/main.rs');
-    assert.deepEqual(await row(page), ['main.rs*']);
+    await shows(page, log);
+    assert.deepEqual(await row(page), ['app.log*']);
   });
 });
 
