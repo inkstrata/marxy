@@ -266,3 +266,61 @@ for (const when of ['the old name is asked about', 'the new folder is not watche
     });
   });
 }
+
+/** Holds the first whole read of `path` until `window.__letRead()`. */
+const holdRead = (page, path) =>
+  page.evaluate((path) => {
+    const { shell } = window.__marxyHandle;
+    const read = shell.readFile.bind(shell);
+    const go = new Promise((resolve) => (window.__letRead = resolve));
+    window.__reading = false;
+    shell.readFile = async (p) => {
+      if (p === path && !window.__reading) {
+        window.__reading = true;
+        await go;
+      }
+      return read(p);
+    };
+  }, path);
+
+for (const [where, to] of [['to another folder', '/r/sub/A.md'], ['within its folder', '/r/A2.md']]) {
+  for (const panes of [1, 2]) {
+    test(`text typed ${panes === 2 ? 'in the second of two panes ' : ''}while a file moved ${where} is read there goes along`, async () => {
+      await inProject(Array(panes).fill('/r/A.md'), async (page) => {
+        const slot = panes - 1;
+        await toSource(page, slot);
+        await focusPane(page, slot);
+        await holdRead(page, to);
+        await move(page, [['/r/A.md', to]]);
+        await page.waitForFunction(() => window.__reading);
+        await typeAtLineEnd(page, slot, 1, 'Qz');
+        await page.evaluate(() => window.__letRead());
+        await allAt(page, Array(panes).fill(to));
+        await heardOut(page);
+        await idle(page);
+        assert.match(await editorText(page, slot), /Alpha.*Qz/);
+        assert.equal(await unsaved(page), true);
+        assert.deepEqual([await gone(page), await texts(page, slot)], [Array(panes).fill(false), []]);
+        assert.equal(await saveFront(page), 'saved');
+        assert.match(await page.evaluate((p) => window.__disk(p), to), /^# Alpha.*Qz/);
+        assert.equal(await exists(page, '/r/A.md'), false, 'the old name is not made again');
+        await idle(page);
+        for (let i = 0; i < panes; i++) assert.match(await storeText(page, i), /Alpha.*Qz/, `pane ${i + 1} has the saved text`);
+      });
+    });
+  }
+}
+
+test('a file saved long ago, moved away and back before it was looked for, is not said to have moved during a save', async () => {
+  await inProject(['/r/A.md'], async (page) => {
+    await toSource(page, 0);
+    await typeAtLineEnd(page, 0, 1, 'Qz');
+    assert.equal(await saveFront(page), 'saved');
+    await idle(page);
+    await move(page, [['/r/A.md', '/r/sub/A.md'], ['/r/sub/A.md', '/r/A.md']]);
+    await heardOut(page);
+    await idle(page);
+    assert.deepEqual([await paths(page), await gone(page), await texts(page, 0)], [['/r/A.md'], [false], []]);
+    assert.match(await editorText(page, 0), /Alpha.*Qz/);
+  });
+});

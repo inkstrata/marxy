@@ -191,8 +191,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
       shell,
       pathMoved: (from, to, again) => moved.move(from, to, { again }),
       open: async (path, at, view) => {
-        const pane = showing(store).find((p) => p.view === view);
-        await pane?.follow(path, at);
+        return showing(store).find((p) => p.view === view)?.follow(path, at);
       },
       serially<T>(fn: () => Promise<T>): Promise<T> {
         const queues = viewsOver(store);

@@ -438,8 +438,11 @@ export async function watchDocument(
       say(fileRemovedNotice);
       return;
     }
+    // The save made the old name again when that has the text it wrote and the file that moved has another.
+    const saved = (read: unknown): boolean => read instanceof Uint8Array && store.snapshot().disk !== null && sameBytes(read, store.snapshot().disk!);
     const there = store.writes() > 0 ? await readOpenFileWithRetry(from) : null;
-    if (there instanceof Uint8Array && store.snapshot().disk !== null && sameBytes(there, store.snapshot().disk!)) {
+    const other = saved(there) ? await readOpenFileWithRetry(to) : null;
+    if (other !== null && !saved(other)) {
       const short = sameFolder(from, to) ? basename(to) : `${basename(dirname(to))}/${basename(to)}`;
       say((target) => movedWhileSavedNotice(basename(from), short, target));
     }
@@ -475,6 +478,8 @@ export async function watchDocument(
         // replacing anything (open.ts), and this view still shows the store. The file is looked for again, as when the typing came first.
         if ((await deps.open(to, followPath(place, to).byteOffset, view)) === false) break;
         opened++;
+        // Typed in a view not opened yet: its own open would take that for text already asked about.
+        if (hasUnsavedChanges()) break;
       }
       if (places === null || opened < places.length) where = await retarget(from, to);
     } finally {

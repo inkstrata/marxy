@@ -72,6 +72,20 @@ test('a page that did not find its file at the new name goes to where it is said
   await other.heard.hear([{ kind: 'created', path: '/r/x.md' }]);
   await other.heard.hear([renamed('/r/x.md', '/r/z.md')]);
   assert.deepEqual(other.moves, [], 'the file made at that name since is another');
+  const taken = setUp(['/r/a.md'], { own: ['/r/a.md'], lost: ['/r/x.md'] });
+  await taken.heard.hear([renamed('/r/a.md', '/r/x.md')]);
+  await taken.heard.hear([renamed('/r/b.md', '/r/x.md')]);
+  await taken.heard.hear([renamed('/r/x.md', '/r/z.md')]);
+  assert.deepEqual(taken.moves, [], 'and so is one moved there');
+});
+
+test('each step of a page\'s file that went on, heard by two watches, is one step', async () => {
+  const { heard, moves } = setUp(['/r/a.md'], { own: ['/r/a.md'], lost: ['/r/x.md', '/r/y.md'] });
+  for (const [from, to] of [['/r/a.md', '/r/x.md'], ['/r/x.md', '/r/y.md'], ['/r/y.md', '/r/z.md']] as const) {
+    void heard.hear([renamed(from, to)]);
+    await heard.hear([renamed(from, to)]);
+  }
+  assert.deepEqual(moves, ['page /r/a.md > /r/z.md']);
 });
 
 test('an open file whose name is given back a moment after it went stays where it is; one the page leaves meanwhile goes with its tab', async () => {

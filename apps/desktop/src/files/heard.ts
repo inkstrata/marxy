@@ -42,6 +42,8 @@ const NAME_BACK_MS = 50;
 /** How long a new name a page did not find its file at is remembered, for a rename of it on from there: as long as the shell joins the two names of a move. */
 const GONE_ON_MS = 5000;
 
+const isRename = (e: WatchEvent): boolean => e.kind === 'renamed' && e.to !== undefined && e.to !== e.path;
+
 export function createRenamesHeard(deps: HeardDeps): RenamesHeard {
   let list: () => readonly string[] = () => [];
   let queue: Promise<void> = Promise.resolve();
@@ -49,8 +51,8 @@ export function createRenamesHeard(deps: HeardDeps): RenamesHeard {
 
   /** Batches heard and not yet done with. */
   let waiting = 0;
-  /** The names pages did not find their files at, each with the name the page is still on, and when. */
-  const goneOn = new Map<string, { readonly at: string; readonly when: number }>();
+  /** The names pages did not find their files at, each with the name the page is still on, the key of the name the file came from, and when. */
+  const goneOn = new Map<string, { readonly at: string; readonly from: string; readonly when: number }>();
 
   async function follow(from: string, to: string): Promise<void> {
     // Two watches can hear one rename: the first has taken the tab to its new name by the time the second is read.
@@ -71,7 +73,7 @@ export function createRenamesHeard(deps: HeardDeps): RenamesHeard {
     const own = deps.own?.(at);
     if (own) {
       // The page looks once more, when nothing of its own is being written: it alone can say what is so there.
-      if ((await own(to)) === 'lost') goneOn.set(fileKey(to), { at, when: performance.now() });
+      if ((await own(to)) === 'lost') goneOn.set(fileKey(to), { at, from: fileKey(from), when: performance.now() });
       return;
     }
     if (there) return;
@@ -87,20 +89,24 @@ export function createRenamesHeard(deps: HeardDeps): RenamesHeard {
 
   return {
     hear(events) {
-      const renames = events.filter((e) => e.kind === 'renamed' && e.to !== undefined && e.to !== e.path);
-      if (renames.length === 0 && goneOn.size === 0 && waiting === 0) return queue;
+      if (!events.some(isRename) && goneOn.size === 0 && waiting === 0) return queue;
       waiting++;
       queue = queue.then(async () => {
-        // Another file has the name now: a rename of that one is not the page's.
-        if (goneOn.size > 0) for (const e of events) if (e.kind === 'created') goneOn.delete(fileKey(e.path));
         // A checkout can rename thousands: what Marxy knows nothing about is passed over at once.
-        const names = new Set([...[...(deps.known?.() ?? []), ...list()].map(fileKey), ...goneOn.keys()]);
-        for (const { path, to } of renames) {
-          if (!names.has(fileKey(path))) continue;
+        const names = new Set([...(deps.known?.() ?? []), ...list()].map(fileKey));
+        for (const event of events) {
+          const { path, to } = event;
+          // Another file was made there: a rename of that one is not the page's.
+          if (event.kind === 'created' && goneOn.size > 0) goneOn.delete(fileKey(path));
+          if (!isRename(event) || to === undefined) continue;
+          const key = fileKey(path);
+          // Or was moved there. The page's own move, heard by a second watch, is no other file.
+          if (goneOn.size > 0 && goneOn.get(fileKey(to))?.from !== key) goneOn.delete(fileKey(to));
+          if (!names.has(key) && !goneOn.has(key)) continue;
           // Whether the old name is empty could not be learned: the tab stays where it is.
-          await follow(path, to!).catch((e: unknown) => console.warn(`marxy: ${path} was not followed to ${to}: ${String(e)}`));
+          await follow(path, to).catch((e: unknown) => console.warn(`marxy: ${path} was not followed to ${to}: ${String(e)}`));
           // What followed may be renamed again further on.
-          names.add(fileKey(to!));
+          names.add(fileKey(to));
         }
         waiting--;
       });
