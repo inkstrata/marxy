@@ -9,8 +9,10 @@ import { fenceScopes } from './fence-lang.ts';
 
 /** Each fence's name as marked, and the id its first body line carries. */
 function scopes(doc: string): [string, string][] {
-  const state = EditorState.create({ doc, extensions: [markdown()] });
-  ensureSyntaxTree(state, doc.length, 5000);
+  const made = EditorState.create({ doc, extensions: [markdown()] });
+  assert.ok(ensureSyntaxTree(made, doc.length, 5000));
+  // A state answers with the tree it was made with, as far as 20 ms of parsing got it: the one after it has the whole tree.
+  const state = made.update({}).state;
   const out: [string, string][] = [];
   fenceScopes(state, [{ from: 0, to: doc.length }]).between(0, doc.length, (from, to, deco) => {
     const attrs = deco.spec.attributes as Record<string, string>;
