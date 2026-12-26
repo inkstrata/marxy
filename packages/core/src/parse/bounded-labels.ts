@@ -229,8 +229,10 @@ function closable(resource: Construct, labels: Labels): Construct {
     // Every character of the address passes here, up to the title's first.
     const step = (code: unknown): unknown => {
       const next = state(code);
-      // The address may hold the bracket that closed the title in vain, and this one then opens after it.
-      if (ended || title) return !ended && code === PAREN && this.now().offset <= labels.vain.to ? nok : next;
+      // The address may hold the bracket that closed the title in vain, and this one then opens after it. One that opens
+      // before it stands in an address between `<` and `>` that is read again as text, and may be closed there.
+      const { offset } = this.now();
+      if (ended || title) return !ended && code === PAREN && offset > labels.vain.from && offset <= labels.vain.to ? nok : next;
       state = next;
       return step;
     };

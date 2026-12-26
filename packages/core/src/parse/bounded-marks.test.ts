@@ -117,6 +117,14 @@ test('titles in brackets, and labels with blanks in them, parse to the same tree
   sameAsStock(['[', ']', '![', '![^a', '[a\tb]', '[ a \t b ]', '[A\n b]', '[SS É\u3000b]', '[ß  é b ]', '\t', '\t\t', '  ', ' \n ', 'a', 'b', '^', '\\', '](u)', '[^a]', 'a b c d e f'], 3000, 40, labels);
 });
 
+test('a link or an image inside the address of one that fails at its title is still one', () => {
+  const texts = ['[a](<x [b](c (y)) w> (t) z', 'see [a](<x [i](p.png (y)) w> (t) z end', 'see [a](<x ![i](p.png (y)) w> (t) z end', '[a](<x [b](c (y)) w> (t', '[a](<x [b](c (y) w> (t) [d](e (f)) z'];
+  for (const text of texts) assert.equal(tree(text, bounded), tree(text, [gfm()]), text);
+  sameAsStock(['[a](<x ', '[b](c (y))', '![i](p (y))', ' w> ', '(t)', ' (t', ')', '](<', '>', '\n', '\\', ' z '], 3000, 20, ['']);
+  const paragraph = parseMarkdown(texts[0]!).children[0] as Extract<Block, { children: Inline[] }>;
+  assert.ok(paragraph.children.some((child) => child.type === 'link'), 'the link in the address is a link');
+});
+
 test('comments, CDATA, declarations and instructions parse to the same tree as stock micromark', () => {
   sameAsStock(['<!--', '-->', '<![CDATA[', ']]>', '<!A', '<?', '?>', '>', '<', '-', '--', '<!', '<!-->', '<!--->', '<b>', 'a', '\n', ']', '['], 3000, 30);
 });
