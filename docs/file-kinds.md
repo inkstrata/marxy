@@ -517,8 +517,9 @@ file was found or chosen to be in, else Windows-1252; an HTML part that names no
 gives. Headers that are not UTF-8 are read the same way. A file with no header at all is shown as a body, and one with no
 empty line under its headers has its body from the first line that is not a header. A comment beside an address is no part
 of it, and names an address that has no name of its own. A text attachment opens in the
-charset its part names (`MailPart.textIn`), a mark of its own aside, and in the one its bytes suggest where the part
-names none, says UTF-8, or names one that cannot read them; Reading says which it was.
+charset its part names (`MailPart.textIn`) where its bytes do not say otherwise: a mark of its own, letters that are valid
+UTF-8, and plain ASCII said to be UTF-16 are read as what they are, and one whose part names none, says UTF-8, or names
+one that cannot read it is read in the encoding its bytes suggest. Reading says which it was.
 
 ### The Outlook message
 

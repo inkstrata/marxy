@@ -247,8 +247,8 @@ export function entrySignals(path: string): ContentSignals | null {
   // As detect.rs: a PNM header under a PNM name is the picture, though P1 to P3 are text throughout.
   if (/\.(pbm|pgm|ppm|pnm|pam)$/i.test(e.name) && head[0] === 0x50 && head[1]! >= 0x31 && head[1]! <= 0x37 && [0x09, 0x0a, 0x0c, 0x0d, 0x20].includes(head[2]!)) return { class: 'binary', format: 'pnm' };
   const rtf = startsAsRtf(head);
-  // Without the mark, the message's own word for it stands where the bytes are no format known.
-  if (!magic && e.textIn && WIDE.test(e.textIn)) return { class: 'text', encoding: e.textIn };
+  // Without the mark, the message's own word for it says what the NULs are, where the bytes are no format known.
+  if (!magic && textTest(head).nul > 0 && e.textIn && WIDE.test(e.textIn)) return { class: 'text', encoding: e.textIn };
   if (format || textTest(head).nul > 0) return { class: 'binary', format: rtf ? 'rtf' : format };
   const said = encoding === '8-bit' ? { encoding } : {};
   if (rtf) return { class: 'text', ...said, lang: 'rtf' };

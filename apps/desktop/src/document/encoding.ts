@@ -105,12 +105,20 @@ const HEAD_CHECKED = 8 * 1024;
 
 /**
  * The encoding `path`'s text is said to be in by what carries it: a message's attachment by its part's charset. The
- * bytes still decide where a mark or UTF-8 answers: a part that says UTF-8 and is not is read as its bytes say.
+ * bytes decide where they can, since many programs name a charset of their own whatever they attach: a mark, letters
+ * that are valid UTF-8, plain ASCII said to be UTF-16, and a part that says UTF-8 and is not. Other plain ASCII is left
+ * to the charset: ISO-2022-JP is written in it.
  */
 function saidFor(path: string, raw: Uint8Array): string | null {
   const said = heldEntry(path)?.textIn;
-  return !said || said === 'utf-8' || bomOf(raw) ? null : said;
+  if (!said || said === 'utf-8' || bomOf(raw)) return null;
+  if (firstNotUtf8Offset(raw) >= 0) return said;
+  if (/^utf-(?:16|32)/.test(said)) return raw.every((b) => b >= 0x80 || isPlainAscii(b)) ? null : said;
+  return raw.some((b) => b >= 0x80) ? null : said;
 }
+
+/** A byte of ordinary ASCII text: a letter in UTF-16 has a zero or a control byte beside it, a word of Chinese seldom only these. */
+const isPlainAscii = (b: number): boolean => (b >= 0x20 && b < 0x7f) || (b >= 0x09 && b <= 0x0d);
 
 /** `raw`, read from `path`, as text: as the reader chose, else as what carries it says, else as the bytes say. */
 async function decodeFor(decodeText: NonNullable<EncodingShell['decodeText']>, path: string, raw: Uint8Array): Promise<DecodedText> {

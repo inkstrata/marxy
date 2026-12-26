@@ -254,7 +254,8 @@ test('a text attachment opens in the charset its part names, not in one guessed 
   ].join('\r\n');
   const LETTER = '/r/mail/charsets.eml';
   const letter = ['From: a@harbour.example', 'To: b@harbour.example', 'Subject: Charsets', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary=b', '', '--b', 'Content-Type: text/plain', '', 'See attached.', '', ''].join('\r\n')
-    + part('koi.txt', 'KOI8-R', koi) + part('bare.txt', 'utf-16le', Buffer.from('High water at nine.\n', 'utf16le')) + '--b--\r\n';
+    + part('koi.txt', 'KOI8-R', koi) + part('bare.txt', 'utf-16le', Buffer.from('High water at nine.\n', 'utf16le')) 
+    + part('wrong.txt', 'iso-8859-1', Buffer.from('café — naïve\n')) + '--b--\r\n';
   await withApp({ files: { ...FILES, [LETTER]: letter }, open: [LETTER] }, async (page) => {
     for (const [name, words, enc] of [['koi.txt', 'Прилив в девять', 'KOI8-R'], ['bare.txt', 'High water at nine.', 'UTF-16 LE']]) {
       await page.click(`.marxy-mail-card[data-marxy-attach="${name}"]`);
@@ -264,6 +265,9 @@ test('a text attachment opens in the charset its part names, not in one guessed 
       await open(page, LETTER);
       await page.waitForSelector('.marxy-mail-card');
     }
+    // UTF-8 under a wrong name: its bytes say what it is.
+    await page.click('.marxy-mail-card[data-marxy-attach="wrong.txt"]');
+    await page.waitForFunction(() => document.querySelector('.marxy-article')?.textContent.includes('café — naïve'));
   });
 });
 

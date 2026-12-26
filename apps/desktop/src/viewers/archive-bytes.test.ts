@@ -156,3 +156,35 @@ test('a cut or damaged tar.gz lists what it holds as far as it goes and says so,
   await assert.rejects(says(gz.subarray(0, 40)), /The listing could not be read: its packed data is cut or damaged\./);
   assert.deepEqual((await says(gz.subarray(0, 40), 'notes.gz'))[0], 'gz');
 });
+
+test('what follows a whole gzip stream is no damage: padding, a newline, other bytes, or another member, which is read', async () => {
+  let x = 7;
+  const noise = Uint8Array.from({ length: 300_000 }, () => (x = Math.imul(x, 1_664_525) + 1_013_904_223) >>> 24);
+  const tar = concat([tarEntry('a.txt', enc('a\n')), tarEntry('noise.bin', noise), tarEntry('zeros.bin', new Uint8Array(3_000_000)), tarEntry('z.txt', enc('z\n')), new Uint8Array(1024)]);
+  const pack = (b: Uint8Array): Uint8Array => new Uint8Array(gzipSync(b));
+  const members = (size: number): Uint8Array => concat(Array.from({ length: Math.ceil(tar.length / size) }, (_, i) => pack(tar.subarray(i * size, (i + 1) * size))));
+  const gz = pack(tar);
+  const says = async (bytes: Uint8Array) => {
+    const l = await listHeld(holdEntry({ archive: '/z/o.zip', name: 'n.tar.gz', index: 0, bytes, mtimeMs: null }));
+    return [l?.format, l?.entries.length, l?.truncated];
+  };
+  for (const [what, bytes] of [
+    ['a newline', concat([gz, enc('\n')])],
+    ['zeros to a tape block', concat([gz, new Uint8Array(10_240)])],
+    ['other bytes', concat([gz, enc('signed by nobody in particular')])],
+    ['many other bytes', concat([gz, noise.map((b) => b | 0x20)])],
+    ['two members', members(200_000)],
+    ['a member for each 64 KB, as bgzip writes', members(65_280)],
+    ['an empty member between two', concat([pack(tar.subarray(0, 700)), pack(new Uint8Array()), pack(tar.subarray(700))])],
+    ['two members and zeros', concat([members(2_000_000), new Uint8Array(512)])],
+  ] as const) {
+    assert.deepEqual(await says(bytes), ['tar.gz', 4, null], what);
+    assert.deepEqual(await boundedInflate(bytes, 'gzip'), tar, what);
+  }
+  const stopped = 'The listing stopped at a damaged part: its packed data is cut or damaged.';
+  const two = members(2_000_000);
+  assert.equal((await says(two.subarray(0, two.length - 100)))[2], stopped, 'its second member is cut');
+  const wrong = Uint8Array.from(concat([gz, new Uint8Array(512)]));
+  wrong[gz.length - 8]! ^= 1;
+  assert.equal((await says(wrong))[2], stopped, 'a wrong checksum with zeros after it');
+});

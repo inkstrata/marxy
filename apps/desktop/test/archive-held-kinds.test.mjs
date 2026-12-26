@@ -5,6 +5,8 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
@@ -106,6 +108,39 @@ test('a recording inside the archive opens as the media page: a player on a type
     assert.deepEqual(made?.slice(1), ['audio/wav', 220672], 'the entry’s own bytes, typed for the player');
     const at = { index: 3, name: 'media/bell-buoy.wav' };
     assert.deepEqual(await callFor(page, 'mediaFacts', at.name), [ZIP, at]);
+  });
+});
+
+test('a tar.gz inside the archive with zeros after it, or in two parts, lists whole; one that is cut says so', async () => {
+  const PACKED = '/r/archives/packed.zip';
+  const entry = (name, body) => {
+    const h = Buffer.alloc(512);
+    h.write(name, 0);
+    h.write('0000644\0', 100);
+    h.write(`${body.length.toString(8).padStart(11, '0')}\0`, 124);
+    h.write('00000000000\0', 136);
+    h.write('        ', 148);
+    h.write('0', 156);
+    h.write('ustar\x0000', 257, 'latin1');
+    h.write(`${h.reduce((n, b) => n + b, 0).toString(8).padStart(6, '0')}\0 `, 148);
+    return Buffer.concat([h, body, Buffer.alloc((512 - (body.length % 512)) % 512)]);
+  };
+  const tar = Buffer.concat([entry('tide.txt', Buffer.from('High water\n')), entry('noise.bin', randomBytes(200_000)), entry('last.txt', Buffer.from('Low water\n')), Buffer.alloc(1024)]);
+  const zip = storedZip([
+    ['padded.tar.gz', Buffer.concat([gzipSync(tar), Buffer.alloc(4096)])],
+    ['signed.tar.gz', Buffer.concat([gzipSync(tar), Buffer.from('and a line after it')])],
+    ['parts.tar.gz', Buffer.concat([gzipSync(tar.subarray(0, 90_000)), gzipSync(tar.subarray(90_000))])],
+    ['cut.tar.gz', gzipSync(tar).subarray(0, 150_000)],
+  ]);
+  await withFrame({ files: { '/r/README.md': '# Here\n', [PACKED]: zip }, open: [PACKED] }, async (page) => {
+    for (const [name, last, damaged] of [['padded.tar.gz', 'last.txt', false], ['signed.tar.gz', 'last.txt', false], ['parts.tar.gz', 'last.txt', false], ['cut.tar.gz', 'noise.bin', true]]) {
+      await openEntry(page, name);
+      await page.waitForSelector(`.marxy-arow .marxy-arch-name:text-is("${last}")`);
+      const said = await page.evaluate(() => document.querySelector('#marxy-main, .marxy-pane, body').innerText.includes('The listing stopped at a damaged part'));
+      assert.equal(said, damaged, name);
+      await page.evaluate((p) => window.__marxyHandle.open(p), PACKED);
+      await page.waitForSelector('.marxy-arow .marxy-arch-name:text-is("cut.tar.gz")');
+    }
   });
 });
 
