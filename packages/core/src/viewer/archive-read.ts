@@ -55,6 +55,15 @@ export interface HeadWant {
   readonly name: string;
 }
 
+/** What an inflate throws when a stream failed with some of it read: a cut or damaged tar.gz is listed as far as `got` goes. */
+export class InflateStopped extends Error {
+  readonly got: Uint8Array;
+  constructor(got: Uint8Array) {
+    super('the packed data is cut or damaged');
+    this.got = got;
+  }
+}
+
 /**
  * Unpacks one stream; it may throw on damage, and bounding a bomb is its business. With `limit` it may stop once it holds
  * that many bytes (or more): the caller cuts, and a stream cut short there is not damage.
@@ -833,12 +842,14 @@ function describeTar(item: TarItem, limits: ArchiveLimits): ArchiveEntryLike | n
 const TAR_DAMAGE = {
   early: 'the archive ends before its last entry does',
   header: "an entry's header is damaged",
+  /** The page's inflate does not say which; the Rust reader's decoders do. */
+  packed: 'its packed data is cut or damaged',
 } as const;
 
 const streamStop = (listed: number, stream: number): string =>
   `Listed the first ${commas(listed)} entries: the walk stops after ${capWords(stream)} of unpacked stream.`;
 
-function listTar(tar: Uint8Array, format: string, size: number, compressed: boolean, limits: ArchiveLimits): ArchiveListingLike {
+function listTar(tar: Uint8Array, format: string, size: number, compressed: boolean, limits: ArchiveLimits, cut = false): ArchiveListingLike {
   const { walking, tripped } = tarWalking(tar, limits.stream);
   const entries: ArchiveEntryLike[] = [];
   let skipped = 0;
@@ -870,6 +881,8 @@ function listTar(tar: Uint8Array, format: string, size: number, compressed: bool
       entries.push(entry);
     }
   }
+  // What the walk met where the stream stopped is the stream's fault, not a header's.
+  if (cut) damage = TAR_DAMAGE.packed;
   if (words === null && tripped) {
     words = streamStop(entries.length, limits.stream);
     damage = null;
@@ -1075,7 +1088,7 @@ function singleEntry(bytes: Uint8Array, fileName: string): ArchiveEntryLike {
 
 type Detected =
   | { readonly kind: 'zip' }
-  | { readonly kind: 'tar'; readonly tar: Uint8Array; readonly gz: boolean }
+  | { readonly kind: 'tar'; readonly tar: Uint8Array; readonly gz: boolean; readonly cut?: boolean }
   | { readonly kind: 'gz' };
 
 const GZIP = [0x1f, 0x8b, 8] as const;
@@ -1108,14 +1121,22 @@ async function detect(bytes: Uint8Array, inflate: Inflate, limits: ArchiveLimits
   }
   if (startsWith(bytes, GZIP)) {
     let tar: Uint8Array | null = null;
+    let cut = false;
+    /** As much of the stream as there is: a tar cut or damaged further on is still a tar, listed as far as it goes. */
+    const unpack = (limit: number): Promise<Uint8Array> =>
+      inflate(bytes, 'gzip', limit).catch((e: unknown) => {
+        if (!(e instanceof InflateStopped)) throw e;
+        cut = true;
+        return e.got;
+      });
     try {
       // Its first block says whether it is a tar; only a tar is unpacked further, and only one byte past the walk, so a
       // lone gz bomb costs a block here and a tar.gz bomb the cap, where the listing says the walk stopped.
-      if (looksLikeTar((await inflate(bytes, 'gzip', 512)).subarray(0, 512))) tar = await inflate(bytes, 'gzip', limits.stream + 1);
+      if (looksLikeTar((await unpack(512)).subarray(0, 512))) tar = await unpack(limits.stream + 1);
     } catch {
       // A stream that will not open is a lone gz: the read says why.
     }
-    return tar !== null ? { kind: 'tar', tar, gz: true } : { kind: 'gz' };
+    return tar !== null ? { kind: 'tar', tar, gz: true, cut } : { kind: 'gz' };
   }
   if (isBzip2(bytes) || startsWith(bytes, [0xfd, 0x37, 0x7a, 0x58, 0x5a, 0x00])) {
     throw new ArchiveError('unsupported', 'This build does not read bzip2 or xz: the desktop app does.');
@@ -1146,6 +1167,9 @@ const EMPTY_TAR_MAX = 1024 * 1024;
 const isEmptyTar = (b: Uint8Array, fileName: string): boolean =>
   /[^/\\]\.tar$/i.test(fileName) && b.length % 512 === 0 && b.length >= 1024 && b.length <= EMPTY_TAR_MAX && b.every((x) => x === 0);
 
+/** A `.tar.gz` whose first bytes will not unpack says only by its name that it is a tar: it cannot be read, and is no lone file. */
+const firstBlockFails = (bytes: Uint8Array, inflate: Inflate): Promise<boolean> => inflate(bytes, 'gzip', 512).then(() => false, () => true);
+
 /** The listing of `bytes`; null when it is not an archive this reader takes. `fileName` names a lone `.gz`'s entry. */
 export async function listArchiveBytes(
   bytes: Uint8Array,
@@ -1157,7 +1181,8 @@ export async function listArchiveBytes(
     const found = await detect(bytes, inflate, limits);
     if (found === null) return isEmptyTar(bytes, fileName) ? listTar(bytes, 'tar', bytes.length, false, limits) : null;
     if (found.kind === 'zip') return listZip(bytes, limits).listing;
-    if (found.kind === 'tar') return listTar(found.tar, found.gz ? 'tar.gz' : 'tar', bytes.length, found.gz, limits);
+    if (found.kind === 'tar') return listTar(found.tar, found.gz ? 'tar.gz' : 'tar', bytes.length, found.gz, limits, found.cut);
+    if (/\.(?:tar\.[^./\\]+|tgz)$/i.test(fileName) && (await firstBlockFails(bytes, inflate))) throw unreadable(TAR_DAMAGE.packed);
     return {
       format: 'gz',
       entries: [singleEntry(bytes, fileName)],

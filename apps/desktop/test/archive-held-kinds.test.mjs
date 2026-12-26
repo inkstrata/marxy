@@ -5,10 +5,12 @@
 import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
-import { rowOf, skip, withFrame } from './support/frame.mjs';
+import { howText, rowOf, skip, withFrame } from './support/frame.mjs';
 import { storedZip } from './support/stored-zip.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
@@ -106,6 +108,89 @@ test('a recording inside the archive opens as the media page: a player on a type
     assert.deepEqual(made?.slice(1), ['audio/wav', 220672], 'the entry’s own bytes, typed for the player');
     const at = { index: 3, name: 'media/bell-buoy.wav' };
     assert.deepEqual(await callFor(page, 'mediaFacts', at.name), [ZIP, at]);
+  });
+});
+
+test('a recording’s preview still being made when its page goes, and its entry is let go, ends quietly', async () => {
+  await withFrame({ files: FILES, open: [ZIP] }, async (page) => {
+    await page.waitForSelector('.marxy-atree');
+    // Its facts are held back until the archive's page has gone, and with it the entry its preview was made from.
+    await page.evaluate(() => {
+      const { shell } = window.__marxyHandle;
+      const facts = shell.mediaFacts;
+      window.__asked = 0;
+      shell.mediaFacts = async (...args) => {
+        window.__asked++;
+        await new Promise((go) => (window.__letFactsGo = go));
+        return facts.apply(shell, args);
+      };
+    });
+    await page.click('.marxy-arow:has(.marxy-arch-name:text-is("bell-buoy.wav"))');
+    await page.waitForFunction(() => window.__asked === 1);
+    await page.evaluate(() => window.__marxyHandle.open('/r/README.md'));
+    await page.waitForFunction(() => document.querySelector('.marxy-article')?.textContent.includes('Here') && !document.querySelector('.marxy-atree'));
+    await page.evaluate(async () => {
+      window.__letFactsGo();
+      await new Promise((r) => setTimeout(r, 300));
+    });
+    // `withFrame` fails on an error nobody caught.
+  });
+});
+
+test('a tar.gz inside the archive with zeros after it, or in two parts, lists whole; one that is cut says so', async () => {
+  const PACKED = '/r/archives/packed.zip';
+  const entry = (name, body) => {
+    const h = Buffer.alloc(512);
+    h.write(name, 0);
+    h.write('0000644\0', 100);
+    h.write(`${body.length.toString(8).padStart(11, '0')}\0`, 124);
+    h.write('00000000000\0', 136);
+    h.write('        ', 148);
+    h.write('0', 156);
+    h.write('ustar\x0000', 257, 'latin1');
+    h.write(`${h.reduce((n, b) => n + b, 0).toString(8).padStart(6, '0')}\0 `, 148);
+    return Buffer.concat([h, body, Buffer.alloc((512 - (body.length % 512)) % 512)]);
+  };
+  const tar = Buffer.concat([entry('tide.txt', Buffer.from('High water\n')), entry('noise.bin', randomBytes(200_000)), entry('last.txt', Buffer.from('Low water\n')), Buffer.alloc(1024)]);
+  const zip = storedZip([
+    ['padded.tar.gz', Buffer.concat([gzipSync(tar), Buffer.alloc(4096)])],
+    ['signed.tar.gz', Buffer.concat([gzipSync(tar), Buffer.from('and a line after it')])],
+    ['parts.tar.gz', Buffer.concat([gzipSync(tar.subarray(0, 90_000)), gzipSync(tar.subarray(90_000))])],
+    ['cut.tar.gz', gzipSync(tar).subarray(0, 150_000)],
+  ]);
+  await withFrame({ files: { '/r/README.md': '# Here\n', [PACKED]: zip }, open: [PACKED] }, async (page) => {
+    for (const [name, last, damaged] of [['padded.tar.gz', 'last.txt', false], ['signed.tar.gz', 'last.txt', false], ['parts.tar.gz', 'last.txt', false], ['cut.tar.gz', 'noise.bin', true]]) {
+      await openEntry(page, name);
+      await page.waitForSelector(`.marxy-arow .marxy-arch-name:text-is("${last}")`);
+      const said = await page.evaluate(() => document.querySelector('#marxy-main, .marxy-pane, body').innerText.includes('The listing stopped at a damaged part'));
+      assert.equal(said, damaged, name);
+      await page.evaluate((p) => window.__marxyHandle.open(p), PACKED);
+      await page.waitForSelector('.marxy-arow .marxy-arch-name:text-is("cut.tar.gz")');
+    }
+  });
+});
+
+test('text in UTF-16 or Latin-1 inside the archive reads as it does on disk, in the preview and the tab', async () => {
+  const WIDE = '/r/archives/wide.zip';
+  const say = 'Naïve café: the tide turns at nine, à côté de l’écluse.';
+  const zip = storedZip([
+    ['wide.txt', Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(`${say}\n`, 'utf16le')])],
+    ['old.txt', Buffer.from(`${say.replace('’', "'")}\n`, 'latin1')],
+  ]);
+  await withFrame({ files: { '/r/README.md': '# Here\n', [WIDE]: zip }, open: [WIDE] }, async (page) => {
+    await page.waitForSelector('.marxy-atree');
+    for (const [name, words] of [['wide.txt', say], ['old.txt', say.replace('’', "'")]]) {
+      await page.click(`.marxy-arow:has(.marxy-arch-name:text-is("${name}"))`);
+      await page.waitForFunction((w) => document.querySelector('.marxy-embed-text')?.textContent.includes(w), words);
+    }
+    for (const [name, words, enc] of [['wide.txt', say, 'UTF-16 LE'], ['old.txt', say.replace('’', "'"), 'Windows-1252']]) {
+      const path = await openEntry(page, name);
+      await page.waitForFunction((w) => document.querySelector('.marxy-article')?.textContent.includes(w), words);
+      assert.match(await howText(page), new RegExp(`Encoding\\s*${enc}`), path);
+      assert.equal(await page.$('.marxy-encoding button:has-text("Read with encoding")'), null, 'no choice is offered for what has no name to keep one under');
+      await page.evaluate((p) => window.__marxyHandle.open(p), WIDE);
+      await page.waitForSelector('.marxy-atree');
+    }
   });
 });
 

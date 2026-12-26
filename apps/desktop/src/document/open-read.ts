@@ -121,12 +121,14 @@ export function createReading(c: OpenCtx) {
       // is never asked for this path, and its kind is read from its name and its head as a file's would be.
       const entry = heldEntry(file);
       if (!entry) throw new Error(entryGone(file));
-      noteContent(file, entrySignals(file));
+      const signals = entrySignals(file);
+      noteContent(file, signals);
       if (fileTypeFor(file).kind === 'binary') {
         await applying;
         return c.viewer.showViewerFor(file, null, at);
       }
-      bytes = entry.bytes;
+      // Read as a file on disk is: UTF-16 and other text that is not UTF-8 is held as UTF-8.
+      bytes = await textForStore(shell, file, entry.bytes, signals);
       noteSniffed(file, bytes);
     } else {
       // What the head says the file is is read beside the file, not after it, and corrects its name before the kind,

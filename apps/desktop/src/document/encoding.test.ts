@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createMemoryShell, type MemoryShell } from '../shell/memory.ts';
 import { chooseEncoding, clearEncodingChoices, encodedIo, encodingChoiceOf, encodingChoicesNow, forgetEncoding, bytesOnDisk, heldEncoding, restoreEncodingChoices, textForStore, textOfClosedBytes, textOfHead, textOfPath } from './encoding.ts';
+import { holdEntry } from './entries.ts';
 import { openDocumentStore, type DocumentStore } from './store.ts';
 import { restoreCopy } from '../versions/restore.ts';
 import { documentCommands } from '../commands/document.ts';
@@ -406,4 +407,26 @@ test('textOfHead reads a Shift_JIS head cut inside a character as Japanese', () 
   const cut = bytes.subarray(0, 1 + line.length * 39 + 1);
   const text = new TextDecoder().decode(textOfHead('/r/j.txt', cut, true));
   assert.ok(text.includes('\u3042\u3044\u3046\u65e5\u672c\u8a9e'), text.slice(0, 20));
+});
+
+test('an attachment is read in the charset its part names only where its bytes do not say what it is', async () => {
+  const shell = createMemoryShell({});
+  const reads = async (raw: Uint8Array, textIn: string): Promise<string> => {
+    const { path } = holdEntry({ archive: '/r/w.eml', name: 'a.txt', index: 0, bytes: raw, mtimeMs: null, of: 'message', textIn });
+    const got = new TextDecoder().decode(await textForStore(shell, path, raw, null));
+    const how = heldEncoding(path)?.found.how ?? null;
+    forgetEncoding(path);
+    return how === 'said' ? `said: ${got}` : got;
+  };
+  const utf8 = (s: string): Uint8Array => new TextEncoder().encode(s);
+  const letters = 'café — naïve';
+  for (const wrong of ['iso-8859-1', 'windows-1252', 'koi8-r', 'gb2312', 'shift_jis', 'utf-16le', 'utf-16be']) assert.equal(await reads(utf8(letters), wrong), letters, wrong);
+  // Of an even length, so every pair of its bytes would be a character.
+  for (const wide of ['utf-16le', 'utf-16be']) assert.equal(await reads(utf8('plain ascii text\r\n'), wide), 'plain ascii text\r\n', wide);
+  // Where the bytes are not UTF-8, the part's own word is the best there is.
+  assert.equal(await reads(Uint8Array.from([0xf0, 0xd2, 0xc9, 0xcc, 0xc9, 0xd7]), 'koi8-r'), 'said: Прилив');
+  assert.equal(await reads(Uint8Array.from([0xb3, 0xb1, 0xcf, 0xab, 0xb1, 0xed]), 'gb2312'), 'said: 潮汐表');
+  assert.equal(await reads(utf8('\x1b$B$"\x1b(B'), 'iso-2022-jp'), 'said: あ', 'written all in ASCII');
+  assert.equal(await reads(utf16('Tide').subarray(2), 'utf-16le'), 'said: Tide');
+  assert.equal(await reads(Uint8Array.from([0x6e, 0x6f, 0x1f, 0x04]), 'utf-16le'), 'said: \u6f6eП', 'no byte above ASCII, and no text in it');
 });

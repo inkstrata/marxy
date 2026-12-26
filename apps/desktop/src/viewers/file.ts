@@ -28,6 +28,8 @@ export interface ViewedFile {
   /** The reading was found from the bytes when the name said nothing. */
   readonly guessed: boolean;
   readonly magic: Magic | null;
+  /** What reading its parts found when the name says another format: "Word document (.docx)" for a `.doc` that is one. */
+  readonly bytesSay?: string;
 }
 
 /** The file at `path`, from its stat and its head; `bytes` when the page already holds them (a text file's store). */
@@ -68,6 +70,7 @@ const OWN_CARDS: ReadonlySet<string> = new Set(['program', 'shortcut']);
 
 /** What the first bytes are, bare: "PNG", "WebP", "zip archive", "WebAssembly". Null when they name nothing. */
 function bytesNoun(file: ViewedFile): string | null {
+  if (file.bytesSay) return file.bytesSay;
   const image = imageFormatOf(file.head);
   if (image) return formatName(image);
   if (!file.magic) return null;
@@ -83,6 +86,7 @@ function bytesVerdict(file: ViewedFile): string {
 
 /** The name says one kind and the first bytes another: core's reading of the head says which (an entry in an archive is judged the same way). */
 export function nameDisagrees(file: ViewedFile): boolean {
+  if (file.bytesSay) return true;
   return !!file.named && !file.guessed && !!file.magic && (() => {
     const r = readingOfHead(file.path, file.head);
     return r.disagrees || r.formatDiffers;
@@ -147,6 +151,7 @@ export function whyLines(file: ViewedFile, facts: ImageFacts | null): string[] {
   const disagrees = nameDisagrees(file);
   const agrees = !disagrees && !file.guessed && !!ext && file.named?.kind === 'binary' && (file.named.viewer === 'image' || file.named.id === file.row.id);
   if (file.magic?.format === 'a GPT disk') lines.push('Its first sectors mark it as a GPT disk, a whole disk saved as one file.');
+  else if (file.bytesSay) lines.push(`Its parts say what it is: ${file.bytesSay}.`);
   else if (file.magic && file.magic.len > 0) lines.push(`Its first bytes are ${file.magic.name}${agrees ? ', and the name agrees' : ''}.`);
   else lines.push('Its first bytes match no format Marxy knows.');
   if (file.guessed) lines.push('The name has no extension, so the bytes decide.');

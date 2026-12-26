@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as nodeTest } from 'node:test';
 import { idle, skip, withApp } from './support/kit.mjs';
-import { cardText, cardsOf, rowOf, showCardPanel } from './support/frame.mjs';
+import { cardText, cardsOf, howText, rowOf, showCardPanel } from './support/frame.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
@@ -243,6 +243,31 @@ test('attachments are file cards, and one opens into memory in a tab of its own:
     await page.click('.marxy-mail-card[data-marxy-attach="tide-table-november.csv"]');
     await page.waitForFunction(() => /\/tide-table-november\.csv$/.test(window.__marxyHandle.panes().panes[0].path() ?? ''));
     await page.waitForFunction(() => /2026-11-01/.test(document.querySelector('#marxy-main')?.innerText ?? ''));
+  });
+});
+
+test('a text attachment opens in the charset its part names, not in one guessed from its bytes', async () => {
+  // "Прилив в девять" in KOI8-R, whose few bytes read as well in other encodings; a UTF-16 one with no byte order mark.
+  const koi = Buffer.from([0xf0, 0xd2, 0xc9, 0xcc, 0xc9, 0xd7, 0x20, 0xd7, 0x20, 0xc4, 0xc5, 0xd7, 0xd1, 0xd4, 0xd8, 0x0a]);
+  const part = (name, charset, body) => [
+    '--b', `Content-Type: text/plain; charset=${charset}; name="${name}"`, `Content-Disposition: attachment; filename="${name}"`, 'Content-Transfer-Encoding: base64', '', body.toString('base64'), '',
+  ].join('\r\n');
+  const LETTER = '/r/mail/charsets.eml';
+  const letter = ['From: a@harbour.example', 'To: b@harbour.example', 'Subject: Charsets', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary=b', '', '--b', 'Content-Type: text/plain', '', 'See attached.', '', ''].join('\r\n')
+    + part('koi.txt', 'KOI8-R', koi) + part('bare.txt', 'utf-16le', Buffer.from('High water at nine.\n', 'utf16le')) 
+    + part('wrong.txt', 'iso-8859-1', Buffer.from('café — naïve\n')) + '--b--\r\n';
+  await withApp({ files: { ...FILES, [LETTER]: letter }, open: [LETTER] }, async (page) => {
+    for (const [name, words, enc] of [['koi.txt', 'Прилив в девять', 'KOI8-R'], ['bare.txt', 'High water at nine.', 'UTF-16 LE']]) {
+      await page.click(`.marxy-mail-card[data-marxy-attach="${name}"]`);
+      await page.waitForFunction((n) => (window.__marxyHandle.panes().panes[0].path() ?? '').endsWith(`/${n}`), name);
+      await page.waitForFunction((w) => document.querySelector('.marxy-article')?.textContent.includes(w), words);
+      assert.match(await howText(page), new RegExp(`${enc} · named by the message`));
+      await open(page, LETTER);
+      await page.waitForSelector('.marxy-mail-card');
+    }
+    // UTF-8 under a wrong name: its bytes say what it is.
+    await page.click('.marxy-mail-card[data-marxy-attach="wrong.txt"]');
+    await page.waitForFunction(() => document.querySelector('.marxy-article')?.textContent.includes('café — naïve'));
   });
 });
 

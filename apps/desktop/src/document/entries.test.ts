@@ -114,3 +114,13 @@ test('an entry is what its head says, as the shell says it of a file: a picture 
   assert.deepEqual(says('a.doc', '{\\rtf1 \0}'), { class: 'binary', format: 'rtf' });
   assert.deepEqual(says('a.png', ''), { class: 'empty' });
 });
+
+test('an entry in UTF-16 is text by its mark, and one with none by the charset its message names', () => {
+  const says = (name: string, b: Uint8Array, textIn?: string) => entrySignals(holdEntry({ archive: '/z/w.eml', name, index: 0, bytes: b, mtimeMs: null, ...(textIn ? { textIn } : {}) }).path);
+  const le = (s: string): number[] => [...s].flatMap((c) => [c.charCodeAt(0), 0]);
+  assert.deepEqual(says('a.txt', Uint8Array.from([0xff, 0xfe, ...le('hello')])), { class: 'text', encoding: 'utf-16le' });
+  assert.deepEqual(says('a.txt', Uint8Array.from(le('hello')), 'utf-16le'), { class: 'text', encoding: 'utf-16le' });
+  assert.equal(says('a.txt', Uint8Array.from(le('hello')))?.class, 'binary', 'nothing says what it is');
+  assert.equal(says('a.png', Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]), 'utf-16le')?.class, 'binary', 'a picture is one whatever a part says');
+  assert.deepEqual(says('a.txt', Uint8Array.from([0x63, 0x61, 0x66, 0xe9, 0x0a])), { class: 'text', encoding: '8-bit' });
+});

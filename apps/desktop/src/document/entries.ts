@@ -6,7 +6,7 @@
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { looksLikeMessage } from '@marxy/core/src/mail/sniff.ts';
-import { startsAsRtf } from '@marxy/core';
+import { headEncoding, startsAsRtf } from '@marxy/core';
 import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import type { DocumentStore } from './store.ts';
 
@@ -30,6 +30,8 @@ export interface HeldEntry {
   readonly depth: number;
   /** What its tab says when it lands, where the opener knows better words than an entry's (a database's BLOB). */
   readonly said?: string;
+  /** The encoding its text is in, where what carries it says so: a message's part names its charset. */
+  readonly textIn?: string;
 }
 
 const SHAPE = /^archive-entry:\d+\//;
@@ -87,7 +89,7 @@ function evictOldest(): boolean {
 }
 
 /** Holds an entry's bytes and gives it its path; the same entry asked for again keeps its path (and its tab). */
-export function holdEntry(o: { archive: string; name: string; index: number; bytes: Uint8Array; mtimeMs: number | null; of?: 'archive' | 'message' | 'cell'; said?: string }): HeldEntry {
+export function holdEntry(o: { archive: string; name: string; index: number; bytes: Uint8Array; mtimeMs: number | null; of?: 'archive' | 'message' | 'cell'; said?: string; textIn?: string }): HeldEntry {
   const key = keyOf(o);
   const known = byKey.get(key);
   // Held again (the archive may have changed): what was made from the old bytes, its picture's URL, goes with them.
@@ -95,7 +97,7 @@ export function holdEntry(o: { archive: string; name: string; index: number; byt
   if (known) held.delete(known);
   const path = known ?? `archive-entry:${++issued.last}/${o.name}`;
   if (known) readFrom(known);
-  const entry: HeldEntry = { path, archive: o.archive, name: o.name, index: o.index, bytes: o.bytes, mtimeMs: o.mtimeMs, of: o.of ?? 'archive', depth: depthUnder(o.archive), ...(o.said ? { said: o.said } : {}) };
+  const entry: HeldEntry = { path, archive: o.archive, name: o.name, index: o.index, bytes: o.bytes, mtimeMs: o.mtimeMs, of: o.of ?? 'archive', depth: depthUnder(o.archive), ...(o.said ? { said: o.said } : {}), ...(o.textIn ? { textIn: o.textIn } : {}) };
   held.set(path, entry);
   byKey.set(key, path);
   while (held.size > HELD_CAP && evictOldest());
@@ -229,22 +231,30 @@ const FORMAT_EXT: Readonly<Record<string, string>> = {
   PDF: 'pdf', 'a zip archive': 'zip', gzip: 'gz', 'a 7z archive': '7z', 'a Windows program': 'exe', 'an SQLite database': 'sqlite',
 };
 
+const WIDE = /^utf-(?:16|32)/;
+
 /** What an entry's head says it is, as detection says it of a file: magic it knows, or a NUL, is binary. */
 export function entrySignals(path: string): ContentSignals | null {
   const e = heldEntry(path);
   if (!e) return null;
   const head = e.bytes.subarray(0, 8192);
   if (head.length === 0) return { class: 'empty' };
+  // As detect.rs: a UTF-16 or UTF-32 mark is text, though half of it is NULs.
+  const encoding = headEncoding(head, (e.size ?? e.bytes.length) > head.length);
+  if (encoding !== null && WIDE.test(encoding)) return { class: 'text', encoding };
   const magic = magicOf(head);
   const format = magic ? FORMAT_EXT[magic.format] : undefined;
   // As detect.rs: a PNM header under a PNM name is the picture, though P1 to P3 are text throughout.
   if (/\.(pbm|pgm|ppm|pnm|pam)$/i.test(e.name) && head[0] === 0x50 && head[1]! >= 0x31 && head[1]! <= 0x37 && [0x09, 0x0a, 0x0c, 0x0d, 0x20].includes(head[2]!)) return { class: 'binary', format: 'pnm' };
   const rtf = startsAsRtf(head);
+  // Without the mark, the message's own word for it says what the NULs are, where the bytes are no format known.
+  if (!magic && textTest(head).nul > 0 && e.textIn && WIDE.test(e.textIn)) return { class: 'text', encoding: e.textIn };
   if (format || textTest(head).nul > 0) return { class: 'binary', format: rtf ? 'rtf' : format };
-  if (rtf) return { class: 'text', lang: 'rtf' };
+  const said = encoding === '8-bit' ? { encoding } : {};
+  if (rtf) return { class: 'text', ...said, lang: 'rtf' };
   // An attached message (message/rfc822) is mail by its headers whatever it was called.
-  if (!/\.[^./]+$/.test(e.name.slice(e.name.lastIndexOf('/') + 1)) && looksLikeMessage(head)) return { class: 'text', lang: 'eml' };
-  return { class: 'text' };
+  if (!/\.[^./]+$/.test(e.name.slice(e.name.lastIndexOf('/') + 1)) && looksLikeMessage(head)) return { class: 'text', ...said, lang: 'eml' };
+  return { class: 'text', ...said };
 }
 
 /**

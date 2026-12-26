@@ -8,6 +8,7 @@ import { fileKey, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import type { AppShell } from '../app.ts';
 import { yieldToMain } from '../scheduler/index.ts';
+import { heldEntry } from './entries.ts';
 import type { StoreIo } from './store.ts';
 import { isUntitled } from './untitled.ts';
 
@@ -102,9 +103,38 @@ const DETECTED_NOT_UTF8 = new Set(['utf-16le', 'utf-16be', 'utf-32le', 'utf-32be
 /** detect.rs reads this much of the head; past it, a byte that is not UTF-8 is found here. */
 const HEAD_CHECKED = 8 * 1024;
 
+/**
+ * The encoding `path`'s text is said to be in by what carries it: a message's attachment by its part's charset. The
+ * bytes decide where they can, since many programs name a charset of their own whatever they attach: a mark, letters
+ * that are valid UTF-8, plain ASCII said to be UTF-16, and a part that says UTF-8 and is not. Other plain ASCII is left
+ * to the charset: ISO-2022-JP is written in it.
+ */
+function saidFor(path: string, raw: Uint8Array): string | null {
+  const said = heldEntry(path)?.textIn;
+  if (!said || said === 'utf-8' || bomOf(raw)) return null;
+  if (firstNotUtf8Offset(raw) >= 0) return said;
+  if (/^utf-(?:16|32)/.test(said)) return raw.every((b) => b >= 0x80 || isPlainAscii(b)) ? null : said;
+  return raw.some((b) => b >= 0x80) ? null : said;
+}
+
+/** A byte of ordinary ASCII text: a letter in UTF-16 has a zero or a control byte beside it, a word of Chinese seldom only these. */
+const isPlainAscii = (b: number): boolean => (b >= 0x20 && b < 0x7f) || (b >= 0x09 && b <= 0x0d);
+
+/** `raw`, read from `path`, as text: as the reader chose, else as what carries it says, else as the bytes say. */
+async function decodeFor(decodeText: NonNullable<EncodingShell['decodeText']>, path: string, raw: Uint8Array): Promise<DecodedText> {
+  const chosen = encodingChoiceOf(path);
+  const said = chosen === null ? saidFor(path, raw) : null;
+  if (said !== null) {
+    // An encoding the shell does not know, or one that cannot read a byte in a hundred, is a wrong label: the bytes decide.
+    const got = await decodeText(raw, said).catch(() => null);
+    if (got && got.found.unreadable * 100 <= raw.length) return { ...got, found: { ...got.found, how: 'said' } };
+  }
+  return decodeText(raw, chosen);
+}
+
 /** Whether bytes read from `path` are read through `decodeText`: a choice, a BOM that is not UTF-8's, or bytes that are not UTF-8. */
 function needsDecoding(path: string, raw: Uint8Array, signals: ContentSignals | null): boolean {
-  if (encodingChoiceOf(path) !== null) return true;
+  if (encodingChoiceOf(path) !== null || saidFor(path, raw) !== null) return true;
   if (signals?.class === 'text' && signals.encoding !== undefined) {
     if (DETECTED_NOT_UTF8.has(signals.encoding)) return true;
     // The head was UTF-8; only the rest is looked at.
@@ -138,7 +168,7 @@ export async function textForGlance(shell: EncodingShell, path: string, raw: Uin
     }
   }
   if (!shell.decodeText || !needsDecoding(path, bytes, null)) return bytes;
-  return (await shell.decodeText(bytes, encodingChoiceOf(path))).text;
+  return (await decodeFor(shell.decodeText, path, bytes)).text;
 }
 
 /**
@@ -150,7 +180,7 @@ export async function textForStore(shell: EncodingShell, path: string, raw: Uint
     forgetEncoding(path);
     return raw;
   }
-  const decoded = await shell.decodeText(raw, encodingChoiceOf(path));
+  const decoded = await decodeFor(shell.decodeText, path, raw);
   if (decoded.map.kind === 'identity' && decoded.found.how !== 'chosen') {
     forgetEncoding(path);
     return raw;
@@ -165,7 +195,7 @@ export async function textForStore(shell: EncodingShell, path: string, raw: Uint
 export async function lookForStore(shell: EncodingShell, path: string, raw: Uint8Array): Promise<Uint8Array> {
   const now = heldEncoding(path);
   if (!shell.decodeText || (!now && !needsDecoding(path, raw, null))) return raw;
-  const decoded = await shell.decodeText(raw, encodingChoiceOf(path));
+  const decoded = await decodeFor(shell.decodeText, path, raw);
   if (!now && decoded.map.kind === 'identity') return raw;
   const h: Held = { found: decoded.found, map: decoded.map, text: decoded.text, raw };
   looked.set(key(path), h);
@@ -188,7 +218,7 @@ export async function stageReread(shell: EncodingShell, path: string, raw: Uint8
     backToUtf8.add(k);
     return asUtf8;
   }
-  const d = await shell.decodeText(raw, encodingChoiceOf(path));
+  const d = await decodeFor(shell.decodeText, path, raw);
   if (d.map.kind === 'identity' && d.found.how !== 'chosen') {
     backToUtf8.add(k);
     return asUtf8;
@@ -274,7 +304,7 @@ export function encodedIo(io: StoreIo, shell: EncodingShell, path?: string): Sto
       // Gone: nothing to compare. The shell writes only while the name is still free.
       return expected;
     }
-    const now = await shell.decodeText(raw, encodingChoiceOf(readAs(path)));
+    const now = await decodeFor(shell.decodeText, readAs(path), raw);
     if (sameBytes(now.text, expected)) return raw;
     throw Object.assign(new Error(`${path}: changed on disk since it was opened; refusing to overwrite`), { code: 'changed' });
   };
@@ -293,7 +323,7 @@ export function encodedIo(io: StoreIo, shell: EncodingShell, path?: string): Sto
       moveTo(path);
       if (!h || bytes === text) return;
       // A table names the characters of the text it was made for: the written bytes are read again for a new one.
-      if (h.map.kind === 'table' && shell.decodeText) hold(path, await shell.decodeText(bytes, encodingChoiceOf(path)), bytes);
+      if (h.map.kind === 'table' && shell.decodeText) hold(path, await decodeFor(shell.decodeText, path, bytes), bytes);
       else held.set(key(path), { ...h, text, raw: bytes, found: { ...h.found, fileBytes: bytes.length } });
     },
     // Always there, guard or not: a reload's text is adopted here, before the store tells anyone it changed.
@@ -322,7 +352,7 @@ export function encodedIo(io: StoreIo, shell: EncodingShell, path?: string): Sto
           const raw = await io.peekFile!(path);
           const h = heldEncoding(path);
           if (!h || !shell.decodeText) return raw;
-          return (await shell.decodeText(raw, encodingChoiceOf(path))).text;
+          return (await decodeFor(shell.decodeText, path, raw)).text;
         }
       : undefined,
     // The copy kept before a save is of the file, in its own encoding: what is held when the text is what was held, else the
@@ -409,7 +439,7 @@ export async function textOfFileBytes(shell: EncodingShell, path: string, file: 
 /** Bytes of a closed file as text: decoded as the shell detects them (or as the reader chose); UTF-8 bytes come back as they are. Nothing is held. */
 export async function textOfClosedBytes(shell: EncodingShell, path: string, raw: Uint8Array, signals: ContentSignals | null = null): Promise<Uint8Array> {
   if (!shell.decodeText || !needsDecoding(path, raw, signals)) return raw;
-  const decoded = await shell.decodeText(raw, encodingChoiceOf(path));
+  const decoded = await decodeFor(shell.decodeText, path, raw);
   return decoded.map.kind === 'identity' && decoded.found.how !== 'chosen' ? raw : decoded.text;
 }
 

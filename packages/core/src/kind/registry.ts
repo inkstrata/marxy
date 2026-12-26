@@ -639,12 +639,13 @@ function stampOf(bytes: Uint8Array): string {
 }
 
 /**
- * Whether the index walk reads this file's head: no row names it, or its extension is shared (`.h`, `.m`, `.pl`). A `.ts`
+ * Whether the index walk reads this file's head: no row names it, its extension is shared (`.h`, `.m`, `.pl`), or it is a
+ * document's (`.doc`, `.docx`, `.odt`), under which many programs write RTF: text, which Search reads. A `.ts`
  * is read for video only when it is opened: a TypeScript tree would otherwise read the head of every file.
  */
 export function wantsContent(path: string): boolean {
   const named = nameTypeOf(path);
-  return named === undefined || (named.id !== 'typescript' && AMBIGUOUS.has(named.id));
+  return named === undefined || (named.id !== 'typescript' && AMBIGUOUS.has(named.id)) || named.id === 'office-document';
 }
 
 /** Why Find does not read a file of this type, or null when it does: `binary`, or the row's own reason. */

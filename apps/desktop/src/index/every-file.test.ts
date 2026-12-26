@@ -61,3 +61,23 @@ test('a .png and an extension-less README are in the index, the palette and the 
     noteContent('/r/bin/deploy', null);
   }
 });
+
+test('RTF under a Word name is text to Find before it is opened; a real Word file is still none', async () => {
+  const shell = createMemoryShell({
+    '/r/.git/HEAD': enc('ref: refs/heads/main\n'),
+    '/r/letter.doc': enc('{\\rtf1\\ansi The harbour light is out.\\par}'),
+    '/r/report.docx': new Uint8Array([0x50, 0x4b, 3, 4, 0, 0, 0, 0]),
+  });
+  const index = createIndexService(shell);
+  try {
+    await index.ensureRoot('/r');
+    await index.settled();
+    const read = index.entries().filter((e) => e.kind !== 'binary' && searchSkipReason(fileTypeFor(e.path)) === null).map((e) => e.path);
+    assert.deepEqual(read, ['/r/letter.doc']);
+    const found = await shell.searchContent(read, 'harbour light', { roots: ['/r'], limit: 10 });
+    assert.equal(found.hits.length, 1);
+  } finally {
+    index.dropRoot('/r');
+    noteContent('/r/letter.doc', null);
+  }
+});

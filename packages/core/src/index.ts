@@ -67,6 +67,8 @@ export type { CopyAsInput, CopyAsRegistry, CopyAsResult, CopyTarget } from './op
 export { ROW_KIND_WORDS, VIEWER_KIND_WORDS, READER_KIND_WORDS, VIEWER_KINDS, NO_READING, noReadingFor, aNoun, aTitle, rowNoun, rowVerdict } from './kind/words.ts';
 export type { KindWords, ViewerKind } from './kind/words.ts';
 export { startsAsRtf } from './office/rtf-head.ts';
+export { containerOf } from './office/held.ts';
+export { headEncoding, isWideText } from './encoding/decode.ts';
 export { readingOfHead } from './viewer/archive-reading.ts';
 export type { EntryReading } from './viewer/archive-reading.ts';
 export { sizeWords, sizeTitle } from './viewer/size.ts';
