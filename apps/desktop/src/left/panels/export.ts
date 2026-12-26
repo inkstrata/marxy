@@ -38,7 +38,7 @@ import { lineSpan, partLabel } from '../../selection/cursor.ts';
 import { piecesAsMarkdown } from '../../tray/markdown.ts';
 import { onTray, trayPieces } from '../../tray/tray.ts';
 import { onChangesSummary } from '../../changes/state.ts';
-import type { PanelContext, PanelDef, PaneView, Verb } from '../types.ts';
+import type { PanelContext, PanelDef, Verb } from '../types.ts';
 import { btns, ck, h, hint, rd, row, sec, sg, tog } from '../ui.ts';
 import { isUntitled } from '../../document/untitled.ts';
 import { isAppPage, TRAY_PAGE } from '../../document/page-address.ts';

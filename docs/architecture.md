@@ -71,6 +71,9 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
    paper the view reads no place from it and sets nothing by it, and it goes back to one place after (`view/paper-place.ts`).
    What takes every row (that print, Export's web page and plain text, a copy of the whole page) asks `view/every-row.ts`,
    which draws them a slice at a time from the order and filter of that moment; `selection/copy-rows.ts` makes the text and the markup.
+   Source (`source/every-line.ts`) and the table view (`kinds/table-lens/every.ts`) answer the same way, on a sheet of their
+   own that stands in for the editor or the grid on paper. `printPage` in `export/whole-page.ts` is the one way to print, for
+   *Print…* and Export both, and `export/printable.ts` says which pages can be.
 6. **Render and sanitise.** `renderDocumentSafeHtml` (`packages/core/src/render/pipeline.ts`) renders the
    tree to HTML and passes it through the allow-list sanitiser (`packages/core/src/sanitize/`). Provenance
    is written under per-render secret attribute names and published as `data-marxy-s` / `data-marxy-e`

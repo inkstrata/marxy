@@ -1,7 +1,7 @@
 // Every line of Source's text, for paper: the editor draws only the lines near the screen, in a box that scrolls. They are
 // drawn as Read draws a big file's lines, with the numbers when the gutter is up, a code file's colours and the marks
 // on what cannot be seen; a line folded away is there like any other, and a long one wraps under itself.
-import { invisibleSegments } from '@marxy/core/src/render/index.ts';
+import { invisibleSegments } from '@marxy/core';
 import type { EditorView } from '@codemirror/view';
 import { appendInvisibleSegments } from '../render/invisibles-dom.ts';
 import type { EveryRow, KeptRows } from '../view/every-row.ts';
@@ -45,7 +45,8 @@ function everyLineOf(view: EditorView, mount: HTMLElement): EveryRow {
       const start = Math.max(s, at);
       const end = Math.min(e, to);
       if (end <= start) return;
-      out += `${marked(doc.sliceString(at, start))}<span class="${(mark.spec as { readonly class: string }).class}">${marked(doc.sliceString(start, end))}</span>`;
+      const { class: colour } = mark.spec as { readonly class: string };
+      out += `${marked(doc.sliceString(at, start))}<span class="${colour}">${marked(doc.sliceString(start, end))}</span>`;
       at = end;
     });
     return out + marked(doc.sliceString(at, to));

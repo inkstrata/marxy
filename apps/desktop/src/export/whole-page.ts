@@ -1,6 +1,6 @@
 // The page of a pane taken whole, by Export or by Print: what it is made of can take a moment to read, so whoever takes
 // it waits here, with a way to stop, and is told when another page came in its place meanwhile.
-import { basename } from '@marxy/core/src/index-model/paths.ts';
+import { basename } from '@marxy/core';
 import type { FramePane } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
 import type { KeptRows } from '../view/every-row.ts';

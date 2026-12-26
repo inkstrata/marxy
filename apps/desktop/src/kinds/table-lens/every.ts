@@ -1,7 +1,6 @@
 // Every row of the table for paper: the grid draws only the rows and the columns on the screen, in a box that scrolls.
 // They are set as Read sets a table, in the grid's order and with its row numbers, to as many columns as Read draws.
-import { fieldsOf, fieldValue, isValidUtf8, RECORD_ROW } from '@marxy/core/src/data/delimited.ts';
-import { READING_MAX_COLUMNS } from '@marxy/core/src/reading/index.ts';
+import { fieldsOf, fieldValue, isValidUtf8, READING_MAX_COLUMNS, RECORD_ROW } from '@marxy/core';
 import type { EveryRow } from '../../view/every-row.ts';
 import { appendText, unreadCell } from './draw.ts';
 import { base, el, recordAt, typeOf, viewLength, type Core } from './model.ts';
