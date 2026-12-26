@@ -26,8 +26,13 @@ What happens on open (`document/open.ts`):
    in Read or Source. Code under 1 MB and HTML land in Read (its coloured code, the sandboxed page), with Source one key away;
    a code file the reader switched to Source opens there again.
 4. The page is shown at the place it was last read (`positions.json`): for a page with no blocks to name (a text file shown
-   as written, an HTML file, a mail message), how far down it the reader was. Large files are parsed and drawn
-   in slices: the first screens appear at once and the rest follows while the page is idle.
+   as written, an HTML file, a mail message), how far down it the reader was. A text file that changed on disk while no page
+   showed it comes back at the text the reader left, wherever that is now, whether by Back, Forward, its tab, a split that comes
+   back or the next launch: at the same block, at what stands between the same two lines now when the block itself was edited, or
+   at the start of its heading when the block is gone. In a file of like parts, such as a list of tasks under each day, the headings it
+   was under decide, up to three of them. It is looked for up to 1 MB either side of where it was. Past that, or with
+   its heading gone too, the page is shown at the byte it was left at, which may be other text. Marxy says nothing of it. Large
+   files are parsed and drawn in slices: the first screens appear at once and the rest follows while the page is idle.
 5. The file's folder is watched. When the file changes on disk, the page reloads and keeps its place;
    if it was renamed, the page follows it, and what Marxy kept for the file goes with it: its tab, its reading place, its line
    in Recent and its pin, the kind chosen for it, how the reader chose to read it (its encoding, as bytes, in Source), its margin

@@ -2,6 +2,7 @@
 // The palette index is not here: it has an owner, apps/desktop/src/index/service.ts.
 import { applyImages, pathsForDocument, resolveImageRoot, type ApplyImagesContext } from '../render/images.ts';
 import { applyMath } from '../render/math.ts';
+import { within } from '../render/within.ts';
 
 export interface MarkShell {
   mark(name: string, t: number, data?: string): Promise<void>;
@@ -29,6 +30,11 @@ export interface DeferredStartupContext {
   readonly shell: MarkShell;
   readonly file: string;
   readonly doc: HTMLElement;
+  /**
+   * The blocks of `doc` the passes are over, when the rest of it has had them (a change that replaced a few blocks in
+   * place): no pass then reads or lays out the page for the others. Without it, every block.
+   */
+  readonly only?: readonly HTMLElement[];
   /** The index service's `rootFor`: the repository root the document's images resolve against. */
   readonly rootFor?: (path: string) => Promise<string>;
   readonly imageCtx: Omit<ApplyImagesContext, 'documentPath' | 'documentDir' | 'imageRoot'>;
@@ -53,18 +59,21 @@ export interface DeferredStartupContext {
  * Each step emits a startup mark when the harness needs a full waterfall.
  */
 export async function runDeferredStartup(ctx: DeferredStartupContext): Promise<void> {
-  const { shell, file, doc } = ctx;
+  const { shell, file, doc, only } = ctx;
+  const roots = only ?? [doc];
   const highlightStart = Date.now();
   // Every step is a post-pass over a page that is already readable: one that fails (a refused asset
   // scope, a lazy chunk that did not load) must not take the rendered page or the open document with it.
-  const regrid = (changed?: readonly HTMLElement[]) => {
+  const regrid = (changed: readonly HTMLElement[] | undefined = only) => {
     if (!doc.hidden) ctx.onLayoutChanged?.(changed);
   };
   await guarded('images', async () => {
+    // The blocks a change put in were set on the grid as they came: with no image among them, nothing here moves them.
+    if (only && within(only, 'img').length === 0) return;
     try {
       if (ctx.rootFor) await resolveImageRoot(file, ctx.rootFor);
       const { documentDir, imageRoot } = pathsForDocument(file);
-      await applyImages(doc, { ...ctx.imageCtx, documentPath: file, documentDir, imageRoot });
+      await applyImages(doc, { ...ctx.imageCtx, documentPath: file, documentDir, imageRoot }, roots);
     } finally {
       regrid();
     }
@@ -78,20 +87,20 @@ export async function runDeferredStartup(ctx: DeferredStartupContext): Promise<v
         regrid();
       });
     };
-    for (const img of doc.querySelectorAll('img[src]')) {
+    for (const img of within(roots, 'img[src]')) {
       if (!(img as HTMLImageElement).complete) img.addEventListener('load', onLoad, { once: true });
     }
   });
   await guarded('math', async () => {
     // A formula not yet drawn is its TeX source in the text; once KaTeX has drawn it the text is not that.
-    const formulas = doc.querySelector('pre.marxy-math-block:not([data-marxy-done="math"]), code.marxy-math:not([data-marxy-done="math"])') !== null;
-    await applyMath(doc);
+    const formulas = within(roots, 'pre.marxy-math-block:not([data-marxy-done="math"]), code.marxy-math:not([data-marxy-done="math"])').length > 0;
+    await applyMath(doc, only);
     if (formulas) ctx.onTextChanged?.();
   });
   await guarded('diagrams', async () => {
-    if (!doc.querySelector('pre[data-marxy-part="diagram"]')) return;
+    if (within(roots, 'pre[data-marxy-part="diagram"]').length === 0) return;
     const { applyDiagrams } = await import('../render/diagram.ts');
-    await applyDiagrams(doc, regrid);
+    await applyDiagrams(doc, regrid, roots);
   });
   // After the diagrams, whose drawings move the lines below them: each note is placed beside its line once. A page with
   // none is told too, so the article lets go of the page before it and its resizes cost nothing.
@@ -116,10 +125,12 @@ export async function runDeferredStartup(ctx: DeferredStartupContext): Promise<v
       }
       if (text) ctx.onTextChanged?.();
     };
-    startCodeHighlight(doc, changedBy, bytes ? { path: file, bytes } : undefined);
-    regrid();
+    startCodeHighlight(doc, changedBy, bytes ? { path: file, bytes } : undefined, only);
+    if (!only) regrid();
   });
-  await guarded('scrollers', () => focusableScrollers(doc));
+  await guarded('scrollers', () => {
+    for (const root of roots) focusableScrollers(root);
+  });
   await guarded('names', () => ctx.markNames?.(doc, file));
   await guarded('highlight mark', () => shell.mark('highlight_ms', Date.now(), `ms=${Date.now() - highlightStart}`));
 }
@@ -137,15 +148,15 @@ async function guarded(step: string, fn: () => void | Promise<void>): Promise<vo
  * from the keyboard in WebKit, so it takes a tab stop and a name (WCAG 2.1.1). Ones that
  * fit get none: a tab stop on every table is noise.
  */
-export function focusableScrollers(doc: HTMLElement): void {
-  for (const table of doc.querySelectorAll<HTMLElement>('table')) {
-    if (table.scrollWidth <= table.clientWidth + 1) continue;
+export function focusableScrollers(root: HTMLElement): void {
+  for (const table of [root, ...root.querySelectorAll<HTMLElement>('table')]) {
+    if (table.tagName !== 'TABLE' || table.scrollWidth <= table.clientWidth + 1) continue;
     table.tabIndex = 0;
     if (!table.hasAttribute('aria-label')) table.setAttribute('aria-label', 'Table, scrolls sideways');
   }
   // A display formula wider than its room scrolls inside its own `.katex-display` (base.css); the same
   // rule holds: a formula that fits gets no tab stop.
-  for (const formula of doc.querySelectorAll<HTMLElement>('.katex-display')) {
+  for (const formula of root.querySelectorAll<HTMLElement>('.katex-display')) {
     if (formula.scrollWidth <= formula.clientWidth + 1) continue;
     formula.tabIndex = 0;
     if (!formula.hasAttribute('aria-label')) formula.setAttribute('aria-label', 'Formula, scrolls sideways');
