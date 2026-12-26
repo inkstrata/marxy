@@ -211,7 +211,10 @@ test('a slider dragged and put back says at once what it said, and what the file
     await page.mouse.down();
     await page.mouse.move(b.x + b.width - 9, y, { steps: 4 });
     assert.notEqual(await words(), before);
-    await page.mouse.move(x, y, { steps: 4 });
+    // Back to the stop it began on, which each engine's thumb has a pixel or two elsewhere.
+    const began = await slider.evaluate((s) => s.defaultValue);
+    for (let dx = 24; dx >= -24 && (await slider.inputValue()) !== began; dx -= 2) await page.mouse.move(x + dx, y);
+    assert.equal(await slider.inputValue(), began);
     assert.equal(await words(), before, 'back where it began, it says what it said');
     await elsewhere(page, '/config', 'chrome_size = 18\n');
     await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--marxy-size-chrome') === '18px');

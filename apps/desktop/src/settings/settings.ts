@@ -191,6 +191,18 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     await commit(row, w);
   }
 
+  /** What was typed goes to the file. Where the file's word on the key changed meanwhile, only by Enter: leaving the field asks for nothing. */
+  function give(row: SettingRow, typed: string, asked: boolean): void {
+    if (asked || !editedUnderHand) void change(row, typed);
+    else fileStands(row, typed);
+  }
+
+  /** The page is closed on a field with something typed in it: the same as leaving it. Not every engine tells a field taken out that it changed. */
+  function giveHalfTyped(): void {
+    const row = stateOfKey(rowInHand()?.dataset.marxySetting)?.row;
+    if (row && inHand instanceof HTMLInputElement && inHand.type === 'text' && inHand.value !== inHand.defaultValue) give(row, inHand.value, false);
+  }
+
   /** A field left with something typed, over an edit of its key made in the file meanwhile: the edit stands, and what was typed is said. */
   function fileStands(row: SettingRow, typed: string): void {
     editedUnderHand = false;
@@ -623,10 +635,11 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
         entered = !composing(event) && event.key === 'Enter' && mayAct(event);
       });
       input.addEventListener('change', () => {
-        const asked = entered || !editedUnderHand;
+        // Taken out with the page: the page has given it already.
+        if (gone) return;
+        const asked = entered;
         entered = false;
-        if (asked) void change(row, input.value);
-        else fileStands(row, input.value);
+        give(row, input.value, asked);
       });
       return input;
     }
@@ -1004,6 +1017,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     offFile?.();
     pressed?.abort();
     const page = root;
+    if (page) giveHalfTyped();
     root = null;
     page?.remove();
   };

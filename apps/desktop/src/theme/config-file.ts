@@ -4,7 +4,7 @@
 // looked at once more before it counts: an editor may be in the middle of its save. The settings last read stand until then,
 // and for as long as the file is not TOML.
 import { parseConfig, type Config } from '@marxy/theme';
-import { notify } from '../notices/index.ts';
+import { notify, type NoticeInput } from '../notices/index.ts';
 import type { RenderedView } from '../view/rendered-view.ts';
 import { setColumnGuideChoice, setShowWhitespaceChoice } from '../source/view-aids.ts';
 import { setLineNumbersChoice } from '../source/line-numbers.ts';
@@ -44,6 +44,8 @@ export interface ConfigFileDeps {
   readonly applyValues: (config: Config) => void;
   /** The theme `raw` names, started. */
   readonly startTheme: (raw: string | null, configPath: string) => Promise<void>;
+  /** Says a notice; the app's own, when not given. */
+  readonly say?: (n: NoticeInput) => unknown;
 }
 
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
@@ -54,7 +56,7 @@ export function createConfigFile(deps: ConfigFileDeps): ConfigFile & {
   began(read: { readonly path: string; readonly bytes: Uint8Array } | null): void;
   stop(): void;
 } {
-  const { shell } = deps;
+  const { shell, say = notify } = deps;
   const listeners = new Set<(now: ConfigNow, outside: boolean) => void>();
   let now: ConfigNow = { path: '', bytes: NONE, exists: false, trouble: null, inForce: NONE };
   let config = parseConfig(NONE).config;
@@ -113,13 +115,13 @@ export function createConfigFile(deps: ConfigFileDeps): ConfigFile & {
     const stood = now.trouble === null;
     if (take(path, bytes, exists)) {
       void apply(before, config);
-      for (const text of keyWarnings(warnings)) if (!said.has(text)) notify({ kind: 'refused', text });
+      for (const text of keyWarnings(warnings)) if (!said.has(text)) say({ kind: 'refused', text });
     } else if (stood) sayTrouble();
     tell(true);
   }
 
   const sayTrouble = (): void => {
-    notify({ kind: 'refused', text: `config.toml cannot be read (${now.trouble}) · the settings as they were last read stand · fix the file and Marxy reads it again` });
+    say({ kind: 'refused', text: `config.toml cannot be read (${now.trouble}) · the settings as they were last read stand · fix the file and Marxy reads it again` });
   };
 
   async function lookNow(last: boolean): Promise<void> {
