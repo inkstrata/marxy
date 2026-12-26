@@ -341,3 +341,35 @@ test('Shift+J held to the end of the files in Search ticks each once, Shift+K to
     assert.deepEqual(await ticks(), { ticked: [true, false, true], stage: 'Stage 2 places in 2 files' }, 'and a fresh press ticks it');
   });
 });
+
+test('Shift+J held over files with their matches unfolded ticks each file once and steps over its matches', async () => {
+  const LOGS = ['/r/a.log', '/r/b.log', '/r/c.log'];
+  await withFrame({ files: { '/r/note.md': '# A\n', ...Object.fromEntries(LOGS.map((p) => [p, 'INFO start max_wait_ms=250\n'.repeat(4)])) }, open: ['/r/note.md'] }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.frame().left.show('search', { q: 'max_wait_ms', scope: 'grep' }));
+    await page.waitForFunction((n) => document.querySelectorAll('.marxy-drawer .marxy-l-prow[data-marxy-left-row^="g:"]').length === n, LOGS.length);
+    const ticked = async () => {
+      await idle(page);
+      return page.evaluate(() => [...document.querySelectorAll('.marxy-drawer .marxy-l-prow[data-marxy-left-row^="g:"] .marxy-l-ck')].map((c) => c.classList.contains('marxy-l-on')));
+    };
+    await page.focus(BODY);
+    await page.keyboard.press('Home');
+    assert.equal(await rowKey(page), `g:${LOGS[0]}`);
+    assert.ok((await page.locator('.marxy-drawer .marxy-l-prow[data-marxy-left-row^="h:"]').count()) >= 3, 'the matches are drawn between the files');
+    await holdShift(page, 'J', 5);
+    assert.deepEqual(await ticked(), [true, true, true], 'each file once');
+    assert.equal(await rowKey(page), `g:${LOGS[2]}`);
+    await holdShift(page, 'K', 5);
+    assert.deepEqual(await ticked(), [false, false, false], 'and each once on the way back');
+    assert.equal(await rowKey(page), `g:${LOGS[0]}`);
+    // On a match, the tick is its file's, and the next row is the next file's.
+    for (let i = 0; i < 9 && !(await rowKey(page)).startsWith(`h:${LOGS[1]}`); i++) await page.keyboard.press('j');
+    await holdShift(page, 'J', 0);
+    assert.deepEqual(await ticked(), [false, true, false]);
+    assert.equal(await rowKey(page), `g:${LOGS[2]}`);
+    await page.keyboard.press('k');
+    assert.match(await rowKey(page), /^m:\/r\/b\.log$/, 'its last row is what is not drawn');
+    await holdShift(page, 'K', 0);
+    assert.deepEqual(await ticked(), [false, false, false]);
+    assert.equal(await rowKey(page), `g:${LOGS[0]}`, 'up from a file is the file above, not its last match');
+  });
+});
