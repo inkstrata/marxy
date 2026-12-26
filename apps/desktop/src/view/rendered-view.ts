@@ -3088,8 +3088,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    */
   function rebindScroller(next: HTMLElement, given?: ReadingPosition): void {
     const path = openPathNow();
-    const before =
-      given ?? (shown && path && viewMode === 'rendered' ? placeSeen(path) : null);
+    // A place held is the reader's: the page may be off it while it is being set for a new width.
+    const held = heldPosition !== null && heldPosition.path === path ? heldPosition : null;
+    const before = given ?? held ?? (shown && path && viewMode === 'rendered' ? placeSeen(path) : null);
     if (next !== scroller) {
       scrollTarget(scroller).removeEventListener('scroll', onScrollerScroll);
       scroller = next;
