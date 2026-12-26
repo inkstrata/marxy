@@ -405,7 +405,7 @@ Folders under `apps/desktop/src/`:
 | `settings/` | the Settings page and its privacy lists |
 | `notices/` | notices and their wording |
 | `trust/` | per-document HTML and remote-image grants |
-| `position/`, `layout/` | reading places; layout saved and restored |
+| `position/`, `layout/` | reading places, each kept with a mark by which it is found again in a file that changed while it was away (`place-mark.ts`, over core's `position/found-again.ts`: whatever holds a byte of a file no page shows holds its mark too); layout saved and restored |
 | `scheduler/` | the one owner of giving the event loop back: `yieldToMain(lane)`, `runSliced`, the three lanes (input, viewport, background) |
 | `startup/`, `frontispiece/`, `commonplace/` | idle work after first text; the empty-state passage and its pieces |
 | `proposals/` | optional features behind Settings › Proposals |
