@@ -4,7 +4,6 @@
 // scopes give rows of their own (`line/scopes-rows.ts`), and Tab keeps a result in the left panel that owns it.
 
 import { closeVerbMenu } from '../selection/verb-menu.ts';
-import { basename } from '@marxy/core/src/index-model/paths.ts';
 import { isSecretName } from '@marxy/core/src/kind/registry.ts';
 import { detectKind, fileTypeFor, type IndexEntry, type IndexHit } from '@marxy/core';
 import { invisibleHexLabel, invisibleSegments } from '@marxy/core/src/render/index.ts';
@@ -15,7 +14,6 @@ import { setAppHandle, setPalette } from '../commands/app-handle.ts';
 import { commands, type Command } from '../commands/index.ts';
 import { withPaletteListing } from '../commands/navigation.ts';
 import { transformPreviewInput } from '../commands/transform.ts';
-import { matchLost, matchNow } from '../document/match-now.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { appendInvisibleSegments } from '../render/invisibles-dom.ts';
 import {
@@ -65,14 +63,13 @@ import { historyPaths, moveInHistory, setOpenListener } from './history.ts';
 import type { PathMove } from '../files/moved.ts';
 import { createIndexFeed, type IndexFeed } from './index-feed.ts';
 import { keepChosen } from './keep-chosen.ts';
+import { matchIn, openMatch, type MatchOpener } from './open-match.ts';
 import type { CheckoutKey } from './fold.ts';
 import { acceptedHits, fuzzyScore, jumpForHit, paletteResults, sectionQuery, SECTION_LIMIT, type FoldCopies, type PreparedIndex, type RootRank, type SectionScope } from './search.ts';
 import { appHandle } from '../commands/app-handle.ts';
 import { orTypeRows, referenceNotice, referenceRows, tabRows } from '../line/go-rows.ts';
 import { drawLinePreview, isLinePreview, type LinePreview, type LineRow } from '../line/rows.ts';
 import { settleTyped } from '../line/go.ts';
-import { asTyped } from '../commands/edits.ts';
-import { notify } from '../notices/index.ts';
 import { scopeRows, type ScopeEnv } from '../line/scopes-rows.ts';
 import { footHints, KEEP_IN, PLACEHOLDER, scopeOf, type ScopeId } from '../line/scopes.ts';
 import { kitName } from '../kits/registry.ts';
@@ -164,11 +161,7 @@ export interface PaletteDeps {
    * Called only from `openDocument`'s `onLanded`, so the document is the hit's and is mounted through `byte`.
    */
   readonly cursorAt?: (byte: number) => void;
-  /**
-   * Where a content match is in its document as it is open, with its unsaved changes; null when it is not found in them. The
-   * search reads the disk, so without this a match goes by its byte there.
-   */
-  readonly matchNow?: (hit: ContentHit) => Promise<number | null>;
+  readonly matchNow?: MatchOpener['matchNow'];
   /** Content search for `/` queries. Without it the `/` phase says so and finds nothing. */
   readonly searchContent?: Shell['searchContent'];
   /** Milliseconds a content query waits for the next keystroke; 120 unless a test says otherwise. */
@@ -1845,19 +1838,7 @@ export function mountPaletteApp(deps: PaletteDeps): PaletteController {
     syncSession();
     dismiss();
     setTimeout(() => feed.refresh(), 0);
-    // The block is selected once the hit's document is on screen: over unsaved edits that waits for "Save
-    // and open" or "Open without saving", and "Dismiss" leaves the open document untouched.
-    const at = deps.matchNow ? await deps.matchNow(hit) : hit.byteOffset;
-    let told = false;
-    const landed = () => {
-      if (at !== null) return deps.cursorAt?.(at);
-      if (!told) notify({ kind: 'info', text: `${basename(hit.path)}, ${matchLost(hit.line)}` });
-      told = true;
-    };
-    const open = beside && deps.openBeside !== undefined ? deps.openBeside : deps.openDocument;
-    await open(hit.path, at ?? undefined, landed);
-    // With no place to go to, a file already on screen is not opened again, and nothing lands.
-    if (at === null && deps.getCurrentPath() === hit.path) landed();
+    await openMatch(deps, hit, beside);
   };
 
   /** A long list (149 commands) scrolls to keep the highlighted row in view; the group headers are not stops. */
@@ -2064,10 +2045,7 @@ export function mountPaletteFromHandle(
     setCurrentPath: () => {},
     openDocument: (path, at, onLanded) => handle.open(path, { at, onLanded }),
     cursorAt: (byte) => void handle.selection.cursorAt(byte),
-    matchNow: async (hit) => {
-      const store = handle.panes().stores.held(hit.path);
-      return matchNow(store ? await asTyped(store) : undefined, hit.byteOffset, hit.preview.slice(hit.matchStart, hit.matchEnd));
-    },
+    matchNow: (hit) => matchIn(handle, hit),
     searchContent: (paths, query, opts) => handle.shell.searchContent(paths, query, opts),
     // Looked up on each call: the service's answers move as roots are walked.
     checkoutKey: (path) => handle.index.checkoutKey(path),
