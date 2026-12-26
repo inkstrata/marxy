@@ -83,6 +83,8 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
    a click and the Links panel both find a heading through `headingStartsById`, so what Links says leads nowhere is
    what a click cannot land on. A click lands through the view's `landOn`, as an open lands on a place: held while the
    page is set, and newer than a place an open still under way was asked to land on, which then gives way to it.
+   A place put back (`restore`) is a landing too. A page set as written names no blocks, and its line is found by its byte
+   (`view/written-line.ts`). What scrolls to a place itself (Find, the first error of a log) lets a held end go first (`leaveEnd`).
    A big page's first screen does not wait for the whole. The worker answers first with the document's first part
    (`parseFirstPart`: some 64 KB, cut where a block begins that no later line can join), which is rendered, sanitised and
    mounted alone; the store is made without a parse and takes the whole one when it comes (`takeParse`). The whole is then

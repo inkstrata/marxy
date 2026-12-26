@@ -203,3 +203,51 @@ test('a copy the reader has moved on from does not take the clipboard, and a tab
     assert.ok((await saved(page, 'html', '/out/wide.html')).includes(`<p>${said}</p>`));
   });
 });
+
+test('all of a log that grows while it is copied is copied as it was when the copy began; one cut short or written anew is refused', async () => {
+  await withFrame({ files: { [LOG]: log }, open: [LOG] }, async (page, { mod }) => {
+    await rowsShown(page);
+    /** Copies all of the log, and has `change` write it anew as soon as its rows are being read: the text copied, or what was said. */
+    const copyWhile = (change) =>
+      page.evaluate(
+        async ({ path, change }) => {
+          const h = window.__marxyHandle;
+          const { shell } = h;
+          const written = () => shell.calls.filter((c) => c.method === 'clipboardWriteItem');
+          const said = () => /Nothing was copied/.test(document.body.textContent);
+          const was = written().length;
+          const store = h.document();
+          const version = store.snapshot().version;
+          const before = store.snapshot().buffer.text;
+          const frame = () => new Promise((r) => requestAnimationFrame(r));
+          const copying = h.commands().find((c) => c.id === 'selection.copy-rich');
+          document.activeElement?.blur();
+          const { buildAppContext } = await import('/src/selection/bind.ts');
+          const done = Promise.resolve(copying.run(buildAppContext(h)));
+          await shell.plant(path, new TextEncoder().encode(change === 'grow' ? `${before}one more line\n` : change === 'cut' ? before.slice(0, -5000) : `anew ${before}`));
+          shell.emit([{ kind: 'modified', path }]);
+          await done;
+          const mid = store.snapshot().version !== version;
+          while (written().length === was && !said()) await frame();
+          const item = written()[was];
+          return { mid, all: item ? new TextDecoder().decode(item.args[0][0].bytes) === before.replace(/\n$/, '') : null };
+        },
+        { path: LOG, change },
+      );
+    const selectAll = async () => {
+      await page.evaluate(() => {
+        document.activeElement?.blur();
+        getSelection().removeAllRanges();
+      });
+      await page.keyboard.press(`${mod}+a`);
+      await page.waitForFunction(() => window.__marxyHandle.selection.state().selection.all === true);
+    };
+    await selectAll();
+    assert.deepEqual(await copyWhile('grow'), { mid: true, all: true }, 'a log that grew');
+    for (const change of ['cut', 'anew']) {
+      await page.evaluate(() => [...document.querySelectorAll('button')].filter((b) => b.textContent === 'Dismiss').forEach((b) => b.click()));
+      await selectAll();
+      assert.deepEqual(await copyWhile(change), { mid: true, all: null }, `a log ${change}`);
+    }
+  });
+});

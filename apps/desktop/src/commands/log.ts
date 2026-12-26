@@ -279,6 +279,7 @@ async function jumpToFirstError(ctx: AppContext): Promise<void> {
   // scroll arrives: the line is brought to the middle again until it stays there.
   const nextFrame = (): Promise<void> => new Promise((resolve) => requestAnimationFrame(() => resolve()));
   const view = window.innerHeight;
+  pane.view.leaveEnd();
   for (let tries = 0; tries < 8; tries++) {
     line.scrollIntoView({ block: 'center' });
     await nextFrame();

@@ -34,6 +34,7 @@ import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
 import { createPageMarks } from './page-marks.ts';
 import { createEndPin } from './end-pin.ts';
+import { writtenLineAt } from './written-line.ts';
 import type { NameMarks } from '../names/marks.ts';
 import { createPaperPlace } from './paper-place.ts';
 import { markArticleDirection } from '../render/direction.ts';
@@ -220,13 +221,15 @@ export interface RenderedView {
   sourcePosition(): SourcePosition | null;
   /** The block position for `path` in `mode` (this view's mode by default), from the block list. */
   blockPosition(path: string, mode?: 'rendered' | 'source'): ReadingPosition;
-  /** Mounts through `p` and puts it on the reading line. */
+  /** Lands on `p`, and Source opens there next. */
   restore(p: ReadingPosition): void;
   /**
    * Holds the block containing `at` at the reading line until the reader scrolls; a stored place is held at its
    * fraction of its block, as it was read.
    */
   landOn(at: Landing | undefined): void;
+  /** For what is about to scroll the page to a place itself (a match, an error's line): a held end does not take it back. */
+  leaveEnd(): void;
   /**
    * A landing was asked for since the shown document's open made its own: a link followed while the page was made or
    * while the open finished. A place the open still has to land on (the launch's stored one) gives way to it.
@@ -484,11 +487,13 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * What a hold keeps when the layout has already changed under it: a width, a face, a pane opened or closed.
    */
   const placeSeen = (path: string): HeldPosition => currentPosition(seen, mounted.seen() ?? (seen.scrollTop > 0 ? blockList() : []), path, 'rendered');
-  /**
-   * Puts `p` back on the page as it stands now, from the blocks the geometry table finds around its byte (the block list
-   * where it has none: a reading, a derived view).
-   */
-  const putBack = (p: HeldPosition, offset?: number): void => restoreTo(mounted.nearByte(p.byteOffset) ?? blockList(), p, offset);
+  /** The blocks around `byte`: the geometry table's, else the block list (a reading, a derived view), else its line where the page names no blocks. */
+  const blocksNear = (byte: number): BlockList => {
+    const blocks = mounted.nearByte(byte) ?? blockList();
+    return blocks.length > 0 ? blocks : writtenLineAt(doc, byte);
+  };
+  /** Puts `p` back on the page as it stands now. */
+  const putBack = (p: HeldPosition, offset?: number): void => restoreTo(blocksNear(p.byteOffset), p, offset);
   /** The place asked for while the page was on paper, put there once it is the window's again. */
   let afterPaper: HeldPosition | null = null;
   let setOnPaper = false;
@@ -1684,7 +1689,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   function blockContaining(open: OpenDocument, at: number): BlockList[number] | undefined {
     let before: BlockList[number] | undefined;
     let containing: BlockList[number] | undefined;
-    for (const block of mounted.nearByte(at) ?? (open === shown ? blockList() : open.blocks)) {
+    for (const block of open === shown ? blocksNear(at) : (mounted.nearByte(at) ?? open.blocks)) {
       if (block.start > at) break;
       before = block;
       const node = nodeFor(open.nodeMap, block.el);
@@ -1766,7 +1771,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     releaseResizeHold();
     heldPosition = null;
     end.release();
-    anchor = (opts?.from ? (mounted.nearByte(byte) ?? blockList()).find((block) => block.start >= byte)?.start : undefined) ?? byte;
+    anchor = (opts?.from ? blocksNear(byte).find((block) => block.start >= byte)?.start : undefined) ?? byte;
     const path = openPathNow();
     landedAt = typeof at === 'number' && path ? { path, byte, top: scroller.scrollTop } : null;
     anchorFraction = typeof at === 'number' || anchor !== byte ? 0 : at.fraction;
@@ -3152,12 +3157,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     restore(p) {
       lastReadingByteOffset = p.byteOffset;
       lastReadingFraction = p.fraction;
-      if (coming(p.byteOffset)) return landOn(p);
-      mountThrough(p.byteOffset);
-      // From the blocks the geometry table finds around the byte, just mounted if they were not.
-      if (shown) restoreTo(mounted.nearByte(p.byteOffset) ?? blockList(), p);
+      landOn(p);
     },
     landOn,
+    leaveEnd: () => end.release(),
     landedSinceOpen: () => openGaveWay || landings !== landingsAtOpen,
     mountThrough,
     coming,
