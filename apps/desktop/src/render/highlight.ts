@@ -21,6 +21,7 @@ import { closedJobIds } from './highlight-queue.ts';
 import { applyInvisibleMarkers, ELIDED_NOTE, sourceTextFromCode } from './invisibles-dom.ts';
 import { applyLinkDestinations } from './link-dest.ts';
 import { drawLogPiece } from './log-page.ts';
+import { within } from './within.ts';
 import { type DiffRow, markWordChanges } from './word-diff.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 
@@ -403,13 +404,13 @@ export async function applyHighlightToCode(code: HTMLElement): Promise<boolean> 
 }
 
 /** Every code block but math, fenced or indented, with or without a language. */
-function fencedCodeBlocks(article: HTMLElement): HTMLElement[] {
-  return [...article.querySelectorAll<HTMLElement>('pre:not(.marxy-math-block) > code')];
+function fencedCodeBlocks(roots: readonly HTMLElement[]): HTMLElement[] {
+  return within(roots, 'pre:not(.marxy-math-block) > code');
 }
 
 /** Highlight every fenced block (tests and environments without IntersectionObserver). */
 export async function applyAllHighlights(article: HTMLElement): Promise<void> {
-  for (const code of fencedCodeBlocks(article)) await applyHighlightToCode(code);
+  for (const code of fencedCodeBlocks([article])) await applyHighlightToCode(code);
 }
 
 /**
@@ -463,15 +464,21 @@ function highlightAndReport(code: HTMLElement, coloured: ((code: HTMLElement) =>
  * `file` is the code file the article is: on the full page its pieces are coloured as one text, the view first; in
  * the plain-text tier they are split into lines and not coloured, unless the reader chose colour anyway, when a piece is
  * coloured as it comes into view and one that leaves before its colour comes is not read.
+ *
+ * `only`: the blocks of the article that came in by a change, when the rest is under an earlier call. A code file's
+ * colour is one reading of all its pieces, so with one of those open the call is over the article as ever.
  */
-export function startCodeHighlight(article: HTMLElement, onLayoutChanged?: (changed?: readonly HTMLElement[]) => void, file?: CodeFile): void {
-  applyInvisibleMarkers(article);
-  applyLinkDestinations(article);
+export function startCodeHighlight(article: HTMLElement, onLayoutChanged?: (changed?: readonly HTMLElement[]) => void, file?: CodeFile, only?: readonly HTMLElement[]): void {
+  const roots = only === undefined || FILE_COLOURS.has(article) ? [article] : only;
+  for (const root of roots) {
+    applyInvisibleMarkers(root);
+    applyLinkDestinations(root);
+  }
   // A document with no fences sends no drop: the old jobs finish and are discarded by `isConnected`.
   dropClosedJobs();
   FILE_COLOURS.get(article)?.close();
   FILE_COLOURS.delete(article);
-  const blocks = fencedCodeBlocks(article);
+  const blocks = fencedCodeBlocks(roots);
   if (blocks.length === 0) return;
   const coloured = onLayoutChanged === undefined ? undefined : coalesced(onLayoutChanged);
 
