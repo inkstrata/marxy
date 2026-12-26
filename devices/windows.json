@@ -1,10 +1,10 @@
 {
   "os": "windows",
-  "sha": "c308ee24da274d706d8386c2d40bb0444230e599",
-  "startedAt": "2026-12-25T13:15:03.187Z",
-  "finishedAt": "2026-12-25T13:58:11.262Z",
+  "sha": "22d7351d237ae6dfe2a6bb43451200686f33d515",
+  "startedAt": "2026-12-26T13:15:01.697Z",
+  "finishedAt": "2026-12-26T13:55:59.648Z",
   "verify": {
-    "ok": true,
+    "ok": false,
     "steps": [
       {
         "name": "install",
@@ -14,37 +14,37 @@
       {
         "name": "typecheck",
         "ok": true,
-        "seconds": 119
+        "seconds": 34
       },
       {
         "name": "lint",
         "ok": true,
-        "seconds": 26
+        "seconds": 16
       },
       {
         "name": "check",
         "ok": true,
-        "seconds": 36
+        "seconds": 34
       },
       {
         "name": "golden",
         "ok": true,
-        "seconds": 38
+        "seconds": 3
       },
       {
         "name": "fidelity",
         "ok": true,
-        "seconds": 13
+        "seconds": 11
       },
       {
         "name": "licences",
         "ok": true,
-        "seconds": 16
+        "seconds": 1
       },
       {
         "name": "unit-core",
         "ok": true,
-        "seconds": 229
+        "seconds": 222
       },
       {
         "name": "unit-theme",
@@ -54,37 +54,37 @@
       {
         "name": "unit-typeset",
         "ok": true,
-        "seconds": 51
+        "seconds": 52
       },
       {
         "name": "unit-scripts",
         "ok": true,
-        "seconds": 90
+        "seconds": 89
       },
       {
         "name": "unit-desktop",
-        "ok": true,
-        "seconds": 100
+        "ok": false,
+        "seconds": 110
       },
       {
         "name": "unit-desktop-browser",
         "ok": true,
-        "seconds": 129
+        "seconds": 113
       },
       {
         "name": "lint-rust",
         "ok": true,
-        "seconds": 66
+        "seconds": 64
       },
       {
         "name": "cargo",
         "ok": true,
-        "seconds": 119
+        "seconds": 129
       },
       {
         "name": "aesthetics",
         "ok": true,
-        "seconds": 490
+        "seconds": 486
       },
       {
         "name": "mutations",
@@ -94,18 +94,18 @@
       {
         "name": "build",
         "ok": true,
-        "seconds": 428
+        "seconds": 414
       },
       {
         "name": "tauri",
-        "ok": true,
-        "seconds": 128
+        "ok": false,
+        "seconds": 159
       }
     ]
   },
   "reruns": [],
   "install": {
     "ok": true,
-    "notes": "installer exit 0; kept D:\\Dev\\marxy\\builds\\20261225-0557-5a2ca7da\\Marxy_0.2.0_x64-setup.exe; installed exe C:\\Users\\i\\AppData\\Local\\Marxy\\marxy.exe; smoke pass"
+    "notes": "installer exit 0; kept D:\\Dev\\marxy\\builds\\20261226-0555-22d7351d\\Marxy_0.2.0_x64-setup.exe; installed exe C:\\Users\\i\\AppData\\Local\\Marxy\\marxy.exe; smoke pass"
   }
 }
