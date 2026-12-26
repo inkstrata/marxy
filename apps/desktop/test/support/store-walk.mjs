@@ -1944,22 +1944,17 @@ export const OPS = {
       const theirs = model.disk.get(doc.path);
       let note;
       if (theirs == null) {
-        if (choice === 'theirs') {
-          const outcome = await doc.store.resolveConflict('theirs');
-          if (outcome.result !== 'failed') world.fail('I4', `taking the version on disk of a deleted file gave '${outcome.result}'`);
-          note = 'the file is gone: nothing to take';
-        } else {
-          let n = 1;
-          while (model.disk.get(conflictCopyPath(doc.path, n)) != null) n++;
-          const copyPath = conflictCopyPath(doc.path, n);
-          const outcome = await doc.store.resolveConflict('mine');
-          if (outcome.result !== 'resolved' || outcome.copy !== copyPath) {
-            world.fail('I4', `keeping mine of a deleted file gave ${JSON.stringify(outcome)}; the model expected a copy at ${copyPath}`);
-          }
-          model.disk.set(copyPath, doc.buf.slice());
-          doc.pending = null;
-          note = `copy at ${copyPath}`;
+        // Both choices end the same way: no version on disk to take, so the reader's words are copied.
+        let n = 1;
+        while (model.disk.get(conflictCopyPath(doc.path, n)) != null) n++;
+        const copyPath = conflictCopyPath(doc.path, n);
+        const outcome = await doc.store.resolveConflict(choice);
+        if (outcome.result !== 'resolved' || outcome.copy !== copyPath) {
+          world.fail('I4', `${choice} of a deleted file gave ${JSON.stringify(outcome)}; the model expected a copy at ${copyPath}`);
         }
+        model.disk.set(copyPath, doc.buf.slice());
+        doc.pending = null;
+        note = `copy at ${copyPath}`;
       } else {
         let copyPath;
         if (choice === 'mine' && !same(doc.buf, theirs)) {

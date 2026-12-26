@@ -1012,14 +1012,15 @@ test('a Save as elsewhere ends the pending choice about the old file', async () 
   assert.equal(store.conflict(), null);
 });
 
-test('the file deleted while a choice is pending: Take theirs refuses and keeps the edits; stale bytes are never adopted', async () => {
+test('the file deleted while a choice is pending: Take theirs has no version to take, so it copies the edits and keeps them; stale bytes are never adopted', async () => {
   const { files, store } = await conflicted(enc.encode('one\n'), { start: 0, end: 3, replacement: 'two' }, enc.encode('three\n'));
   files.delete(PATH);
-  const before = store.snapshot();
   const outcome = await store.resolveConflict('theirs');
-  assert.equal(outcome.result, 'failed');
-  assert.equal(store.snapshot(), before, 'buffer, history and disk untouched');
-  assert.ok(store.conflict(), 'still pending');
+  assert.deepEqual(outcome, { result: 'resolved', copy: '/repo/doc (mine).md' });
+  assert.equal(dec.decode(files.get('/repo/doc (mine).md')!), 'two\n', 'the reader\'s words are in the copy');
+  assert.equal(dec.decode(store.snapshot().buffer.bytes), 'two\n', 'the buffer is kept, not replaced by the stale bytes');
+  assert.equal(files.has(PATH), false, 'nothing recreated the file');
+  assert.equal(store.conflict(), null);
 });
 
 test('the file deleted while a choice is pending: Keep mine saves the copy and keeps the buffer, adopting nothing', async () => {

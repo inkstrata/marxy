@@ -751,9 +751,8 @@ export function openDocumentStore(
           }
         }
         if (gone) {
-          if (choice === 'theirs') {
-            return { result: 'failed', error: new Error('The file is no longer on disk, so there is no version to take.') };
-          }
+          // Either choice ends here the same way: there is no version on disk to take, and the reader's words are
+          // all that is left, so taking "theirs" must not leave them out of reach.
           // A copy of the buffer is still safe to make; the buffer stays, and saving it would recreate the file.
           const copy = await writeCopy();
           if (typeof copy !== 'string') return copy;
