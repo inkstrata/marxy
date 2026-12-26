@@ -32,37 +32,57 @@ export function markupFor(count: number, at: (k: number) => string): { readonly 
   return { html: parts.join(''), drawn: parts.length };
 }
 
-/** Puts the rows of a page beside its drawn ones, to stand in their place on paper; the function returned takes them away. */
-export function standForPaper(every: EveryRow): () => void {
+/**
+ * Puts the rows of a page beside its drawn ones, to stand in their place on paper: `page` is the one made for them, where
+ * the view's own would not hold them, and `letGo` takes them away.
+ */
+export function standForPaper(every: EveryRow): { readonly page: HTMLElement | null; letGo(): void } {
   const { stand } = every;
   const { html, drawn } = markupFor(every.count, every.html);
   const made = document.createElement('template');
   made.innerHTML = html;
-  const rows = made.content;
-  const whole = stand.cloneNode(false) as HTMLElement;
-  whole.removeAttribute('id');
   // The page's blocks, the cursor's stops and its places are read from what carries bytes: these rows are none of them.
-  for (const el of rows.querySelectorAll('[data-marxy-s]')) {
+  for (const el of made.content.querySelectorAll('[data-marxy-s]')) {
     el.removeAttribute('data-marxy-s');
     el.removeAttribute('data-marxy-e');
   }
-  whole.append(rows);
-  const added = [whole];
+  const sheet = every.sheet?.() ?? null;
+  const rows = sheet?.rows ?? (stand.cloneNode(false) as HTMLElement);
+  rows.removeAttribute('id');
+  rows.append(made.content);
+  rows.setAttribute(FOR_PAPER, '');
+  const added: HTMLElement[] = [];
+  let line: HTMLElement | null = null;
   if (drawn < every.count) {
-    const line = document.createElement('div');
+    line = document.createElement('div');
     line.className = 'marxy-reading-foot';
-    line.textContent = firstOf(drawn, every.unit, every.count);
-    added.push(line);
-    (stand.closest('.marxy-reading-scroll') ?? stand).after(line);
+    line.textContent = firstOf(drawn, every.unit, every.count, every.where);
+  }
+  if (sheet) {
+    if (line) sheet.page.append(line);
+    // In a box of its own: a page that is hidden itself still takes part in the window's layout (base.css).
+    const box = document.createElement('div');
+    box.append(sheet.page);
+    added.push(box);
+    stand.after(box);
+  } else {
+    if (line) {
+      added.push(line);
+      (stand.closest('.marxy-reading-scroll') ?? stand).after(line);
+    }
+    added.push(rows);
+    stand.after(rows);
   }
   for (const el of added) {
     el.hidden = true;
     el.setAttribute(FOR_PAPER, '');
   }
-  stand.after(whole);
   stand.setAttribute(ON_SCREEN, '');
-  return () => {
-    for (const el of added) el.remove();
-    stand.removeAttribute(ON_SCREEN);
+  return {
+    page: sheet?.page ?? null,
+    letGo() {
+      for (const el of added) el.remove();
+      stand.removeAttribute(ON_SCREEN);
+    },
   };
 }

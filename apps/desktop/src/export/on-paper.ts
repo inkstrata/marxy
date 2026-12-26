@@ -177,7 +177,8 @@ function inCopy(article: HTMLElement, boxes: readonly Wide[], read: (copies: rea
 ${wrapping(at)}
 ${at} > [${MARK}][${MARK}] { width: min-content; max-width: none; margin: 0; }`);
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
-  article.after(copy);
+  // A page made for the paper alone stands in a box the window does not show, where nothing has a width.
+  (article.closest(`[${FOR_PAPER}]`) ?? article).after(copy);
   read(copies);
   copy.remove();
   document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);

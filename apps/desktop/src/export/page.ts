@@ -6,7 +6,7 @@ import { copyOfRows, saidLeftOut } from '../selection/copy-rows.ts';
 import { textFromRange } from '../selection/copy-text.ts';
 import { isLightVariant } from '../source/page-scheme.ts';
 import { PAPER, type ExportColourSet } from './build.ts';
-import { everyRowIn, rowsStill } from '../view/every-row.ts';
+import { everyRowIn, rowsStill, type KeptRows } from '../view/every-row.ts';
 import { standForPaper } from '../view/paper-rows.ts';
 import { fitToSheet, paperRules, sheetWidth } from './on-paper.ts';
 
@@ -237,6 +237,9 @@ export interface PrintChoices {
   readonly range: { readonly start: number; readonly end: number } | null;
 }
 
+/** Set as, until the reader chooses otherwise in Export: in the look worn, on A4, folds as they are, without their notes. */
+export const SET_AS = { look: 'worn', paper: 'A4', folds: 'shown', notes: false } as const;
+
 /**
  * Whether this engine paints a ground under the whole printed sheet, its margins too (`@page { background }`). Chromium does,
  * and has CSSMarginRule since the same rework of its printing; WebKit has neither: it reads only a size and margins from
@@ -256,9 +259,10 @@ let printing: (() => void) | null = null;
 /**
  * The pane in front through the system's print, the frame left out, with the choices of Export's Set as. A dark look needs
  * its ground under all of the sheet: without it (background graphics off, or bare margins) its pale text is on white, or a
- * dark block has a white frame. Where the engine cannot paint it, a dark look is printed in the paper colours.
+ * dark block has a white frame. Where the engine cannot paint it, a dark look is printed in the paper colours. `kept` is
+ * what the pane shows in place of its article and draws a screen of (Source, the table over it).
  */
-export function printPane(pane: { readonly host: HTMLElement; readonly article: HTMLElement }, c: PrintChoices): void {
+export function printPane(pane: { readonly host: HTMLElement; readonly article: HTMLElement }, c: PrintChoices, kept: KeptRows | null = null): void {
   // Where the system never said that the last print was over, this one would wear its rules too, and be stripped by its timer.
   printing?.();
   const root = document.documentElement;
@@ -277,19 +281,20 @@ export function printPane(pane: { readonly host: HTMLElement; readonly article: 
   if (!c.notes) rules.push(`@media print { ${scope} .marxy-mnote { display: none !important; } }`);
   // What the page draws as it scrolls is all drawn for the sheet, and let go when the print is over. Such a page has no
   // cursor, so it is never printed in part.
-  const every = pane.article.hidden ? null : everyRowIn(pane.article);
-  const letGo = every && standForPaper(every);
+  const every = kept ? kept.every() : pane.article.hidden ? null : everyRowIn(pane.article);
+  const stands = every && standForPaper(every);
+  const page = stands?.page ?? pane.article;
   let out: HTMLElement[] = [];
-  if (c.range) {
-    out = topBlocks(pane.article).filter((el) => {
+  if (c.range && !every) {
+    out = topBlocks(page).filter((el) => {
       const [s, e] = span(el);
       return e <= c.range!.start || s >= c.range!.end;
     });
     if (out.length) rules.push(`@media print { ${out.map((el) => `${scope} [data-marxy-s="${span(el)[0]}"][data-marxy-e="${span(el)[1]}"]`).join(', ')} { display: none !important; } }`);
   }
   const unprinted = new Set<Element>(out);
-  const fitted = fitToSheet(pane.article, scope, sheetWidth(c.paper, MARGIN), (el) => {
-    for (let at: Element | null = el; at && at !== pane.article; at = at.parentElement) if (unprinted.has(at)) return true;
+  const fitted = fitToSheet(page, scope, sheetWidth(c.paper, MARGIN), (el) => {
+    for (let at: Element | null = el; at && at !== page; at = at.parentElement) if (unprinted.has(at)) return true;
     return c.folds === 'shown' && hiddenOnPage(el);
   });
   rules = rules.concat(fitted.rules);
@@ -308,7 +313,7 @@ export function printPane(pane: { readonly host: HTMLElement; readonly article: 
     printing = null;
     clearTimeout(fallback);
     fitted.unmark();
-    letGo?.();
+    stands?.letGo();
     delete root.dataset.marxyPrint;
     pane.host.removeAttribute('data-marxy-print-pane');
     if (sheet) document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);

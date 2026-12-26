@@ -215,9 +215,10 @@ export const MANIFEST = 'manifest.md';
 /** The bundle's entries: the files as on disk, then what the options add, every path unique. */
 export function bundleEntries(files: readonly BundleFile[], o: BundleOptions, extra: { readonly pointed: readonly ZipEntry[]; readonly pages: readonly ZipEntry[] }): ZipEntry[] {
   const out: ZipEntry[] = files.map((f) => ({ path: f.zip, bytes: f.disk }));
+  // Before what the options make: of two with one name the later gives way, and a file that did would lose the links to it.
+  if (o.pointed) pushAll(out, extra.pointed);
   if (o.notes) for (const f of files) if (f.notes !== null) out.push({ path: `notes/${f.name}.notes.md`, bytes: enc.encode(f.notes) });
   if (o.patches) for (const f of files) if (f.dirty && f.patch) out.push({ path: `patches/${f.name}.patch`, bytes: enc.encode(f.patch) });
-  if (o.pointed) pushAll(out, extra.pointed);
   if (o.pages) pushAll(out, extra.pages);
   // The manifest is packed after these as `manifest.md`: a file of that name gives way, as a second one would.
   return o.manifest ? uniquePaths([{ path: MANIFEST, bytes: new Uint8Array(0) }, ...out]).slice(1) : uniquePaths(out);
@@ -225,21 +226,26 @@ export function bundleEntries(files: readonly BundleFile[], o: BundleOptions, ex
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
-/** What a bundle leaves out, as sentences: unsaved changes, files pointed to, notes. `unread` are the files whose links could not be found. */
-export function leftOut(files: readonly BundleFile[], o: BundleOptions, pointed: number, unread: readonly string[] = []): string[] {
+/**
+ * What a bundle leaves out, as sentences: unsaved changes, files pointed to, notes. `unread` are the files whose links
+ * could not be found, `secrets` those kept out because they may hold secrets, and `lost` those that could not be read.
+ */
+export function leftOut(files: readonly BundleFile[], o: BundleOptions, pointed: number, unread: readonly string[] = [], secrets: readonly string[] = [], lost: readonly string[] = []): string[] {
   const out: string[] = [];
   const dirty = files.filter((f) => f.dirty).length;
   const notes = o.notes ? 0 : files.reduce((n, f) => n + f.noteCount, 0);
   const these = files.length === 2 ? 'these two' : 'these';
   if (dirty) out.push(`${plural(dirty, 'file', 'files')} ${dirty === 1 ? 'has' : 'have'} unsaved changes; the bundle holds ${dirty === 1 ? 'it as it is' : 'them as they are'} on disk.${o.patches ? ' The changes are in patches/, as patches.' : ''}`);
   if (!o.pointed && pointed) out.push(`${plural(pointed, 'file', 'files')} ${these} point to ${pointed === 1 ? 'is' : 'are'} not included.`);
+  if (secrets.length) out.push(`${secrets.join(', ')} may hold secrets, so ${secrets.length === 1 ? 'it is' : 'they are'} not included.`);
+  if (lost.length) out.push(`${lost.join(', ')} could not be read, so ${lost.length === 1 ? 'it is' : 'they are'} not included.`);
   for (const name of unread) out.push(`The links of ${name} could not be read, so the files it points to are not known here and not included.`);
   if (notes) out.push(`${plural(notes, 'note', 'notes')} on them ${notes === 1 ? 'is' : 'are'} not included.`);
   return out;
 }
 
-/** The manifest: each entry's path, size and SHA-256, then what is left out. A peek says nothing is built. */
-export async function manifestOf(name: string, entries: readonly ZipEntry[], words: readonly string[], withSelf: boolean, peek: boolean): Promise<string> {
+/** The manifest: each entry's path, size and SHA-256, then what is left out and, in `broken`, the links that will not work. A peek says nothing is built. */
+export async function manifestOf(name: string, entries: readonly ZipEntry[], words: readonly string[], withSelf: boolean, peek: boolean, broken: readonly string[] = []): Promise<string> {
   const rows: string[] = [];
   for (const e of entries) rows.push(`| ${e.path.replace(/\|/g, '\\|')} | ${e.bytes.length} | ${await sha256Hex(e.bytes)} |`);
   const out = [...words];
@@ -253,6 +259,7 @@ export async function manifestOf(name: string, entries: readonly ZipEntry[], wor
     (withSelf ? '\n| manifest.md | | this file |' : '') +
     '\n\n## Left out\n\n' +
     (out.length ? out.join('\n\n') : 'Nothing.') +
+    (broken.length ? `\n\n## Links that will not work\n\n${broken.join('\n\n')}` : '') +
     '\n'
   );
 }
