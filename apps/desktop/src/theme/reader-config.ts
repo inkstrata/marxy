@@ -51,7 +51,10 @@ export function peekConfigRead(): { readonly path: string; readonly bytes: Uint8
   return lastRead;
 }
 
-const notReadable = (what: string): string => `config.toml ${what} · every setting is at its default · fix the file, then reopen Marxy`;
+/** Of a parse's warnings, those of a key whose value is not taken. */
+export const keyWarnings = (warnings: readonly string[]): readonly string[] => warnings.filter((w) => isReaderKey(/^(\w+) /.exec(w)?.[1] ?? ''));
+
+const notReadable = (what: string): string => `config.toml ${what} · every setting is at its default · fix the file and Marxy reads it again`;
 const firstLine = (text: string): string => text.split('\n', 1)[0]!.trim().replace(/\.$/, '');
 
 /** A read failure without the path the shell prefixes it with or the OS error number. */
@@ -87,7 +90,7 @@ export async function readReaderConfig(
     lastRead = { path, bytes };
     const parsed = parseConfig(bytes);
     // Each key whose value is not taken. A name inside a list or a table (`rail`, `proposals`) is left out alone, and Settings lists it.
-    pendingNotices = parsed.warnings.filter((w) => isReaderKey(/^(\w+) /.exec(w)?.[1] ?? ''));
+    pendingNotices = [...keyWarnings(parsed.warnings)];
     if (parsed.parseError !== undefined) pendingNotices.push(notReadable(`is not valid TOML (${firstLine(parsed.parseError)})`));
     return parsed.config;
   } catch (e) {
@@ -225,6 +228,9 @@ export function onReaderConfigApplied(cb: () => void): () => void {
   return () => appliedListeners.delete(cb);
 }
 
+/** The measure config.toml sets over every kind's own, or null. */
+export const currentMeasure = (): number | null => (applied.measureSet === true && applied.typeset !== false ? (applied.measure ?? null) : null);
+
 /** The variant (`auto` following the system again), sizes and measure as config.toml last said them, on `root` again. */
 export function reapplyReaderConfig(root: HTMLElement): void {
   const { variant, size, measure, measureSet, typeset } = applied;
@@ -328,6 +334,13 @@ export interface WriteOptions {
 
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
 
+/** Runs `run` in its turn among the writes of config.toml, so none is under way while it reads the file. */
+export function inConfigTurn<T>(run: () => Promise<T>): Promise<T> {
+  const next = writes.then(run, run);
+  writes = next.then(() => {}, () => {});
+  return next;
+}
+
 /**
  * Reads config.toml (a missing file is empty), hands the bytes to `edit`, writes what it returns. A missing file is created; a file that
  * exists but cannot be read is left alone. Writes run one after another, so three quick presses are three read-modify-writes in order,
@@ -335,7 +348,7 @@ const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.leng
  * Every write to config.toml goes through here, whatever the caller: the queue is what keeps two edits from losing one.
  */
 export function editConfig(shell: WriteShell, edit: (bytes: Uint8Array) => Uint8Array, opts: WriteOptions): Promise<Uint8Array | null> {
-  const run = async (): Promise<Uint8Array | null> => {
+  return inConfigTurn(async () => {
     if (!shell.can.ownFolder) return null;
     const { config } = await shell.configPaths();
     let bytes: Uint8Array;
@@ -353,10 +366,7 @@ export function editConfig(shell: WriteShell, edit: (bytes: Uint8Array) => Uint8
     await shell.writeFileAtomic(config, next);
     noteWritten(config, bytes, next, opts.undone);
     return next;
-  };
-  const next = writes.then(run, run);
-  writes = next.then(() => {}, () => {});
-  return next;
+  });
 }
 
 /**

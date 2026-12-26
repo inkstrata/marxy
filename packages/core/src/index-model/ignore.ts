@@ -1,9 +1,18 @@
-// `.gitignore` / `.ignore` matching. A deny-listed name still wins over a negation.
+// `.gitignore` / `.ignore` / `.git/info/exclude` matching. A deny-listed name still wins over a negation.
 
 import { isDeniedName, isDeniedPath } from './deny.ts';
 import { lfLinesOf } from '../util/text.ts';
 
-/** One pattern from a `.gitignore` or `.ignore` file. */
+/**
+ * The files a folder may hold that say what is left out below it, by their paths in it, the weakest first: a rule of a later
+ * one, or of a folder further down, wins over it. The first is git's own for one checkout and is no file of the folder's list.
+ */
+export const IGNORE_SOURCES = ['.git/info/exclude', '.gitignore', '.ignore'] as const;
+
+/** Whether `name` is an ignore file a folder lists: the walk's settings, not a document. */
+export const isIgnoreFile = (name: string): boolean => name === '.gitignore' || name === '.ignore';
+
+/** One pattern from an ignore file. */
 export interface IgnoreRule {
   readonly negated: boolean;
   readonly directoryOnly: boolean;

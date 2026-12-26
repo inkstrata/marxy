@@ -353,7 +353,8 @@ The Rust side is described in [desktop-shell.md](desktop-shell.md).
    controller, adopts the first pane, mounts the frame and opens the launch document (or the saved
    layout, or the empty-state passage).
 4. After the first text, `boot.ts` loads the Line, starts the index and the collection, mounts the macOS
-   menu and opens files the system asked for meanwhile.
+   menu and opens files the system asked for meanwhile. The settings folder is watched from then on, so `config.toml` and
+   the look files are read again as they change.
 
 Startup marks (`mark(...)`, listed in `scripts/registry.json`) time each step; the smoke check and
 `scripts/measure-startup.mjs` read them from the binary's output.
@@ -401,10 +402,10 @@ Folders under `apps/desktop/src/`:
 | `drafts/` | what is typed and not saved, kept in the data folder for the start after a crash: a document's changes as places over the disk's bytes (`patch.ts`), the file that holds them (`record.ts`), the numbered files (`shelf.ts`), when each is written and emptied (`keeper.ts`), and the question at the next start (`offer.ts`, `typed-page.ts`). What the editor holds and has not folded in is followed by its own record of changes (`source/typed.ts`), never by reading its text |
 | `since/` | what another program changed in an open file: what it is compared with, and its marks on the page |
 | `changes/`, `tray/`, `notes/`, `versions/` | staged changes and the changes page; the tray and reply page; margin notes; earlier copies |
-| `export/`, `transform/` | export forms and writing, and the files a page points to for a bundle (`pointed.ts`: core's `addressesIn` over the page's parse, each address asked of `names/`); the transform sheet and chains |
+| `export/`, `transform/` | export forms and writing, and the files a page points to for a bundle (`pointed.ts`: core's `addressesIn` over the page's parse, each address asked of `names/`; `bundle.ts` keeps what may hold secrets out, `bundle-links.ts` lays the files out and says which links will not work); the transform sheet and chains |
 | `find/` | find in Read |
 | `index/`, `collection/` | the per-folder index, places from `collection.toml`. Folders held one inside the other each stay a root and keep all they hold; the index gives a file once, under the nearest root that lists it (`index/nested.ts`), and a walk reads no file again that another root has read and that is as it was then, while the Line names a file from the first folder in its scope around it (`collection/scope.ts`). An agent's session goes by the title it gives itself (core's `index-model/session-title.ts`): the index owns it (`index/session-titles.ts`), a row asks for it (`askTitle`): in Places and the columns once it is in view (`left/session-rows.ts`), in the Line when it is drawn, at most 50 rows a list (`palette/index-feed.ts`), and a tab always; the end of the file is read once per version, and it is kept with the entry; no walk reads one |
-| `look/`, `theme/` | painting looks (`paint.ts`: the store's look on the window and each pane; a preview on one pane, a live dial and a view of day or night over it, none of them written; a big page's screen standing in for it, `stand.ts`), the session a reader's tuning runs on (`session.ts`), the Look kit (`look/kit/`: the looks in the drawer, the dials in the Side, the measure's edge and the head's line on the page); user themes, colour per language, font measurement |
+| `look/`, `theme/` | painting looks (`paint.ts`: the store's look on the window and each pane; a preview on one pane, a live dial and a view of day or night over it, none of them written; a big page's screen standing in for it, `stand.ts`), the session a reader's tuning runs on (`session.ts`), the Look kit (`look/kit/`: the looks in the drawer, the dials in the Side, the measure's edge and the head's line on the page); user themes, colour per language, font measurement; `config.toml` while Marxy runs (`config-file.ts`: what it says now, and who is told; `settings-folder.ts`: the one watch) |
 | `settings/` | the Settings page and its privacy lists |
 | `notices/` | notices and their wording |
 | `trust/` | per-document HTML and remote-image grants |

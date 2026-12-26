@@ -9,8 +9,9 @@ import type { AppShell } from '../app-types.ts';
 import type { AppPanes } from '../pane/index.ts';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import { paintLangColour, setLookVars } from '../theme/lang-colour.ts';
+import type { SettingsFolder } from '../theme/settings-folder.ts';
 import { onReaderConfigApplied, reapplyReaderConfig } from '../theme/reader-config.ts';
-import { loadLooks, lookState, looksOn, onLookChange } from './store.ts';
+import { loadLooks, lookFilesChanged, lookState, looksOn, onLookChange } from './store.ts';
 import css from './look.css?inline';
 import { lookContext, paneInput } from './painted.ts';
 import { clearEl, paintFrame, resolvePane, type PanePreview } from './apply.ts';
@@ -77,7 +78,7 @@ let current: LookPainter | null = null;
 /** The painter of this window, once the panes have one. */
 export const lookPainter = (): LookPainter | null => current;
 
-export function installLookPainter(panes: Pick<AppPanes, 'panes' | 'focused' | 'onChange'>, deps: { readonly shell: AppShell; readonly ready: Promise<unknown> }): LookPainter {
+export function installLookPainter(panes: Pick<AppPanes, 'panes' | 'focused' | 'onChange'>, deps: { readonly shell: AppShell; readonly ready: Promise<unknown>; /** The settings folder, for an edit of the looks' files made outside. */ readonly folder: Pick<SettingsFolder, 'hear'> }): LookPainter {
   const doc = document;
   const root = doc.documentElement;
   const painted = new Set<() => void>();
@@ -169,6 +170,7 @@ export function installLookPainter(panes: Pick<AppPanes, 'panes' | 'focused' | '
   const offStore = onLookChange(queue);
   const offPanes = panes.onChange(queue);
   const offConfig = onReaderConfigApplied(queue);
+  const offFiles = deps.folder.hear('looks', () => void lookFilesChanged());
   const attrs = new MutationObserver(queue);
   attrs.observe(root, { attributes: true, attributeFilter: ['data-marxy-contrast', 'data-marxy-variant'] });
   const kinds = new MutationObserver(queue);
@@ -259,6 +261,7 @@ export function installLookPainter(panes: Pick<AppPanes, 'panes' | 'focused' | '
       offStore();
       offPanes();
       offConfig();
+      offFiles();
       offWatch();
       attrs.disconnect();
       kinds.disconnect();

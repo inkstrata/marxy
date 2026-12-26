@@ -117,7 +117,7 @@ export async function startApp(
     grantsForPath: () => (focused().currentPath() ? trust.grantsFor(focused().currentPath()!) : null),
     revokeHtml: trust.revokeHtml,
   });
-  const config = createAppConfig(shell, () => panes.panes.map((pane) => pane.view));
+  const config = createAppConfig(shell, () => panes.panes.map((pane) => pane.view), measure.ready);
   const configApplied = config.applyOnce(document.documentElement);
   const panes = createPanes({
     shell,
@@ -235,7 +235,7 @@ export async function startApp(
     index,
     panes: () => panes,
     frame: () => frame!,
-    restartTheme: () => config.startUserTheme(),
+    ...config.onHandle,
     destroy() {
       life.abort();
       nameMarks.destroy();
