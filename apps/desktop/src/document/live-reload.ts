@@ -16,9 +16,10 @@ import type { WatchEvent } from '@marxy/shell-api';
 import type { AppShell } from '../app.ts';
 import { clearDiskChangedChooseNotices, diskChangedChooseNotice, fileOnDiskNotice, fileRefusedNotice, fileRefusedText, fileRemovedNotice, fileUnreadableText, movedWhileSavedNotice } from '../notices/disk.ts';
 import { paneOf, type NoticeTarget } from '../notices/index.ts';
+import { createGone, type NewPlace } from './gone.ts';
 import { sameFolder, whereIs, type Where } from './where.ts';
 import type { RenderedView } from '../view/rendered-view.ts';
-import { encodingChoiceOf, heldEncoding, lookForStore } from './encoding.ts';
+import { encodingChoiceOf, fileBytesOfText, heldEncoding, lookForStore } from './encoding.ts';
 import { reparsedAst, type DocumentStore } from './store.ts';
 import { isUntitled } from './untitled.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
@@ -53,6 +54,15 @@ export interface LiveReloadDeps {
   pathMoved?(from: string, to: string, again?: boolean): Promise<unknown>;
   /** Every batch the folder's watch hears, the store's own file or not: a rename in it may be a tab's that nothing holds (`files/heard.ts`). */
   readonly heard?: (events: readonly WatchEvent[]) => void;
+  /** Settles once every rename the window's watches heard so far is followed or left: the page is not said to be gone before. Never awaited inside `serially`. */
+  readonly followed?: () => Promise<void>;
+  /** The files new to the projects, for one with the bytes of the store's file when that has gone (`files/arrived.ts`). */
+  readonly arrivals?: {
+    same(path: string, bytes: Uint8Array, gone: number): Promise<NewPlace | null>;
+    onChange(cb: () => void): () => void;
+  };
+  /** How long the file is missing before the page says so (`document/gone.ts`), when not as long as in the app. */
+  readonly goneAfterMs?: number;
   /** Says the change is waiting for the reader's choice, in a pane; the page's own notice unless a test names one. */
   readonly onConflict?: (target: NoticeTarget) => void;
   /** Says the open file can no longer be opened, in a pane; the page's own notice unless a test names one. */
@@ -349,6 +359,49 @@ export async function watchDocument(
     for (const view of views()) notice(targetOf(view));
   };
 
+  /** The file's own bytes as they were last read, a change that still waits for the reader's choice too; null when they are not known. */
+  function lastOnDisk(): Uint8Array | null {
+    // unfolded: what the disk last held is asked for, not what the reader typed.
+    const { path, disk } = store.snapshot();
+    const text = store.conflict() ?? disk;
+    return text && fileBytesOfText(path, text);
+  }
+
+  /** The file of the store when it has gone: what the page says of it, once that is sure, and the new file it offers. */
+  const gone = createGone({
+    path: () => (closed ? null : store.snapshot().path),
+    exists: (path) => shell.stat(path).then((stat) => stat !== null, () => false),
+    serially: (fn) => deps.serially(fn),
+    followed: deps.followed,
+    same: async (path, since) => {
+      const held = lastOnDisk();
+      return held === null ? null : ((await deps.arrivals?.same(path, held, since)) ?? null);
+    },
+    onArrival: deps.arrivals?.onChange,
+    say(place) {
+      const from = store.snapshot().path;
+      say((target) => fileRemovedNotice(target, place && { name: place.name, go: () => void goTo(from, place.path) }));
+    },
+    back: (path) => handleDocumentWatch([{ kind: 'modified', path }]),
+    afterMs: deps.goneAfterMs,
+  });
+
+  function sayOnDisk(): void {
+    gone.over();
+    say(fileOnDiskNotice);
+  }
+
+  /** The reader takes the new file offered for the one gone: the page goes there as it follows a rename, with what is typed. */
+  function goTo(from: string, to: string): Promise<void> {
+    return deps.serially(async () => {
+      const [since, held] = [gone.since(), lastOnDisk()];
+      if (closed || store.snapshot().path !== from || since === null || held === null || !views()[0]?.document()) return;
+      // Written, removed or no longer the only one since it was offered: the notice says what is so now.
+      if ((await deps.arrivals?.same(from, held, since))?.path !== to) return gone.look();
+      await follow(from, to, [{ kind: 'renamed', path: from, to }]);
+    });
+  }
+
   async function handleDocumentWatch(events: readonly WatchEvent[]): Promise<void> {
     const first = views()[0];
     if (closed) return;
@@ -371,7 +424,7 @@ export async function watchDocument(
     if (effect.action === 'gone') {
       refreshIndexForWatch(events, path, null);
       deps.adrift?.();
-      say(fileRemovedNotice);
+      gone.lost();
       return;
     }
     if (effect.action === 'follow') return void (await follow(path, effect.path, events));
@@ -382,7 +435,7 @@ export async function watchDocument(
     const read = performance.now();
     const diskBytes = read_ instanceof Uint8Array ? read_ : null;
     refreshIndexForWatch(events, path, diskBytes);
-    if (read_ !== null) say(fileOnDiskNotice);
+    if (read_ !== null) sayOnDisk();
     if (read_ !== null && !(read_ instanceof Uint8Array)) {
       // The file is there, but Marxy cannot open what it has become, or cannot read it now: the buffer is kept and
       // nothing is written. An unreadable file is read again at its next change on disk.
@@ -394,7 +447,7 @@ export async function watchDocument(
     }
     if (diskBytes === null) {
       deps.adrift?.();
-      say(fileRemovedNotice);
+      gone.lost();
       return;
     }
     const { buffer } = store.snapshot();
@@ -441,7 +494,7 @@ export async function watchDocument(
   async function sayStayed(where: Where, from: string, to: string): Promise<void> {
     if (where === 'lost') {
       deps.adrift?.();
-      say(fileRemovedNotice);
+      gone.lost();
       return;
     }
     // The save made the old name again when that has the text it wrote and the file that moved has another.
@@ -469,7 +522,7 @@ export async function watchDocument(
       return where;
     }
     // Its folder's watch may have said it was gone before another said where to.
-    say(fileOnDiskNotice);
+    sayOnDisk();
     // First, so the open under the new name finds its place, and the earlier copies are not met by the new name's own.
     await deps.pathMoved?.(from, to);
     // Already inside `serially`: queuing the open would put it behind the task waiting for it, and
@@ -676,6 +729,7 @@ export async function watchDocument(
 
   const close = (): void => {
     closed = true;
+    gone.over();
     unsubscribe();
     current?.close();
     current = null;
@@ -685,10 +739,14 @@ export async function watchDocument(
     if (snap.path === watchedPath) return;
     watchedPath = snap.path;
     if (isUntitled(snap.path)) {
+      // No file any more, so none that is gone: what is said of it now is its displacer's.
+      gone.over();
       current?.close();
       current = null;
       return;
     }
+    // Saved under another name, as the notice says: it is on the disk there.
+    sayOnDisk();
     moving = watchFolderOf(snap.path);
   });
 
