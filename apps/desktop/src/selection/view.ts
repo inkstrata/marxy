@@ -1068,9 +1068,13 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       return;
     }
     record.shownVersion = snap.version;
-    // A drag names bytes of the page it was made on: a page set from other bytes drops it.
-    if (focused && state.selection.kind === 'text' && state.selection.version !== snap.version) {
+    // A drag names bytes of the page it was made on: a page set from other bytes drops it. Select all names none: while
+    // its highlight stands on the same file's page (a log that grew), it is still the reader's selection.
+    const drag = focused && state.selection.kind === 'text' ? state.selection : null;
+    if (drag && drag.version !== snap.version) {
       state = select(state, { kind: 'none' });
+      if (drag.all && record.shownPath === snap.path) recordTextSelection();
+      if (state.selection.kind === 'text' && !state.selection.all) state = select(state, { kind: 'none' });
     }
     // Another document: nothing selected in the last one names anything in this one.
     if (record.shownPath !== null && record.shownPath !== snap.path) {

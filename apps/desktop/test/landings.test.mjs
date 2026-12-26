@@ -123,3 +123,28 @@ test('Search: Enter on a match far down a long .txt, and J to the others, bring 
     await onScreen(page, `${HITS[2]} the Zeppelin`, 'Enter on the last match');
   });
 });
+
+test('a place in the margin above a paragraph is put back in it, not at the paragraph', async () => {
+  const NOTES = '/r/notes.md';
+  const text = range(120, (i) => (i % 6 === 0 ? `## Watch ${i}` : `Watch ${i} saw the harbour lights go out one after another, and wrote each of them down. `.repeat(4))).join('\n\n');
+  await withFrame({ files: { [NOTES]: text }, open: [NOTES], viewport: VIEW }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.contentComplete());
+    const { lead, off } = await page.evaluate(async () => {
+      const { view } = window.__marxyHandle.panes().focused;
+      const frame = () => new Promise((r) => requestAnimationFrame(r));
+      const { scroller } = view;
+      scroller.scrollTop = 3000;
+      await frame();
+      // Down to a margin at least 12 px of which is still under the reading line.
+      while (!((view.position().lead ?? 0) >= 12)) scroller.scrollTop += 2;
+      const place = view.position();
+      const was = scroller.scrollTop;
+      scroller.scrollTop = 0;
+      for (let i = 0; i < 3; i++) await frame();
+      view.restore(place);
+      for (let i = 0; i < 20; i++) await frame();
+      return { lead: place.lead, off: scroller.scrollTop - was };
+    });
+    assert.ok(Math.abs(off) <= 1, `the page is where it was, ${lead} px above the paragraph: off by ${off} px`);
+  });
+});

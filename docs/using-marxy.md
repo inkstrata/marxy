@@ -391,7 +391,8 @@ name, they say so and copy nothing.
 **Copy and paste** (`commands/copy-write.ts`, `source/paste.ts`, `paste/`). A copy puts one clipboard
 item holding its plain text, and its HTML when the form has one: Copy as Rich text writes the selection's
 sanitised HTML beside its plain text (CF_HTML on Windows); no form writes RTF. Select all then Copy of a big log
-that grows meanwhile copies it as it was when Copy was pressed. Select all then Copy on a long
+that grows meanwhile copies it as it was when Copy was pressed; one written anew meanwhile, or whose new end is not
+yet whole text, is not copied, and Marxy says so. A log that grows stays selected. Select all then Copy on a long
 page still being drawn copies the whole document, not only the part drawn so far, and so does Copy as markdown (the bytes of every block of the
 file). Of a long table that is every row, in the order and with the filter you see, and of a big file read as lines every line its level keeps, as
 plain text. If you select something else before all of it is read, nothing is copied and a notice says so. Select all (Mod+A) on a viewer's page (a PDF, Word, deck, spreadsheet, mail, database) selects that page and not the rail beside it; on a mail page it selects the head and attachments but not an HTML message's body, which is drawn in a sandboxed frame the page's selection cannot reach (copy that from inside the body). A paste into Source that
