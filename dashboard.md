@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 26, 05:30 PT. Week of 2026-12-11.
+Updated Dec 26, 06:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261226-0030: 1 opened, 0 repaired, stopped: queue empty after one top-up piece (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-26-night.md))
@@ -200,7 +200,6 @@ none
 - #1086 feat(viewers): file, Reading and Facts cards lead with a verdict and its source
 - #1088 fix(index): the Line reads headings of UTF-16, Shift_JIS and Latin-1 files as they open
 - #1081 fix(explorer): Go to folder keeps the shell's canonical path
-- #1085 feat(archive): sizes by kind, folder and file, with packed sizes
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
@@ -212,14 +211,14 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is older than the weekly reset; plan intake is for an older head
 
 ## Health
-- main CI: success, 4h ago
-- windows: ok, verify ok, 24h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
+- main CI: success, 5h ago
+- windows: ok, verify failed, 4m ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
 - macos: ok, 6d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 6d ago
 - last cleanup macos: 11d ago
 
 ## Budget
-- last usage reading: 15h ago
+- last usage reading: 16h ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
