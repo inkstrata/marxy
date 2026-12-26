@@ -66,7 +66,7 @@ export function notLooked(names: Names, doc: string, asks: readonly Asked[]): As
  * `names` with a disk that is asked where files are and never for what is in them: reading a file that is kept online would
  * fetch it, and a list is no reason to. So a file no one may read is told as there, and a click says that it is not to be read.
  */
-function unread(names: Names, root: string): Names {
+export function unread(names: Names, root: string): Names {
   const { shell } = names;
   const top = shell.realPath(root);
   // Its failure is each look's to hear.

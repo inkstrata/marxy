@@ -27,7 +27,7 @@ import { byteScale, parseScale } from './scale/record.ts';
 import { headingStartsById } from './render/heading-ids.ts';
 import { renderDocumentSafeHtml } from './render/pipeline.ts';
 import { sanitizeHtml } from './sanitize/sanitize-html.ts';
-import { addressesIn, addressesInPlain, linksIn } from './transforms/addresses.ts';
+import { addressesIn, addressesInPlain, anchorsIn, linksIn } from './transforms/addresses.ts';
 import { archiveTree } from './viewer/archive.ts';
 import { archiveSizes } from './viewer/archive-sizes.ts';
 import type { ArchiveListingLike } from './viewer/archive-read.ts';
@@ -364,6 +364,7 @@ test('the addresses a page points to are found in time that grows with the page'
   holds('addressesIn', (runs) => growth((n) => parseMarkdown(enc(fill(n, unit))), (doc) => addressesIn(doc), { small: SMALL, runs }));
   const list = (n: number) => parseMarkdown(enc(`<ul>\n${fill(n, (i) => `<li><a href="p/${i}.md">p</a></li>\n`)}</ul>\n`));
   holds('linksIn one block of HTML', (runs) => growth(list, (doc) => linksIn(doc), { small: SMALL, runs }));
+  holds('anchorsIn one block of HTML', (runs) => growth(list, (doc) => anchorsIn(doc), { small: SMALL, runs }));
   for (const [shape, text] of Object.entries({ 'unclosed targets': '](', 'folders with no file': 'a/' })) {
     holds(`addressesInPlain ${shape}`, (runs) => growth((n) => fill(n, () => text), (t) => addressesInPlain(t), { small: SMALL, runs }));
   }
