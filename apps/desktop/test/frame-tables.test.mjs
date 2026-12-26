@@ -293,6 +293,58 @@ test('a workbook: values as saved in its own formats, a formula’s corner mark,
   });
 });
 
+test('a workbook’s text cells show in their format’s text section; the card, a copy and the CSV say what was saved or what shows', async () => {
+  // The browser build has no reader for a workbook of its own: the shell answers with what sheets_tests.rs has it read.
+  const book = {
+    format: 'xlsx',
+    sheets: [{ name: 'S', state: 'visible', kind: 'worksheet', rows: 1, cols: 7, cells: 7, formulas: 0, merged: 0, cut: null }],
+    formats: ['0;0;0;"id: "@', ';;;', 'yyyy-mm-dd h:mm:ss ddd', '[h]:mm', '# ##0.00'],
+    formatsRead: true,
+    properties: { application: null, appVersion: null, creator: null, lastModifiedBy: null, created: null, modified: null, title: null },
+    macros: false, links: [], parts: 5, compound: null, size: 4,
+  };
+  const abc = { k: 'text', v: 'abc' };
+  const row = [
+    { v: abc, x: 0 },
+    { v: abc, x: 1 },
+    { v: abc },
+    { v: { k: 'real', v: 7 }, x: 0 },
+    { v: { k: 'date', v: 60.99999999, iso: '1900-02-29T23:59:59' }, x: 2 },
+    { v: { k: 'date', v: 1, iso: '1900-01-01T00:00:00' }, x: 3 },
+    { v: { k: 'real', v: 1234567.5 }, x: 4 },
+  ];
+  await withApp({ files: { ...FILES, '/r/own.xlsx': bytes('sheets/tide-log-2026.xlsx') }, open: ['/r/README.md'] }, async (page) => {
+    await page.evaluate(async ([book, cells]) => {
+      const { shell } = window.__marxyHandle;
+      shell.tablesOpen = async () => ({ kind: 'sheet', db: null, book });
+      shell.tablesRows = async (_path, _sheet, from, count) => ({ from, to: from + count, cells, merges: [] });
+      await window.__marxyHandle.open('/r/own.xlsx');
+    }, [book, row.map((cell, c) => [0, c, cell])]);
+    await page.waitForSelector('.marxy-tbl-sheet tbody tr');
+    const shows = ['id: abc', '', 'abc', '7', '1900-03-01 0:00:00 Thu', '24:00', '1234 567.50'];
+    assert.deepEqual(await page.$$eval('.marxy-tbl-sheet tbody td', (tds) => tds.map((td) => td.textContent)), shows);
+    const card = async (name) => {
+      await page.click(`td[data-marxy-cell="${name}"]`);
+      await showPanel(page, 'metadata');
+      const id = `now-cell ${name.toLowerCase()}`;
+      await page.waitForSelector(`.marxy-drawer [data-marxy-card="${id}"]`);
+      return factsOf(page, id);
+    };
+    assert.deepEqual(await card('A1'), { shows: 'id: abc', stored: 'abc', type: 'text', format: '0;0;0;"id: "@' });
+    assert.deepEqual(await card('B1'), { shows: 'nothing: its format hides the value', stored: 'abc', type: 'text', format: ';;;' });
+    assert.deepEqual(await card('C1'), { shows: 'abc', type: 'text' });
+    // What `c` copies is the value saved; the CSV has each value as it shows, as its line in Export says.
+    const out = await page.evaluate(async () => {
+      const viewer = window.__marxyHandle.panes().focused.content.viewer();
+      const csv = new TextDecoder().decode((await viewer.exports('rendered')[1].build()).bytes);
+      return { csv, sub: viewer.exports('rendered')[1].sub, stored: await viewer.parts('rendered').find('0!0').stored() };
+    });
+    assert.equal(out.stored, 'abc\tabc\tabc\t7\t60.99999999\t1\t1234567.5');
+    assert.equal(out.csv, `${shows.join(',')}\r\n`);
+    assert.match(out.sub, /each value as it shows/);
+  });
+});
+
 test('Formulas shows each formula as written for this tab; hidden sheets sit in the bar in italic, marked; 2,000 rows are drawn, then the step', async () => {
   await withApp({ files: FILES, open: ['/r/sheets/tide-log-2026.xlsx'] }, async (page) => {
     await page.waitForSelector('.marxy-tbl-sheet tbody tr');

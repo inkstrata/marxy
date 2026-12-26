@@ -50,6 +50,8 @@ export interface IndexPatch {
   readonly root: string;
   readonly upserted: readonly IndexEntry[];
   readonly removed: readonly string[];
+  /** Those of `upserted` the root did not hold before: files new to it. */
+  readonly added?: readonly string[];
 }
 
 /** How a watched tree is doing: its watch is open, or the shell refused it. */
@@ -883,9 +885,8 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
     }
     if (upserted.size === 0 && removed.size === 0) return;
     // Past the root's ceiling only a walk can choose which files to keep (newest first).
-    let added = 0;
-    for (const path of upserted.keys()) if (!known.has(path)) added++;
-    if (state.entries.length - removed.size + added > INDEX_LIMITS.entriesPerRoot) {
+    const added = [...upserted.keys()].filter((path) => !known.has(path));
+    if (state.entries.length - removed.size + added.length > INDEX_LIMITS.entriesPerRoot) {
       rewalk(root);
       return;
     }
@@ -899,7 +900,7 @@ export function createIndexService(shell: IndexServiceShell, opts: IndexServiceO
     }
     pushAll(next, fresh.values());
     state.entries = next;
-    publish({ root, upserted: [...upserted.values()], removed: [...removed] });
+    publish({ root, upserted: [...upserted.values()], removed: [...removed], added });
     persistSoon(root, state);
   };
 
