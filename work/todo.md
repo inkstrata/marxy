@@ -163,6 +163,7 @@ several, then by severity, then in the order they stand here.
 | B347 | Many quick changes of width: a scroll made while the page is being set for a new width, then a second change and a pane closed, can leave the reader some paragraphs off (218, then 206) | S4; seen in local Chromium, before #1222 too. `view/rendered-view.ts` | S |  |
 | B348 | The browser test `pane-scroll.test.mjs`, "a scroll made just after the second pane opens…", fails about 1 run in 10 in local Chromium, on `main` too | S4 | S |  |
 | B349 | A `.git/info/exclude` that is itself a link is not applied, and nothing says so | S4; from #1218's review; the docs leave it out too. `apps/desktop/src/index/walk.ts` | S | |
+| B350 | A followed log stops following now and then: after a second batch of new lines the page is no longer at its end | S3; seen in WebKit on hosted Windows only, 2 of 9 runs on 25 December: `tail-follow.test.mjs`, "a log at its end appends its new lines…", at its second append (runs 51850419293 and 51885417104). Look first at what lets the held end go: `scrolled` in `apps/desktop/src/view/end-pin.ts` ends the hold when the engine moves the page up by less than three screens. Acceptance: the cause named, and the test passes ten hosted runs | M | |
 
 ## Structure
 
