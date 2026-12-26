@@ -17,6 +17,7 @@ import { createCardViewer } from './card.ts';
 import { bytesChosen } from '../read-as/bytes-choice.ts';
 import { gatherFile, type ViewedFile } from './file.ts';
 import { databaseOf } from './table-cards.ts';
+import { containerOf } from '@marxy/core/src/office/held.ts';
 import { intend } from '../frame/intent.ts';
 import { createImageViewer, folderSteps } from './image.ts';
 import { archiveChosen } from '../read-as/archive-choice.ts';
@@ -90,7 +91,8 @@ export async function createViewer(o: ViewerInputs): Promise<PaneViewer> {
   // bytes make it no text (after `\bin`) has no store: its own bytes are there, when they are all held.
   const held = entry ? heldEntry(path) : null;
   const bytes = o.text ?? (held && held.size === undefined ? () => held.bytes : undefined);
-  if (viewer === 'office' && bytes && type.id === 'rtf') {
+  // A `.rtf` that is a zip or a compound file is no text, whatever its name: it is read below as the document it holds.
+  if (viewer === 'office' && bytes && type.id === 'rtf' && containerOf(file.head) === null) {
     const { createOfficeViewer, openRtfFrom } = await import('./office.ts');
     const setup = await openRtfFrom(bytes, o.text ? path : null);
     if ('reading' in setup) return createOfficeViewer({ shell, file, setup, text: o.text, paneHost: o.embed ? undefined : o.paneHost, place: o.place });

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
-import { cardText, rowOf, skip, withFrame } from './support/frame.mjs';
+import { howText, rowOf, skip, withFrame } from './support/frame.mjs';
 import { storedZip } from './support/stored-zip.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
@@ -125,7 +125,7 @@ test('text in UTF-16 or Latin-1 inside the archive reads as it does on disk, in 
     for (const [name, words, enc] of [['wide.txt', say, 'UTF-16 LE'], ['old.txt', say.replace('’', "'"), 'Windows-1252']]) {
       const path = await openEntry(page, name);
       await page.waitForFunction((w) => document.querySelector('.marxy-article')?.textContent.includes(w), words);
-      assert.match(await cardText(page, 'reading'), new RegExp(`Encoding\\s*${enc}`), path);
+      assert.match(await howText(page), new RegExp(`Encoding\\s*${enc}`), path);
       assert.equal(await page.$('.marxy-encoding button:has-text("Read with encoding")'), null, 'no choice is offered for what has no name to keep one under');
       await page.evaluate((p) => window.__marxyHandle.open(p), WIDE);
       await page.waitForSelector('.marxy-atree');

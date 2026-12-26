@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as nodeTest } from 'node:test';
 import { idle, skip, withApp } from './support/kit.mjs';
-import { cardText, cardsOf, rowOf, showCardPanel } from './support/frame.mjs';
+import { cardText, cardsOf, howText, rowOf, showCardPanel } from './support/frame.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
@@ -260,7 +260,7 @@ test('a text attachment opens in the charset its part names, not in one guessed 
       await page.click(`.marxy-mail-card[data-marxy-attach="${name}"]`);
       await page.waitForFunction((n) => (window.__marxyHandle.panes().panes[0].path() ?? '').endsWith(`/${n}`), name);
       await page.waitForFunction((w) => document.querySelector('.marxy-article')?.textContent.includes(w), words);
-      assert.match(await cardText(page, 'reading'), new RegExp(`${enc} · named by the message`));
+      assert.match(await howText(page), new RegExp(`${enc} · named by the message`));
       await open(page, LETTER);
       await page.waitForSelector('.marxy-mail-card');
     }
