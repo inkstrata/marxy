@@ -289,8 +289,8 @@ test('a hand edit to config.toml shows on the page at once, and an unknown key i
       h.shell.plant('/config', new TextEncoder().encode('colour = "teal"\nshow_whitespace = true\n'));
       h.shell.emit([{ kind: 'modified', path: '/config' }]);
     });
-    await category(page, 'advanced');
     await page.waitForFunction(() => document.querySelector('.marxy-settings-advanced')?.textContent.includes('colour'));
+    await category(page, 'advanced');
     assert.match(await page.locator('.marxy-settings-advanced').textContent(), /Kept as they are.*colour/);
     // A change made now writes over the file as it is, so the unknown key survives.
     await category(page, 'source');
@@ -322,10 +322,10 @@ test('with a config path in Windows\' spelling an edit made elsewhere redraws th
     await switchBecomes(page, true);
     await elsewhere(page, 'show_whitespace = \n', [{ kind: 'modified', path: ON_DISK }], ON_DISK);
     await page.waitForSelector('.marxy-settings-warning');
-    assert.equal(await page.locator(`${row('show_whitespace')} input[role="switch"]`).isChecked(), false, 'the defaults, and the page says why');
+    assert.equal(await page.locator(`${row('show_whitespace')} input[role="switch"]`).isChecked(), true, 'the settings in force stand, and the page says why');
     await elsewhere(page, 'show_whitespace = true\n', [{ kind: 'modified', path: ON_DISK }], ON_DISK);
+    await page.waitForFunction(() => document.querySelector('.marxy-settings-warning') === null);
     await switchBecomes(page, true);
-    assert.equal(await page.locator('.marxy-settings-warning').count(), 0);
     await elsewhere(page, null, [{ kind: 'removed', path: ON_DISK }], ON_DISK);
     await switchBecomes(page, false);
     await category(page, 'advanced');

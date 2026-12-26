@@ -9,6 +9,7 @@ import { parseConfig, type Config } from '@marxy/theme';
 import { reportConfigWarnings } from '../notices/config-copy.ts';
 import { notify } from '../notices/index.ts';
 import type { AppShell } from '../app.ts';
+import type { AppHandle } from '../app-types.ts';
 import type { RenderedView } from '../view/rendered-view.ts';
 import { applySyntaxConfig } from './lang-colour.ts';
 import { applyWeightOffset, platformOf } from './offset.ts';
@@ -16,6 +17,8 @@ import { applyColumn, applyReaderConfig, peekConfigRead, readReaderConfig, takeC
 import { adoptThemeDirectory, maybeThemeDocumentNotice } from './theme-document.ts';
 import { DEFAULT_THEME, themeMeant } from './bundled-themes.ts';
 import { applyBundledTheme, currentThemeName, inferHomeFromConfig, resolveThemeChoice, startUserTheme, type ThemeChoice, type UserThemeContext } from './user-theme.ts';
+import { createConfigFile } from './config-file.ts';
+import { createSettingsFolder, type SettingsFolder } from './settings-folder.ts';
 import { setProposals } from '../proposals/state.ts';
 import { setVerbsOn } from '../selection/verbs-on.ts';
 import { setReviewChanges } from '../changes/review.ts';
@@ -64,7 +67,11 @@ export interface AppConfig {
   startUserTheme(): Promise<void>;
   /** A theme document opened: offer to adopt its directory as the user theme. */
   offerThemeDocument(file: string): Promise<void>;
-  /** The user theme's watch stops; the instance is being replaced. */
+  /** What the app's handle has of it: config.toml from the launch's read on, and the user theme started again. */
+  readonly onHandle: Pick<AppHandle, 'configFile' | 'restartTheme'>;
+  /** The watch over the settings folder, for the looks beside config.toml. */
+  readonly folder: Pick<SettingsFolder, 'hear'>;
+  /** The user theme's watch and the settings folder's stop; the instance is being replaced. */
   stop(): void;
 }
 
@@ -87,7 +94,8 @@ export function applyAppConfig(root: HTMLElement, config: Config): void {
   applySyntaxConfig(config.syntax, root.ownerDocument);
 }
 
-export function createAppConfig(shell: AppShell, views: () => readonly RenderedView[]): AppConfig {
+/** `ready`: the first document is up. The settings folder is watched from then on. */
+export function createAppConfig(shell: AppShell, views: () => readonly RenderedView[], ready: Promise<unknown>): AppConfig {
   let applying: Promise<void> | null = null;
   let rules: readonly KindRule[] = [];
   let choices: KindsEnvelope | null = null;
@@ -104,6 +112,15 @@ export function createAppConfig(shell: AppShell, views: () => readonly RenderedV
   let userTheme: { stop(): void } | null = null;
   let held: readonly string[] = [];
   const context = (): UserThemeContext => ({ shell, views });
+  const folder = createSettingsFolder(shell);
+  const file = createConfigFile({
+    shell,
+    views,
+    applyValues: (config) => applyAppConfig(document.documentElement, config),
+    startTheme: async (raw, path) => startTheme(await resolveThemeChoice(shell, raw, path)),
+  });
+  folder.hear('config', () => void file.look());
+  void ready.then(() => folder.follow());
 
   /** What `theme` names: from the bytes the pre-paint read already has, else from the file. */
   async function themeChoice(): Promise<ThemeChoice | null> {
@@ -120,7 +137,35 @@ export function createAppConfig(shell: AppShell, views: () => readonly RenderedV
     }
   }
 
+  /** Puts `named` on the page; nothing named is the default theme. */
+  async function startTheme(named: ThemeChoice | null): Promise<void> {
+    const choice: ThemeChoice = named ?? { kind: 'bundled', name: DEFAULT_THEME };
+    userTheme?.stop();
+    userTheme = null;
+    if (choice.kind === 'bundled') {
+      // Already applied before first text; apply it here only when the pre-paint read did not (no pre-paint config).
+      if (currentThemeName() !== choice.name) {
+        await applyBundledTheme(choice.name);
+        for (const view of views()) await view.relayoutForTheme();
+      }
+      return;
+    }
+    if (choice.shadows) {
+      notify({ kind: 'info', text: `Using the theme folder ${choice.shadows} beside config.toml, not the bundled ${choice.shadows} theme.` });
+    }
+    userTheme = await startUserTheme(context(), choice.dir);
+  }
+
+  async function startNamedTheme(): Promise<void> {
+    for (const text of takeConfigNotices()) notify({ kind: 'refused', text });
+    reportConfigWarnings(held);
+    // No config.toml to read (or no answer) names nothing: the default theme.
+    await startTheme(await themeChoice());
+  }
+
   return {
+    onHandle: { configFile: file, restartTheme: startNamedTheme },
+    folder,
     applyOnce(root, opts) {
       if (opts?.kinds) {
         kindsWanted = true;
@@ -142,6 +187,7 @@ export function createAppConfig(shell: AppShell, views: () => readonly RenderedV
             void shell.mark('bundled_theme', Date.now(), `name=${bundled}`);
           }
           const read = peekConfigRead();
+          file.began(read);
           if (read !== null) {
             const parsed = parseConfig(read.bytes, { home: inferHomeFromConfig(read.path) });
             rules = parsed.config.kindRules;
@@ -155,32 +201,15 @@ export function createAppConfig(shell: AppShell, views: () => readonly RenderedV
       return applying;
     },
     launchKindInputs: () => ({ rules, choices, later }),
-    async startUserTheme() {
-      for (const text of takeConfigNotices()) notify({ kind: 'refused', text });
-      reportConfigWarnings(held);
-      // No config.toml to read (or no answer) names nothing: the default theme.
-      const choice: ThemeChoice = (await themeChoice()) ?? { kind: 'bundled', name: DEFAULT_THEME };
-      userTheme?.stop();
-      userTheme = null;
-      if (choice?.kind === 'bundled') {
-        // Already applied before first text; apply it here only when the pre-paint read did not (no pre-paint config).
-        if (currentThemeName() !== choice.name) {
-          await applyBundledTheme(choice.name);
-          for (const view of views()) await view.relayoutForTheme();
-        }
-        return;
-      }
-      if (choice?.shadows) {
-        notify({ kind: 'info', text: `Using the theme folder ${choice.shadows} beside config.toml, not the bundled ${choice.shadows} theme.` });
-      }
-      userTheme = await startUserTheme(context(), choice?.dir ?? null);
-    },
-    async offerThemeDocument(file) {
-      await maybeThemeDocumentNotice(context(), file, async (dir) => {
+    startUserTheme: startNamedTheme,
+    async offerThemeDocument(document) {
+      await maybeThemeDocumentNotice(context(), document, async (dir) => {
         userTheme = await adoptThemeDirectory(context(), dir, userTheme);
       });
     },
     stop() {
+      folder.stop();
+      file.stop();
       userTheme?.stop();
       userTheme = null;
     },
