@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 26, 07:30 PT. Week of 2026-12-11.
+Updated Dec 26, 08:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261226-0030: 1 opened, 0 repaired, stopped: queue empty after one top-up piece (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-26-night.md))
@@ -196,7 +196,6 @@ none
 - #1090 feat(kits): every kit says when it cannot act on the focused tab
 - #1076 fix(explorer): going into a folder is a step of Back, and Back keeps cursor and hidden names
 - #1079 fix(keys): show no Mac-only chord off a Mac
-- #1075 feat(files): what follows a file renamed or moved by another program
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
@@ -208,7 +207,7 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is older than the weekly reset; plan intake is for an older head
 
 ## Health
-- main CI: success, 6h ago
+- main CI: success, 7h ago
 - windows: ok, verify failed, 2h ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
 - macos: ok, 6d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -216,6 +215,6 @@ none
 - last cleanup macos: 11d ago
 
 ## Budget
-- last usage reading: 17h ago
+- last usage reading: 18h ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
