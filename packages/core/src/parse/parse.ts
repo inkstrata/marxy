@@ -5,7 +5,7 @@ import { fromMarkdown } from 'mdast-util-from-markdown';
 import type { Extension as MdastExtension, Options as FromMarkdownOptions } from 'mdast-util-from-markdown';
 import { boundedAttention } from './bounded-attention.ts';
 import { boundedGfm } from './bounded-gfm.ts';
-import { boundedLabels } from './bounded-labels.ts';
+import { boundedLabels, lookedUpByName } from './bounded-labels.ts';
 import { boundedHtml } from './bounded-html.ts';
 import { boundedCode, boundedMath } from './bounded-runs.ts';
 import { gfmFromMarkdown } from 'mdast-util-gfm';
@@ -89,8 +89,8 @@ export function parseBlocksIn(bytes: Uint8Array, start: number, end: number, opt
   if (opensWithTooManyMarkers(text)) return null;
   const { extensions, mdastExtensions } = syntax(start === 0 ? options : { ...options, frontmatter: false });
   const gfm = options.gfm !== false;
-  const probe = known === undefined ? undefined : definitionsProbe(known, gfm);
-  const tree = fromMarkdown(text, { extensions: probe ? [...extensions, probe.extension] : extensions, mdastExtensions });
+  const probe = definitionsProbe(known, gfm);
+  const tree = fromMarkdown(text, { extensions: [...extensions, probe.extension], mdastExtensions });
   const document = documentFromMdast(tree, { file, text, offsets }, known?.targets);
   if (nestedTooDeepText(document) !== undefined) return null;
   const entries = definitionEntries(document) ?? [];
@@ -98,7 +98,7 @@ export function parseBlocksIn(bytes: Uint8Array, start: number, end: number, opt
     blocks: document.children,
     definitions: entries.length > 0,
     entries,
-    agrees: known === undefined || probe === undefined || regionAgrees(known, entries, probe.lists(), gfm),
+    agrees: known === undefined || regionAgrees(known, entries, probe.lists(), gfm),
   };
 }
 
@@ -116,16 +116,18 @@ interface MicromarkParser {
 }
 
 /**
- * A micromark extension that reaches the parser's lists of defined labels, and with `seed` fills them first.
+ * A micromark extension that reaches the parser's lists of defined labels, and with `seed` fills them first. The
+ * lists then answer by name (`lookedUpByName`): there are as many lookups as references, and as many labels.
  *
  * micromark settles whether `[x]`, `[x][]`, `[a][x]` or `[^x]` is a reference while it tokenises the
  * text, by looking the label up in `parser.defined` (link-reference definitions, pushed as each is
  * tokenised) and `parser.gfmFootnotes` (the footnote extension's own list). Every definition is tokenised
  * with the flow, before any text is, so the lookups see the file's whole set; a region parsed alone would
  * see only its own. The hook is a construct that matches nothing, put first where a definition can start
- * (a `[` opening a container or content) and where a reference is decided (a `[` or `]` in text), so it runs
- * before any label is pushed or looked up: the seed is in place before the first lookup, and the labels the
- * region pushes come after it.
+ * (a `[` opening a container or content), where a label opens (a `[` or `!` in text: `bounded-labels.ts` copies
+ * labels from there on when any is defined) and where a reference is decided (a `]`), so it runs before any label
+ * is pushed or looked up: the seed is in place before the first lookup, and the labels the region pushes come
+ * after it.
  */
 function definitionsProbe(seed: DefinitionIndex | undefined, gfm: boolean): { extension: MicromarkExtension; lists: () => Lists | undefined } {
   let parser: MicromarkParser | undefined;
@@ -135,18 +137,15 @@ function definitionsProbe(seed: DefinitionIndex | undefined, gfm: boolean): { ex
     tokenize(this: { parser: MicromarkParser }, _effects: unknown, _ok: unknown, nok: unknown): unknown {
       if (parser === undefined) {
         parser = this.parser;
-        if (seed !== undefined) {
-          for (const label of seed.links) parser.defined.push(label);
-          if (gfm) {
-            parser.gfmFootnotes ??= [];
-            for (const label of seed.footnotes) parser.gfmFootnotes.push(label);
-          }
-        }
+        const links = lookedUpByName(parser.defined);
+        const footnotes = gfm ? lookedUpByName((parser.gfmFootnotes ??= [])) : [];
+        for (const label of seed?.links ?? []) links.push(label);
+        for (const label of seed?.footnotes ?? []) footnotes.push(label);
       }
       return nok;
     },
   };
-  const extension = { document: { 91: hook }, contentInitial: { 91: hook }, text: { 91: hook, 93: hook } } as unknown as MicromarkExtension;
+  const extension = { document: { 91: hook }, contentInitial: { 91: hook }, text: { 33: hook, 91: hook, 93: hook } } as unknown as MicromarkExtension;
   // `undefined` when the hook never ran: then nothing was defined and nothing looked up.
   const lists = (): Lists | undefined => (parser === undefined ? undefined : { links: parser.defined, footnotes: parser.gfmFootnotes ?? [] });
   return { extension, lists };
