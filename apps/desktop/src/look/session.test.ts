@@ -56,6 +56,15 @@ test('the looks off: a dial shows at once and reaches the store 250 ms later, an
   s.close();
 });
 
+test('the first dial moved while the theme paints the page keeps a size the reader gave the look before', async () => {
+  await loadLooks(shell({ '/cfg/look.toml': 'on = false\nlook = "ink"\n[tweaks.ink.type]\nsize = 30\n' }) as never, never);
+  const s = createLookSession({ path: '', changed: never });
+  s.set('lead', 1.8, s.editId(ctx('')));
+  s.commit();
+  assert.deepEqual([looksOn(), lookState().tweaks.ink], [true, { size: 30, lead: 1.8 }]);
+  s.close();
+});
+
 test('the dials change the look the focused page\'s rule gives, else the look in use', async () => {
   await loadLooks(shell({ '/cfg/look.toml': 'on = true\nlook = "ink"\n' }) as never, never);
   const s = createLookSession({ path: '', changed: never });

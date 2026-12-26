@@ -281,3 +281,26 @@ test('a change made before look.toml is read is laid over what it says, never re
   assert.equal(s.rules.wide, true);
   assert.deepEqual(layOver(file, base, base), file, 'no change keeps the file whole');
 });
+
+test('an edit made in look.toml is laid over a change not yet written down to one value of one look, and a rule keeps its place', () => {
+  const read = (size: number, blurb: string) =>
+    stateFromToml(`on = true\nlook = "book"\n[tweaks.book.type]\nsize = ${size}\nleading = 1.7\n[[rule]]\nid = "a"\nlabel = "${blurb}"\nwhen = { path = "a/" }\nset = { look = "book" }\n[[rule]]\nid = "b"\nlabel = "B"\nwhen = { path = "b/" }\nset = { look = "ink" }\n`, []);
+  const was = read(22, 'A');
+  const mine = tweak(tweak(was, 'measure', 71, 'book'), 'lead', 1.5, 'book');
+  const s = layOver(mine, was, read(25, 'Again'));
+  assert.deepEqual(s.tweaks, { book: { size: 25, lead: 1.5, measure: 71 } });
+  assert.deepEqual(s.userRules.map((r) => r.label), ['Again', 'B']);
+  assert.deepEqual(layOver(mine, was, read(22, 'A')), mine, 'the same file read again is no edit');
+});
+
+test('a list laid over another keeps the order of the side that put it in another, the edit\'s where neither or both did, and every side\'s own', () => {
+  const s = (ids: string) => ({ ...defaultLookState(), userRules: [...ids].map((id) => ({ id, label: id, on: true, user: true, when: {} })) }) as ReturnType<typeof defaultLookState>;
+  const over = (loaded: string, base: string, next: string) => layOver(s(loaded), s(base), s(next)).userRules.map((r) => r.id).join('');
+  assert.equal(over('ab', 'ab', 'bna'), 'bna');
+  assert.equal(over('ab', 'ab', 'anb'), 'anb', 'one put in between stands there');
+  assert.equal(over('ba', 'ab', 'abn'), 'bna', 'the reader\'s own order here, the new one after what it follows');
+  assert.equal(over('axb', 'ab', 'ba'), 'bax');
+  assert.equal(over('abx', 'ab', 'a'), 'ax');
+  assert.equal(over('b', 'ab', 'abn'), 'bn', 'one taken out here stays out');
+  assert.equal(over('ba', 'ab', 'nab'), 'nba');
+});

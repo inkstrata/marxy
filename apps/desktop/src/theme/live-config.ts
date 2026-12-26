@@ -10,12 +10,7 @@ import { applyBundledTheme } from './user-theme.ts';
 
 export async function readConfigNow(handle: AppHandle): Promise<ReturnType<typeof parseConfig>['config'] | null> {
   if (!handle.shell.can.ownFolder) return null;
-  try {
-    const { config } = await handle.shell.configPaths();
-    return parseConfig(await (handle.shell.peekFile ?? handle.shell.readFile)(config)).config;
-  } catch {
-    return parseConfig(new Uint8Array()).config;
-  }
+  return parseConfig((await handle.configFile.look()).inForce).config;
 }
 
 /**
