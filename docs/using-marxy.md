@@ -615,7 +615,12 @@ Markdown file, or a zip bundle (the files as on disk, with an optional manifest 
 notes, unsaved changes as patches, the files they point to and a page of each). A PDF is laid out for its paper: lines wrap at
 the sheet's width whatever the window's is, and what scrolls sideways in the window (a wide table or data file, a formula, a
 diagram) is made smaller until all of it is on the sheet. Below about half size it breaks instead: a table inside the words
-of its widest columns, a formula at its operators. The page in the window does not change. The files a Markdown page points to are the
+of its widest columns, a formula at its operators. A table of very many columns is made smaller still, a hundred of them to about
+a quarter of their size. A long table or a big log is printed whole, in the order and with the filter you see, though the
+window draws only the rows near the screen; past 10,000 rows or lines (fewer when they are very wide), which is about as much as
+a print can hold, the paper ends with how many there are ("The first 10,000 rows of 50,000"). In Source and in Table view the paper
+holds only what is on the screen: go to Read to print it all. A print waits until a long page is read to its end, with
+Stop beside the button once that takes a moment. The page in the window does not change, and you stay where you were. The files a Markdown page points to are the
 ones a click on its links would open, however a link is written, with its pictures and the paths it writes out for files beside
 it (`src/main.rs`), as long as they are in its own repository and Marxy lists them: a file that a `.gitignore` or an `.ignore` names is left out. Each is there
 once, and none for a link that is refused, leads to a folder or could be several files. A viewer adds its own forms:
