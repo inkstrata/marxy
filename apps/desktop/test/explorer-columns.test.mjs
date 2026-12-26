@@ -378,6 +378,42 @@ test('a picked name in another case is the one entry it can mean, and no guess b
   });
 });
 
+test('opened by another case, the columns are the folders as the disk names them: the cursor on each, and on the file', async () => {
+  const NOTES = 'C:/Users/ada/Notes';
+  const listed = ['', 'C:/', 'C:/Users', 'C:/Users/ada', NOTES];
+  /** Every folder on the way is listed, each cursor on the next, the last on readme.md. */
+  const whole = async (p) => {
+    await cursorIs(p, NOTES, 'readme.md');
+    assert.deepEqual(await colsDrawn(p), listed);
+    for (const dir of listed.slice(1)) await ready(p, dir);
+    assert.deepEqual(await Promise.all(listed.slice(1, -1).map((dir) => cursor(p, dir))), ['Users', 'ada', 'Notes']);
+    assert.equal(await p.evaluate(() => window.__marxyHandle.panes().focused.path().replace(/#.*/, '')), `marxy:files:${NOTES}`);
+  };
+  // A Windows drive, where case is no difference: the memory shell answers for one as Windows does.
+  await withFrame({ files: { 'C:/Users/ada/Notes/readme.md': '# R\n', 'C:/Users/ada/Notes/b.md': '# B\n', 'C:/Users/ada/Other/c.md': '# C\n' }, open: ['C:/Users/ada/Other/c.md'] }, async (p) => {
+    await p.evaluate((c) => window.__marxyHandle.shell.setComputer(c), computers.windowsDesk);
+    await opened(p, 'marxy:files:c:/USERS/Ada/notes#pick=README.md');
+    await whole(p);
+    // The page moved to another folder and back to this one by yet another spelling answers in place.
+    await opened(p, 'marxy:files:C:/USERS/ADA/other');
+    await ready(p, 'C:/Users/ada/Other');
+    assert.equal(await cursor(p, 'C:/Users/ada'), 'Other');
+    await opened(p, 'marxy:files:C:/users/ada/NOTES#pick=readme.md');
+    await whole(p);
+    // A file opened by another case, and shown in columns.
+    await opened(p, 'C:/USERS/ada/notes/README.md');
+    await p.waitForFunction(() => document.querySelector('.marxy-article h1')?.textContent === 'R');
+    await p.keyboard.press(`${await modKey(p)}+Shift+o`);
+    await whole(p);
+  });
+  // Where case tells two names apart, a folder of another case is another folder.
+  await withColumns(async (p) => {
+    await opened(p, 'marxy:files:/Users/ada/DOCUMENTS');
+    await p.waitForFunction(() => document.querySelector('[data-marxy-ex-col="/Users/ada/DOCUMENTS"]')?.dataset.marxyExState === 'failed');
+    assert.equal(await cursor(p, '/Users/ada'), null);
+  });
+});
+
 /** Holds the shell's `method` for `dir` until `window.__release()`. */
 const hold = (p, method, dir) => p.evaluate(({ method, dir }) => {
   const shell = window.__marxyHandle.shell;

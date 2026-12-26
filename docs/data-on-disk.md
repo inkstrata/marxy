@@ -51,11 +51,18 @@ Paths are relative to the data folder; modules are under `apps/desktop/src/` unl
 | `window.json` | window position, size and maximised state | Rust `window_state.rs` | before the window shows |
 | `decoded/<hash>.png` | decoded images (RAW previews, TIFF, EXR, HDR, QOI, JPEG XL, TGA), trimmed to 512 MB | Rust `file_scheme.rs` | when such an image is shown |
 
-`positions.json` keeps, for each path, a byte offset, a fraction, the mode and the time. The stored shape has not changed, and
-files written before still read. A page with no byte ranges to name (a text file shown as written, an HTML file, a mail message)
-keeps byte 0 and, as the fraction, how far down its scroll range the reader was; an HTML file and a message mark it with the
-stamp `scroll`, as a book marks its place with a stamp of its page, so a place kept for a text document of the same name is
-not taken for it.
+`positions.json` keeps, for each path, a byte offset, a fraction, the mode and the time, and, for a place in the text of a file
+other than its very top, a `mark`: at most 100 characters by which the place is found again in a file that changed while no page
+showed it (`packages/core/src/position/found-again.ts`). A mark is numbers only, in base 36: its version, the length of the text,
+how far into its line the place was, a 32-bit hash of that line and of the lines before and after it, and, for its heading and the
+one over that, how far below it the place was and a hash of its line. A line of fewer than 8 bytes that is not a heading has no
+hash, only the word that it is short. No text of the file is in a mark, but a hash hides only what cannot be guessed: someone who
+reads `positions.json` can try likely lines against it, so a short or formulaic line (a password on a line of its own, "Name:"
+and a name) can be recovered without having seen the file. An entry without a mark, as an earlier Marxy wrote it, goes by its byte; an
+earlier Marxy reads the entries as it always did and leaves the marks out when it writes. A page with no byte ranges to name (a
+text file shown as written, an HTML file, a mail message) keeps byte 0 and, as the fraction, how far down its scroll range the
+reader was; an HTML file and a message mark it with the stamp `scroll`, as a book marks its place with a stamp of its page, so a
+place kept for a text document of the same name is not taken for it.
 
 ## When a file is renamed or moved
 
@@ -77,7 +84,8 @@ nothing else stay under the old name.
 
 On Windows and on most Macs `Notes.md` and `notes.md` are one file; on Linux, and in some folders of any system, they are two. The
 disk is asked, never the letters: what the reader opens is spelled as the disk writes it before anything is read or kept for it
-(`files/spelling.ts`), so every file above holds one spelling and compares paths letter for letter.
+(`files/spelling.ts`), so every file above holds one spelling and compares paths letter for letter. The folder of a column page is
+spelled so too, before the page finds each folder on the way in the listing before.
 
 What an earlier Marxy kept under other spellings of a file is not lost. The next time the file is opened it is put together under
 the disk's spelling: one line in Recent, one pin, every note, the later of two reading places, and the earlier copies of both in the

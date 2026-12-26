@@ -155,6 +155,60 @@ for (const [given, stays] of [[1, 0], [0, 1]]) {
   });
 }
 
+test('a given-back document that another program changed comes back at the text it was left at', async () => {
+  const lines = Array.from({ length: 300 }, (_, n) => (n % 25 === 0 ? `## Part ${n}` : `P${n} ${para(`Line ${n}`)}`));
+  const long = `${lines.join('\n\n')}\n`;
+  const words = (page) =>
+    page.evaluate(() => {
+      const { view } = window.__marxyHandle.panes().panes[1];
+      const at = view.position().byteOffset;
+      return new TextDecoder().decode(view.store().snapshot().buffer.bytes.subarray(at, at + 40)).split('\n')[0];
+    });
+  await withPage(['/r/A.md', '/r/L.md'], async (page) => {
+    await page.evaluate(() => {
+      const panes = window.__marxyHandle.panes();
+      const { scroller } = panes.panes[1].view;
+      scroller.scrollTop = 0.6 * (scroller.scrollHeight - scroller.clientHeight);
+    });
+    await idle(page);
+    const left = await words(page);
+    assert.match(left, /^P\d+ Line/);
+    await narrow(page);
+    await count(page, 1);
+    await page.evaluate(async (text) => {
+      const { shell } = window.__marxyHandle;
+      await shell.writeFileAtomic('/r/L.md', new TextEncoder().encode(text));
+      shell.emit([{ kind: 'modified', path: '/r/L.md' }]);
+    }, long.replace(lines[3], `${para('New').repeat(40)}\n\n${lines[3]}`));
+    await narrow(page, 1920);
+    await count(page, 2);
+    await restored(page, ['/r/A.md', '/r/L.md'], 0);
+    await idle(page);
+    assert.equal(await words(page), left);
+  }, { '/r/L.md': long });
+});
+
+test('a given-back document left at its top is at its top when text was put above', async () => {
+  await withPage(['/r/A.md', '/r/B.md'], async (page) => {
+    await narrow(page);
+    await count(page, 1);
+    await page.evaluate(async (text) => {
+      const { shell } = window.__marxyHandle;
+      await shell.writeFileAtomic('/r/B.md', new TextEncoder().encode(text));
+      shell.emit([{ kind: 'modified', path: '/r/B.md' }]);
+    }, `# New\n\n${para('New').repeat(30)}\n\n${files['/r/B.md']}`);
+    await narrow(page, 1920);
+    await count(page, 2);
+    await restored(page, ['/r/A.md', '/r/B.md'], 0);
+    await idle(page);
+    const at = await page.evaluate(() => {
+      const { view } = window.__marxyHandle.panes().panes[1];
+      return { byte: view.position().byteOffset, top: view.scroller.scrollTop, shown: view.host.article.textContent.includes('New runs long') };
+    });
+    assert.deepEqual(at, { byte: 0, top: 0, shown: true });
+  });
+});
+
 test('the focused pane is the one that stays, left or right', async () => {
   await withPage(['/r/A.md', '/r/B.md'], async (page) => {
     await page.evaluate(() => { const s = window.__marxyHandle.panes(); s.focus(s.panes[1]); });

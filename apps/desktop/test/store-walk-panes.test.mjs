@@ -598,6 +598,9 @@ function openSeed(seed) {
               window.__marxyHandle.shell.remove(path);
               window.__marxyHandle.shell.emit([{ kind: 'removed', path }]);
             }, path);
+            // A page waits a moment for word of where its file went before it says that it is gone.
+            const saysSo = (path) => window.__marxyHandle.panes().panes.every((p, i) => p.path() !== path || document.getElementById(i === 0 ? 'marxy-notices' : 'marxy-notices-2').textContent.includes('removed from disk'));
+            await page.waitForFunction(saysSo, path, { timeout: 5000 }).catch(() => {});
             return { label: `another program deletes ${name(path)}`, mayDrop: () => tokensIn(old), announced: { path, deleted: true } };
           },
         },

@@ -26,8 +26,13 @@ What happens on open (`document/open.ts`):
    in Read or Source. Code under 1 MB and HTML land in Read (its coloured code, the sandboxed page), with Source one key away;
    a code file the reader switched to Source opens there again.
 4. The page is shown at the place it was last read (`positions.json`): for a page with no blocks to name (a text file shown
-   as written, an HTML file, a mail message), how far down it the reader was. Large files are parsed and drawn
-   in slices: the first screens appear at once and the rest follows while the page is idle.
+   as written, an HTML file, a mail message), how far down it the reader was. A text file that changed on disk while no page
+   showed it comes back at the text the reader left, wherever that is now, whether by Back, Forward, its tab, a split that comes
+   back or the next launch: at the same block, at what stands between the same two lines now when the block itself was edited, or
+   at the start of its heading when the block is gone. In a file of like parts, such as a list of tasks under each day, the headings it
+   was under decide, up to three of them. It is looked for up to 1 MB either side of where it was. Past that, or with
+   its heading gone too, the page is shown at the byte it was left at, which may be other text. Marxy says nothing of it. Large
+   files are parsed and drawn in slices: the first screens appear at once and the rest follows while the page is idle.
 5. The file's folder is watched. When the file changes on disk, the page reloads and keeps its place;
    if it was renamed, the page follows it, and what Marxy kept for the file goes with it: its tab, its reading place, its line
    in Recent and its pin, the kind chosen for it, how the reader chose to read it (its encoding, as bytes, in Source), its margin
@@ -36,7 +41,12 @@ What happens on open (`document/open.ts`):
    shown is followed to another folder too, renamed on the way or not, when that folder is in the project of the open document or
    in a watched folder; text typed and not saved goes along, still unsaved, and Save writes to the new place. A page says its file
    was removed, and stays with its text, when the file left the project or went to another volume, was copied and then
-   removed, was moved onto a name that already had a file, or had gone on from its new name to where no watch hears. A file
+   removed, was moved onto a name that already had a file, or had gone on from its new name to where no watch hears. It says so
+   once the file has been gone for half a second and no watch has said where it went, so the notice is not taken back a moment
+   later. When exactly one file that is new in the project or in a watched folder has the same bytes, the notice names it, and *Open
+   it here* takes the page there, with what is typed and with the notes and the place kept for the old file, as a rename does.
+   New is from a minute before the file went, since a copy is made first. None is named when two have the bytes, when
+   the one is open already, for an empty file, for one shown by a viewer (a picture, a PDF), and when more than 8 files or 64 MB would have to be read to tell. A file
    moved while Marxy was saving it is not followed: the save made the old name again, the page stays there, and a notice says
    the moved file has the text from before. When an open file is moved onto the path of another open one, the page and the tab
    there are the moved file's; what you had typed in the other and not saved stays on screen as a new document, *Your version of*
@@ -44,7 +54,7 @@ What happens on open (`document/open.ts`):
    whose tab is behind another follows the same way when Marxy hears of the rename: in the folder of a page it still holds (the
    pages shown and the last three tabs left), and anywhere in the project of the open document or in a watched folder. A tab
    renamed elsewhere, moved out of what is watched, or renamed while Marxy was closed is not followed: the tab says nothing is
-   at its path, and one gone at launch is left out of the row. Marxy never takes another file for it, however alike. If it was
+   at its path, and one gone at launch is left out of the row. Marxy never takes another file for it by itself, however alike. If it was
    removed, the page stays with a notice. A log that
    grows (the log page, or Lines from 5 MB) takes only its new lines: the end Marxy holds is checked against
    the file, and only what follows is read. A reader at the end stays at the end, as with `tail -f`; a reader
@@ -395,7 +405,8 @@ the limit it goes in as the text it is.
   ("Open this folder in columns"), Ctrl+click or `o` on a folder or a place in Places, or a crumb of the
   page's own head. *Show in columns* (Mod+Shift+O, or the Columns button in Places' head) opens it from
   anywhere: at the open file's folder with the cursor on the file, or at This computer from a page that is
-  no file. A hidden file or folder on the way turns hidden names on, so the cursor has its row. Turning them off moves a cursor on a hidden name to the nearest listed row. There is one column tab at a time: shown again from another file, it moves there. The Columns
+  no file. A file or a folder opened by another case than the disk's (`readme.md` for `README.md`), where case is no difference, is
+  found all the same: the page's address, its columns and the cursor in each are spelled as the disk has them. A hidden file or folder on the way turns hidden names on, so the cursor has its row. Turning them off moves a cursor on a hidden name to the nearest listed row. There is one column tab at a time: shown again from another file, it moves there. The Columns
   button is pressed while a column tab is open, and a press then brings that tab forward. In a folder inside a place where most entries are images, each image's row starts with
   a small picture (an image this system cannot draw shows its extension); pictures are drawn only for rows
   near the view, and none past 64 megapixels. **Space** on a file glances at it: the file opens read-only in the Side with the
