@@ -1,8 +1,8 @@
 # Marxy dashboard
-Updated Dec 26, 01:00 PT. Week of 2026-12-11.
+Updated Dec 26, 01:15 PT. Week of 2026-12-11.
 
 ## Last runs
-- night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
+- night: night-20261226-0030: 1 opened, 0 repaired, stopped: queue empty after one top-up piece (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-26-night.md))
 - day: day-20261225-0849: 0 opened, 0 repaired, stopped: reviews done, nothing else to start (usage blind) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-day.md))
 - now: now-20261224-1322: 36 opened, 4 repaired, stopped: the owner reboots the PC, and a new session goes on (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (8d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
