@@ -19,12 +19,13 @@ import type { Command } from '../../commands/registry.ts';
 import type { DocumentSnapshot, DocumentStore } from '../../document/store.ts';
 import { PAPER, htmlDocument } from '../../export/build.ts';
 import { bundleBase, bundleEntries, briefOf, chosenAs, defaultWhat, exportName, formsFor, isTextual, joinedMarkdown, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesFeed, notesMarkdown, stemOf, type BundleFile, type BundleOptions, type ExportAs, type ExportForm, type ExportWhat, type FileKind, type NotesOfFile } from '../../export/model.ts';
-import { lookColours, pageHtml, pageWords, paintsWholeSheet, pageStill, printPane, withIdPrefix, type Folds } from '../../export/page.ts';
+import { lookColours, pageHtml, pageWords, paintsWholeSheet, pageStill, SET_AS, withIdPrefix, type Folds } from '../../export/page.ts';
 import { bytesOnDisk, fileBytesFor, pageText, strictUtf8, textOfClosedBytes, utf8InSlices, type EncodingShell } from '../../document/encoding.ts';
 import { packed, surveyBundle, type Packed, type Survey } from '../../export/bundle.ts';
 import { BROKEN_WORDS, brokenWords } from '../../export/bundle-links.ts';
 import { readPage } from '../../export/pointed.ts';
 import { fileHtml } from '../../render/export-file.ts';
+import { ofPage, printPage } from '../../export/whole-page.ts';
 import { saveExport } from '../../export/write.ts';
 import { zipStore, ZipTooLarge, type ZipEntry } from '../../export/zip.ts';
 import { notify } from '../../notices/index.ts';
@@ -40,7 +41,7 @@ import { lineSpan, partLabel } from '../../selection/cursor.ts';
 import { piecesAsMarkdown } from '../../tray/markdown.ts';
 import { onTray, trayPieces } from '../../tray/tray.ts';
 import { onChangesSummary } from '../../changes/state.ts';
-import type { PanelContext, PanelDef, PaneView, Verb } from '../types.ts';
+import type { PanelContext, PanelDef, Verb } from '../types.ts';
 import { btns, ck, h, hint, rd, row, sec, sg, tog } from '../ui.ts';
 import { isUntitled } from '../../document/untitled.ts';
 import { isAppPage, TRAY_PAGE } from '../../document/page-address.ts';
@@ -378,7 +379,7 @@ async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | 
   const range = J.what === 'selection' && J.part ? { start: J.part.start, end: J.part.end } : null;
   if (J.as === 'html') {
     if (!pane || !article || !store) return null;
-    const page = await ofPage(ctx, pane, J.path, 'exported', (signal) => {
+    const page = await ofPage({ pane, path: J.path, done: 'exported', offer: offerIn(ctx) }, (signal) => {
       const { bytes: shown } = store.snapshot().buffer; // unfolded: what was typed went in above, and these are the page's
       return pageHtml(article, { range, folds: st.folds, notes: st.notes ? notesFor(J.path!) : null, lineOf: lineOfIn(shown) }, signal);
     });
@@ -402,7 +403,7 @@ async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | 
     } else bytes = snap.buffer.bytes;
   } else if (J.as === 'text') {
     if (!pane || !article) return null;
-    const page = await ofPage(ctx, pane, J.path, 'exported', (signal) => pageWords(article, range, st.folds, signal));
+    const page = await ofPage({ pane, path: J.path, done: 'exported', offer: offerIn(ctx) }, (signal) => pageWords(article, range, st.folds, signal));
     if (!page) return null;
     text = page.made;
   } else if (J.as === 'jsonl') {
@@ -437,42 +438,11 @@ async function run(ctx: Ctx, how: 'save' | 'peek' | 'copy'): Promise<void> {
   }
 }
 
-/** How long the page may take before the reader is offered a way to stop. */
-const STOP_AFTER_MS = 300;
-
-/**
- * What `make` makes of the page of `path` in `pane`, once all of it can be taken: the rows of a long file are read to its
- * last first. A Stop stands beside the button when it takes long. Null, and the reader told what was not done, when they
- * pressed it, or another file had come to the pane by the time this one was ready.
- */
-async function ofPage<T>(ctx: Ctx, pane: PaneView, path: string | null, done: 'printed' | 'exported', make: (signal: AbortSignal) => T | Promise<T>): Promise<{ readonly made: T } | null> {
-  const { st } = ctx;
-  const stopping = new AbortController();
-  const { signal } = stopping;
-  const offer = setTimeout(() => {
-    st.stop = () => stopping.abort();
-    ctx.redraw();
-  }, STOP_AFTER_MS);
-  const stopped = new Promise<'stopped'>((resolve) => signal.addEventListener('abort', () => resolve('stopped')));
-  const making = async (): Promise<{ readonly made: T } | 'stopped' | 'left'> => {
-    await pageStill(pane.view);
-    if (signal.aborted) return 'stopped';
-    return pane.path() === path ? { made: await make(signal) } : 'left';
-  };
-  try {
-    const got = await Promise.race([making(), stopped]);
-    if (typeof got !== 'string') return got;
-    if (got === 'stopped') notify({ kind: 'info', text: `Stopped · nothing was ${done}`, fades: true });
-    else notify({ kind: 'refused', text: `${basename(path ?? '')} is not ${done} · another page took its place before it was ready` });
-    return null;
-  } finally {
-    clearTimeout(offer);
-    if (st.stop) {
-      st.stop = undefined;
-      ctx.redraw();
-    }
-  }
-}
+/** Stop beside the button while a page is read. */
+const offerIn = (ctx: Ctx) => (stop: (() => void) | null): void => {
+  ctx.st.stop = stop ?? undefined;
+  ctx.redraw();
+};
 
 async function runJob(ctx: Ctx, how: 'save' | 'peek' | 'copy'): Promise<void> {
   const J = job(ctx);
@@ -481,10 +451,10 @@ async function runJob(ctx: Ctx, how: 'save' | 'peek' | 'copy'): Promise<void> {
   if (J.as === 'pdf') {
     const pane = ctx.pane();
     if (!pane) return;
-    await ofPage(ctx, pane, J.path, 'printed', () => {
-      notify({ kind: 'info', text: 'The page is with the system’s print · choose Save as PDF there · nothing is sent anywhere', fades: true });
-      printPane({ host: pane.host, article: pane.view.host.article }, { colours: st.look === 'worn' ? 'look' : 'paper', paper: st.paper, folds: st.folds, notes: st.notes, range: J.what === 'selection' && J.part ? { start: J.part.start, end: J.part.end } : null });
-    });
+    const range = J.what === 'selection' && J.part ? { start: J.part.start, end: J.part.end } : null;
+    await printPage({ pane, path: J.path, offer: offerIn(ctx) }, { colours: st.look === 'worn' ? 'look' : 'paper', paper: st.paper, folds: st.folds, notes: st.notes, range }, () =>
+      notify({ kind: 'info', text: 'The page is with the system’s print · choose Save as PDF there · nothing is sent anywhere', fades: true }),
+    );
     return;
   }
   let out: Built | string | null;
@@ -666,7 +636,7 @@ function render(ctx: Ctx, body: HTMLElement): void {
 const panel: PanelDef<ExportState> = {
   id: 'export',
   rest: 'What, as what, then its options. Nothing here changes a file.',
-  init: () => ({ what: null, as: {}, opt: { manifest: true, notes: true, patches: false, pointed: false, pages: false }, look: 'worn', folds: 'shown', notes: false, paper: 'A4', last: null, secrets: { of: '', said: new Map() } }),
+  init: () => ({ what: null, as: {}, opt: { manifest: true, notes: true, patches: false, pointed: false, pages: false }, ...SET_AS, last: null, secrets: { of: '', said: new Map() } }),
   take(ctx, arg) {
     const a = arg as { readonly what?: ExportWhat; readonly as?: ExportAs } | null;
     if (a?.what) ctx.st.what = a.what;

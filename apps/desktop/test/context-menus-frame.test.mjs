@@ -110,7 +110,7 @@ const watchGiven = (page) =>
   });
 
 /** The window's own rows as the browser build has them (no Open… without a system dialog, no closed tab to reopen). */
-const WINDOW = [['New'], ['Open beside…', 'Split this document'], ['The page alone', 'The left section', 'Look', 'Settings'], ['All actions…']];
+const WINDOW = [['New'], ['Open beside…', 'Split this document'], ['Print…'], ['The page alone', 'The left section', 'Look', 'Settings'], ['All actions…']];
 
 test('the window\'s menu: the rail\'s empty stretch has it after Arrange the rail…, each key from the keymap', async () => {
   await withFrame({ files: FILES, open: [NOTES] }, async (page) => {

@@ -142,6 +142,7 @@ export const VERB_ROWS: Readonly<Record<string, { readonly group: MenuGroup; rea
   'cursor.copy': { group: 'copy', words: 'Copy as written' },
   'cursor.copy-cite': { group: 'copy', words: 'Copy with source', wait: true },
   'copy-as.menu': { group: 'copy', words: 'Copy as…' },
+  'document.print': { group: 'copy', wait: true },
   'view.jump-to-source': { group: 'find', words: 'Jump to source' },
   'cursor.source': { group: 'find', words: 'Show in Source' },
   'op.align-table-pipes': { group: 'change', words: 'Align the pipes' },
