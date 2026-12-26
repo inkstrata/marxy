@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 26, 03:30 PT. Week of 2026-12-11.
+Updated Dec 26, 04:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261226-0030: 1 opened, 0 repaired, stopped: queue empty after one top-up piece (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-26-night.md))
@@ -204,7 +204,6 @@ none
 - #1084 fix(reading): YAML, TOML, JSONC and JSON Lines readers cut lines at CR as well as LF
 - #1083 docs(work): rows from the review findings of 19 December
 - #1077 feat(core): one kinds table, one size format, the writing rule
-- #1078 fix(depths): folds and x-rays follow a moved last section
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
@@ -216,14 +215,14 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is older than the weekly reset; plan intake is for an older head
 
 ## Health
-- main CI: success, 2h ago
+- main CI: success, 3h ago
 - windows: ok, verify ok, 22h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
-- macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 6d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 6d ago
 - last cleanup macos: 11d ago
 
 ## Budget
-- last usage reading: 13h ago
+- last usage reading: 14h ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
