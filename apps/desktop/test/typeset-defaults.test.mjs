@@ -77,9 +77,9 @@ test('app.ts attach() does not pass hyphenate or hanging, and no other argument 
   assert.match(opts, /\blineBox\b/);
   assert.doesNotMatch(opts, /glueStretchEm|engine/, 'the justif engine option is gone');
   assert.match(opts, /lastLineMinWidth:\s*0\.33/);
-  // Background idle batches are coalesced; a pass the reader can see is snapped at once: over the blocks holding the
-  // paragraphs a visible pass set, else the whole article.
-  assert.match(opts, /onPass: \(kind, set\) => \{ if \(kind === 'background'\) scheduleSnap\(article\); else if \(kind === 'visible' && set !== undefined && set\.length > 0 && !derived\) snapChanged\(article, topLevelOf\(article, set\)\); else snap\(article\); \}/);
+  // Background idle batches are coalesced; a pass the reader can see is snapped at once: each over the blocks holding
+  // the paragraphs it set, else the whole article.
+  assert.match(opts, /onPass: \(kind, set\) => \{ if \(kind === 'background'\) \{ if \(set === undefined \|\| derived\) scheduleSnap\(article\); else for \(const block of topLevelOf\(article, set\)\) scheduleChanged\(article, block\); \} else if \(kind === 'visible' && set !== undefined && set\.length > 0 && !derived\) snapChanged\(article, topLevelOf\(article, set\)\); else snap\(article\); \}/);
 });
 
 test('01-long-technical.md through the app ends a line on the generated hyphen, which is not selectable text', async () => {

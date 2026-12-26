@@ -20,6 +20,7 @@
 import { withdrawClosePrompt } from '../close.ts';
 import { notify } from '../notices/index.ts';
 import { isTransient } from '../frame/tabs.ts';
+import { markAt, placeAgain } from '../position/place-mark.ts';
 import { activeFind } from '../find/view.ts';
 import { clampToMain } from './divider.ts';
 import { canShowTwoColumns } from './fit.ts';
@@ -32,6 +33,8 @@ interface GivenBack {
   readonly path: string;
   readonly mode: 'rendered' | 'source';
   readonly at: number;
+  /** What stood at `at`: its file may change while no pane shows it. */
+  readonly mark: string | undefined;
   /** The slot the given-back pane was in; the other pane is the one that stayed. */
   readonly side: 0 | 1;
   readonly stayedPath: string;
@@ -78,6 +81,15 @@ export function keepTwoColumns(panes: AppPanes, main: HTMLElement, hooks: Narrow
     unwatch?.();
     unwatch = null;
   };
+  /** The given-back document open again in `pane` at the byte it was left at, moved to the place itself where its file changed since. */
+  const settleAt = async (pane: AppPane, g: GivenBack): Promise<void> => {
+    const at = placeAgain(pane.view, g.at, g.mark);
+    if (at !== g.at) {
+      if (modeOf(pane) === 'source') await pane.view.jumpToSource(at);
+      else pane.view.landOn(at);
+    }
+    await inMode(pane, g.mode, at);
+  };
   async function giveBack(): Promise<void> {
     // A kit's panel in the Side goes first, so a question about the document under it is asked where the reader can see it,
     // and a Side the panel made is not given back as if it were a document.
@@ -109,6 +121,7 @@ export function keepTwoColumns(panes: AppPanes, main: HTMLElement, hooks: Narrow
             stayedAt: stays.view.position().byteOffset,
             mode: modeOf(leaves),
             at: leaves.view.position().byteOffset,
+            mark: markAt(leaves.view, leaves.view.position()),
             ratio: panes.ratio,
             focusedSide: panes.focused === left ? 0 : 1,
           }
@@ -156,7 +169,7 @@ export function keepTwoColumns(panes: AppPanes, main: HTMLElement, hooks: Narrow
       // The pane that stayed is not touched: its place, mode and text are the reader's now.
       const pane = await panes.openIn('other', g.path, { at: g.at });
       if (!pane) return;
-      await inMode(pane, g.mode, g.at);
+      await settleAt(pane, g);
     } else {
       // The pane that stayed is in slot 0 now; it goes to the right, as it is now, and the given-back document takes the left.
       const now = panes.panes[0]!;
@@ -169,7 +182,7 @@ export function keepTwoColumns(panes: AppPanes, main: HTMLElement, hooks: Narrow
       await inMode(right, stayedMode, stayedAt);
       const left = await panes.openIn(0, g.path, { at: g.at });
       if (!left) return;
-      await inMode(left, g.mode, g.at);
+      await settleAt(left, g);
     }
     panes.setRatio(clampToMain(main, g.ratio));
     panes.focus(panes.panes[g.focusedSide] ?? panes.panes[0]!);
