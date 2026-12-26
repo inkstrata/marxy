@@ -33,6 +33,7 @@ import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
 import { createPageMarks } from './page-marks.ts';
+import { mountedBytes, topLevelOf } from './article-blocks.ts';
 import { createEndPin } from './end-pin.ts';
 import type { NameMarks } from '../names/marks.ts';
 import { createPaperPlace } from './paper-place.ts';
@@ -216,6 +217,8 @@ export interface RenderedView {
   followEnd(): void;
   /** Where the reader is: the line on the reading line in Source, else the block position in this mode. */
   position(): ReadingPosition;
+  /** The same place, but as the reader last saw the page where a resize has just laid it out anew: for what closes the pane because of it. */
+  placeBeforeResize(): ReadingPosition;
   /** The reader's place while Source shows; null in Rendered or before the editor loaded. */
   sourcePosition(): SourcePosition | null;
   /** The block position for `path` in `mode` (this view's mode by default), from the block list. */
@@ -342,17 +345,6 @@ export const listStats: {
   onPass?: (article: HTMLElement, from: HTMLElement | undefined) => void;
 } = { built: 0 };
 
-/** The children of `article` holding `elements`, once each, in no particular order; none that left the page. */
-function topLevelOf(article: HTMLElement, elements: readonly Element[]): HTMLElement[] {
-  const found = new Set<HTMLElement>();
-  for (const el of elements) {
-    let block: Element | null = el;
-    while (block !== null && block.parentElement !== article) block = block.parentElement;
-    if (block instanceof HTMLElement && block.isConnected) found.add(block);
-  }
-  return [...found];
-}
-
 /**
  * The grid pass and the block list each read the whole article, so running them after every idle
  * batch of eight paragraphs made background typesetting quadratic in the document's length (a
@@ -368,15 +360,6 @@ const ISLANDS = 'pre, table, img, .marxy-math-block, .marxy-math';
 
 /** What a launch with no document and no Commonplace piece shows. */
 const EMPTY_HINT = '<p class="marxy-empty">Open a markdown file: <code>marxy README.md</code></p>';
-
-/** The source bytes the article holds so far: the end of its last block with provenance. */
-function mountedBytes(doc: HTMLElement): number {
-  for (let el = doc.lastElementChild; el !== null; el = el.previousElementSibling) {
-    const end = el.getAttribute('data-marxy-e');
-    if (end !== null) return Number(end);
-  }
-  return 0;
-}
 
 /** Sanitised (or empty-state) HTML into the article. `view/` is in registry.innerHtmlAllowedIn. */
 function assignHtml(doc: HTMLElement, html: string): void {
@@ -446,12 +429,14 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     return Number.isFinite(offset) ? offset : 0;
   };
   let seenOffset = contentOffset();
+  let seenWidth = doc.clientWidth;
   const scrollListeners = new Set<() => void>();
   const noteScroll = (): void => {
     if (paper.up()) return;
     paper.at(scroller.scrollTop);
     seen = { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight, scrollHeight: scroller.scrollHeight };
     seenOffset = contentOffset();
+    seenWidth = doc.clientWidth;
     // The table keeps the blocks around the reading line as the reader sees them now: a hold made after the page moves
     // (a resize, a pane opening, a new face) reads the place from them.
     mounted.look(seen.scrollTop > 0 ? seen.scrollTop - seenOffset + readingLine(seen.clientHeight) : null);
@@ -1521,8 +1506,11 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     // keep the place by the scroller's top, not its reading line, which then ended on another block.
     // A landing asked for during the burst (an open at a place, a jump) is newer than the place read before it: it stands.
     if (anchor !== null) holdAnchor();
-    else if (reason === 'resize') await holdPosition({ ...pos, path, mode: 'rendered' });
-    else putBack({ ...pos, path, mode: 'rendered' });
+    else if (reason === 'resize') {
+      // So does a place given during it (this pane took over the document of a pane that closed).
+      const given = heldPosition !== null && heldPosition !== from && heldPosition !== resizeHold && heldPosition.path === path;
+      await holdPosition(given ? heldPosition! : { ...pos, path, mode: 'rendered' });
+    } else putBack({ ...pos, path, mode: 'rendered' });
   }
 
   /** A user theme was applied (theme/user-theme.ts): the typesetter sets every paragraph again. */
@@ -3092,8 +3080,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    */
   function rebindScroller(next: HTMLElement, given?: ReadingPosition): void {
     const path = openPathNow();
-    const before =
-      given ?? (shown && path && viewMode === 'rendered' ? placeSeen(path) : null);
+    // A place held is the reader's: the page may be off it while it is being set for a new width.
+    const held = heldPosition !== null && heldPosition.path === path ? heldPosition : null;
+    const before = given ?? held ?? (shown && path && viewMode === 'rendered' ? placeSeen(path) : null);
     if (next !== scroller) {
       scrollTarget(scroller).removeEventListener('scroll', onScrollerScroll);
       scroller = next;
@@ -3110,6 +3099,17 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   function position(): ReadingPosition {
     const path = openPathNow() ?? '';
     return sourcePosition(path) ?? placeNow(path, viewMode);
+  }
+
+  function placeBeforeResize(): ReadingPosition {
+    const path = openPathNow() ?? '';
+    // Source keeps its own place over a new box (`keepSourcePlace`).
+    if (viewMode !== 'rendered' || !shown || path === '') return position();
+    // A place held (by the resize observer if it ran first, or while the page is still being set for the width before this
+    // one) or still to come is the reader's; else the page is as that observer will find it. A landing on the page is read
+    // from it as well: its anchor names the block, not how far down the block the line landed on stands.
+    if (heldPosition?.path === path || landsLater) return awaited(path);
+    return doc.clientWidth !== seenWidth ? exactly(placeSeen(path)) : position();
   }
 
   const view: RenderedView = {
@@ -3147,6 +3147,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       end.hold();
     },
     position,
+    placeBeforeResize,
     sourcePosition: () => sourcePosition(openPathNow() ?? ''),
     blockPosition: (path, mode = viewMode) => placeNow(path, mode),
     restore(p) {
