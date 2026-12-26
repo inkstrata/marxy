@@ -205,6 +205,14 @@ impl Xxh64 {
     }
 }
 
+/// The hash of `bytes`, for a test that writes a frame.
+#[cfg(test)]
+pub fn xxh64(bytes: &[u8]) -> u64 {
+    let mut h = Xxh64::new();
+    h.write(bytes);
+    h.finish()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

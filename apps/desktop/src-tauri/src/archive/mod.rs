@@ -1700,6 +1700,42 @@ mod tests {
         );
     }
 
+    /// Cut inside its first block, nothing of a packed tar unpacks: its name says it is a tar, and it is one that cannot
+    /// be read, never a lone file of the size its header declares. A file not named as one stays a lone file.
+    #[test]
+    fn a_packed_tar_cut_before_its_first_block_is_one_that_cannot_be_read() {
+        let body: Vec<u8> = (0..60_000u32)
+            .map(|i| (i.wrapping_mul(2_654_435_761) >> 24) as u8)
+            .collect();
+        let tar = testkit::tar(&[(b"a.bin", testkit::T::File, &body)]);
+        let mut w =
+            lzma_rust2::XzWriter::new(Vec::new(), lzma_rust2::XzOptions::with_preset(1)).unwrap();
+        io::Write::write_all(&mut w, &tar).unwrap();
+        let xz = w.finish().unwrap();
+        for (name, bytes) in [
+            ("n.tar.zst", zst(&tar)),
+            ("n.tzst", zst(&tar)),
+            ("n.tar.xz", xz.clone()),
+            ("n.txz", xz),
+        ] {
+            let (dir, file) = temp_file(name, &bytes[..bytes.len() / 4]);
+            match list(&file, name, &Limits::DEFAULT, None) {
+                Err(Fault::Invalid(m)) => assert_eq!(
+                    m,
+                    "The listing could not be read: the archive ends before its last entry does.",
+                    "{name}"
+                ),
+                other => panic!("{name}: {:?}", other.map(|l| l.map(|l| l.format))),
+            }
+            let lone = list(&file, "n.bin.packed", &Limits::DEFAULT, None)
+                .unwrap()
+                .unwrap();
+            assert_eq!(lone.entries.len(), 1, "{name}");
+            drop(file);
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
     #[test]
     fn a_zstd_bomb_stops_at_the_entry_cap_and_a_wide_window_is_refused_before_it_is_made() {
         let zeros = vec![0u8; 3 * 1024 * 1024];

@@ -97,7 +97,7 @@ test('a shebang does not overrule a code extension; a heuristic speaks only for 
 });
 
 test('the index reads the head only of a file whose name is silent or shared', () => {
-  for (const p of ['/r/deploy', '/r/a.h', '/r/a.m', '/r/a.pl', '/r/a.zzz']) assert.equal(wantsContent(p), true, p);
+  for (const p of ['/r/deploy', '/r/a.h', '/r/a.m', '/r/a.pl', '/r/a.zzz', '/r/a.doc', '/r/a.docx', '/r/a.odt']) assert.equal(wantsContent(p), true, p);
   for (const p of ['/r/a.ts', '/r/a.md', '/r/README', '/r/a.png', '/r/Makefile']) assert.equal(wantsContent(p), false, p);
 });
 

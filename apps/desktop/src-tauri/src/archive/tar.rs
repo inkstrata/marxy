@@ -1319,6 +1319,120 @@ mod tests {
         let _ = std::fs::remove_dir_all(dir);
     }
 
+    /// Every entry is there and the walk ends well, but the packed stream's own check does not: a flipped byte the decoder
+    /// read past. What `gzip` leaves alone after a stream is no damage.
+    #[test]
+    fn a_packed_tar_whose_check_fails_at_its_end_says_so_and_one_with_padding_after_it_does_not() {
+        let tar = testkit::tar(&[(b"a.txt", T::File, b"x"), (b"b.txt", T::File, b"y")]);
+        let gz = testkit::gzip(&tar);
+        let mut wrong = gz.clone();
+        let crc = wrong.len() - 8;
+        wrong[crc] ^= 0xff;
+        let zst = ruzstd::encoding::compress_to_vec(
+            &tar[..],
+            ruzstd::encoding::CompressionLevel::Fastest,
+        );
+        let hashed = with_checksum(&zst, &tar);
+        let mut wrong_zst = hashed.clone();
+        *wrong_zst.last_mut().unwrap() ^= 0xff;
+        let damaged = "The listing stopped at a damaged part: its packed data is damaged.";
+        let early =
+            "The listing stopped at a damaged part: the archive ends before its last entry does.";
+        for (what, comp, bytes, says) in [
+            ("whole", Comp::Gz, gz.clone(), None),
+            ("padded", Comp::Gz, [&gz[..], &[0; 512]].concat(), None),
+            (
+                "a newline after it",
+                Comp::Gz,
+                [&gz[..], b"\n"].concat(),
+                None,
+            ),
+            ("a wrong checksum", Comp::Gz, wrong, Some(damaged)),
+            (
+                "cut in its checksum",
+                Comp::Gz,
+                gz[..gz.len() - 3].to_vec(),
+                Some(early),
+            ),
+            ("whole", Comp::Zst, hashed.clone(), None),
+            ("a wrong checksum", Comp::Zst, wrong_zst, Some(damaged)),
+            (
+                "cut in its checksum",
+                Comp::Zst,
+                hashed[..hashed.len() - 2].to_vec(),
+                Some(early),
+            ),
+        ] {
+            let (dir, file, size) = temp("end-check", &bytes);
+            let l = list(&file, Some(comp), size, &Limits::DEFAULT).unwrap();
+            assert_eq!(
+                (l.entries.len(), l.truncated.as_deref()),
+                (2, says),
+                "{comp:?}, {what}"
+            );
+            assert_eq!(
+                l.unpacked,
+                says.is_none().then_some(tar.len() as u64),
+                "{comp:?}, {what}"
+            );
+            drop(file);
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
+    /// `frame` of `body` with a checksum after it, as the `zstd` program writes one.
+    fn with_checksum(frame: &[u8], body: &[u8]) -> Vec<u8> {
+        let mut out = frame.to_vec();
+        if out[4] & 4 == 0 {
+            out[4] |= 4;
+            out.extend_from_slice(&(super::super::streams::xxh64(body) as u32).to_le_bytes());
+        }
+        out
+    }
+
+    /// A GNU sparse entry (`tar -S`) says its size apart from its data, and its last blocks can be cut away: the walk
+    /// knows only from where it sought to.
+    #[test]
+    fn a_sparse_tar_cut_inside_its_last_entry_says_it_ends_early() {
+        let data = [7u8; 700];
+        let mut h = ::tar::Header::new_gnu();
+        h.as_old_mut().name[..9].copy_from_slice(b"holes.bin");
+        h.set_mode(0o644);
+        h.set_size(data.len() as u64);
+        h.set_entry_type(::tar::EntryType::GNUSparse);
+        {
+            let gnu = h.as_gnu_mut().unwrap();
+            // One run of data after a 1 MB hole.
+            gnu.sparse[0].offset[..11].copy_from_slice(b"00004000000");
+            gnu.sparse[0].numbytes[..11].copy_from_slice(b"00000001274");
+            gnu.realsize[..11].copy_from_slice(b"00004001274");
+        }
+        h.set_cksum();
+        let mut b = ::tar::Builder::new(Vec::new());
+        b.append(&h, &data[..]).unwrap();
+        let tar = b.into_inner().unwrap();
+        let early =
+            "The listing stopped at a damaged part: the archive ends before its last entry does.";
+        for (what, len, says) in [
+            ("whole", tar.len(), None),
+            ("without its end blocks", 512 + 1_024, None),
+            ("without the zeros after its data", 512 + 700, None),
+            ("inside its data", 512 + 600, Some(early)),
+            ("at its header", 512, Some(early)),
+        ] {
+            let (dir, file, size) = temp("cut-sparse", &tar[..len]);
+            let l = list(&file, None, size, &Limits::DEFAULT).unwrap();
+            assert_eq!(
+                (l.entries.len(), l.truncated.as_deref()),
+                (1, says),
+                "{what}"
+            );
+            assert_eq!(l.entries[0].size, Some(1024 * 1024 + 700), "{what}");
+            drop(file);
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
     /// Two long-name headers for one entry are the crate's error about a header, in a plain tar and in a packed one.
     #[test]
     fn a_tar_with_two_long_names_for_one_entry_blames_a_header_packed_or_not() {

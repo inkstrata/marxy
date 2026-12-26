@@ -255,7 +255,7 @@ test('a text attachment opens in the charset its part names, not in one guessed 
   const LETTER = '/r/mail/charsets.eml';
   const letter = ['From: a@harbour.example', 'To: b@harbour.example', 'Subject: Charsets', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary=b', '', '--b', 'Content-Type: text/plain', '', 'See attached.', '', ''].join('\r\n')
     + part('koi.txt', 'KOI8-R', koi) + part('bare.txt', 'utf-16le', Buffer.from('High water at nine.\n', 'utf16le')) + '--b--\r\n';
-  await withApp({ files: { ...FILES, [LETTER]: letter }, open: LETTER }, async (page) => {
+  await withApp({ files: { ...FILES, [LETTER]: letter }, open: [LETTER] }, async (page) => {
     for (const [name, words, enc] of [['koi.txt', 'Прилив в девять', 'KOI8-R'], ['bare.txt', 'High water at nine.', 'UTF-16 LE']]) {
       await page.click(`.marxy-mail-card[data-marxy-attach="${name}"]`);
       await page.waitForFunction((n) => (window.__marxyHandle.panes().panes[0].path() ?? '').endsWith(`/${n}`), name);
