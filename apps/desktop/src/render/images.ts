@@ -2,6 +2,9 @@
 import { isUntitled } from '../document/untitled.ts';
 import { normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import { isInsideImageRoot, presentLocalImage, resolveImageSrc, SVG_DEFAULT_SIZE, type ImageSize } from '@marxy/core/src/render/images.ts';
+import { within } from './within.ts';
+
+const LOCAL_IMAGES = 'img[src], img[data-marxy-src]';
 
 export interface ImageShell {
   imageSize(path: string): Promise<ImageSize | null>;
@@ -74,8 +77,8 @@ function measurePx(article: HTMLElement): number {
  * path to be relative to, so none is resolved, measured or read. Remote images are the sanitiser's
  * placeholders and are left to a setting.
  */
-function inertLocalImages(article: HTMLElement): void {
-  for (const img of article.querySelectorAll<HTMLImageElement>('img[src], img[data-marxy-src]')) {
+function inertLocalImages(roots: readonly HTMLElement[]): void {
+  for (const img of within<HTMLImageElement>(roots, LOCAL_IMAGES)) {
     if (img.dataset.marxyRemote !== undefined) continue;
     img.removeAttribute('src');
     delete img.dataset.marxySrc;
@@ -88,7 +91,7 @@ function inertLocalImages(article: HTMLElement): void {
  * refused paths never reach `first_text` with a fetchable URL.
  */
 export function stripNonLocalImages(article: HTMLElement, documentPath: string): void {
-  if (isUntitled(documentPath)) return inertLocalImages(article);
+  if (isUntitled(documentPath)) return inertLocalImages([article]);
   const { documentDir, imageRoot } = pathsForDocument(documentPath);
   const known = imageRootKnown(documentPath);
   const measure = measurePx(article);
@@ -110,14 +113,15 @@ export function stripNonLocalImages(article: HTMLElement, documentPath: string):
 
 /**
  * Resolve each local `<img src>`, allow the image root once, reserve width/height, then set `src`.
- * Skips remote placeholders (dataset.marxyRemote) and images this pass already processed.
+ * Skips remote placeholders (dataset.marxyRemote) and images this pass already processed. `roots`: the blocks of the
+ * article it is over, when not all of them.
  */
-export async function applyImages(article: HTMLElement, ctx: ApplyImagesContext): Promise<void> {
-  if (isUntitled(ctx.documentPath)) return inertLocalImages(article);
+export async function applyImages(article: HTMLElement, ctx: ApplyImagesContext, roots: readonly HTMLElement[] = [article]): Promise<void> {
+  if (isUntitled(ctx.documentPath)) return inertLocalImages(roots);
   const measure = measurePx(article);
   const opts = { documentDir: ctx.documentDir, imageRoot: ctx.imageRoot, measurePx: measure };
 
-  for (const img of article.querySelectorAll<HTMLImageElement>('img[src], img[data-marxy-src]')) {
+  for (const img of within<HTMLImageElement>(roots, LOCAL_IMAGES)) {
     if (img.dataset.marxyRemote !== undefined || img.dataset.marxyDone === 'images') continue;
     const rawSrc = img.getAttribute('src') ?? img.dataset.marxySrc ?? '';
     delete img.dataset.marxySrc;
