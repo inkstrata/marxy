@@ -39,14 +39,24 @@ export function liveRange(page: { readonly article: HTMLElement } | null | undef
 
 /**
  * What a copy of `range` holds, read to the end of a long page. Null, and the reader told, when they selected something
- * else meanwhile or the page went: a copy they have moved on from does not take the pasteboard.
+ * else meanwhile, or the page went or was written anew: a copy they have moved on from does not take the pasteboard. A
+ * file that only grew meanwhile (a log being written) is copied as it was when asked for.
  */
 export async function copyOf(ctx: AppContext, range: Range, as: 'text' | 'both'): Promise<RowsCopy | null> {
   const page = ctx.renderedPage?.();
   const all = page != null && selectsAll(range, page.article);
-  const copy = await copyOfRange(range, as);
+  let anew = false;
+  const off = ctx.document?.subscribe((_, change) => {
+    if (change.kind !== 'reload' || change.appended === undefined) anew = true;
+  });
+  let copy: RowsCopy | null;
+  try {
+    copy = await copyOfRange(range, as);
+  } finally {
+    off?.();
+  }
   const now = appHandle()?.selection.state().selection;
-  if (copy && (!all || !now || (now.kind === 'text' && now.all === true))) return copy;
+  if (copy && (!all || !now || (now.kind === 'text' && now.all === true && !anew))) return copy;
   ctx.closePalette();
   ctx.showNotice('Nothing was copied · the selection changed before all of it was read', { kind: 'refused' });
   return null;

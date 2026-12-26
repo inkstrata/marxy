@@ -367,7 +367,8 @@ function land(handle: AppHandle, byte: number): void {
       if (!stands() || handle.panes().focused.path() !== path) return;
       if (handle.panes().focused.view.mode !== 'rendered') return;
       handle.mountThrough(byte);
-      handle.selection.cursorAt(byte);
+      // A page of lines or of data holds no such cursor, and is brought to the hit all the same.
+      if (!handle.selection.cursorAt(byte)) handle.panes().focused.view.landOn(byte);
     }),
   );
 }
