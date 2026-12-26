@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { parseMarkdown } from '../parse/parse.ts';
-import { addressesIn, addressesInPlain, linksIn } from './addresses.ts';
+import { addressesIn, addressesInPlain, anchorsIn, linksIn } from './addresses.ts';
 
 const of = (text: string) => addressesIn(parseMarkdown(new TextEncoder().encode(text)));
 
@@ -42,4 +42,9 @@ test('each link is told where it is written: its node, and its line in a block o
       JSON.stringify(eol),
     );
   }
+});
+
+test('the places a page’s own HTML names are found, in a block and in a line, and nothing in code or words is one', () => {
+  const doc = parseMarkdown(new TextEncoder().encode('<a id="set-up"></a>\n<p name=\'q&amp;a\' class="id=no">x</p>\n\nIn a line <a name=here></a> with id="no" in words and `<a id="no">`.\n\n```html\n<a id="no">\n```\n'));
+  assert.deepEqual([...anchorsIn(doc)], ['set-up', 'q&a', 'here']);
 });

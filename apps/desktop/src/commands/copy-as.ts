@@ -17,12 +17,12 @@ import {
 import { copySource } from '@marxy/core/src/operations/copy-source.ts';
 import { parseConfig } from '@marxy/theme';
 import { isUntitled } from '../document/untitled.ts';
-import { htmlFromRange } from '../selection/copy-html.ts';
 import { operationInputFor, operationInputsFor } from '../selection/input.ts';
-import { codeRunSourceText, textFromRange } from '../selection/copy-text.ts';
+import { codeRunSourceText } from '../selection/copy-text.ts';
 import { ancestorsOf } from '../selection/verbs.ts';
 import { openVerbMenu, type MenuAnchor, type VerbMenuRow } from '../selection/verb-menu.ts';
 import { appHandle } from './app-handle.ts';
+import { copyOf, liveRange } from './copy-text.ts';
 import { writeCopy } from './copy-write.ts';
 import { inFindField, paletteIsOpen } from './paste.ts';
 import type { AppContext, Command } from './registry.ts';
@@ -79,7 +79,7 @@ async function sourceInput(): Promise<CopyAsInput | null> {
 }
 
 /** Rendered: the selection, else the document. A drag copies as the reader sees it; a block, from its bytes. */
-function renderedInput(): CopyAsInput | null {
+async function renderedInput(ctx: AppContext): Promise<CopyAsInput | null | undefined> {
   const handle = appHandle();
   const runtime = handle?.selection.runtime() ?? null;
   if (!handle || !runtime) return null;
@@ -88,15 +88,17 @@ function renderedInput(): CopyAsInput | null {
   const ref = path === undefined ? {} : { path };
   const { document: doc, buffer } = runtime;
   if (sel.kind === 'text') {
-    const range = sel.range;
-    const live = range && !range.collapsed && runtime.article.contains(range.commonAncestorContainer) ? range : null;
+    const live = liveRange(runtime, sel);
     const src = sel.src;
     const exact = src && sel.version === runtime.version && src.end <= buffer.bytes.length ? textOf(buffer, src) : sel.text;
-    const plain = live ? (sel.version === runtime.version ? codeRunSourceText(live, runtime.article, buffer.bytes) : null) ?? textFromRange(live) : sel.text;
+    const code = live && sel.version === runtime.version ? codeRunSourceText(live, runtime.article, buffer.bytes) : null;
+    const copy = live ? await copyOf(ctx, live, 'both') : null;
+    if (live && !copy) return undefined;
+    const plain = code ?? copy?.text ?? sel.text;
     return {
       markdown: () => exact,
       plain: () => plain,
-      rich: () => ({ text: plain, html: live ? htmlFromRange(live) : '' }),
+      rich: () => ({ text: plain, html: copy?.html ?? '' }),
       title: titleFor({ document: doc }, path),
       ...(path === undefined ? {} : { path }),
     };
@@ -117,9 +119,9 @@ function renderedInput(): CopyAsInput | null {
   return parsed ? { ...copy, parsed } : copy;
 }
 
-/** What `ctx` would copy: Source's selection or file, else Rendered's selection or document. Null when nothing is open. */
-export async function copyAsInput(): Promise<CopyAsInput | null> {
-  return inSourceMode() ? sourceInput() : renderedInput();
+/** What `ctx` would copy: Source's selection or file, else Rendered's selection or document. Null when nothing is open; undefined when the reader has been told why there is nothing. */
+export async function copyAsInput(ctx: AppContext): Promise<CopyAsInput | null | undefined> {
+  return inSourceMode() ? sourceInput() : renderedInput(ctx);
 }
 
 function targetCommand(target: CopyTarget): Command {
@@ -130,7 +132,8 @@ function targetCommand(target: CopyTarget): Command {
     // Source copies its own text, with or without a document of blocks (copyAsInput), as the menu that lists it does.
     when: (ctx) => ctx.document !== null || inSourceMode(),
     async run(ctx) {
-      const input = await copyAsInput();
+      const input = await copyAsInput(ctx);
+      if (input === undefined) return;
       if (!input) {
         ctx.closePalette();
         ctx.showNotice('Nothing to copy', { kind: 'refused' });

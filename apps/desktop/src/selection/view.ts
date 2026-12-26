@@ -229,8 +229,11 @@ export interface RenderedSelection {
    * Mod+C pressed right after Mod+A, or on a busy page, would otherwise copy the selection made before it.
    */
   recordLive?(): void;
-  /** The first pane's page was set again: re-resolve the selection on it and mark it. */
-  afterRender(): void;
+  /**
+   * The first pane's page was set again: re-resolve the selection on it and mark it. `added`: the blocks a change put in,
+   * when the rest of the page is as it was; the marks are then put on those alone.
+   */
+  afterRender(added?: readonly HTMLElement[]): void;
   /**
    * Listens on another pane's article too: the selection acts on it once `focusArticle` names it.
    * Returns what takes it off again; a selection on it goes with it.
@@ -902,15 +905,16 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       if (state.selection.kind !== 'none') selectNone();
       return;
     }
-    // A click is no drag: nothing is recorded. Big Markdown read as lines has its rows' own ranges, and asking for its
-    // blocks would parse the whole file, which it is never until it is shown rendered.
+    // A click is no drag: nothing is recorded. A big file read as lines is one block, and its rows have their own ranges:
+    // asking for its blocks would parse the whole file, which big Markdown never is until it is shown rendered.
     if (domSel.rangeCount === 0 || domSel.isCollapsed) return;
     // Recorded again once the parse is in: until then it names the marked blocks alone.
     const here = coming();
     void here?.then(() => {
       if (state.selection.kind === 'text' && opts.store()?.snapshot() === snap) recordTextSelection();
     });
-    const blocks = here !== null || unparsedLines(article) ? [] : snap.ast.children.map((b) => b.src);
+    const lines = linesViewIn(article)?.lines;
+    const blocks = lines ? [{ file: snap.path, start: 0, end: lines.bytes.length }] : here !== null ? [] : snap.ast.children.map((b) => b.src);
     const drag = recordDrag(article, domSel, snap.buffer.path, blocks);
     if (!drag) return;
     state = select(state, { kind: 'text', ...drag, version: active.shownVersion ?? snap.version });
@@ -1051,7 +1055,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
   };
 
   /** `record`'s page was set again: re-resolve the selection on it if it is the focused one, and mark it. */
-  const afterRenderOf = (record: PaneRecord): void => {
+  const afterRenderOf = (record: PaneRecord, added?: readonly HTMLElement[]): void => {
     const { article } = record.target;
     const snap = record.target.store()?.snapshot();
     const focused = record === active;
@@ -1075,8 +1079,10 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     }
     record.shownPath = snap.path;
     if (focused) reresolve();
-    applyInvisibleMarkers(article);
-    applyLinkDestinations(article);
+    for (const root of added ?? [article]) {
+      applyInvisibleMarkers(root);
+      applyLinkDestinations(root);
+    }
     dressDepths(record.target);
   };
 
@@ -1375,8 +1381,8 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       // Only a change its `selectionchange` has not reached yet: a mouse drag was recorded at its pointer-up.
       if (keyedSinceChange || liveEnds().some((end, i) => end !== seenEnds[i])) onSelectionChange();
     },
-    afterRender() {
-      afterRenderOf(owner);
+    afterRender(added) {
+      afterRenderOf(owner, added);
     },
     attach(target) {
       if (records.has(target.article)) return () => {};
@@ -1405,7 +1411,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       record.facade ??= {
         ...controller,
         runtime: () => runtimeOf(record),
-        afterRender: () => afterRenderOf(record),
+        afterRender: (added) => afterRenderOf(record, added),
         clear() {
           if (record === active) controller.clear();
         },

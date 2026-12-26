@@ -818,8 +818,8 @@ export function recordsHeadText(rows: ReadingRows): string {
 }
 
 /** The line under rows or lines drawn in part where the page has no more of them to scroll to (a preview, a print). */
-export const firstOf = (shown: number, one: string, all: number | null): string =>
-  `The first ${plural(shown, one)}${all === null ? '' : ` of ${all.toLocaleString('en-GB')}`}; the file open in Read has them all.`;
+export const firstOf = (shown: number, one: string, all: number | null, where = 'Read'): string =>
+  `The first ${plural(shown, one)}${all === null ? '' : ` of ${all.toLocaleString('en-GB')}`}; the file open in ${where} has them all.`;
 
 /** The line under a table still being read: how far through the file it is. Empty once every row is known. */
 export function readingRowsNote(rows: ReadingRows): string {

@@ -112,3 +112,16 @@ export function addressesInPlain(text: string): Addresses | null {
   if (/[[<]/.test(text)) return null;
   return { links: [], pictures: [], written: [...new Set(Array.from(text.matchAll(PATH), (m) => m[1]!))] };
 }
+
+/** An `id`, or the older `name`, that a piece of HTML gives something. */
+const NAMED = /\s(?:id|name)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
+
+/** The names a page's own HTML gives its places (`<a id="setup"></a>`), which a link's fragment may lead to besides the headings. */
+export function anchorsIn(document: Document): Set<string> {
+  const names = new Set<string>();
+  walk(document, (node: Node) => {
+    if (node.type !== 'html' && node.type !== 'htmlBlock') return;
+    for (const m of node.value.matchAll(NAMED)) names.add(decodeAttributeReferences(m[1] ?? m[2] ?? m[3]!));
+  });
+  return names;
+}

@@ -18,17 +18,21 @@ import { partRange } from '../../commands/cursor.ts';
 import type { Command } from '../../commands/registry.ts';
 import type { DocumentSnapshot, DocumentStore } from '../../document/store.ts';
 import { PAPER, htmlDocument } from '../../export/build.ts';
-import { bundleBase, bundleEntries, briefOf, chosenAs, defaultWhat, exportName, formsFor, isTextual, joinedMarkdown, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesFeed, notesMarkdown, relativeTo, stemOf, type BundleFile, type BundleOptions, type ExportAs, type ExportForm, type ExportWhat, type FileKind, type NotesOfFile } from '../../export/model.ts';
-import { lookColours, partHtml, partText, paintsWholeSheet, pageStill, printPane, withIdPrefix, type Folds } from '../../export/page.ts';
-import { bytesOnDisk, fileBytesFor, pageText, strictUtf8, textOfClosedBytes, type EncodingShell } from '../../document/encoding.ts';
-import { addressesOf, pointedFiles } from '../../export/pointed.ts';
+import { bundleBase, bundleEntries, briefOf, chosenAs, defaultWhat, exportName, formsFor, isTextual, joinedMarkdown, jsonLines, leftOut, linesBytes, MANIFEST, manifestOf, notesFeed, notesMarkdown, stemOf, type BundleFile, type BundleOptions, type ExportAs, type ExportForm, type ExportWhat, type FileKind, type NotesOfFile } from '../../export/model.ts';
+import { lookColours, pageHtml, pageWords, paintsWholeSheet, pageStill, SET_AS, withIdPrefix, type Folds } from '../../export/page.ts';
+import { bytesOnDisk, fileBytesFor, pageText, strictUtf8, textOfClosedBytes, utf8InSlices, type EncodingShell } from '../../document/encoding.ts';
+import { packed, surveyBundle, type Packed, type Survey } from '../../export/bundle.ts';
+import { BROKEN_WORDS, brokenWords } from '../../export/bundle-links.ts';
+import { readPage } from '../../export/pointed.ts';
 import { fileHtml } from '../../render/export-file.ts';
+import { ofPage, printPage } from '../../export/whole-page.ts';
 import { saveExport } from '../../export/write.ts';
 import { zipStore, ZipTooLarge, type ZipEntry } from '../../export/zip.ts';
 import { notify } from '../../notices/index.ts';
 import { foldWholeStore } from '../../commands/edits.ts';
 import { hasUnsavedAt, storeAt } from '../../unsaved.ts';
 import { yieldToMain } from '../../scheduler/index.ts';
+import type { FilesHere } from '../../names/leads-to.ts';
 import { linesOf } from '../../notes/anchor.ts';
 import { allNotes, notesFor, onNotes } from '../../notes/store.ts';
 import { buildAppContext } from '../../selection/bind.ts';
@@ -54,7 +58,11 @@ export interface ExportState {
   last: { readonly name: string; readonly bytes: Uint8Array; readonly text: string | null; readonly path: string | null; readonly entries: readonly string[] } | null;
   /** An export is running: its button says so and pressing it again does nothing until it is done. */
   busy?: 'save' | 'peek' | 'copy';
-  /** Set while a print waits for a long page: stops the wait. */
+  /** The bundle's look at its files, under way or done, and of what; `held` by a build that waits for it, so it ends though the panel is left. */
+  seen?: { readonly key: string; readonly files: FilesHere; readonly done: Promise<Survey | null>; survey: Survey | null; held: boolean; over: boolean };
+  /** Whether each file that may hold secrets goes in, for the ones the reader said so of, with the ticked files they said it for. */
+  secrets: { readonly of: string; readonly said: Map<string, boolean> };
+  /** Set while a long page is read for a print or an export: stops it. */
   stop?: () => void;
   wired?: boolean;
   selKey?: string;
@@ -228,8 +236,7 @@ const sizeOf = (handle: AppHandle, path: string): number => {
   return handle.index.entries().find((e) => e.path === path)?.size ?? 0;
 };
 
-async function bundleFiles(handle: AppHandle, paths: readonly string[]): Promise<BundleFile[]> {
-  const root = commonRoot(paths);
+async function bundleFiles(handle: AppHandle, paths: readonly string[], at: ReadonlyMap<string, string>): Promise<BundleFile[]> {
   const out: BundleFile[] = [];
   for (const path of paths) {
     const disk = await diskOf(handle, path);
@@ -238,7 +245,7 @@ async function bundleFiles(handle: AppHandle, paths: readonly string[]): Promise
     const notes = notesFor(path);
     const text = pageText(snap ? snap.buffer.bytes : await textOfClosedBytes(handle.shell, path, disk));
     out.push({
-      zip: relativeTo(root, path),
+      zip: at.get(path)!,
       name: basename(path),
       disk,
       dirty,
@@ -250,45 +257,49 @@ async function bundleFiles(handle: AppHandle, paths: readonly string[]): Promise
   return out;
 }
 
-/** The folder above the files' common folder: every path in the zip starts with that folder's name ("plans/a.md"). */
-function commonRoot(paths: readonly string[]): string | null {
-  const dirs = paths.map((p) => p.slice(0, p.lastIndexOf('/')).split('/'));
-  const common: string[] = [];
-  for (let i = 0; dirs.length > 0 && dirs.every((d) => d[i] !== undefined && d[i] === dirs[0]![i]); i++) common.push(dirs[0]![i]!);
-  return common.length > 0 ? common.slice(0, -1).join('/') : null;
+/** Says what a bundle of `ticked` would hold and what would not work in it: the look under way or done for the same files as they are, else a new one. */
+function lookAtBundle(ctx: Ctx, ticked: readonly string[]): NonNullable<ExportState['seen']> {
+  const { handle, st } = ctx;
+  const files = handle.names.listed();
+  const { pointed } = st.opt;
+  const key = [String(pointed), ...ticked.map((p) => `${storeOf(handle, p)?.snapshot().version ?? ''}:${p}`)].join('\n');
+  const had = st.seen;
+  if (had && had.key === key && had.files === files && !had.over) return had;
+  const gone = (): boolean => {
+    look.over ||= !look.held && (st.seen !== look || handle.frame().left.shown() !== 'export');
+    return look.over;
+  };
+  const read = (path: string, left: () => boolean) => readPage(path, storeOf(handle, path), () => textAt(handle, path), { gone: left });
+  // Begun after this draw: what it draws again would be drawn inside it.
+  const done = new Promise<void>((begin) => setTimeout(begin, 0)).then(() => (gone() ? null : surveyBundle({ ticked, pointed, names: handle.names, read, gone })));
+  // What the last look said stands until this one has been: a file saved nearby does not empty the list.
+  const look: NonNullable<ExportState['seen']> = { key, files, done, survey: had?.key === key ? had.survey : null, held: false, over: false };
+  st.seen = look;
+  void done.then((survey) => {
+    if (survey === null || st.seen !== look) return;
+    look.survey = survey;
+    ctx.redraw();
+  });
+  return look;
 }
 
-/** The files here that the ticked Markdown files point to and are not ticked themselves, and the files whose links could not be read. */
-async function pointedFrom(handle: AppHandle, paths: readonly string[], root: string | null, gone: () => boolean): Promise<{ readonly entries: ZipEntry[]; readonly unread: string[] }> {
-  const have = new Set(paths);
-  const entries: ZipEntry[] = [];
-  const unread: string[] = [];
-  for (const path of paths) {
-    if (gone()) break;
-    if (!isMarkdownPath(path)) continue;
-    const addresses = await addressesOf(path, storeOf(handle, path), () => textAt(handle, path), { gone });
-    if (addresses === null) {
-      unread.push(basename(path));
-      continue;
-    }
-    for (const file of await pointedFiles(handle.names, path, addresses, have)) {
-      have.add(file);
-      try {
-        entries.push({ path: relativeTo(root, file), bytes: await diskOf(handle, file) });
-      } catch {
-        // A file that cannot be read is left out, as one never pointed to.
-      }
-    }
-  }
-  return { entries, unread };
+/**
+ * What the reader said of the files that may hold secrets among `ticked`. For another choice of files, one let in is asked
+ * about anew, and one kept out stays out.
+ */
+function saidOf(st: ExportState, ticked: readonly string[]): Map<string, boolean> {
+  const of = ticked.join('\n');
+  if (st.secrets.of !== of) st.secrets = { of, said: new Map([...st.secrets.said].filter(([, goes]) => !goes)) };
+  return st.secrets.said;
 }
 
 /** The page of one file: its pane's article when it is open and shown, else its bytes read as Markdown or as lines. */
 async function pageHtmlOf(handle: AppHandle, path: string, st: ExportState): Promise<string> {
   const pane = handle.panes().panes.find((p) => p.path() === path && !isGlanceStore(p.content.store()) && !p.content.viewer()?.owns(p.view.mode));
-  if (pane) {
-    await handle.contentComplete();
-    return partHtml(pane.view.host.article, { range: null, folds: st.folds, notes: st.notes ? notesFor(path) : null, lineOf: lineOfIn(pane.content.store()?.snapshot().buffer.bytes ?? new Uint8Array()) });
+  if (pane) await pageStill(pane.view);
+  // Another file may have come to the pane while the rows of this one were read.
+  if (pane?.path() === path) {
+    return pageHtml(pane.view.host.article, { range: null, folds: st.folds, notes: st.notes ? notesFor(path) : null, lineOf: lineOfIn(pane.content.store()?.snapshot().buffer.bytes ?? new Uint8Array()) });
   }
   return fileHtml(new TextEncoder().encode(await textAt(handle, path)), isMarkdownPath(path));
 }
@@ -325,21 +336,41 @@ async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | 
   const article = pane?.view.host.article ?? null;
   const colours = st.look === 'worn' && article ? lookColours(article) : PAPER;
   if (J.as === 'zip') {
-    const files = await bundleFiles(handle, J.ticked);
-    const root = commonRoot(J.ticked);
-    const gone = (): boolean => peek && handle.frame().left.shown() !== 'export';
-    const pointed = peek || st.opt.pointed || st.opt.manifest ? await pointedFrom(handle, J.ticked, root, gone) : { entries: [], unread: [] };
+    const listed = st.seen?.survey;
+    const look = lookAtBundle(ctx, J.ticked);
+    look.held ||= !peek;
+    const survey = await look.done;
     // The reader has left the panel: nobody waits for the manifest, and it does not open over what they do now.
-    if (gone()) return null;
+    const gone = (): boolean => peek && handle.frame().left.shown() !== 'export';
+    if (survey === null || gone()) return null;
+    const goes = packed(survey, st.opt, saidOf(st, J.ticked));
+    const files = await bundleFiles(handle, goes.ticked, goes.layout.at);
+    const pointed: ZipEntry[] = [];
+    const lost: string[] = [];
+    for (const path of goes.pointed) {
+      try {
+        pointed.push({ path: goes.layout.at.get(path)!, bytes: await diskOf(handle, path) });
+      } catch {
+        lost.push(basename(path));
+      }
+    }
     const pages: ZipEntry[] = [];
-    if (st.opt.pages) for (const p of J.ticked) pages.push({ path: `pages/${stemOf(basename(p))}.html`, bytes: enc.encode(htmlDocument({ title: basename(p), html: await pageHtmlOf(handle, p, { ...st, folds: 'open', notes: false }), colours: article ? lookColours(article) : PAPER })) });
-    const ents = bundleEntries(files, st.opt, { pointed: pointed.entries, pages });
-    const man = await manifestOf(J.name, ents, leftOut(files, st.opt, pointed.entries.length, pointed.unread), st.opt.manifest, peek);
+    if (st.opt.pages) for (const p of goes.ticked) pages.push({ path: `pages/${stemOf(basename(p))}.html`, bytes: enc.encode(htmlDocument({ title: basename(p), html: await pageHtmlOf(handle, p, { ...st, folds: 'open', notes: false }), colours: article ? lookColours(article) : PAPER })) });
+    const ents = bundleEntries(files, st.opt, { pointed, pages });
+    const { broken, at } = goes.layout;
+    const held = goes.held.map((p) => basename(p));
+    const man = await manifestOf(J.name, ents, leftOut(files, st.opt, survey.pointed.length, survey.unread, held, lost), st.opt.manifest, peek, brokenWords(broken, at));
     if (peek) return gone() ? null : man;
     const all = st.opt.manifest ? [...ents, { path: MANIFEST, bytes: enc.encode(man) }] : ents;
-    const [one, ...more] = st.opt.pointed ? pointed.unread : [];
-    const missing = one === undefined ? undefined : `the links of ${more.length ? `${more.length + 1} files` : one} could not be read, so files ${more.length ? 'they point' : 'it points'} to may be missing`;
-    return { name: J.name, bytes: zipStore(all), text: man, entries: all.map((e) => e.path), missing };
+    const [one, ...more] = st.opt.pointed ? survey.unread : [];
+    const missing = [
+      one === undefined ? null : `the links of ${more.length ? `${more.length + 1} files` : one} could not be read, so files ${more.length ? 'they point' : 'it points'} to may be missing`,
+      held.length ? `left out, as ${held.length === 1 ? 'it' : 'each'} may hold secrets: ${held.join(', ')}` : null,
+      lost.length ? `could not be read and left out: ${lost.join(', ')}` : null,
+      // Built before the list was there to be read.
+      broken.length && !listed ? `${plural(broken.length, 'link', 'links')} in it will not work` : null,
+    ].filter((x) => x !== null);
+    return { name: J.name, bytes: zipStore(all), text: man, entries: all.map((e) => e.path), missing: missing.length ? missing.join(' · ') : undefined };
   }
   const store = J.store;
   const snap = store?.snapshot();
@@ -347,10 +378,13 @@ async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | 
   let bytes: Uint8Array | null = null;
   const range = J.what === 'selection' && J.part ? { start: J.part.start, end: J.part.end } : null;
   if (J.as === 'html') {
-    if (!article || !snap) return null;
-    await handle.contentComplete();
-    const html = partHtml(article, { range, folds: st.folds, notes: st.notes ? notesFor(J.path!) : null, lineOf: lineOfIn(snap.buffer.bytes) });
-    text = htmlDocument({ title: stemOf(J.name), html, colours });
+    if (!pane || !article || !store) return null;
+    const page = await ofPage({ pane, path: J.path, done: 'exported', offer: offerIn(ctx) }, (signal) => {
+      const { bytes: shown } = store.snapshot().buffer; // unfolded: what was typed went in above, and these are the page's
+      return pageHtml(article, { range, folds: st.folds, notes: st.notes ? notesFor(J.path!) : null, lineOf: lineOfIn(shown) }, signal);
+    });
+    if (!page) return null;
+    text = htmlDocument({ title: stemOf(J.name), html: page.made, colours });
   } else if (J.as === 'html1') {
     const parts: string[] = [];
     for (const [i, p] of J.ticked.entries()) parts.push(`<section><p><small>${p.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</small></p>\n${withIdPrefix(await pageHtmlOf(handle, p, st), `f${i + 1}-`)}</section>`);
@@ -368,9 +402,10 @@ async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | 
       }
     } else bytes = snap.buffer.bytes;
   } else if (J.as === 'text') {
-    if (!article) return null;
-    await handle.contentComplete();
-    text = partText(article, range, st.folds);
+    if (!pane || !article) return null;
+    const page = await ofPage({ pane, path: J.path, done: 'exported', offer: offerIn(ctx) }, (signal) => pageWords(article, range, st.folds, signal));
+    if (!page) return null;
+    text = page.made;
   } else if (J.as === 'jsonl') {
     if (!snap || !J.path) return null;
     const table = deriveTable(snap.buffer.bytes, J.path);
@@ -384,7 +419,7 @@ async function build(ctx: Ctx, J: Job, peek: boolean): Promise<Built | string | 
     else text = await notesFeedOf(handle, 'Notes', J.noted);
   } else if (J.as === 'trmd') text = piecesAsMarkdown(trayPieces());
   else if (J.as === 'brief') text = briefOf(piecesAsMarkdown(trayPieces()), trayPieces().length);
-  if (bytes === null) bytes = enc.encode(text ?? '');
+  if (bytes === null) bytes = await utf8InSlices(text ?? '');
   if (text === null) {
     text = strictUtf8(bytes);
   }
@@ -403,26 +438,11 @@ async function run(ctx: Ctx, how: 'save' | 'peek' | 'copy'): Promise<void> {
   }
 }
 
-/** How long the page may take to be ready before the reader is offered a way to stop waiting. */
-const STOP_AFTER_MS = 300;
-
-/** Waits for `ready`, with a Stop beside the button once it takes long; false when the reader pressed it. */
-async function readyOrStopped(ctx: Ctx, ready: Promise<void>): Promise<boolean> {
-  const { st } = ctx;
-  let offer: ReturnType<typeof setTimeout> | undefined;
-  const stopped = new Promise<boolean>((resolve) => {
-    offer = setTimeout(() => {
-      st.stop = () => resolve(false);
-      ctx.redraw();
-    }, STOP_AFTER_MS);
-  });
-  try {
-    return await Promise.race([ready.then(() => true), stopped]);
-  } finally {
-    clearTimeout(offer);
-    st.stop = undefined;
-  }
-}
+/** Stop beside the button while a page is read. */
+const offerIn = (ctx: Ctx) => (stop: (() => void) | null): void => {
+  ctx.st.stop = stop ?? undefined;
+  ctx.redraw();
+};
 
 async function runJob(ctx: Ctx, how: 'save' | 'peek' | 'copy'): Promise<void> {
   const J = job(ctx);
@@ -431,17 +451,10 @@ async function runJob(ctx: Ctx, how: 'save' | 'peek' | 'copy'): Promise<void> {
   if (J.as === 'pdf') {
     const pane = ctx.pane();
     if (!pane) return;
-    // The rows of a long file are read to its last first; another file may have come to the pane by then.
-    if (!(await readyOrStopped(ctx, pageStill(pane.view)))) {
-      notify({ kind: 'info', text: 'Stopped · nothing was printed', fades: true });
-      return;
-    }
-    if (pane.path() !== J.path) {
-      notify({ kind: 'refused', text: `${basename(J.path ?? '')} is not printed · another page took its place before it was ready` });
-      return;
-    }
-    notify({ kind: 'info', text: 'The page is with the system’s print · choose Save as PDF there · nothing is sent anywhere', fades: true });
-    printPane({ host: pane.host, article: pane.view.host.article }, { colours: st.look === 'worn' ? 'look' : 'paper', paper: st.paper, folds: st.folds, notes: st.notes, range: J.what === 'selection' && J.part ? { start: J.part.start, end: J.part.end } : null });
+    const range = J.what === 'selection' && J.part ? { start: J.part.start, end: J.part.end } : null;
+    await printPage({ pane, path: J.path, offer: offerIn(ctx) }, { colours: st.look === 'worn' ? 'look' : 'paper', paper: st.paper, folds: st.folds, notes: st.notes, range }, () =>
+      notify({ kind: 'info', text: 'The page is with the system’s print · choose Save as PDF there · nothing is sent anywhere', fades: true }),
+    );
     return;
   }
   let out: Built | string | null;
@@ -487,6 +500,32 @@ function wire(ctx: Ctx): void {
 }
 
 const bold = (text: string, on: boolean): Node => (on ? h('b', '', text) : document.createTextNode(text));
+
+/** The most links that will not work drawn in the panel; the manifest has them all. */
+const LINKS_DRAWN = 20;
+
+/** What the reader would give away, and what will not work once it is unpacked: said above Build. */
+function beforeBuild(ctx: Ctx, survey: Survey | null, goes: Packed | null, said: Map<string, boolean>): HTMLElement[] {
+  if (survey === null || goes === null) return [hint('Looking at where their links lead…')];
+  const { handle } = ctx;
+  const out: HTMLElement[] = [];
+  const held = new Set(goes.held);
+  const own = new Set(survey.ticked);
+  if (goes.secrets.length) out.push(sec('May hold secrets', held.size === 0 ? 'going in' : held.size === goes.secrets.length ? 'left out' : `${held.size} left out`));
+  for (const path of goes.secrets) {
+    const flip = (): void => {
+      said.set(path, held.has(path));
+      ctx.redraw();
+    };
+    out.push(row({ k: `x:${path}`, pre: ck(!held.has(path)), nm: basename(path), red: true, as: held.has(path) ? 'left out' : 'going in', title: path, lines: [[own.has(path) ? 'You ticked it in Places' : 'A page here points to it: tick it to put it in']], what: basename(path), run: flip, tick: flip, go: held.has(path) ? 'put in' : 'leave out' }));
+  }
+  const { broken, at } = goes.layout;
+  if (broken.length) out.push(sec('Links that will not work', plural(broken.length, 'link', 'links')));
+  for (const [i, b] of broken.slice(0, LINKS_DRAWN).entries()) out.push(row({ k: `l:${i}`, nm: b.written, as: basename(b.page), title: `In ${at.get(b.page) ?? basename(b.page)}: ${b.written} ${BROKEN_WORDS[b.why]}`, lines: [[BROKEN_WORDS[b.why]]], what: b.written, go: 'open the page it is in', run: () => void handle.open(b.page) }));
+  if (broken.length > LINKS_DRAWN) out.push(hint(`And ${(broken.length - LINKS_DRAWN).toLocaleString('en-GB')} more: Peek the manifest lists them.`));
+  if (survey.unread.length) out.push(hint(`The links of ${survey.unread.join(', ')} could not be read, so what they need is not known.`));
+  return out;
+}
 
 function render(ctx: Ctx, body: HTMLElement): void {
   wire(ctx);
@@ -552,19 +591,23 @@ function render(ctx: Ctx, body: HTMLElement): void {
       ctx.redraw();
     };
     const box = (key: keyof BundleOptions, label: string, extra: { n?: number; as?: string }): HTMLElement => row({ k: `b:${key}`, pre: ck(o[key]), nm: label, what: label, ...extra, run: flip(key), tick: flip(key), go: o[key] ? 'leave out' : 'put in' });
+    const { survey } = lookAtBundle(ctx, J.ticked);
+    const secrets = saidOf(st, J.ticked);
+    const goes = survey && packed(survey, o, secrets);
     const notes = J.ticked.reduce((n, p) => n + notesFor(p).length, 0);
     const dirty = J.ticked.filter((p) => hasUnsavedAt(handle, p)).length;
     const size = J.ticked.reduce((n, p) => n + sizeOf(handle, p), 0);
     body.append(
       sec('In the bundle', `${kb(size)} before packing`),
-      row({ k: 'b:files', pre: ck(true), nm: 'The files, byte for byte', n: J.ticked.length, go: 'always in', run: () => notify({ kind: 'info', text: 'The files themselves are always in the bundle, as they are on disk', fades: true }) }),
+      row({ k: 'b:files', pre: ck(true), nm: 'The files, byte for byte', n: goes ? goes.ticked.length : J.ticked.length, go: 'always in', run: () => notify({ kind: 'info', text: 'The files themselves are always in the bundle, as they are on disk', fades: true }) }),
       box('manifest', 'A manifest', { as: 'paths, sizes, checksums' }),
       box('notes', 'Your notes on them', { n: notes }),
       box('patches', 'Unsaved changes, as patches', { n: dirty }),
-      box('pointed', 'The files they point to', {}),
+      box('pointed', 'The files they point to', survey ? { n: survey.pointed.length } : {}),
       box('pages', 'A web page of each', { as: 'in the look worn' }),
-      btns({ label: primary, pri: true, disabled: !!st.busy, run: go }, { label: st.busy === 'peek' ? 'Making the manifest…' : 'Peek the manifest', run: peek }),
     );
+    for (const told of beforeBuild(ctx, survey, goes, secrets)) body.append(told);
+    body.append(btns({ label: primary, pri: true, disabled: !!st.busy || goes?.layout.at.size === 0, run: go }, { label: st.busy === 'peek' ? 'Making the manifest…' : 'Peek the manifest', run: peek }));
   } else if (J.as === 'html' || J.as === 'pdf' || J.as === 'html1') {
     const seg = (key: 'look' | 'paper' | 'folds', items: readonly (readonly [string, string])[], label: string): HTMLElement => {
       const set = (v: string): void => {
@@ -585,7 +628,7 @@ function render(ctx: Ctx, body: HTMLElement): void {
       row({ k: 's:notes', nm: 'Your notes in the margin', post: tog(st.notes, flipNotes, 'Your notes in the margin'), run: flipNotes, tick: flipNotes, go: st.notes ? 'leave them out' : 'put them in' }),
       btns({ label: primary, pri: true, disabled: !!st.busy, run: go }, st.stop ? { label: 'Stop', run: st.stop } : null),
     );
-  } else if (J.as) body.append(btns({ label: primary, pri: true, disabled: !!st.busy, run: go }, textual ? { label: 'Copy instead', run: copy } : null));
+  } else if (J.as) body.append(btns({ label: primary, pri: true, disabled: !!st.busy, run: go }, st.stop ? { label: 'Stop', run: st.stop } : textual ? { label: 'Copy instead', run: copy } : null));
   if (J.as === 'pdf' && st.look === 'worn' && !paintsWholeSheet()) body.append(hint('This system’s print cannot put a dark ground under the whole sheet, so a dark look prints as Plain.'));
   body.append(hint(J.as === 'pdf' ? 'Goes to the system’s print, where Save as PDF makes the file. Nothing is sent anywhere.' : 'Saved where you choose. Nothing is sent anywhere.'));
 }
@@ -593,7 +636,7 @@ function render(ctx: Ctx, body: HTMLElement): void {
 const panel: PanelDef<ExportState> = {
   id: 'export',
   rest: 'What, as what, then its options. Nothing here changes a file.',
-  init: () => ({ what: null, as: {}, opt: { manifest: true, notes: true, patches: false, pointed: false, pages: false }, look: 'worn', folds: 'shown', notes: false, paper: 'A4', last: null }),
+  init: () => ({ what: null, as: {}, opt: { manifest: true, notes: true, patches: false, pointed: false, pages: false }, ...SET_AS, last: null, secrets: { of: '', said: new Map() } }),
   take(ctx, arg) {
     const a = arg as { readonly what?: ExportWhat; readonly as?: ExportAs } | null;
     if (a?.what) ctx.st.what = a.what;

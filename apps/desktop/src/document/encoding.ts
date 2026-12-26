@@ -7,6 +7,7 @@ import { bomOf, decodeBytes, firstNotUtf8Offset, headEncoding } from '@marxy/cor
 import { fileKey, normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import type { AppShell } from '../app.ts';
+import { yieldToMain } from '../scheduler/index.ts';
 import type { StoreIo } from './store.ts';
 import { isUntitled } from './untitled.ts';
 
@@ -506,4 +507,29 @@ export function fileBytesOf(path: string | null): number | null {
 export async function readingsFor(shell: EncodingShell, path: string, raw: Uint8Array): Promise<EncodingReadings | null> {
   if (!shell.encodingReadings) return null;
   return shell.encodingReadings(heldEncoding(path)?.raw ?? raw);
+}
+
+/** What is encoded before the loop is given back, in UTF-16 units. */
+const ENCODED_AT_ONCE = 4_000_000;
+
+/** `text` as UTF-8, a slice at a time: every row of a long file is tens of megabytes. */
+export async function utf8InSlices(text: string): Promise<Uint8Array> {
+  const utf8 = new TextEncoder();
+  if (text.length <= ENCODED_AT_ONCE) return utf8.encode(text);
+  const parts: Uint8Array[] = [];
+  for (let at = 0; at < text.length; ) {
+    let to = Math.min(text.length, at + ENCODED_AT_ONCE);
+    // Never between the two halves of one character.
+    if (to < text.length && (text.charCodeAt(to) & 0xfc00) === 0xdc00) to++;
+    parts.push(utf8.encode(text.slice(at, to)));
+    at = to;
+    await yieldToMain('input');
+  }
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.length;
+  }
+  return out;
 }
