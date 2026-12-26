@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as nodeTest } from 'node:test';
-import { samplePng, storedZip, wordParts } from '../../../packages/core/src/office/testing/samples.ts';
+import { odtParts, samplePng, storedZip, wordParts } from '../../../packages/core/src/office/testing/samples.ts';
 import { cardText, skip, withFrame } from './support/frame.mjs';
 import { elapsed } from './support/kit.mjs';
 
@@ -83,6 +83,15 @@ const FILES = {
   [PICTURES]: pictures(),
   [DOC]: readFileSync(join(demo, 'harbour-survey-1998.doc')),
   [PPT]: readFileSync(join(demo, 'tide-gauge-review.ppt')),
+  // Office files under each other's names.
+  '/r/named/new.doc': readFileSync(join(demo, 'harbour-survey-2026.docx')),
+  '/r/named/deck.docx': readFileSync(join(demo, 'tide-gauge-upgrade.pptx')),
+  '/r/named/old.docx': readFileSync(join(demo, 'harbour-survey-1998.doc')),
+  '/r/named/open.doc': storedZip(odtParts()),
+  '/r/named/new.rtf': readFileSync(join(demo, 'harbour-survey-2026.docx')),
+  '/r/named/sheet.docx': storedZip({ '[Content_Types].xml': '<Types/>', 'xl/workbook.xml': '<workbook/>' }),
+  '/r/named/plain.doc': storedZip({ 'notes/a.txt': 'a' }),
+  '/r/named/broken.docx': new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 1, 2, 3, 4]),
   [STRANGER]: new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0]),
 };
 
@@ -333,6 +342,37 @@ test('a .doc the shell cannot read falls to the file card, which says why', asyn
     await page.waitForFunction(() => /cannot read/.test(document.querySelector('[data-marxy-viewer]')?.textContent ?? ''));
     assert.equal(await page.getAttribute('[data-marxy-viewer]', 'data-marxy-viewer'), 'card');
     assert.match(await page.textContent('[data-marxy-viewer]'), /A Word 97-2003 document the app cannot read/);
+  });
+});
+
+test('an office file under another’s name opens as what its bytes hold, and Reading says the name and the bytes differ', async () => {
+  await withFrame({ files: FILES, open: ['/r/README.md'] }, async (page) => {
+    for (const [path, head, says] of [
+      ['/r/named/new.doc', /^Word document · /, /its name says \.doc, its bytes say Word document \(\.docx\)/],
+      ['/r/named/deck.docx', /^PowerPoint deck · /, /its name says \.docx, its bytes say PowerPoint deck \(\.pptx\)/],
+      ['/r/named/old.docx', /^Word 97-2003 document · /, /its name says \.docx, its bytes say Word 97-2003 document \(\.doc\)/],
+      ['/r/named/open.doc', /^OpenDocument text · /, /its name says \.doc, its bytes say OpenDocument text \(\.odt\)/],
+      ['/r/named/new.rtf', /^Word document · /, /its name says \.rtf, its bytes say Word document \(\.docx\)/],
+    ]) {
+      await open(page, path);
+      await page.waitForFunction(
+        ([p, h]) => window.__marxyHandle.panes().focused.path() === p && new RegExp(h).test(document.querySelector('.marxy-office .marxy-reading-head')?.textContent ?? ''),
+        [path, head.source],
+      ).catch(async (e) => assert.fail(`${path}: ${await page.textContent('[data-marxy-viewer]')} · ${e.message}`));
+      assert.match(await cardText(page, 'reading'), says, path);
+    }
+    // What cannot be read under the name is the card, which says what the name says and what the bytes are.
+    for (const [path, says] of [
+      ['/r/named/sheet.docx', /Its name says \.docx, but its bytes are an Excel workbook \(\.xlsx\)/],
+      ['/r/named/plain.doc', /Its name says \.doc, but its bytes are a zip, and it holds no document or deck the app reads/],
+      ['/r/named/broken.docx', /Its name says \.docx, but its bytes are a compound file, as an older or a locked document's are/],
+    ]) {
+      await open(page, path);
+      await page.waitForFunction(
+        ([p, w]) => window.__marxyHandle.panes().focused.path() === p && new RegExp(w).test(document.querySelector('[data-marxy-viewer="card"]')?.textContent ?? ''),
+        [path, says.source],
+      ).catch(async (e) => assert.fail(`${path}: ${await page.textContent('[data-marxy-viewer]')} · ${e.message}`));
+    }
   });
 });
 

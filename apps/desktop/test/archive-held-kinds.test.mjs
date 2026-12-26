@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, test as nodeTest } from 'node:test';
 import { closeHarness } from './support/two-pane.mjs';
-import { rowOf, skip, withFrame } from './support/frame.mjs';
+import { cardText, rowOf, skip, withFrame } from './support/frame.mjs';
 import { storedZip } from './support/stored-zip.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
@@ -106,6 +106,30 @@ test('a recording inside the archive opens as the media page: a player on a type
     assert.deepEqual(made?.slice(1), ['audio/wav', 220672], 'the entry’s own bytes, typed for the player');
     const at = { index: 3, name: 'media/bell-buoy.wav' };
     assert.deepEqual(await callFor(page, 'mediaFacts', at.name), [ZIP, at]);
+  });
+});
+
+test('text in UTF-16 or Latin-1 inside the archive reads as it does on disk, in the preview and the tab', async () => {
+  const WIDE = '/r/archives/wide.zip';
+  const say = 'Naïve café: the tide turns at nine, à côté de l’écluse.';
+  const zip = storedZip([
+    ['wide.txt', Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from(`${say}\n`, 'utf16le')])],
+    ['old.txt', Buffer.from(`${say.replace('’', "'")}\n`, 'latin1')],
+  ]);
+  await withFrame({ files: { '/r/README.md': '# Here\n', [WIDE]: zip }, open: [WIDE] }, async (page) => {
+    await page.waitForSelector('.marxy-atree');
+    for (const [name, words] of [['wide.txt', say], ['old.txt', say.replace('’', "'")]]) {
+      await page.click(`.marxy-arow:has(.marxy-arch-name:text-is("${name}"))`);
+      await page.waitForFunction((w) => document.querySelector('.marxy-embed-text')?.textContent.includes(w), words);
+    }
+    for (const [name, words, enc] of [['wide.txt', say, 'UTF-16 LE'], ['old.txt', say.replace('’', "'"), 'Windows-1252']]) {
+      const path = await openEntry(page, name);
+      await page.waitForFunction((w) => document.querySelector('.marxy-article')?.textContent.includes(w), words);
+      assert.match(await cardText(page, 'reading'), new RegExp(`Encoding\\s*${enc}`), path);
+      assert.equal(await page.$('.marxy-encoding button:has-text("Read with encoding")'), null, 'no choice is offered for what has no name to keep one under');
+      await page.evaluate((p) => window.__marxyHandle.open(p), WIDE);
+      await page.waitForSelector('.marxy-atree');
+    }
   });
 });
 

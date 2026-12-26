@@ -99,8 +99,8 @@ export async function createViewer(o: ViewerInputs): Promise<PaneViewer> {
   if (viewer === 'office') {
     if (attachment) return createCardViewer({ shell, file, place: o.place, why: { kicker: 'A document held in memory', line: 'A document held from a message or a database cell is not read here: save it and open it from disk.' } });
     const { createOfficeViewer, openOfficeFor } = await import('./office.ts');
-    const setup = await openOfficeFor(shell, path, file.size);
-    if ('reading' in setup) return createOfficeViewer({ shell, file, setup, paneHost: o.embed ? undefined : o.paneHost, place: o.place });
+    const setup = await openOfficeFor(shell, file);
+    if ('reading' in setup) return createOfficeViewer({ shell, file: setup.bytesSay ? { ...file, bytesSay: setup.bytesSay } : file, setup, paneHost: o.embed ? undefined : o.paneHost, place: o.place });
     return createCardViewer({ shell, file, place: o.place, why: setup });
   }
   let said: string | undefined;

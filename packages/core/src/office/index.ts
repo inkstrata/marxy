@@ -17,6 +17,7 @@ export { IMAGE_SCHEME, escapeText, sourceRangeOf, writeMarkdown, type OfficeMark
 export { RTF_LIMITS, startsAsRtf, type RtfOptions } from './rtf.ts';
 export type { OfficeDoc, OfficeFormat, OfficeImage, OfficeProps } from './model.ts';
 export type { PartRead } from './parts.ts';
+export { containerOf, heldInZip, TYPE_PART, TYPE_PART_MAX, type HeldInZip } from './held.ts';
 export type { LegacyOffice } from './legacy.ts';
 export { OFFICE_LIMITS, OfficeError } from './xml.ts';
 

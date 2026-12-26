@@ -34,6 +34,8 @@ export interface MailPart {
   readonly type: string;
   readonly params: Readonly<Record<string, string>>;
   readonly charset: string | null;
+  /** The encoding `bytes()` is in, as the message says it (`saidEncoding`): null when it does not, or the part is no text. */
+  readonly textIn: string | null;
   /** Lowercased Content-Transfer-Encoding, `7bit` when none is said. */
   readonly encoding: string;
   readonly disposition: 'inline' | 'attachment' | null;
@@ -96,19 +98,24 @@ export interface MailReading {
   readonly utf8?: boolean;
 }
 
+/** The encoding a charset names, by its WHATWG name; null for one that is missing, unknown or ASCII, which says nothing of a byte above it. */
+export function saidEncoding(charset: string | null): string | null {
+  const label = (charset ?? '').trim().toLowerCase().replace(/\*.*$/, '');
+  if (label === '' || label === 'us-ascii' || label === 'ascii') return null;
+  try {
+    return new TextDecoder(label).encoding;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Text in `charset`. A label that is missing, unknown or ASCII says nothing of the bytes above ASCII: they are UTF-8 where
  * they read as it (a damaged character or two among whole ones included), else `unsaid`.
  */
 export function decodeCharset(bytes: Uint8Array, charset: string | null, unsaid = 'windows-1252'): string {
-  const label = (charset ?? '').trim().toLowerCase().replace(/\*.*$/, '');
-  if (label !== '' && label !== 'us-ascii' && label !== 'ascii') {
-    try {
-      return new TextDecoder(label).decode(bytes);
-    } catch {
-      // No encoding of that name: read as one that is not said.
-    }
-  }
+  const said = saidEncoding(charset);
+  if (said !== null) return new TextDecoder(said).decode(bytes);
   return new TextDecoder(firstNotUtf8Offset(bytes) < 0 || looksLikeUtf8(bytes) ? 'utf-8' : unsaid).decode(bytes);
 }
 
@@ -516,12 +523,15 @@ function readPart(w: Walk, from: number, to: number, id: string, depth: number, 
   }
   const charset = ct.params.charset ?? null;
   const leafBody = body;
+  // The page's text is UTF-8 whatever was sent, so only what a transfer encoding carried is still in the charset.
+  const recoded = w.reading.utf8 === true && encoding !== 'base64' && encoding !== 'quoted-printable';
   let text: string | null | undefined;
   return {
     id,
     type,
     params: ct.params,
     charset,
+    textIn: !leafBody || !type.startsWith('text/') ? null : recoded ? 'utf-8' : saidEncoding(charset),
     encoding,
     disposition: disp ? (disp.value === 'attachment' ? 'attachment' : 'inline') : null,
     filename: filename === null ? null : decodeWords(filename),
@@ -535,7 +545,7 @@ function readPart(w: Walk, from: number, to: number, id: string, depth: number, 
     text() {
       if (text !== undefined) return text;
       if (!leafBody || !type.startsWith('text/')) text = null;
-      else if (w.reading.utf8 && encoding !== 'base64' && encoding !== 'quoted-printable') text = decodeCharset(leafBody, 'utf-8');
+      else if (recoded) text = decodeCharset(leafBody, 'utf-8');
       else text = decodeCharset(leafBody, charset ?? (type === 'text/html' ? metaCharset(leafBody) : null), w.reading.unsaid);
       return text;
     },

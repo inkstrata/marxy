@@ -17,6 +17,7 @@ mod iso;
 mod rar;
 mod sevenz;
 mod sevenz_header;
+mod streams;
 mod tar;
 #[cfg(test)]
 pub mod testkit;
@@ -544,14 +545,15 @@ fn unpacked<'a>(
     let mut buffered = BufReader::new(Read::take(f, span.len));
     Ok(match comp {
         None => Box::new(buffered),
-        Some(Comp::Gz) => Box::new(flate2::bufread::MultiGzDecoder::new(buffered)),
+        Some(Comp::Gz) => Box::new(streams::GzMembers::new(buffered)),
         Some(Comp::Bz2) => Box::new(bzip2_rs::DecoderReader::new(buffered)),
         Some(Comp::Xz) => Box::new(lzma_rust2::XzReader::new_mem_limit(
             buffered, true, XZ_MEM_KB,
         )),
         Some(Comp::Zst) => {
-            let cap = zip::zstd_window(zstd_content_size(buffered.fill_buf()?).unwrap_or(0));
-            match ruzstd::decoding::StreamingDecoder::new_with_max_window_size(buffered, cap) {
+            let declared = zstd_content_size(buffered.fill_buf()?);
+            let cap = zip::zstd_window(declared.unwrap_or(0));
+            match streams::ZstdFrame::new(buffered, cap, declared) {
                 Ok(d) => Box::new(d),
                 Err(ruzstd::decoding::errors::FrameDecoderError::WindowSizeTooBig {
                     requested,
@@ -631,6 +633,28 @@ fn detect(file: &File, size: u64) -> Result<Option<Format>, Fault> {
     }
     // A zip with something in front of it (a self-extractor) has no magic at byte 0.
     Ok(zip::open(file, size).ok().map(|_| Format::Zip))
+}
+
+/// A compressed file whose first bytes will not unpack says nothing of what it holds, and only its name says it is a tar
+/// (`.tar.xz`, `.txz`): cut or damaged there, it is said to be one that cannot be read, not a lone file.
+fn is_broken_tar(file: &File, comp: Comp, file_name: &str) -> bool {
+    let path = Path::new(file_name);
+    let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase());
+    let named = match ext.as_deref() {
+        Some("tgz" | "tbz" | "tbz2" | "txz" | "tzst") => true,
+        _ => path
+            .file_stem()
+            .and_then(|s| Path::new(s).extension())
+            .is_some_and(|e| e.eq_ignore_ascii_case("tar")),
+    };
+    if !named {
+        return false;
+    }
+    match decoder(file, comp) {
+        Ok(r) => read_up_to(r, &mut [0u8; 512]).is_err(),
+        // A window past what the app holds is no damage: the read says so.
+        Err(e) => matches!(e, Fault::Invalid(_)),
+    }
 }
 
 /// The longest file looked through for being an empty tar: tar pads one to a record, far under this.
@@ -918,6 +942,9 @@ pub fn list(
 ) -> Result<Option<ArchiveListing>, Fault> {
     let size = file.metadata()?.len();
     let format = match detect(file, size)? {
+        Some(Format::Single(comp)) if is_broken_tar(file, comp, file_name) => {
+            Format::Tar(Some(comp))
+        }
         Some(format) => format,
         None if is_empty_tar(file, size, file_name)? => Format::Tar(None),
         None => return Ok(None),

@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { deflateSync, gzipSync } from 'node:zlib';
 import { createMemoryShell } from '../shell/memory.ts';
 import { boundedInflate, PAGE_ARCHIVE_LIMITS } from './archive-bytes.ts';
+import { holdEntry } from '../document/entries.ts';
 import { listHeld } from './archive-nested.ts';
 
 const MB = 1024 * 1024;
@@ -135,4 +136,23 @@ test("the memory shell's image facts unpack a PNG's profile only past the 4 MB t
   } finally {
     globalThis.DecompressionStream = Real;
   }
+});
+
+test('a cut or damaged tar.gz lists what it holds as far as it goes and says so, a whole one says nothing', async () => {
+  let x = 1;
+  const noise = Uint8Array.from({ length: 200_000 }, () => (x = Math.imul(x, 1_664_525) + 1_013_904_223) >>> 24);
+  const gz = new Uint8Array(gzipSync(concat([tarEntry('a.txt', enc('a\n')), tarEntry('noise.bin', noise), tarEntry('z.txt', enc('z\n')), new Uint8Array(1024)])));
+  const sum = Uint8Array.from(gz);
+  sum[sum.length - 8]! ^= 0xff;
+  const says = async (bytes: Uint8Array, name = 'notes.tar.gz') => {
+    const l = await listHeld(holdEntry({ archive: '/z/o.zip', name, index: 0, bytes, mtimeMs: null }));
+    return [l?.format, l?.entries.map((e) => e.path), l?.truncated];
+  };
+  const stopped = 'The listing stopped at a damaged part: its packed data is cut or damaged.';
+  assert.deepEqual(await says(gz), ['tar.gz', ['a.txt', 'noise.bin', 'z.txt'], null]);
+  assert.deepEqual(await says(gz.subarray(0, 100_000)), ['tar.gz', ['a.txt', 'noise.bin'], stopped]);
+  assert.deepEqual(await says(sum), ['tar.gz', ['a.txt', 'noise.bin', 'z.txt'], stopped], 'its checksum alone is wrong');
+  // Nothing of it unpacks: its name says it is a tar, and no lone file is made of it.
+  await assert.rejects(says(gz.subarray(0, 40)), /The listing could not be read: its packed data is cut or damaged\./);
+  assert.deepEqual((await says(gz.subarray(0, 40), 'notes.gz'))[0], 'gz');
 });

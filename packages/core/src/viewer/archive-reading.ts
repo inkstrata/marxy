@@ -3,6 +3,7 @@
 // comes from the shell's `readArchiveHeads`; before it arrives an entry reads by its name.
 import { detectKind } from '../kind/detect.ts';
 import { contentTypeFor, fileTypeForExtension, nameTypeOf, type FileTypeRow } from '../kind/registry.ts';
+import { isWideText } from '../encoding/decode.ts';
 import { magicOf, textTest } from './bytes.ts';
 import { extensionOf } from '../index-model/paths.ts';
 import { NO_READING, rowNoun } from '../kind/words.ts';
@@ -138,7 +139,9 @@ export function readingOfHead(path: string, head: Uint8Array): EntryReading {
   const t = textTest(head.subarray(0, 8192));
   // RTF is text whatever its name, raw bytes after `\\bin` or not.
   const rtf = startsAsRtf(head);
-  const binary = !rtf && (magic !== null || t.nul > 0);
+  // UTF-16 and UTF-32 are half NULs, and text all the same when a byte order mark says so.
+  const wide = isWideText(head);
+  const binary = !rtf && !wide && (magic !== null || t.nul > 0);
   if (binary) {
     const fext = magic ? FORMAT_EXT[magic.format] : undefined;
     const byFormat = fext ? (fileTypeForExtension(fext) ?? null) : null;

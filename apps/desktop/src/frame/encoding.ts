@@ -5,6 +5,7 @@
 import type { EncodingFound, EncodingReadings } from '@marxy/core/src/encoding/byte-map.ts';
 import type { AppHandle } from '../app.ts';
 import { adoptReread, chooseEncoding, encodingChoiceOf, fileOffset, heldEncoding, onEncodingChoice, readingsFor, stageReread } from '../document/encoding.ts';
+import { isArchiveEntry } from '../document/entries.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { isGlanceStore, wholeStoreFor } from '../document/open-glance.ts';
 import { notify, paneOf } from '../notices/index.ts';
@@ -132,12 +133,13 @@ const LIKELIEST: Readonly<Record<string, string>> = {
 };
 
 /** Why the file is read as it is, a sentence a line. */
-export function encodingWhy(found: EncodingFound): string[] {
+export function encodingWhy(found: EncodingFound, others = true): string[] {
   if (found.how === 'bom') return [BOM_WHY[found.label] ?? 'Its byte-order mark says so.'];
   if (found.how === 'chosen') {
     const d = detectedOf(found);
     return [`You chose it in Read with encoding…; without the choice it would be read as ${d.name}${d.how === 'guess' ? ', guessed' : d.how === 'bom' ? ', from its BOM' : ''}.`, 'The choice is kept in readings.json. The bytes are unchanged.'];
   }
+  if (found.how === 'said') return ['The message it came in names it as the encoding of this part.'];
   const lines: string[] = [];
   const d = found.deciding;
   if (d) lines.push(`It is not UTF-8: the byte ${hex2(d.byte)} at offset ${count(d.offset)} (line ${count(d.line)}, column ${count(d.column)}) cannot start a UTF-8 character, and no BOM says otherwise.`);
@@ -149,7 +151,7 @@ export function encodingWhy(found: EncodingFound): string[] {
   } else if (e) {
     lines.push(`Its ${count(e.high)} bytes above 7F read as ${found.name} with ${found.unreadable === 0 ? 'none it cannot read' : `${count(found.unreadable)} it cannot read`}.`);
   }
-  lines.push(`So it is read as ${found.name}${LIKELIEST[found.label] ? `, ${LIKELIEST[found.label]}` : ''}. Read with encoding… tries others.`);
+  lines.push(`So it is read as ${found.name}${LIKELIEST[found.label] ? `, ${LIKELIEST[found.label]}` : ''}.${others ? ' Read with encoding… tries others.' : ''}`);
   return lines;
 }
 
@@ -168,18 +170,20 @@ export const encodingListOpenFor = (path: string): boolean => openFor === path;
 export function renderEncodingBlock(body: HTMLElement, path: string, handle: AppHandle): void {
   const found = heldEncoding(path)?.found;
   if (!found) return;
+  // An entry in memory has no name to keep a choice under: Transform, where the choice is made, does not take one.
+  const others = !isArchiveEntry(path);
   const box = el('div', 'marxy-encoding');
   box.append(el('p', 'marxy-card-line marxy-encoding-title', 'Encoding'));
   const line = el('p', 'marxy-card-note');
   line.append(el('span', 'marxy-encoding-name', found.name), ' · ');
-  const how = found.how === 'chosen' ? 'your choice' : found.how === 'bom' ? 'found: its byte-order mark' : 'guessed: no BOM, and not UTF-8';
+  const how = found.how === 'chosen' ? 'your choice' : found.how === 'bom' ? 'found: its byte-order mark' : found.how === 'said' ? 'named by the message' : 'guessed: no BOM, and not UTF-8';
   line.append(el('span', found.how === 'guess' ? 'marxy-guessed' : '', how));
   const why = el('button', 'marxy-linkish', 'why?');
   why.type = 'button';
   why.setAttribute('aria-expanded', 'false');
   const list = el('ul', 'marxy-reasons');
   list.hidden = true;
-  for (const w of encodingWhy(found)) list.append(el('li', '', w));
+  for (const w of encodingWhy(found, others)) list.append(el('li', '', w));
   why.addEventListener('click', () => {
     list.hidden = !list.hidden;
     why.setAttribute('aria-expanded', String(!list.hidden));
@@ -187,6 +191,10 @@ export function renderEncodingBlock(body: HTMLElement, path: string, handle: App
   });
   line.append(' · ', why);
   box.append(line, list);
+  if (!others) {
+    body.append(box);
+    return;
+  }
   const ways = el('p', 'marxy-card-note');
   const open = el('button', 'marxy-linkish', 'Read with encoding…');
   open.type = 'button';

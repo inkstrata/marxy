@@ -6,7 +6,8 @@
 // Pure: no DOM, no shell. The map is made in Rust (`src-tauri/src/encoding`) or, in the browser dev loop, by
 // `decode.ts`; both give the frame `parseDecodedFrame` reads.
 
-export type EncodingHow = 'bom' | 'utf8' | 'guess' | 'chosen';
+/** `said`: what carries the text names it (a message's charset for its attachment). */
+export type EncodingHow = 'bom' | 'utf8' | 'guess' | 'chosen' | 'said';
 
 /** The byte that ruled out UTF-8: its offset in the file, its line and its column (1-based, in bytes). */
 export interface Deciding {

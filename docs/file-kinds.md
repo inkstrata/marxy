@@ -390,6 +390,13 @@ chain walk charged before it is opened), reads the streams by hand and answers w
 core's `office/legacy.ts` checks their shape and `markdown.ts` writes them as the one Markdown page. Which of the two it
 is comes from the streams it holds, whatever the name says. Source is the hex view, as for a .docx.
 
+An office file under another's name opens as what it is: a `.doc` that is a zip of parts reads as the `.docx`, `.pptx`,
+`.odt` or `.odp` it holds, and a `.docx` that is a compound file as the Word 97-2003 document it is. The head tells a zip
+from a compound file; the part folders (`word/`, `ppt/`) and the type an OpenDocument file states tell which zip it is
+(core's `office/held.ts`). Reading then says the name and the bytes differ, and a card that cannot read the file says so
+beside its reason. A workbook under a document's name is not opened: the card says it is one. A workbook's own reader
+goes by the bytes too, so an `.xls` that is an `.xlsx` opens.
+
 - **Word 97-2003:** the WordDocument stream's FIB names the table stream (0Table or 1Table) and the piece table in it;
   each piece of the main text is read as Windows-1252 bytes or UTF-16, as the piece says. Paragraph marks end paragraphs;
   headings come from the Heading 1 to 9 and Title styles and from a paragraph's outline level; tables from cell and row

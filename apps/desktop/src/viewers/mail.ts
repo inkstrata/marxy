@@ -232,7 +232,7 @@ export function createMailViewer(o: MailOptions): PaneViewer {
       notify({ kind: 'refused', text: `${name} is ${sizeWords(a.size)}, over the ${sizeWords(ENTRY_OPEN_CAP)} an attachment opens with here.` }, { pane: pane() });
       return;
     }
-    const entry = holdEntry({ archive: path, name, index: i, bytes: a.bytes().slice(), mtimeMs: file.mtimeMs, of: 'message' });
+    const entry = holdEntry({ archive: path, name, index: i, bytes: a.bytes().slice(), mtimeMs: file.mtimeMs, of: 'message', ...(a.textIn ? { textIn: a.textIn } : {}) });
     const handle = appHandle();
     const at = handle?.panes().panes.find((p) => p.host === paneHost);
     if (!handle || !at || !paneHost) return;

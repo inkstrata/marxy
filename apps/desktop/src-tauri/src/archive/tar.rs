@@ -33,6 +33,8 @@ const MAX_EXTENSION_BYTES: u64 = 1024 * 1024;
 struct Stream {
     count: Cell<u64>,
     tripped: Cell<bool>,
+    /// Where the last read or seek left the tar.
+    pos: Cell<u64>,
     header: Cell<Option<u64>>,
 }
 
@@ -81,6 +83,7 @@ impl<R: Read> Read for Headers<R> {
                 self.whole = true;
             }
         }
+        self.state.pos.set(self.pos);
         Ok(n)
     }
 }
@@ -89,6 +92,7 @@ impl<R: Seek> Seek for Headers<R> {
     fn seek(&mut self, to: SeekFrom) -> io::Result<u64> {
         let pos = self.inner.seek(to)?;
         self.pos = pos;
+        self.state.pos.set(pos);
         self.whole = pos % 512 == 0;
         Ok(pos)
     }
@@ -302,6 +306,8 @@ struct Walked {
     damage: Option<&'static str>,
     /// Where the last entry's bytes end by its own header; `None` when it does not say.
     end: Option<u64>,
+    /// The last entry is a GNU sparse one, whose `end` is not known: the zeros after its data, up to a whole block.
+    sparse_pad: Option<u64>,
     /// Ordinals walked, listed or not.
     ordinals: u32,
 }
@@ -319,6 +325,7 @@ fn walk<R: Read>(
         stop: Stop::End,
         damage: None,
         end: None,
+        sparse_pad: None,
         ordinals: 0,
     };
     let mut listed = 0usize;
@@ -358,6 +365,13 @@ fn walk<R: Read>(
         index += 1;
         let here = start;
         walked.end = data_end(&mut entry);
+        let head = entry.header();
+        walked.sparse_pad = head
+            .entry_type()
+            .is_gnu_sparse()
+            .then(|| head.entry_size().ok())
+            .flatten()
+            .and_then(|n| Some(n.checked_next_multiple_of(512)? - n));
         start = walked.end.and_then(|e| e.checked_next_multiple_of(512));
         if entry.header().entry_type().is_pax_global_extensions() {
             continue;
@@ -469,15 +483,20 @@ pub fn list_slots(
         let (mut archive, state) = plain(file)?;
         let entries = archive.entries_with_seek().map_err(fail)?;
         let mut walked = walk(entries, limits, Some(&state), false);
-        // A walk that seeks past the end of the file finds nothing there, as at a tar's true end.
-        if walked.damage.is_none() && walked.end.is_some_and(|end| end > size) {
+        // A walk that seeks past the end of the file finds nothing there, as at a tar's true end. After a sparse entry the
+        // crate alone knows where it sought to: past the entry's data and the zeros that fill its last block.
+        let end = walked
+            .end
+            .or_else(|| Some(state.pos.get() - walked.sparse_pad?.min(state.pos.get())));
+        let ended = matches!(walked.stop, Stop::End) && walked.damage.is_none();
+        if ended && end.is_some_and(|end| end > size) {
             walked.damage = Some(ENDS_EARLY);
         }
         return finish(format, walked, size, None);
     };
     let (reader, state) = counting(file, whole(comp), limits)?;
     let mut archive = Archive::new(reader);
-    let walked = walk(archive.entries().map_err(fail)?, limits, Some(&state), true);
+    let mut walked = walk(archive.entries().map_err(fail)?, limits, Some(&state), true);
     // Padding after the end blocks still counts toward the stream; its end is the tar stream's length.
     let ended = matches!(walked.stop, Stop::End) && walked.damage.is_none();
     let unpacked = if ended {
@@ -485,7 +504,14 @@ pub fn list_slots(
         // Only the padding after the end blocks is left; a long tail is not worth unpacking just to say its length.
         match io::copy(&mut (&mut reader).take(DRAIN_BYTES), &mut io::sink()) {
             Ok(n) if n < DRAIN_BYTES => Some(state.count.get()),
-            _ => None,
+            Ok(_) => None,
+            // The stream's check comes last, after every entry: one that fails says the bytes listed are not all as packed.
+            Err(e) => {
+                if !state.tripped.get() && state.header.get().is_none() {
+                    walked.damage = Some(damage_words(&e, true));
+                }
+                None
+            }
         }
     } else {
         None

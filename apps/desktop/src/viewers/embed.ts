@@ -8,9 +8,11 @@
 import { KIND_HEAD_BYTES, PAGE_VIEWERS, detectKind, fileTypeFor, noteContent } from '@marxy/core';
 import { ENTRY_OPEN_CAP } from '@marxy/core/src/viewer/archive.ts';
 import { sizeWords } from '@marxy/core';
+import { isWideText } from '@marxy/core/src/encoding/decode.ts';
 import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { resolve } from '@marxy/theme';
 import type { AppShell } from '../app-types.ts';
+import { textOfHead } from '../document/encoding.ts';
 import { entryGone, entrySignals, heldEntry } from '../document/entries.ts';
 import { el } from '../frame/dom.ts';
 import { lookContext } from '../look/painted.ts';
@@ -72,7 +74,7 @@ function paintLook(target: HTMLElement, kind: string, path: string): void {
 }
 
 /** Bytes that are not text: a format's magic, or a NUL near the start. */
-const isBinary = (bytes: Uint8Array): boolean => bytes.length > 0 && (magicOf(bytes.subarray(0, 8192)) !== null || textTest(bytes.subarray(0, 8192)).nul > 0);
+const isBinary = (bytes: Uint8Array): boolean => bytes.length > 0 && !isWideText(bytes) && (magicOf(bytes.subarray(0, 8192)) !== null || textTest(bytes.subarray(0, 8192)).nul > 0);
 
 export async function createEmbed(o: EmbedOptions): Promise<Embed> {
   const root = el('div', o.size === 'mini' ? 'marxy-embed marxy-embed-mini' : 'marxy-embed');
@@ -106,6 +108,10 @@ export async function createEmbed(o: EmbedOptions): Promise<Embed> {
   // What its head says corrects its name, as it does when it opens in a tab; an empty one says nothing.
   if (all.length > 0) noteContent(o.path, entrySignals(o.path));
   const type = fileTypeFor(o.path);
+  // Text that is not UTF-8 is shown as its tab reads it. A page read from its text (a message, RTF) takes its own bytes.
+  const wide = isWideText(all);
+  const mini = o.size === 'mini' && all.length > MINI_BYTES;
+  const text = binary ? all : textOfHead(o.path, mini ? all.subarray(0, MINI_BYTES) : all, mini || !o.whole);
   // A kind a viewer draws (or one whose name says so, whatever text it holds): the tab's own viewer. A message, a page
   // and an SVG are text the viewer is handed; everything else it reads through the entry's shell.
   const textual = !binary && (type.viewer === 'mail' || type.viewer === 'html' || type.viewer === 'image' || type.id === 'rtf' || type.id === 'certificate');
@@ -120,7 +126,7 @@ export async function createEmbed(o: EmbedOptions): Promise<Embed> {
         viewer = createCardViewer({ shell: o.shell, file: await gatherFile(o.shell, o.path, entrySignals(o.path)) });
       } else {
         const { createViewer } = await import('./index.ts');
-        viewer = await createViewer({ shell: o.shell, path: o.path, signals: entrySignals(o.path), paneHost: o.host, text: textual ? () => all : undefined, embed: { open: () => o.open() } });
+        viewer = await createViewer({ shell: o.shell, path: o.path, signals: entrySignals(o.path), paneHost: o.host, text: textual ? () => (wide ? text : all) : undefined, embed: { open: () => o.open() } });
       }
     } catch (err) {
       // A viewer is made by reading the entry through its shell, which may take a while (a font's facts, a database's
@@ -144,7 +150,7 @@ export async function createEmbed(o: EmbedOptions): Promise<Embed> {
   }
 
   // A text kind: the pane's own page of it.
-  const bytes = o.size === 'mini' ? all.subarray(0, MINI_BYTES) : all;
+  const bytes = text;
   const kind = detectKind({ path: name, head: bytes.subarray(0, KIND_HEAD_BYTES) }).kind;
   const page = el('div', 'marxy-embed-text');
   const article = el('article', 'marxy-article');

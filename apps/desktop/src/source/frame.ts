@@ -174,7 +174,7 @@ export function createSourceFrame(parent: HTMLElement, initial: Buffer, opts: So
     // Text in another encoding is said as read: its encoding, and whether a BOM or a guess or the reader said so.
     const found = heldEncoding(buffer.path)?.found;
     const encoding = found
-      ? { label: found.name, title: `Read as ${found.name}${found.how === 'bom' ? ', from its byte-order mark' : found.how === 'guess' ? ', guessed: no BOM, and not UTF-8' : ', your choice'}; offsets are the file's bytes` }
+      ? { label: found.name, title: `Read as ${found.name}${found.how === 'bom' ? ', from its byte-order mark' : found.how === 'guess' ? ', guessed: no BOM, and not UTF-8' : found.how === 'said' ? ', as the message names it' : ', your choice'}; offsets are the file's bytes` }
       : encodingFact(buffer);
     setText(encodingEl, encoding.label, encoding.title);
   };
