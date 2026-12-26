@@ -13,7 +13,6 @@ import {
   indexSome,
   parseSome,
   READING_MAX_ROWS,
-  firstOf,
   readingRowsNote,
   recordsHeadText,
   rowAt,
@@ -37,7 +36,7 @@ import {
 import type { Pace } from '@marxy/core/src/data/table-view.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import type { ViewerFind } from '../viewers/types.ts';
-import { markupFor, standForPaper } from './paper-rows.ts';
+import type { EveryRow } from './every-row.ts';
 import type { NearNames } from '../names/marks.ts';
 import { tellNames } from '../names/written.ts';
 
@@ -69,8 +68,8 @@ const yieldNow = (): Promise<void> => yieldToMain('input');
 export interface RowsView {
   /** Whether only the rows near the screen are on the page. */
   windowed(): boolean;
-  /** Every row of the view (sorted, filtered) as the table draws them, made in `doc`, for a copy of the whole table. */
-  allRowsIn(doc: Document): DocumentFragment;
+  /** Every row of the view (sorted, filtered) as it is now; null when they are all on the page. */
+  every(): EveryRow | null;
   /** The row holding `byte` drawn where the table's scale puts it, so the page can be scrolled to it. */
   ensureThrough(byte: number): void;
   /** Sorts by column `col` one way, then the other, then back to the file's order. */
@@ -87,11 +86,6 @@ export interface RowsView {
   settled(): Promise<void>;
   /** Resolves when, besides, no sort or filter is under way: the rows are the ones the reader asked for. */
   still(): Promise<void>;
-  /**
-   * The view's rows drawn for paper in place of the ones near the screen, until the function returned
-   * is called; null when the page has every row.
-   */
-  toPaper(): (() => void) | null;
   destroy(): void;
 }
 
@@ -698,24 +692,15 @@ export function mountRows(o: RowsOptions): RowsView {
     draw(true, yFor(r, vh));
   }
 
-  function toPaper(): (() => void) | null {
+  function every(): EveryRow | null {
     if (!windowed()) return null;
-    const all = viewCount();
-    const { html, drawn: shown } = markupFor(all, (k) => rowHtml(rows, order ? order[k]! : k));
-    const made = document.createElement('template');
-    made.innerHTML = html;
-    return standForPaper(tbody, made.content, root.querySelector('.marxy-reading-scroll') ?? table, shown < all ? firstOf(shown, 'row', all) : '');
+    const now = order;
+    return { unit: 'row', stand: tbody, count: viewCount(), html: (k) => rowHtml(rows, now ? now[k]! : k) };
   }
 
   const view: RowsView = {
     windowed,
-    toPaper,
-    // scale: once per copy of a select all, not per key or scroll
-    allRowsIn: (doc) => {
-      const t = doc.createElement('template');
-      t.innerHTML = rowsHtml(rows, order, 0, viewCount());
-      return t.content;
-    },
+    every,
     ensureThrough,
     sortBy: (col) => underWay(sort(col)),
     filter: (q) => underWay(keepHolding(q)),

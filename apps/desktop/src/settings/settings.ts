@@ -106,11 +106,11 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
    * Writes `change` for `row` over the bytes the page showed. Resolves true when the file was changed. A file that is not those bytes
    * is refused: the page takes the file as it is, applies it, and says the change was not made.
    */
-  async function commit(row: SettingRow, change: { readonly toml: string } | { readonly remove: true }, undoable = false): Promise<boolean> {
+  async function commit(row: SettingRow, change: { readonly toml: string } | { readonly remove: true }, undoable = false, typed?: string): Promise<boolean> {
     if (!isReaderKey(row.key) || !shell.can.ownFolder) return false;
     // A file that is not TOML is never written to, from any category: the page says so once, and the control stays where the file says.
     if (trouble !== null) {
-      sayUnreadable();
+      sayUnreadable(lostWith(typed));
       render();
       return false;
     }
@@ -140,7 +140,9 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
         await takeQuietly();
         say({
           kind: 'refused',
-          text: `config.toml changed on disk since this page showed it, so ${row.label} was not changed. The page now shows the file as it is; change it again if you still want to.`,
+          text: gone
+            ? `config.toml changed on disk as Settings closed, so ${row.label} was not changed.${lostWith(typed)}`
+            : `config.toml changed on disk since this page showed it, so ${row.label} was not changed. The page now shows the file as it is; change it again if you still want to.`,
         });
       } else if (e instanceof ConfigNotReadableError) {
         // The file as it is now does not read (or this edit would not leave it so): shown as it is, never repaired.
@@ -162,11 +164,14 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     render();
   }
 
+  /** The page is gone, and what was typed in it with it: said, since nothing shows it any more. */
+  const lostWith = (typed: string | undefined): string => (gone && typed !== undefined ? ` What you typed, ${typed}, was not written.` : '');
+
   /** One notice, for every attempt: the file does not read, so nothing will be written until it is fixed. */
-  function sayUnreadable(): void {
+  function sayUnreadable(more = ''): void {
     say({
       kind: 'refused',
-      text: `config.toml cannot be read (${trouble}), so no setting can be changed here until it is fixed. Nothing will be written, and Marxy will not repair it; Advanced opens it in Source.`,
+      text: `config.toml cannot be read (${trouble}), so no setting can be changed here until it is fixed. Nothing will be written, and Marxy will not repair it; Advanced opens it in Source.${more}`,
     });
   }
 
@@ -189,7 +194,7 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     if (row.key === 'theme') return changeTheme(row, String(input));
     const w = writeFor(row, input);
     if (w === null) return;
-    await commit(row, w);
+    await commit(row, w, false, String(input));
   }
 
   /** What was typed goes to the file. Where the file's word on the key changed meanwhile, only by Enter: leaving the field asks for nothing. */

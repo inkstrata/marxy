@@ -108,6 +108,13 @@ test('a file half saved, emptied, gone or held shut is looked at again before it
   await own.config.look();
   assert.deepEqual([own.text(), own.said], ['', []]);
   own.config.stop();
+  // The next start finds it empty, and the first look at it says nothing either.
+  const later = rig('');
+  await later.config.look();
+  t.mock.timers.tick(400);
+  await settle();
+  assert.deepEqual([later.said, later.config.now().exists], [[], true]);
+  later.config.stop();
 });
 
 test('the settings folder is watched once with its looks, each file\'s word goes to who reads it, and a burst is one', async (t) => {

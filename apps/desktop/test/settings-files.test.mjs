@@ -170,6 +170,16 @@ test('Settings closed with something half typed leaves an edit of the same key m
     await says(page, 'vim -x -y');
     await idle(page);
     assert.equal(await read(page, '/config'), 'external_editor = "nano"\n');
+    // And with the file caught half saved.
+    await settings(page);
+    await field.focus();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' -z');
+    await page.evaluate(() => window.__marxyHandle.shell.plant('/config', new TextEncoder().encode('external_editor = "na')));
+    await shut(page);
+    await says(page, 'nano -z');
+    await idle(page);
+    assert.equal(await read(page, '/config'), 'external_editor = "na');
     assert.deepEqual((await notices(page)).filter((t) => /change it again/.test(t)), []);
   });
 });

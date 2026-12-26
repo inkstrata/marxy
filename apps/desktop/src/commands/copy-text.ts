@@ -3,8 +3,9 @@
 // selection, which the palette takes away; so they are app commands rather than `op.*`. Each writes the
 // clipboard once and never changes the document.
 import { textOf } from '@marxy/core';
-import { htmlFromRange } from '../selection/copy-html.ts';
-import { codeRunSourceText, textFromRange } from '../selection/copy-text.ts';
+import { codeRunSourceText, selectsAll } from '../selection/copy-text.ts';
+import { copyOfRange, type RowsCopy } from '../selection/copy-rows.ts';
+import { appHandle } from './app-handle.ts';
 import { writeCopy } from './copy-write.ts';
 import type { AppContext, Command } from './registry.ts';
 
@@ -21,14 +22,34 @@ function codeText(ctx: AppContext, drag: Drag, range: Range): string | null {
   const page = ctx.renderedPage?.();
   return page && drag.version === page.version ? codeRunSourceText(range, page.article, page.buffer.bytes) : null;
 }
-const dragText = (ctx: AppContext, drag: Drag, range: Range): string => codeText(ctx, drag, range) ?? textFromRange(range);
 
-/** The recorded drag's range while it still holds part of the rendered page, else null. */
-function liveRange(ctx: AppContext, drag: Drag): Range | null {
-  const page = ctx.renderedPage?.();
+/**
+ * The recorded drag's range while it still holds part of the rendered page, else null. Select all is the document's
+ * whatever became of the elements it was made on: a page drawn again is selected again.
+ */
+export function liveRange(page: { readonly article: HTMLElement } | null | undefined, drag: Drag): Range | null {
   const range = drag.range;
-  if (!page || !range || range.collapsed || !page.article.contains(range.commonAncestorContainer)) return null;
-  return range;
+  if (!page || !range) return null;
+  if (!range.collapsed && page.article.contains(range.commonAncestorContainer)) return range;
+  if (!drag.all) return null;
+  const whole = document.createRange();
+  whole.selectNodeContents(page.article);
+  return whole;
+}
+
+/**
+ * What a copy of `range` holds, read to the end of a long page. Null, and the reader told, when they selected something
+ * else meanwhile or the page went: a copy they have moved on from does not take the pasteboard.
+ */
+export async function copyOf(ctx: AppContext, range: Range, as: 'text' | 'both'): Promise<RowsCopy | null> {
+  const page = ctx.renderedPage?.();
+  const all = page != null && selectsAll(range, page.article);
+  const copy = await copyOfRange(range, as);
+  const now = appHandle()?.selection.state().selection;
+  if (copy && (!all || !now || (now.kind === 'text' && now.all === true))) return copy;
+  ctx.closePalette();
+  ctx.showNotice('Nothing was copied · the selection changed before all of it was read', { kind: 'refused' });
+  return null;
 }
 
 export function copyTextCommands(): readonly Command[] {
@@ -40,13 +61,14 @@ export function copyTextCommands(): readonly Command[] {
       when: isDrag,
       async run(ctx) {
         if (ctx.selection.kind !== 'text') return;
-        const range = liveRange(ctx, ctx.selection);
+        const range = liveRange(ctx.renderedPage?.(), ctx.selection);
         if (!range) return write(ctx, { text: ctx.selection.text }, 'Copied as plain text');
         // A code file's selection is its bytes and nothing else on the clipboard.
         const code = codeText(ctx, ctx.selection, range);
         if (code !== null) return write(ctx, { text: code }, 'Copied');
-        const html = htmlFromRange(range);
-        const text = textFromRange(range);
+        const copy = await copyOf(ctx, range, 'both');
+        if (!copy) return;
+        const { text, html } = copy;
         return html === '' ? write(ctx, { text }, 'Copied as plain text') : write(ctx, { text, html }, 'Copied');
       },
     },
@@ -57,8 +79,10 @@ export function copyTextCommands(): readonly Command[] {
       when: isDrag,
       async run(ctx) {
         if (ctx.selection.kind !== 'text') return;
-        const range = liveRange(ctx, ctx.selection);
-        return write(ctx, { text: range ? dragText(ctx, ctx.selection, range) : ctx.selection.text }, 'Copied as plain text');
+        const range = liveRange(ctx.renderedPage?.(), ctx.selection);
+        if (!range) return write(ctx, { text: ctx.selection.text }, 'Copied as plain text');
+        const text = codeText(ctx, ctx.selection, range) ?? (await copyOf(ctx, range, 'text'))?.text;
+        if (text !== undefined) return write(ctx, { text }, 'Copied as plain text');
       },
     },
     {

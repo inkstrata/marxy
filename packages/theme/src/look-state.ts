@@ -429,7 +429,7 @@ function woven(lead: Ids, other: Ids): string[] {
   return out;
 }
 
-/** A list whose order counts (the first rule that fits wins): `next`'s order, unless only `loaded` was put in another. */
+/** A list whose order counts (of the rules that fit, a later one wins): `next`'s order, unless only `loaded` was put in another. */
 function listOver(loaded: readonly Keyed[], base: readonly Keyed[], next: readonly Keyed[]): Keyed[] {
   const idsOf = (list: readonly Keyed[]): string[] => list.map((x) => x.id);
   const [l, b, n] = [idsOf(loaded), idsOf(base), idsOf(next)];

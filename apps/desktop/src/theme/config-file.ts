@@ -113,10 +113,12 @@ export function createConfigFile(deps: ConfigFileDeps): ConfigFile & {
     const before = config;
     const said = new Set(warnings);
     const stood = now.trouble === null;
+    const held = now.bytes.length > 0;
     if (take(path, bytes, exists)) {
       void apply(before, config);
-      // Marxy leaves the file empty itself, once the last setting is reset: it is no fault, but by another hand it is said.
-      if (bytes.length === 0) say({ kind: 'info', text: `config.toml is ${exists ? 'empty' : 'gone'} · every setting is at its default` });
+      // Marxy leaves the file empty itself, once the last setting is reset, and a launch finds it so: only one emptied by
+      // another hand is said.
+      if (held && bytes.length === 0) say({ kind: 'info', text: `config.toml is ${exists ? 'empty' : 'gone'} · every setting is at its default` });
       for (const text of keyWarnings(warnings)) if (!said.has(text)) say({ kind: 'refused', text });
     } else if (stood) sayTrouble();
     tell(true);
