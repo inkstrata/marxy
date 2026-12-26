@@ -238,7 +238,7 @@ test('what a player plays from is let go when its page is, and a file the shell 
       const playable = shell.playable.bind(shell);
       window.__played = [];
       shell.playable = async (path) => {
-        if (path.endsWith('chime.flac')) throw new Error('the shell said no');
+        if (path.endsWith('chime.flac')) throw new Error(`${path}: the shell said no`);
         const got = await playable(path);
         const at = window.__played.push('held') - 1;
         return { url: got.url, done: () => (window.__played[at] = 'let go') };

@@ -220,6 +220,23 @@ test('Tab keeps a hit in the Search panel, and the page follows to it', async ()
       const at = [...document.querySelectorAll('#doc li')].find((el) => el.textContent.includes('baseline grid'))?.getBoundingClientRect();
       return at !== undefined && at.top >= 0 && at.bottom <= innerHeight;
     });
+    await page.waitForFunction(() => document.querySelector('#doc .marxy-selected')?.textContent.includes('baseline grid') === true);
+  } finally {
+    await browser.close();
+  }
+});
+
+test('Tab on a hit in another root than the folder in front keeps the cursor on it in the Search panel, and the page follows to it', async () => {
+  const browser = await openBrowser();
+  try {
+    const page = await boot(browser);
+    await lineOnRow(page, 2);
+    await page.keyboard.press('Tab');
+    await panelAnswered(page, 'h:/other/notes.md:2');
+    await page.waitForFunction(() => document.title.includes('notes.md') && document.querySelector('#doc .marxy-selected') !== null);
+    assert.match(await selectedText(page), /in another root/, 'the page’s cursor is on the match');
+    await panelAnswered(page, 'h:/other/notes.md:2');
+    assert.ok(await page.evaluate(() => document.activeElement?.closest('.marxy-drawer') !== null), 'and the keys are in Search');
   } finally {
     await browser.close();
   }

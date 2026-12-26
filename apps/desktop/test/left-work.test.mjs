@@ -697,3 +697,192 @@ test('Search: a file over 4 MB is not read, and the note says how many were left
     assert.equal(await readsOfBig(), before, 'its bytes never crossed');
   });
 });
+
+/** The Line on `#q`, on its hit in `path`, chosen with `key`: Enter goes to it, Tab keeps it in Search. */
+async function chooseInLine(page, mod, q, path, key) {
+  await page.keyboard.press(`${mod}+KeyP`);
+  const input = page.locator('#marxy-palette .marxy-palette-query');
+  await input.fill('');
+  await input.fill(`#${q}`);
+  // The rows are the shell's hits, in its order.
+  const at = await page.evaluate(async ([q, path]) => {
+    const { index, shell } = window.__marxyHandle;
+    const { hits } = await shell.searchContent(index.entries().map((e) => e.path), q, { roots: index.roots(), limit: 200 });
+    return hits.findIndex((h) => h.path === path);
+  }, [q, path]);
+  assert.ok(at >= 0, `the Line finds ${path}`);
+  await page.waitForFunction((n) => document.querySelectorAll('#marxy-palette .marxy-palette-hit').length > n, at);
+  for (let i = 0; i < at; i++) await page.keyboard.press('ArrowDown');
+  await page.keyboard.press(key);
+  await page.waitForFunction((p) => window.__marxyHandle.panes().focused.path() === p, path);
+}
+/** The page's cursor on its last block, which holds `words`, and that block in view. */
+const landedOnLast = (page, words) =>
+  page.waitForFunction((words) => {
+    const el = document.querySelector('.marxy-article').lastElementChild;
+    if (!el?.classList.contains('marxy-selected') || !el.textContent.includes(words)) return false;
+    const r = el.getBoundingClientRect();
+    return r.top >= 0 && r.bottom <= innerHeight;
+  }, words);
+
+test('Search: Tab onto a match in the Line puts the page’s cursor where Enter does, in every kind of block', async () => {
+  // Each kind of block with the match in it, and the part the cursor goes on.
+  const long = (before, after) => `${'words in a line of it\n  '.repeat(300)}${before}landfall\n  ${'and more words\n  '.repeat(100)}${after}`;
+  const lines = Array.from({ length: 340 }, (_, i) => (i === 300 ? 'x landfall' : `l ${i}`));
+  const within = (mark, of) => of.map((line) => `${mark}${line}`).join('\n');
+  const address = `https://example.invalid/${'x'.repeat(240)}`;
+  const links = `a line with [a link](${address}) in it\n`.repeat(8);
+  const KINDS = {
+    'fence-taller-than-the-window': [`One.\n\n\`\`\`js\n${long('', '')}\n\`\`\`\n`, 'node:codeBlock'],
+    'item-taller-than-the-window': [`- one\n- ${long('a ', 'end')}\n`, 'node:listItem'],
+    'html-taller-than-the-window': [`One.\n\n<pre>\n${long('', 'end')}\n</pre>\n`, 'node:htmlBlock'],
+    // The marks of a quote and the indent of an item are before every line, and are not in the block's text.
+    'fence-in-a-quote': [`One.\n\n${within('> ', ['```', ...lines, '```'])}\n`, 'node:codeBlock'],
+    'fence-in-an-item': [`- one\n\n${within('    ', ['```', ...lines, '```'])}\n`, 'node:codeBlock'],
+    'pre-in-a-quote': [`One.\n\n${within('> ', ['<pre>', ...lines, '</pre>'])}\n`, 'node:htmlBlock'],
+    // An address, a tag and a comment are written and not drawn: they say nothing of how far down the match is.
+    'links-in-a-tall-paragraph': [`One.\n\n${links}the landfall here\n${'and more words\n'.repeat(200)}end\n`, 'node:paragraph'],
+    'links-under-the-match': [`One.\n\n${'and more words\n'.repeat(100)}the landfall here\n${links.repeat(20)}end\n`, 'node:paragraph'],
+    'tags-in-tall-html': [`One.\n\n<div>\n${`<b title="${address}">a word</b> <!-- ${address} --><br>\n`.repeat(20)}the landfall here<br>\n${'and more words<br>\n'.repeat(200)}</div>\n`, 'node:htmlBlock'],
+    paragraph: ['One.\n\nA landfall here.\n', 'node:paragraph'],
+    item: ['- one\n- a landfall item\n- three\n', 'node:listItem'],
+    'item-of-two-lines': ['- one\n  and a landfall\n- three\n', 'node:listItem'],
+    'item-in-item': ['- one\n  - inner\n  - a landfall\n- three\n', 'node:listItem'],
+    'loose-item': ['- one\n\n- a landfall item\n', 'node:paragraph'],
+    'item-in-quote': ['> - one\n> - a landfall\n', 'node:listItem'],
+    task: ['- [ ] one\n- [x] a landfall task\n', 'node:listItem'],
+    cell: ['| a | b |\n| - | - |\n| x | landfall |\n', 'node:tableCell'],
+    heading: ['One.\n\n## A landfall heading\n\nWords.\n', 'section:heading'],
+    'heading-in-quote': ['> ## A landfall heading\n>\n> Words.\n', 'node:heading'],
+    fence: ['One.\n\n```js\nconst a = 1;\nconst landfall = 2;\n```\n', 'node:codeBlock'],
+    'front-matter': ['---\ntitle: T\nlandfall: yes\n---\n\nWords.\n', 'node:frontmatter'],
+    footnote: ['One[^1].\n\n[^1]: The landfall note.\n', 'node:paragraph'],
+    caption: ['One.\n\n![A landfall picture](a.png)\n', 'node:paragraph'],
+    math: ['One.\n\n$$\nlandfall = 1\n$$\n', 'node:mathBlock'],
+    html: ['One.\n\n<div>\nlandfall\n</div>\n', 'node:htmlBlock'],
+  };
+  const HOME = '/w/home.md';
+  const files = { '/w/.git/HEAD': 'ref: refs/heads/main\n', [HOME]: '# Home\n', ...Object.fromEntries(Object.entries(KINDS).map(([k, [text]]) => [`/w/${k}.md`, text])) };
+  await withFrame({ files, open: [HOME] }, async (page, { mod }) => {
+    await page.waitForFunction((n) => window.__marxyHandle.index.entries().length >= n, Object.keys(KINDS).length + 1);
+    const landed = async (kind, key) => {
+      await page.evaluate((home) => window.__marxyHandle.open(home), HOME);
+      await page.evaluate(() => window.__marxyHandle.panes().focus(window.__marxyHandle.panes().focused));
+      await chooseInLine(page, mod, 'landfall', `/w/${kind}.md`, key);
+      // Nothing selected is what the fault looks like: the wait ends, and the comparison says which kind.
+      await page.waitForFunction(() => window.__marxyHandle.selection.state().selection.kind !== 'none', null, { timeout: 10_000 }).catch(() => {});
+      // The match itself is in view, in a part taller than the window too.
+      await idle(page);
+      const box = await page.evaluate(() => {
+        const text = document.createTreeWalker(document.querySelector('.marxy-article'), NodeFilter.SHOW_TEXT, (n) => (n.data.includes('landfall') ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP));
+        const node = text.nextNode();
+        // Maths is a drawing, and a picture's words are not on the page.
+        if (node === null) return null;
+        const range = document.createRange();
+        range.setStart(node, node.data.indexOf('landfall'));
+        range.setEnd(node, range.startOffset + 'landfall'.length);
+        const { top, bottom } = range.getBoundingClientRect();
+        return { top, bottom, room: innerHeight };
+      });
+      assert.ok(box === null || (box.top >= 0 && box.bottom <= box.room), `${key}: the match is in view: ${kind} ${JSON.stringify(box)}`);
+      return page.evaluate(() => {
+        const s = window.__marxyHandle.selection.state().selection;
+        const node = s.kind === 'node' ? s.node : s.kind === 'section' ? s.heading : null;
+        return node ? `${s.kind}:${node.type}@${node.src.start}` : s.kind;
+      });
+    };
+    for (const [kind, [, part]] of Object.entries(KINDS)) {
+      const enter = await landed(kind, 'Enter');
+      assert.equal(enter.split('@')[0], part, `Enter: ${kind}`);
+      assert.equal(await landed(kind, 'Tab'), enter, `Tab: ${kind}`);
+      assert.match(await cur(page), new RegExp(`^h:/w/${kind}\\.md:`), `Search keeps its cursor on the match: ${kind}`);
+    }
+  });
+});
+
+test('Search: Tab onto a match in a file the panel leaves out keeps its cursor on it, and brings the page to it', async () => {
+  const DOT = '/w/.github/notes.md';
+  const BIG = '/w/logs/huge.md';
+  const files = {
+    ...FILES,
+    [DOT]: `# Notes\n\n${'Words.\n\n'.repeat(200)}A breakwater for the runner.\n`,
+    // Its length is in a comment, which the page does not draw: the size is what Search goes by.
+    [BIG]: `# Huge\n\n<!--\n${`${'x'.repeat(78)}\n`.repeat(56_000)}-->\n\n${'Words.\n\n'.repeat(200)}The breakwater at the end.\n`,
+  };
+  await withFrame({ files, open: [PLAN] }, async (page, { mod }) => {
+    await page.waitForFunction((ps) => ps.every((p) => window.__marxyHandle.index.entries().some((e) => e.path === p)), [DOT, BIG]);
+    // The dot folder's file is searched with the rest; the long one is not read, and the row says so.
+    for (const [path, words, says] of [[DOT, 'A breakwater for', (n) => `${n}A breakwater for the runner.`], [BIG, 'The breakwater at', (n) => `huge.md:${n} over 4 MB: not searched`]]) {
+      const line = files[path].split('\n').findIndex((l) => l.includes(words));
+      await chooseInLine(page, mod, 'breakwater', path, 'Tab');
+      await landedOnLast(page, words);
+      // The list is drawn again as the file opens: the match keeps its row, and the keys.
+      await idle(page);
+      assert.equal(await cur(page), `h:${path}:${line}`);
+      assert.equal(await page.evaluate(() => document.querySelector('.marxy-drawer .marxy-l-prow.marxy-l-cur').textContent), says(line + 1));
+      assert.ok(await page.evaluate(() => document.activeElement.closest('.marxy-drawer') !== null), 'the keys are in Search');
+      await page.evaluate((p) => window.__marxyHandle.open(p), PLAN);
+      await page.waitForFunction((p) => window.__marxyHandle.panes().focused.path() === p, PLAN);
+    }
+    // The row is there to go back by.
+    const row = page.locator('.marxy-drawer .marxy-l-prow.marxy-l-cur');
+    await row.click();
+    await landedOnLast(page, 'The breakwater at');
+  });
+});
+
+test('Search: a match kept from the Line has a row of its own only until the list has shown it or its text has changed', async () => {
+  const A = '/w/a.md';
+  const DOT = '/w/.github/notes.md';
+  const files = { ...FILES, [A]: '# A\n\nA breakwater here.\n', [DOT]: '# Notes\n\nA breakwater, there.\n' };
+  await withFrame({ files, open: [PLAN] }, async (page, { mod }) => {
+    await page.waitForFunction((ps) => ps.every((p) => window.__marxyHandle.index.entries().some((e) => e.path === p)), [A, DOT]);
+    const rows = () => page.evaluate(() => [...document.querySelectorAll('.marxy-drawer .marxy-l-prow')].map((r) => r.dataset.marxyLeftRow).filter((k) => k.startsWith('h:')));
+    const said = (what) => page.waitForFunction((what) => document.querySelector('.marxy-drawer').textContent.includes(what), what);
+    // The second is searched only while it is kept.
+    for (const path of [A, DOT]) {
+      await chooseInLine(page, mod, 'breakwater', path, 'Tab');
+      await said('1 match in 1 file');
+      await idle(page);
+      assert.deepEqual(await rows(), [`h:${path}:2`], 'the search found it: one row');
+      // Replaced: the search finds nothing, and does not say it never did.
+      await page.fill('.marxy-drawer input[data-marxy-left-field="search-r"]', 'mole');
+      await page.locator('.marxy-drawer button', { hasText: 'Stage 1 place in 1 file' }).click();
+      await said('Nothing in w holds that.');
+      assert.deepEqual(await rows(), [], `no row for what was replaced: ${path}`);
+    }
+  });
+});
+
+test('Search: Tab onto a match in a file with unsaved changes goes to where the match is now, or says it is lost', async () => {
+  const A = '/w/a.md';
+  const files = { ...FILES, [A]: `# A\n\nFirst.\n\n${'Words.\n\n'.repeat(100)}A breakwater here.\n\n${'More.\n\n'.repeat(100)}Last.\n` };
+  await withFrame({ files, open: [A] }, async (page, { mod }) => {
+    await page.waitForFunction((p) => window.__marxyHandle.index.entries().some((e) => e.path === p), A);
+    const edit = (from, to) =>
+      page.evaluate(([from, to]) => {
+        const store = window.__marxyHandle.panes().focused.content.store();
+        const { path: file, version, buffer } = store.snapshot();
+        const start = new TextDecoder().decode(buffer.bytes).indexOf(from);
+        return store.apply({ range: { file, start, end: start + from.length }, replacement: to, label: 'Edit', baseVersion: version });
+      }, [from, to]);
+    const matches = () => page.evaluate(() => [...document.querySelectorAll('.marxy-drawer .marxy-l-prow')].filter((r) => /^(h|lost):/.test(r.dataset.marxyLeftRow)).map((r) => r.textContent));
+    // Above the match and below it, unsaved: the Line reads the file as it is on the disk.
+    await edit('First.', `First, and more.\n\n${'New.\n\n'.repeat(10)}`);
+    await edit('Last.', 'The last.');
+    await chooseInLine(page, mod, 'breakwater', A, 'Tab');
+    await page.waitForFunction(() => document.querySelector('.marxy-article .marxy-selected')?.textContent === 'A breakwater here.');
+    await idle(page);
+    const now = await page.evaluate(() => new TextDecoder().decode(window.__marxyHandle.panes().focused.content.store().snapshot().buffer.bytes).split('\n').indexOf('A breakwater here.'));
+    assert.equal(await cur(page), `h:${A}:${now}`);
+    assert.deepEqual(await matches(), [`${now + 1}A breakwater here.`], 'the match has one row, the list’s');
+    // The match itself is rewritten: no other line is given for it.
+    await edit('A breakwater here.', 'A mole here.');
+    await chooseInLine(page, mod, 'breakwater', A, 'Tab');
+    await page.waitForFunction((k) => document.querySelector('.marxy-drawer .marxy-l-prow.marxy-l-cur')?.dataset.marxyLeftRow === k, `lost:${A}`);
+    await idle(page);
+    assert.deepEqual(await matches(), ['a.md line 205 on the disk: not found in the unsaved changes']);
+    assert.equal(await cur(page), `lost:${A}`);
+    assert.ok(await page.evaluate(() => document.activeElement.closest('.marxy-drawer') !== null), 'the keys are in Search');
+  });
+});
