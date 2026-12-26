@@ -2,6 +2,8 @@
 // is made to fit the sheet's width, and paragraphs set for the window's width are wrapped by the browser at the paper's.
 // All of it is rules for print media and one mark on each box that needs its own: the page in the window is neither moved
 // nor set again, and is as it was when the rules go.
+import { FOR_PAPER, ON_SCREEN } from '../view/paper-rows.ts';
+import { widestRows } from './widest-rows.ts';
 
 /** One px less than the sheet between its margins, so a fraction lost in rounding never puts an edge past it. */
 export const sheetWidth = (paper: 'A4' | 'Letter', marginMm: number): number => Math.floor((((paper === 'Letter' ? 215.9 : 210) - 2 * marginMm) * 96) / 25.4) - 1;
@@ -33,6 +35,12 @@ const GUTTER = 24;
 
 /** The rules that hold under `scope`, on paper and in the copy measured for it. */
 const wrapping = (scope: string): string => `
+${scope} [${ON_SCREEN}] { display: none !important; }
+${scope} [${FOR_PAPER}] { display: block !important; contain: none; }
+${scope} [${FOR_PAPER}] > .marxy-lines-row { contain: none; }
+${scope} [${FOR_PAPER}] > .marxy-lines-row > .marxy-lines-no { position: static; float: inline-start; margin-inline-start: calc(var(--marxy-lines-digits, 6) * -1ch - 2ch); }
+${scope} tbody[${FOR_PAPER}] { display: table-row-group !important; }
+${scope} .marxy-reading-table th { min-width: 0 !important; }
 ${scope} .marxy-set { white-space: normal; }
 ${scope} .marxy-lb { display: none; }
 ${scope} .marxy-hang { display: inline; margin-inline-start: 0 !important; line-height: inherit; }
@@ -99,17 +107,12 @@ function indentOf(el: Element, article: Element, known: Map<Element, number>): n
   return all;
 }
 
-export interface Fitted {
-  /** The rules that make the marked boxes smaller, for print media. */
-  readonly rules: readonly string[];
-  /** Takes the marks off the page. */
-  unmark(): void;
-}
-
 interface Wide {
   readonly el: HTMLElement;
   /** What the sheet has for it, in px. */
   readonly room: number;
+  /** It is wider than its room as it stands in the window, or may be: a table with only some rows there does not say. */
+  readonly over: boolean;
   /** The least width of each of a table's columns with its words whole; none for a formula. */
   columns: number[];
   /** Its least width, with its words whole or, when `breaks`, not. */
@@ -136,6 +139,20 @@ function columnsNow(table: HTMLElement): number[] | null {
   return all.map((w, i) => (i < all.length - 1 ? w - less : w + parseFloat(cs.fontSize) * CELL_PAD));
 }
 
+/** `el` again, to be measured: a data file's table with the few rows that give its columns their width. */
+function copyOf(el: HTMLElement): HTMLElement {
+  if (!el.matches('.marxy-reading-table')) return el.cloneNode(true) as HTMLElement;
+  const copy = el.cloneNode(false) as HTMLElement;
+  for (const part of el.children) {
+    if (part.hasAttribute(ON_SCREEN)) continue;
+    const rows = part.localName === 'tbody' ? widestRows(part as HTMLTableSectionElement) : null;
+    const again = part.cloneNode(rows === null) as Element;
+    if (rows) for (const row of rows) again.append(row.cloneNode(true));
+    copy.append(again);
+  }
+  return copy;
+}
+
 /** `boxes` laid out for paper in a hidden copy of the article, out of the page's flow, and given to `read` to measure. */
 function inCopy(article: HTMLElement, boxes: readonly Wide[], read: (copies: readonly HTMLElement[]) => void): void {
   const copy = article.cloneNode(false) as HTMLElement;
@@ -144,13 +161,13 @@ function inCopy(article: HTMLElement, boxes: readonly Wide[], read: (copies: rea
   copy.inert = true;
   const fonts = boxes.map(({ el }) => getComputedStyle(el).fontSize); // scale: style reads only, before anything is written
   const copies = boxes.map(({ el, breaks, columns }, n) => {
-    const c = el.cloneNode(true) as HTMLElement;
+    const c = copyOf(el);
     c.classList.remove('marxy-fold-out', 'marxy-focus-out');
     c.setAttribute(MARK, breaks ? 'b' : 'f');
     // A formula wears the size of the block it is in.
     if (!el.matches('table')) c.style.fontSize = fonts[n]!;
     // scale: the cells of one row (the columns)
-    else if (breaks) columns.forEach((w, i) => widestRow(c)!.cells[i]!.style.setProperty('min-width', `${w}px`));
+    else if (breaks) columns.forEach((w, i) => widestRow(c)!.cells[i]!.style.setProperty('min-width', `${w}px`, 'important'));
     return c;
   });
   for (const c of copies) copy.append(c);
@@ -174,13 +191,15 @@ function wideBoxes(article: HTMLElement, width: number, skip: (el: Element) => b
   const gutters = Math.max(GUTTER, parseFloat(own.paddingLeft) || 0) + Math.max(GUTTER, parseFloat(own.paddingRight) || 0);
   const whole = Math.min(width - gutters, parseFloat(own.maxWidth) || Infinity);
   const known = new Map<Element, number>();
+  const partly = new Set<Element | null>([...article.querySelectorAll(`tbody[${FOR_PAPER}]`)].map((rows) => rows.parentElement));
   const wide: Wide[] = [];
   for (const el of boxes) {
     // scale: reads only, one layout. A box with no width is folded away: it is measured in case it is printed open.
     const now = Math.max(el.offsetWidth, el.scrollWidth);
     const room = Math.max(1, whole - indentOf(el, article, known));
-    if ((now !== 0 && now <= room) || skip(el) || el.parentElement!.closest('table')) continue;
-    wide.push({ el, room, columns: el.matches('table') ? (columnsNow(el) ?? []) : [], need: 0, breaks: false });
+    const over = now > room || partly.has(el);
+    if ((now !== 0 && !over) || skip(el) || el.parentElement!.closest('table')) continue;
+    wide.push({ el, room, over, columns: el.matches('table') ? (columnsNow(el) ?? []) : [], need: 0, breaks: false });
   }
   return wide;
 }
@@ -233,12 +252,14 @@ export function fitToSheet(article: HTMLElement, scope: string, width: number, s
     marked.push(el);
     rules.add(`${scope} [${name}="${value}"] { ${style} }`);
   };
-  for (const { el, room, need, breaks, columns } of wide) {
+  for (const { el, room, over, need, breaks, columns } of wide) {
     const size = Math.floor(1000 * Math.min(breaks ? BROKEN : 1, room / (need + 1)));
-    if (size >= 1000) continue;
+    // One wider than its room now that fits with its cells wrapped is marked at its full size: until it is marked, the
+    // cells of a data file's table stay on one line.
+    if (size >= 1000 && !over) continue;
     mark(el, MARK, `${breaks ? 'b' : 'f'}${size}`, `zoom: ${size / 1000};`);
     // scale: the cells of one row (the columns)
-    if (breaks) columns.forEach((w, i) => mark(widestRow(el)!.cells[i]!, COLUMN, String(w), `min-width: ${w}px;`));
+    if (breaks) columns.forEach((w, i) => mark(widestRow(el)!.cells[i]!, COLUMN, String(w), `min-width: ${w}px !important;`));
   }
   return {
     rules: rules.size > 0 ? [`@media print {\n${[...rules].join('\n')}\n}`] : [],

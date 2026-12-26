@@ -62,8 +62,12 @@ export interface OpenState {
   asked: number;
   /** Every open asked for, counted when it is asked: one still waiting for the reader's answer over unsaved edits has no number in `asked` yet. */
   requests: number;
-  /** The questions over the document's unsaved edits that an open is waiting on (`ask`, open.ts): one, or none. */
+  /**
+   * The questions over the document's unsaved edits that an open is waiting on (`ask`, open.ts). One is on screen at most; one
+   * already answered counts until its save is over. `askedAt`: what `requests` was when the last of them was asked.
+   */
   asking: number;
+  askedAt: number;
   running: number;
   /** The save under way and its store: an open asked for meanwhile waits until it is `over`, and asks only if edits are still unsaved then. */
   saving: { readonly store: DocumentStore; readonly over: Promise<void> } | null;
@@ -147,6 +151,7 @@ export function createOpenState(): OpenState {
     asked: 0,
     requests: 0,
     asking: 0,
+    askedAt: 0,
     running: 0,
     saving: null,
     pageIn: null,

@@ -157,6 +157,8 @@ export interface RowOptions {
    * key are its `verbs` too. Enter, the foot's "all", a right-click and the menu key open it.
    */
   menu?(): ContextMenu | null;
+  /** The key of the row that shows this row's tick, where it is another's: a file's hit ticks its file. Shift J and Shift K tick it once, and go on to the next. */
+  readonly tickOf?: string;
   /** The verb bar's name for the row (default: its text). */
   readonly what?: string;
 }
