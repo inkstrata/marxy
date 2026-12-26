@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 26, 06:00 PT. Week of 2026-12-11.
+Updated Dec 26, 06:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261226-0030: 1 opened, 0 repaired, stopped: queue empty after one top-up piece (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-26-night.md))
@@ -199,7 +199,6 @@ none
 - #1075 feat(files): what follows a file renamed or moved by another program
 - #1086 feat(viewers): file, Reading and Facts cards lead with a verdict and its source
 - #1088 fix(index): the Line reads headings of UTF-16, Shift_JIS and Latin-1 files as they open
-- #1081 fix(explorer): Go to folder keeps the shell's canonical path
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
@@ -212,7 +211,7 @@ none
 
 ## Health
 - main CI: success, 5h ago
-- windows: ok, verify failed, 4m ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
+- windows: ok, verify failed, 34m ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
 - macos: ok, 6d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 6d ago
