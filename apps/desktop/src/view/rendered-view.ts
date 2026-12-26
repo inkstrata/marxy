@@ -35,6 +35,7 @@ import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap 
 import { createPageMarks } from './page-marks.ts';
 import { createEndPin } from './end-pin.ts';
 import type { NameMarks } from '../names/marks.ts';
+import { createPaperPlace } from './paper-place.ts';
 import { markArticleDirection } from '../render/direction.ts';
 import { installWideTables } from '../render/wide-tables.ts';
 import { DEFAULT_THRESHOLD, mountProgressively, parseInertInSlices, type ProgressiveMount } from '../render/progressive.ts';
@@ -452,6 +453,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   let seenWidth = doc.clientWidth;
   const scrollListeners = new Set<() => void>();
   const noteScroll = (): void => {
+    if (paper.up()) return;
+    paper.at(scroller.scrollTop);
     seen = { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight, scrollHeight: scroller.scrollHeight };
     seenOffset = contentOffset();
     seenWidth = doc.clientWidth;
@@ -474,6 +477,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    */
   const placeNow = (path: string, mode: ReadingPosition['mode']): HeldPosition => {
     if (landsLater && path === openPathNow()) return awaited(path);
+    // On paper the scroller shows no place of the reader's: theirs is the last one asked for, or seen in the window.
+    if (paper.up()) return afterPaper?.path === path ? afterPaper : placeSeen(path);
     const offset = contentOffset();
     const near = scroller.scrollTop > 0 ? mounted.near(scroller.scrollTop - offset + readingLine(scroller.clientHeight)) : null;
     // At the top the place is the file's start, whatever the list says: it is not built for that.
@@ -490,7 +495,29 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * where it has none: a reading, a derived view).
    */
   const putBack = (p: HeldPosition, offset?: number): void => restoreTo(mounted.nearByte(p.byteOffset) ?? blockList(), p, offset);
+  /** The place asked for while the page was on paper, put there once it is the window's again. */
+  let afterPaper: HeldPosition | null = null;
+  let setOnPaper = false;
+  const paper = createPaperPlace({
+    scroller: () => scroller,
+    back() {
+      const place = afterPaper;
+      afterPaper = null;
+      if (setOnPaper) {
+        // A page that came in while on paper (a reload) has lines broken to paper's width.
+        setOnPaper = false;
+        void relayoutKeepingReader('resize', place);
+        return;
+      }
+      if (place) {
+        mountThrough(place.byteOffset);
+        putBack(place);
+      } else if (end.held()) scroller.scrollTop = scroller.scrollHeight;
+    },
+    signal,
+  });
   const onScrollerScroll = (): void => {
+    if (paper.up()) return;
     // A scroll nobody here made (every restore notes its own, and the event finds nothing moved) is the
     // reader's or a script's, and releases whatever this view is holding the place with, as the reader's
     // input does: a hold put back after it would undo it (a scroll made just
@@ -514,8 +541,12 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   let restored: { readonly place: HeldPosition; readonly scroller: HTMLElement; readonly top: number } | null = null;
   /** Puts `p` on the reading line of this view's scroller, and notes where that left it. */
-  function restoreTo(blocks: BlockList, p: HeldPosition, offset: number = contentOffset()): void {
-    restoreScrollToPosition(scroller, blocks, p, offset);
+  function restoreTo(blocks: BlockList, p: HeldPosition, offset?: number): void {
+    if (paper.up()) {
+      afterPaper = p;
+      return;
+    }
+    restoreScrollToPosition(scroller, blocks, p, offset ?? contentOffset());
     noteScroll();
     restored = { place: p, scroller, top: scroller.scrollTop };
   }
@@ -848,6 +879,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         table,
         names: (root, near) => deps.nearNames?.(root, openPathNow() ?? '', late.nearing(near)),
         scroller: () => scroller,
+        onPaper: paper.later,
         onDrawn: () => {
           if (!pageHidden()) refreshList(doc);
         },
@@ -882,6 +914,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         level,
         names: (root, near) => deps.nearNames?.(root, openPathNow() ?? '', late.nearing(near)),
         scroller: () => scroller,
+        onPaper: paper.later,
         onDrawn: () => {
           if (!pageHidden()) refreshList(doc);
         },
@@ -1531,18 +1564,21 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   function pageHidden(): boolean {
     return doc.hidden;
   }
+  /** Whether a grid pass waits: the page is behind Source, or on paper, whose layout is not the window's. */
+  const passWaits = (): boolean => pageHidden() || paper.later(passAfterPaper);
+  const passAfterPaper = (): void => scheduleSnap(doc);
 
   function snap(article: HTMLElement, from?: HTMLElement): void {
     cancelScheduledSnap();
     // The derived view is set by its own rules, not the grid pass: its block list is read, and the held place put back.
     if (derived) {
-      if (pageHidden()) return;
+      if (passWaits()) return;
       lastSnapAt = performance.now();
       if (shown) shown.blocks = derived.blocks();
       holdAnchor();
       return;
     }
-    if (pageHidden()) {
+    if (passWaits()) {
       changedBlocks = null;
       wholeGeneration += 1;
       return;
@@ -1563,7 +1599,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * of every block of the article.
    */
   function snapChanged(article: HTMLElement, changed: readonly HTMLElement[]): void {
-    if (pageHidden()) return;
+    if (passWaits()) return;
     holdingScroll(() => snapBlocks(article, parseFloat(getComputedStyle(article).lineHeight), changed));
     refreshList(article);
     holdAnchor();
@@ -1583,16 +1619,16 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   /** The whole-article pass for a document that has just become whole, in windows when it is long. */
   async function snapWhole(current: ProgressiveMount, article: HTMLElement): Promise<void> {
     cancelScheduledSnap();
-    if (pageHidden()) return;
+    if (passWaits()) return;
     const generation = (wholeGeneration += 1);
     lastSnapAt = performance.now();
     await snapInSlices(article, parseFloat(getComputedStyle(article).lineHeight), {
       size: SLICE_BLOCKS,
       around: holdingScroll,
       yieldNow: yieldToEventLoop,
-      aborted: () => generation !== wholeGeneration || mount !== current || pageHidden(),
+      aborted: () => generation !== wholeGeneration || mount !== current || passWaits(),
     });
-    if (generation !== wholeGeneration || mount !== current || pageHidden()) return;
+    if (generation !== wholeGeneration || mount !== current || passWaits()) return;
     refreshList(article);
     holdAnchor();
   }
@@ -1750,7 +1786,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   /** Runs the pending snap now, over what it would have covered. */
   function snapPending(article: HTMLElement): void {
-    if (pageHidden()) {
+    if (passWaits()) {
       cancelScheduledSnap();
       changedBlocks = null;
       return;
@@ -1785,7 +1821,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   }
 
   function armSnap(article: HTMLElement): void {
-    if (snapTimer !== 0 || snapFrame !== 0 || pageHidden()) return;
+    if (snapTimer !== 0 || snapFrame !== 0 || passWaits()) return;
     const wait = Math.max(0, lastSnapAt + SNAP_INTERVAL_MS - performance.now());
     snapTimer = window.setTimeout(() => {
       snapTimer = 0;
@@ -1869,6 +1905,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       settleResize = null;
     };
     resizeObserver = new ResizeObserver(() => {
+      // Paper's width is no resize: back in the window the page has the width it had.
+      if (paper.up()) return;
       // Hidden (Source mode) the article's blocks are not laid out: measuring now would zero every block position. The page
       // behind Source keeps its own box (skipped, not removed). Chromium and WebKit report a width it takes there only
       // once it shows, and the burst below re-breaks it then; an engine that reports it now would not report it again,
@@ -1914,6 +1952,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     });
     /** The burst's end: put the place back, or relayout and hold it until the page is set again. */
     async function afterBurst(): Promise<void> {
+      if (paper.up()) await new Promise<void>((resolve) => paper.later(resolve));
       // A pane scrolled during the burst, its scroll event not come yet (it waits for a frame, and this runs first):
       // released now, as that event would, so the relayout does not put back the place read before it.
       if (scroller !== document.documentElement && scroller.scrollTop !== seen.scrollTop) releaseAnchor();
@@ -2475,12 +2514,15 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       onPlaceKept: noteScroll,
       // Every restore here notes where it put the scroller (`onScrollerScroll` tells its own scrolls the same way).
       ownScroll: () => scroller.scrollTop === seen.scrollTop,
-      hold: pageHidden,
+      hold: () => pageHidden() || paper.up(),
       // Where the engine has no idle callback, a chunk starts in the background lane's task, not a nested timer.
       scheduler: idleScheduler({ yieldTask: () => yieldToMain('background') }),
       // An open find holds Ranges placed from its walk of the text nodes; set in new nodes, those would leave the page.
       inPlace: () => article.ownerDocument.querySelector('.marxy-find') !== null,
-      beforeSet: late.before,
+      beforeSet: (paragraphs) => {
+        if (paper.up()) setOnPaper = true;
+        late.before(paragraphs);
+      },
       onPass: (kind, set) => {
         if (kind === 'background') scheduleSnap(article);
         // A visible pass is announced only when lines moved, and names the paragraphs it set: the grid pass is over the
@@ -2718,7 +2760,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       arriving,
       prepare: (parsed) => prepareParsed(parsed, file, page),
       entering,
-      hold: pageHidden,
+      hold: () => pageHidden() || paper.up(),
       onChunk: (added) => {
         if (mount !== current) return;
         chunks += 1;
@@ -3118,7 +3160,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     expectReloadAt(p) {
       reloadAt = p;
     },
-    atEnd: () => viewMode === 'rendered' && !doc.hidden && (end.held() || ((mount === null || mount.isComplete()) && end.distance() <= 2)),
+    atEnd: () => viewMode === 'rendered' && !doc.hidden && (end.held() || ((mount === null || mount.isComplete()) && (paper.up() ? seen.scrollHeight - seen.clientHeight - seen.scrollTop : end.distance()) <= 2)),
     followEnd() {
       if (viewMode !== 'rendered' || doc.hidden) return;
       releaseAnchor();
