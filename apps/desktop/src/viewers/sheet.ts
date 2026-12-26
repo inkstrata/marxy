@@ -482,7 +482,7 @@ export function createSheetViewer(o: SheetOptions): PaneViewer {
           if (raw !== shown.text) body.append(factRow('stored', raw));
         }
         if (v && v.k === 'date' && v.iso.replace('T', ' ') !== shown.text) body.append(factRow('stored', `${v.iso.replace('T', ' ')} (serial ${v.v})`));
-        if (v && v.k === 'text' && v.v !== shown.text) body.append(factRow('stored', v.v));
+        if (v && v.k === 'text' && v.v !== shown.text) body.append(factRow('stored', v.more ? `${v.v}… +${n2(v.more)} more` : v.v));
         body.append(factRow('type', savedType(cell)));
         const code = cell.x === undefined ? null : book.formats[cell.x];
         if (v && (v.k !== 'text' || code)) {

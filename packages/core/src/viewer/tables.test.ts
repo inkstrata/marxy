@@ -316,6 +316,22 @@ test('a number under a format with a text section takes the sections before it',
   assert.equal(real(5, '_(@_)'), '5');
 });
 
+test('General in a section is the number in General, with its sign and the words beside it', () => {
+  for (const code of ['General;@', '[Red]General;@', 'general;@']) for (const v of [-3.6, 0, 5]) assert.equal(real(v, code), String(v), code);
+  assert.equal(real(12.5, 'General" kg"'), '12.5 kg');
+  assert.equal(real(-12.5, 'General" kg"'), '-12.5 kg');
+  assert.equal(real(-3.6, 'General;(General)'), '(3.6)');
+  assert.equal(real(-3.6, 'General;[Red]-General;0;@'), '-3.6');
+  assert.equal(real(5, '"General"'), 'General', 'in quotes it is a word');
+});
+
+test('a format code of any length costs a cell next to nothing', () => {
+  const code = '['.repeat(1_000_000);
+  const start = performance.now();
+  assert.deepEqual(sheetValue({ v: { k: 'real', v: 1.5 }, x: 0 }, [code]), { text: '1.5', kind: 'num', applied: false });
+  assert.ok(performance.now() - start < 1000);
+});
+
 test('seconds that round up go into Excel’s next day, across the leap day 1900 never had', () => {
   const all = 'yyyy-mm-dd h:mm:ss';
   assert.equal(real(60.99999999, all), '1900-03-01 0:00:00');

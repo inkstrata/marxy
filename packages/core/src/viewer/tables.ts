@@ -635,7 +635,13 @@ function textSectionAt(sections: readonly string[]): number {
   return piecesOf(sections[last]!).some(isText) ? last : -1;
 }
 
-export const isDateCode = (code: string): boolean => code === LOCALE_DATE || isElapsed(splitSections(code)[0]!) || /[ymdhs]/i.test(bare(splitSections(code)[0] ?? '').replace(/[eE][+-]/g, ''));
+export function isDateCode(code: string): boolean {
+  if (code === LOCALE_DATE) return true;
+  // Longer than Excel writes: no format is read from it, so none is looked for.
+  if (code.length > MAX_FORMAT_CODE) return false;
+  const first = splitSections(code)[0]!;
+  return isElapsed(first) || /[ymdhs]/i.test(bare(first).replace(/[eE][+-]/g, ''));
+}
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -889,12 +895,15 @@ function formatNumber(v: number, code: string): string | null {
   if (/\[[<>=]/.test(section) || /\?\/|#\/|\/\?/.test(bare(section))) return null;
   const pieces = piecesOf(section);
   const shown = (list: readonly Piece[]): string => list.map((p) => p.s).join('');
+  const sign = v < 0 && sections.length === 1 ? '-' : '';
+  // The word General in a section is the number as General shows it, with the words beside it.
+  const general = pieces.map((p) => (p.code && p.s.length === 1 ? p.s : '\0')).join('').search(/general/i);
+  if (general >= 0) return `${sign}${shown(pieces.slice(0, general))}${generalNumber(Math.abs(x))}${shown(pieces.slice(general + 'General'.length))}`;
   // The digit places, from a point that stands before the first of them.
   let start = pieces.findIndex(isHole);
   if (start < 0) return shown(pieces);
   if (pieces[start - 1]?.code && pieces[start - 1]!.s === '.') start--;
   const last = pieces.map(isHole).lastIndexOf(true);
-  const sign = v < 0 && sections.length === 1 ? '-' : '';
   x = Math.abs(x) * 100 ** pieces.filter((p) => p.code && p.s === '%').length;
   // The places in one run, with their exponent: a literal ends it.
   let run = '';
