@@ -881,8 +881,102 @@ test('Search: Tab onto a match in a file with unsaved changes goes to where the 
     await chooseInLine(page, mod, 'breakwater', A, 'Tab');
     await page.waitForFunction((k) => document.querySelector('.marxy-drawer .marxy-l-prow.marxy-l-cur')?.dataset.marxyLeftRow === k, `lost:${A}`);
     await idle(page);
-    assert.deepEqual(await matches(), ['a.md line 205 on the disk: not found in the unsaved changes']);
+    assert.deepEqual(await matches(), ['a.md line 205 on the disk: not found in the document as it is open']);
     assert.equal(await cur(page), `lost:${A}`);
     assert.ok(await page.evaluate(() => document.activeElement.closest('.marxy-drawer') !== null), 'the keys are in Search');
+  });
+});
+
+test('Enter in the Line on a match in a file with unsaved changes goes to where the match is now, or opens the file and says it is not found', async () => {
+  const A = '/w/a.md';
+  const files = { ...FILES, [A]: `# A\n\nFirst.\n\n${Array.from({ length: 100 }, (_, n) => `Words ${n}.\n\n`).join('')}A breakwater here.\n\n${'More.\n\n'.repeat(100)}Last.\n` };
+  await withFrame({ files, open: [A] }, async (page, { mod }) => {
+    await page.waitForFunction((p) => window.__marxyHandle.index.entries().some((e) => e.path === p), A);
+    const here = () => page.evaluate(() => document.querySelector('.marxy-article .marxy-selected')?.textContent ?? null);
+    const lost = page.locator('.marxy-notice', { hasText: 'a.md, line 205 on the disk: not found in the document as it is open' });
+    // Typed in Source above the match, and not in the document yet when the Line is asked.
+    await page.evaluate(() => window.__marxyHandle.panes().focused.view.setMode('source'));
+    await page.waitForSelector('.cm-content');
+    await page.evaluate(async () => {
+      const { activeSourceEditor } = await import('/src/source/editor.ts');
+      const { view } = activeSourceEditor(window.__marxyHandle.panes().focused.parts.source);
+      const from = view.state.doc.toString().indexOf('First.');
+      view.dispatch({ changes: { from, insert: 'New.\n\n'.repeat(30) }, userEvent: 'input.type' });
+    });
+    await chooseInLine(page, mod, 'breakwater', A, 'Enter');
+    await idle(page);
+    const line = await page.evaluate(() => {
+      const { view } = window.__marxyHandle.panes().focused;
+      const { byteOffset } = view.position();
+      return new TextDecoder().decode(view.store().snapshot().buffer.bytes.subarray(byteOffset)).split('\n')[0];
+    });
+    assert.equal(line, 'A breakwater here.', 'in Source, the match is on the reading line');
+    await page.evaluate(() => window.__marxyHandle.panes().focused.view.setMode('rendered'));
+    await idle(page);
+    await chooseInLine(page, mod, 'breakwater', A, 'Enter');
+    await page.waitForFunction(() => document.querySelector('.marxy-article .marxy-selected') !== null);
+    assert.equal(await here(), 'A breakwater here.');
+    assert.equal(await lost.count(), 0);
+    // The match itself is rewritten: the page stays where it is, and the reader is told.
+    await page.evaluate(() => {
+      const store = window.__marxyHandle.panes().focused.content.store();
+      const { path: file, version, buffer } = store.snapshot();
+      const from = 'A breakwater here.';
+      const start = new TextDecoder().decode(buffer.bytes).indexOf(from);
+      return store.apply({ range: { file, start, end: start + from.length }, replacement: 'A mole here.', label: 'Edit', baseVersion: version });
+    });
+    await chooseInLine(page, mod, 'breakwater', A, 'Enter');
+    await lost.waitFor();
+    await idle(page);
+    assert.ok(!/^Words|^More/.test(await here() ?? ''), 'no other line is given for it');
+    const text = await page.evaluate(() => new TextDecoder().decode(window.__marxyHandle.panes().focused.content.store().snapshot().buffer.bytes));
+    assert.ok(text.includes('A mole here.') && text.includes('New.\n\nFirst.'), 'what was typed is kept');
+  });
+});
+
+/** Pane `slot`'s document with `from` written as `to`, unsaved. */
+const rewrite = (page, slot, from, to) =>
+  page.evaluate(({ slot, from, to }) => {
+    const store = window.__marxyHandle.panes().panes[slot].content.store();
+    const { path: file, version, buffer } = store.snapshot();
+    const { bytes } = buffer;
+    const start = new TextEncoder().encode(new TextDecoder().decode(bytes).split(from)[0]).length;
+    return store.apply({ range: { file, start, end: start + new TextEncoder().encode(from).length }, replacement: to, label: 'Edit', baseVersion: version });
+  }, { slot, from, to });
+
+test('Mod+Enter in the Line on a match that is not found in the file the other pane shows goes to that pane and says so', async () => {
+  const [A, B] = ['/w/a.md', '/w/b.md'];
+  const files = { ...FILES, [A]: '# A\n\nA breakwater here.\n', [B]: '# B\n\nWords.\n' };
+  await withFrame({ files, open: [A, B] }, async (page, { mod }) => {
+    await page.waitForFunction((p) => window.__marxyHandle.index.entries().some((e) => e.path === p), A);
+    await rewrite(page, 0, 'A breakwater here.', 'A mole here.');
+    await page.evaluate(() => window.__marxyHandle.panes().focus(window.__marxyHandle.panes().panes[1]));
+    await chooseInLine(page, mod, 'breakwater', A, `${mod}+Enter`);
+    await page.locator('.marxy-notice', { hasText: 'a.md, line 3 on the disk: not found in the document as it is open' }).waitFor();
+    assert.deepEqual(await page.evaluate(() => window.__marxyHandle.panes().panes.map((p) => p.path())), [A, B], 'both panes show what they did');
+  });
+});
+
+test('the Line finds a match through unsaved changes in a file that is not UTF-8, on Enter and on Tab', async () => {
+  const A = '/w/a.md';
+  // Windows-1252: each quote and dash is one byte in the file and three on the page, so the match's byte is another in each.
+  const byteOf = { '“': '\x93', '”': '\x94', '—': '\x97', '’': '\x92' };
+  const bytes = (t) => Buffer.from(t.replace(/[“”—’]/g, (c) => byteOf[c]), 'latin1');
+  const text = `# A\n\n${'“Quoted” — it’s here.\n\n'.repeat(100)}A breakwater here.\n\n${'More.\n\n'.repeat(100)}Last.\n`;
+  await withFrame({ files: { ...FILES, [A]: bytes(text) }, open: [A] }, async (page, { mod }) => {
+    await page.waitForFunction((p) => window.__marxyHandle.index.entries().some((e) => e.path === p), A);
+    const onMatch = () => page.waitForFunction(() => document.querySelector('.marxy-article .marxy-selected')?.textContent === 'A breakwater here.');
+    const top = () => page.evaluate(() => window.__marxyHandle.selection.cursorAt(0));
+    assert.equal(await page.evaluate(() => new TextDecoder().decode(window.__marxyHandle.panes().focused.content.store().snapshot().buffer.bytes).split('\n')[2]), '“Quoted” — it’s here.');
+    await chooseInLine(page, mod, 'breakwater', A, 'Enter');
+    await onMatch();
+    await rewrite(page, 0, 'Last.', 'The very last.');
+    await top();
+    await chooseInLine(page, mod, 'breakwater', A, 'Enter');
+    await onMatch();
+    await top();
+    await chooseInLine(page, mod, 'breakwater', A, 'Tab');
+    await onMatch();
+    assert.equal(await cur(page), `h:${A}:202`);
   });
 });

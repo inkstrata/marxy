@@ -105,7 +105,7 @@ test('the file in front: a Places row, its tab, its crumb, the page\'s head and 
     const head = await rightClick(page, '[data-marxy-head="0"] .marxy-ktools');
     assert.equal(head.head, 'notes.md');
     assert.deepEqual(doOf(head), [], 'no Back or Forward with nowhere to go');
-    assert.deepEqual(shared(head), SAME);
+    assert.deepEqual(shared(head), [SAME[0], [...SAME[1], 'Print…'], ...SAME.slice(2)], 'the page itself can be printed');
     assert.deepEqual(head.groups.at(-1), ['Source'], 'the other of Read and Source');
     await runRow(page, 'Source');
     await page.waitForFunction(() => window.__marxyHandle.panes().focused.view.mode === 'source');

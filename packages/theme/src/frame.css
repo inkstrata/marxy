@@ -574,9 +574,19 @@ body[data-marxy-panel="over"] .marxy-panel, body[data-marxy-frame="folded"][data
 /* ---- Print (Export as PDF): the page in front alone, without the frame; for paper, ink on white ---- */
 @media print {
   :root[data-marxy-print] body { display: block !important; background: #fff; }
-  :root[data-marxy-print] :is(.marxy-rail, .marxy-drawer, .marxy-panel, .marxy-head, .marxy-mmap, .marxy-quiet, .marxy-carry, .marxy-charinfo, .marxy-export-scrim, .marxy-notice) { display: none !important; }
-  :root[data-marxy-print] .marxy-pane:not([data-marxy-print-pane]) { display: none !important; }
+  :root[data-marxy-print] :is(.marxy-rail, .marxy-drawer, .marxy-panel, .marxy-head, .marxy-mmap, .marxy-quiet, .marxy-carry, .marxy-charinfo, .marxy-export-scrim, .marxy-notice, .marxy-find-slot, .marxy-find-rects) { display: none !important; }
+  /* Of two panes, the one that prints has all of the sheet's width. */
+  :root[data-marxy-print] #marxy-main { display: block !important; height: auto !important; }
+  :root[data-marxy-print] :is(.marxy-divider, .marxy-pane:not([data-marxy-print-pane])) { display: none !important; }
   :root[data-marxy-print] .marxy-pane[data-marxy-print-pane] { display: block !important; overflow: visible !important; height: auto !important; }
+  /* A page a viewer draws scrolls in a box as high as the window: on paper it is as long as it is, without its bars. */
+  :root[data-marxy-print] .marxy-pane[data-marxy-print-pane] > .marxy-viewer-mount:not([hidden]) { position: static !important; }
+  :root[data-marxy-print] .marxy-pane[data-marxy-print-pane] > .marxy-viewer-mount,
+  :root[data-marxy-print] .marxy-viewer-mount :is(.marxy-office, .marxy-mailpage, .marxy-imgpage, .marxy-imgstage) { display: block !important; height: auto !important; overflow: visible !important; }
+  :root[data-marxy-print] :is(.marxy-foot, .marxy-imgbar, .marxy-imggrid) { display: none !important; }
+  /* A picture whole on one sheet, never enlarged, whatever its zoom in the window. */
+  :root[data-marxy-print] .marxy-imgbox { width: auto !important; height: auto !important; margin: 0; overflow: visible; box-shadow: none; background: none; }
+  :root[data-marxy-print] .marxy-imgpic { position: static; width: auto !important; height: auto !important; max-width: 100%; max-height: 95vh; }
   /* Every colour a theme can give, or a dark one's shows through on white (paper-colours.test.ts). Important, because a look
      writes its colours on the elements it paints (the window and each pane), and each language has its own under its scope.
      Code wears the default light theme's colours. What is content keeps its own: pictures, charts.
