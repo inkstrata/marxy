@@ -57,30 +57,31 @@ export function entryShell(shell: AppShell): AppShell {
   // A path that is not an entry passes through whole, its `inArchive` included: a preview's viewer wraps a shell that is
   // already an entry's shell, so the outer layer carries the inner one's call.
   const { fontFacts, fontGlyph, mediaFacts, mediaEnvelope } = shell;
+  // Async, each of them: an entry let go is an answer that fails, which its caller catches, and never a throw before one.
   const readers: Partial<AppShell> = {
     ...(fontFacts && {
-      fontFacts(path: string, given?: ArchiveEntryRef) {
+      async fontFacts(path: string, given?: ArchiveEntryRef) {
         if (!isArchiveEntry(path)) return fontFacts.call(shell, path, given);
         const { archive, at } = inArchive(path);
         return fontFacts.call(shell, archive, at);
       },
     }),
     ...(fontGlyph && {
-      fontGlyph(path: string, face: number, code: number, given?: ArchiveEntryRef) {
+      async fontGlyph(path: string, face: number, code: number, given?: ArchiveEntryRef) {
         if (!isArchiveEntry(path)) return fontGlyph.call(shell, path, face, code, given);
         const { archive, at } = inArchive(path);
         return fontGlyph.call(shell, archive, face, code, at);
       },
     }),
     ...(mediaFacts && {
-      mediaFacts(path: string, given?: ArchiveEntryRef) {
+      async mediaFacts(path: string, given?: ArchiveEntryRef) {
         if (!isArchiveEntry(path)) return mediaFacts.call(shell, path, given);
         const { archive, at } = inArchive(path);
         return mediaFacts.call(shell, archive, at);
       },
     }),
     ...(mediaEnvelope && {
-      mediaEnvelope(path: string, buckets: number, given?: ArchiveEntryRef) {
+      async mediaEnvelope(path: string, buckets: number, given?: ArchiveEntryRef) {
         if (!isArchiveEntry(path)) return mediaEnvelope.call(shell, path, buckets, given);
         const { archive, at } = inArchive(path);
         return mediaEnvelope.call(shell, archive, buckets, at);

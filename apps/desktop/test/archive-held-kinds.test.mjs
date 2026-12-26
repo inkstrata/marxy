@@ -111,6 +111,32 @@ test('a recording inside the archive opens as the media page: a player on a type
   });
 });
 
+test('a recording’s preview still being made when its page goes, and its entry is let go, ends quietly', async () => {
+  await withFrame({ files: FILES, open: [ZIP] }, async (page) => {
+    await page.waitForSelector('.marxy-atree');
+    // Its facts are held back until the archive's page has gone, and with it the entry its preview was made from.
+    await page.evaluate(() => {
+      const { shell } = window.__marxyHandle;
+      const facts = shell.mediaFacts;
+      window.__asked = 0;
+      shell.mediaFacts = async (...args) => {
+        window.__asked++;
+        await new Promise((go) => (window.__letFactsGo = go));
+        return facts.apply(shell, args);
+      };
+    });
+    await page.click('.marxy-arow:has(.marxy-arch-name:text-is("bell-buoy.wav"))');
+    await page.waitForFunction(() => window.__asked === 1);
+    await page.evaluate(() => window.__marxyHandle.open('/r/README.md'));
+    await page.waitForFunction(() => document.querySelector('.marxy-article')?.textContent.includes('Here') && !document.querySelector('.marxy-atree'));
+    await page.evaluate(async () => {
+      window.__letFactsGo();
+      await new Promise((r) => setTimeout(r, 300));
+    });
+    // `withFrame` fails on an error nobody caught.
+  });
+});
+
 test('a tar.gz inside the archive with zeros after it, or in two parts, lists whole; one that is cut says so', async () => {
   const PACKED = '/r/archives/packed.zip';
   const entry = (name, body) => {
