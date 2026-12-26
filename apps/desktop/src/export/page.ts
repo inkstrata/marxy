@@ -2,11 +2,12 @@
 // is, with folded sections left folded or opened and the reader's notes set in the margin; the colours worn or plain; and
 // PDF as the system's print of the pane with those same choices. Nothing here writes a file.
 import { htmlFromRange } from '../selection/copy-html.ts';
+import { copyOfRows, saidLeftOut } from '../selection/copy-rows.ts';
 import { textFromRange } from '../selection/copy-text.ts';
 import { isLightVariant } from '../source/page-scheme.ts';
 import { PAPER, type ExportColourSet } from './build.ts';
-import { linesViewIn, type LinesView } from '../view/reading-lines.ts';
-import { rowsViewIn, type RowsView } from '../view/reading-rows.ts';
+import { everyRowIn, rowsStill } from '../view/every-row.ts';
+import { standForPaper } from '../view/paper-rows.ts';
 import { fitToSheet, paperRules, sheetWidth } from './on-paper.ts';
 
 export type Folds = 'shown' | 'open';
@@ -88,6 +89,17 @@ export function withIdPrefix(html: string, prefix: string): string {
   return html.replace(/<[^<>]*>/g, (tag) => tag.replace(/(\sid="|\shref="#)([^"]+)"/g, (_m, head: string, value: string) => `${head}${prefix}${value}"`));
 }
 
+interface Placed {
+  readonly text: string;
+  readonly address: string | undefined;
+  readonly l0: number;
+}
+/** Each note with its line: a note by address is on the line its address opens with (`:12#col`), else on none, and goes at the page's end. */
+const placed = (notes: PartOptions['notes']): Placed[] =>
+  (notes ?? []).map((n) => ({ text: n.text, address: n.address, l0: n.address === undefined ? n.l0 : Number(/^:(\d+)/.exec(n.address)?.[1] ?? 0) - 1 }));
+const aside = (n: Placed): string => `<aside>${esc(n.text)}</aside>`;
+const addressed = (n: Placed): string => `<aside><code>${esc(n.address ?? '')}</code> ${esc(n.text)}</aside>`;
+
 /** The page's markup for the whole or a part, sanitised; folded sections as shown or open; notes as asides after their block. */
 export function partHtml(article: HTMLElement, o: PartOptions): string {
   const out: string[] = [];
@@ -96,8 +108,7 @@ export function partHtml(article: HTMLElement, o: PartOptions): string {
     if (folded) out.push(`<p><em>Folded: ${plural(folded, 'part', 'parts')} not shown.</em></p>`);
     folded = 0;
   };
-  // A note by address is on the line its address opens with (`:12#col`), else on no line: those go at the page's end.
-  const notes = (o.notes ?? []).map((n) => ({ text: n.text, address: n.address, l0: n.address === undefined ? n.l0 : Number(/^:(\d+)/.exec(n.address)?.[1] ?? 0) - 1 }));
+  const notes = placed(o.notes);
   const tops = topBlocks(article);
   for (let t = 0; t < tops.length; t++) {
     const el = tops[t]!;
@@ -144,12 +155,12 @@ export function partHtml(article: HTMLElement, o: PartOptions): string {
     for (let i = 0; i < notes.length; i++) {
       const n = notes[i]!;
       if (n.l0 < first || n.l0 > last) continue;
-      out.push(`<aside>${esc(n.text)}</aside>`);
+      out.push(aside(n));
       notes.splice(i--, 1);
     }
   }
   say();
-  if (!o.range) for (const n of notes) if (n.l0 < 0) out.push(`<aside><code>${esc(n.address ?? '')}</code> ${esc(n.text)}</aside>`);
+  if (!o.range) for (const n of notes) if (n.l0 < 0) out.push(addressed(n));
   return out.join('\n');
 }
 
@@ -175,6 +186,30 @@ export function partText(article: HTMLElement, range: { readonly start: number; 
   return text.endsWith('\n') ? text : `${text}\n`;
 }
 
+/**
+ * The whole page's markup, or a part's, with every row of a page that keeps only the ones near the screen. A note on a
+ * line is set under it; one on a line the level hides is left out with it, as a note on a folded part is.
+ */
+export async function pageHtml(article: HTMLElement, o: PartOptions, signal?: AbortSignal): Promise<string> {
+  if (o.range) return partHtml(article, o);
+  const every = everyRowIn(article);
+  if (!every) return [partHtml(article, o), ...saidLeftOut(article).map((t) => `<p>${esc(t)}</p>`)].join('\n');
+  const notes = placed(o.notes);
+  const on = notes.filter((n) => n.l0 >= 0);
+  const after = new Map<number, string>();
+  if (every.unit === 'line') for (const n of on) after.set(n.l0, (after.get(n.l0) ?? '') + aside(n));
+  const { html } = await copyOfRows(every, 'html', { after, signal });
+  return [html, ...(every.unit === 'row' ? on.map(aside) : []), ...notes.filter((n) => n.l0 < 0).map(addressed)].join('\n');
+}
+
+/** The whole page's words, or a part's, with every row of a page that keeps only the ones near the screen. */
+export async function pageWords(article: HTMLElement, range: PartOptions['range'], folds: Folds = 'shown', signal?: AbortSignal): Promise<string> {
+  if (range) return partText(article, range, folds);
+  const every = everyRowIn(article);
+  if (every) return `${(await copyOfRows(every, 'text', { signal })).text}\n`;
+  return [partText(article, null, folds), ...saidLeftOut(article).map((t) => `${t}\n`)].join('');
+}
+
 /** The colours the page wears now, from the theme's tokens. */
 export function lookColours(article: HTMLElement): ExportColourSet {
   const root = getComputedStyle(document.documentElement);
@@ -190,19 +225,9 @@ export function lookColours(article: HTMLElement): ExportColourSet {
   };
 }
 
-/**
- * Resolves when the page `view` shows is wholly in it and every row or line of it is known and in the order asked for, so
- * a print can take them all. A file written again meanwhile has its page set anew, and that one's rows are waited for.
- */
-export async function pageStill(view: { contentComplete(): Promise<void>; readonly host: { readonly article: HTMLElement } }): Promise<void> {
-  const rowsNow = (): RowsView | LinesView | null => rowsViewIn(view.host.article) ?? linesViewIn(view.host.article);
-  let waited: RowsView | LinesView | null;
-  do {
-    await view.contentComplete();
-    waited = rowsNow();
-    await waited?.still();
-  } while (rowsNow() !== waited);
-}
+/** Resolves when the page `view` shows is wholly in it and every row or line of it is known, so all of it can be taken. */
+export const pageStill = (view: { contentComplete(): Promise<void>; readonly host: { readonly article: HTMLElement } }): Promise<void> =>
+  rowsStill(view.host.article, () => view.contentComplete());
 
 export interface PrintChoices {
   readonly colours: 'paper' | 'look';
@@ -252,7 +277,8 @@ export function printPane(pane: { readonly host: HTMLElement; readonly article: 
   if (!c.notes) rules.push(`@media print { ${scope} .marxy-mnote { display: none !important; } }`);
   // What the page draws as it scrolls is all drawn for the sheet, and let go when the print is over. Such a page has no
   // cursor, so it is never printed in part.
-  const letGo = pane.article.hidden ? null : (rowsViewIn(pane.article) ?? linesViewIn(pane.article))?.toPaper();
+  const every = pane.article.hidden ? null : everyRowIn(pane.article);
+  const letGo = every && standForPaper(every);
   let out: HTMLElement[] = [];
   if (c.range) {
     out = topBlocks(pane.article).filter((el) => {

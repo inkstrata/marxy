@@ -477,6 +477,21 @@ function headingsIn(blocks: readonly Node[], by = 0): string[] {
   return out;
 }
 
+test('a reparse equals the whole parse where labels, blanks in them and titles in brackets follow on each other', () => {
+  const marks = ['[', ']', '![', '![^a]', '![x', '[^a]', '[a]', '[a\tb]', '[ a \t b ]', '\t\t', ' (c ', '](b (c ', '[a](b (c ', '(c) )', ')', '\\', ' ', '\n', 'word '];
+  const next = random(411);
+  let region = 0;
+  for (let seed = 0; seed < SEEDS; seed++) {
+    let text = '[a b]: u\n[a]: v\n\n[^a]: n\n\n';
+    for (let paragraph = 0; paragraph < 12; paragraph++) {
+      for (let k = 2 + Math.floor(next() * 14); k > 0; k--) text += marks[Math.floor(next() * marks.length)]!;
+      text += '.\n\n';
+    }
+    region += check('marks', encode(text), 12, seed, marks).region;
+  }
+  assert.ok(region > SEEDS * 6, `${region} regions of ${SEEDS * 12}`);
+});
+
 test('the blocks a change replaces give the headings of the whole parse, definitions typed or not', () => {
   const next = random(97);
   let told = 0;

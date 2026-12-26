@@ -23,9 +23,8 @@ import {
 import type { Pace } from '@marxy/core/src/data/table-view.ts';
 import { scanHeadings, type ScannedHeadings } from '@marxy/core/src/reading/heading-scan.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
-import { firstOf } from '@marxy/core';
 import type { ViewerFind } from '../viewers/types.ts';
-import { markupFor, standForPaper } from './paper-rows.ts';
+import type { EveryRow } from './every-row.ts';
 import type { NearNames } from '../names/marks.ts';
 import { tellLineNames } from '../names/written.ts';
 
@@ -74,11 +73,8 @@ export interface LinesView {
   cancel(): void;
   /** Resolves when no change of level is under way: the lines are the ones the reader asked for. */
   still(): Promise<void>;
-  /**
-   * The view's lines drawn for paper in place of the ones near the screen, until the function returned
-   * is called; null when no line is kept.
-   */
-  toPaper(): (() => void) | null;
+  /** Every line the view keeps, as it is now; null when it keeps none. */
+  every(): EveryRow | null;
   /** Find over every line the view keeps. */
   readonly find: ViewerFind;
   destroy(): void;
@@ -592,13 +588,12 @@ export function mountLines(o: LinesOptions): LinesView {
     draw(true, scrollForLine(heights, viewOfByte(byte), vh, rowPx, readingLine(vh)));
   }
 
-  function toPaper(): (() => void) | null {
-    const all = viewCount();
-    if (all === 0) return null;
-    const { html, drawn: shown } = markupFor(all, (k) => lineHtml(lines, lineAtView(k)));
-    const made = document.createElement('template');
-    made.innerHTML = html;
-    return standForPaper(body, made.content, body, shown < all ? firstOf(shown, 'line', all) : '');
+  function every(): EveryRow | null {
+    const count = viewCount();
+    if (count === 0) return null;
+    const now = order;
+    const lineOf = (k: number): number => (now ? now[k]! : k);
+    return { unit: 'line', stand: body, count, html: (k) => lineHtml(lines, lineOf(k)), lineOf };
   }
 
   const view: LinesView = {
@@ -612,7 +607,7 @@ export function mountLines(o: LinesOptions): LinesView {
     still: async () => {
       for (let pass: unknown; pass !== levelling; ) await (pass = levelling);
     },
-    toPaper,
+    every,
     find,
     destroy() {
       if (!destroyed) {
