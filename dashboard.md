@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 17:01 PT. Week of 2026-12-11.
+Updated Dec 25, 17:31 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,9 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1219 fix(settings): Settings and Look show what the files say, and never write over an edit made there
+- #1221 fix(export): a long table or a big log is exported and copied whole, not only the rows drawn
+- #1220 perf(parse): labels, titles in brackets and definitions parse in time in proportion to the text
 - #1216 perf(view): an edit, its undo and a reload work over the blocks they touch
 - #1217 fix(sheets): text cells show in their number format, and dates, elapsed time and spaced digits as Excel has them
 - #1214 fix(position): a file changed on disk while it was away opens at the text the reader left
@@ -214,7 +217,7 @@ none
 
 ## Health
 - main CI: pending, 1m ago
-- windows: ok, verify ok, 11h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
+- windows: ok, verify ok, 12h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 6d ago
