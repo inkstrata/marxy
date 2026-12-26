@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 26, 08:51 PT. Week of 2026-12-11.
+Updated Dec 26, 09:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261226-0030: 1 opened, 0 repaired, stopped: queue empty after one top-up piece (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-26-night.md))
@@ -195,7 +195,6 @@ none
 - #1095 fix(keys): on a Mac, Control with a letter no longer runs the page's bare key
 - #1090 feat(kits): every kit says when it cannot act on the focused tab
 - #1076 fix(explorer): going into a folder is a step of Back, and Back keeps cursor and hidden names
-- #1079 fix(keys): show no Mac-only chord off a Mac
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
@@ -207,7 +206,7 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is older than the weekly reset; plan intake is for an older head
 
 ## Health
-- main CI: success, 7h ago
+- main CI: success, 8h ago
 - windows: ok, verify failed, 3h ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
 - macos: ok, 6d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
