@@ -121,8 +121,7 @@ test('a link or an image inside the address of one that fails at its title is st
   const texts = ['[a](<x [b](c (y)) w> (t) z', 'see [a](<x [i](p.png (y)) w> (t) z end', 'see [a](<x ![i](p.png (y)) w> (t) z end', '[a](<x [b](c (y)) w> (t', '[a](<x [b](c (y) w> (t) [d](e (f)) z'];
   for (const text of texts) assert.equal(tree(text, bounded), tree(text, [gfm()]), text);
   sameAsStock(['[a](<x ', '[b](c (y))', '![i](p (y))', ' w> ', '(t)', ' (t', ')', '](<', '>', '\n', '\\', ' z '], 3000, 20, ['']);
-  const paragraph = parseMarkdown(texts[0]!).children[0] as Extract<Block, { children: Inline[] }>;
-  assert.ok(paragraph.children.some((child) => child.type === 'link'), 'the link in the address is a link');
+  assert.match(tree(texts[0]!, bounded), /"type":"link","title":"y","url":"c"/, 'the link in the address is a link');
 });
 
 test('comments, CDATA, declarations and instructions parse to the same tree as stock micromark', () => {
