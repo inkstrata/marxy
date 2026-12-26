@@ -29,8 +29,6 @@ export interface WalkOptions {
    * list still wins over everything.
    */
   readonly extraRules?: readonly IgnoreRule[];
-  /** The rules of the repository the root lies in, from the folders above it: the weakest of all. */
-  readonly above?: readonly IgnoreRule[];
   /**
    * Filled with each folder the ignore rules or the deny globs left out, outermost only (nothing is listed under
    * one), so the tree watch can leave the same folders out. Folders the built-in deny list skips are not added:
@@ -44,7 +42,7 @@ export interface WalkOptions {
  * the deny list), even when a `.gitignore` tries to un-ignore them.
  */
 export function collectFiles(root: string, reader: DirectoryReader, options: WalkOptions = {}): IndexCandidate[] {
-  const rules: IgnoreRule[] = [...(options.above ?? [])];
+  const rules: IgnoreRule[] = [];
   loadIgnore(reader, root, '', rules);
   const extra = options.extraRules ?? [];
   const denied = (rel: string, isDir: boolean) =>

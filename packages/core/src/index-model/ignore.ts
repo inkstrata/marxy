@@ -19,21 +19,18 @@ export interface IgnoreRule {
   readonly anchored: boolean;
   readonly pattern: string;
   readonly baseDir: string;
-  /** For a rule from a folder above the index root: the root's own path from that folder, with a slash after it. */
-  readonly above?: string;
   readonly regex: RegExp;
 }
 
 /**
  * Parse gitignore syntax. `baseDir` is the directory of the ignore file, relative to the
- * index root, so a nested `.gitignore` only applies under itself. `above` is given instead for a file above that root: the
- * root's path from its folder. Such a rule is asked of what lies in the root, never of the root itself, which the reader chose.
+ * index root, so a nested `.gitignore` only applies under itself.
  */
-export function parseIgnore(text: string, baseDir = '', above = ''): IgnoreRule[] {
+export function parseIgnore(text: string, baseDir = ''): IgnoreRule[] {
   const rules: IgnoreRule[] = [];
   for (const raw of lfLinesOf(text)) {
     const parsed = parseLine(raw, baseDir);
-    if (parsed) rules.push(above === '' ? parsed : { ...parsed, above: `${above}/` });
+    if (parsed) rules.push(parsed);
   }
   return rules;
 }
@@ -62,7 +59,7 @@ function lastMatch(relativePath: string, isDir: boolean, rules: readonly IgnoreR
   for (const rule of rules) {
     if (rule.directoryOnly && !isDir) continue;
     if (!underBase(relativePath, rule.baseDir)) continue;
-    if (rule.regex.test(rule.above === undefined ? relativePath : rule.above + relativePath)) status = !rule.negated;
+    if (rule.regex.test(relativePath)) status = !rule.negated;
   }
   return status;
 }

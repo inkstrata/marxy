@@ -2,6 +2,7 @@
 // their places to one another, so a link from one to another works as it does here; what does not is said before the bundle
 // is built, and in its manifest. Pure: paths and links in, places and words out.
 import { basename, collapsePath } from '@marxy/core';
+import { DEVICE } from '../names/link-target.ts';
 import { MANIFEST, relativeTo } from './model.ts';
 import type { Led, Lands, NoFile } from './pointed.ts';
 import { uniquePaths } from './zip.ts';
@@ -75,7 +76,7 @@ export interface LayoutAsk {
 const composed = (path: string): string => path.normalize('NFC');
 
 /** Names Windows changes or refuses when it unpacks them. */
-const windowsKeeps = (name: string): boolean => name === '.' || name === '..' || !/[<>:"\\|?*\x00-\x1f]|[. ]$/.test(name);
+const windowsKeeps = (name: string): boolean => name === '.' || name === '..' || (!/[<>:"\\|?*\x00-\x1f]|[. ]$/.test(name) && !DEVICE.test(name));
 
 /**
  * Where each file lies in the bundle: as the files lie here, spelled as on this disk, unless more links work with every

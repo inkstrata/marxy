@@ -291,7 +291,7 @@ Paths compare with one separator, without the `\\?\` prefix, and in one case on 
 
 | Command | Must be in |
 | --- | --- |
-| `read_file`, `read_head`, `image_size`, `file_origin` | **Read**: a file opened, or inside a folder, root, picked folder or Marxy's folder (dot files too); plus `<dir>/.git` and `<dir>/.git/HEAD` for the nearest repository above an opened file or a place, so the index can find it, and that repository's `.git/info/exclude` and the `.gitignore` files from its top down to the file or place, so the index lists what git would. No other file of `.git` (its `config` least of all), and nothing where no repository is above |
+| `read_file`, `read_head`, `image_size`, `file_origin` | **Read**: a file opened, or inside a folder, root, picked folder or Marxy's folder (dot files too); plus `<dir>/.git` and `<dir>/.git/HEAD` for the nearest repository above an opened file or a place, so the index can find it |
 | `detect_files` | Read; a path outside answers null |
 | `search_content` | each root Read, and each file held for Read before it is opened (a root admitted only as a repository probe lends nothing below it); a file must also lie under a kept root, below no denied folder and through no link, and is opened without blocking and judged by its handle; files under no kept root are skipped |
 | `real_path`, `stat_file` | **List**: Read, or any folder above an opened file or a place (the breadcrumbs), or a browsed folder and what lies directly in it |
@@ -425,7 +425,7 @@ request (`decode_text`).
 - A folder watch rescans the folder on each signal and every 2 s, diffing a snapshot of its regular
   files. After a scan the watch rests three times as long as the scan took (at most 5 s) and folds what signals in the rest into one scan (in a folder that scans slowly, a save by another program can show up to about 5 s plus one scan late), so a busy writer in a folder of 50,000 files does not hold a core; a small folder rests for milliseconds. A scan lists each folder once; on Windows that one listing also gives each file's id, size and write time, and only a reparse point (a link, a junction, a cloud placeholder) is asked of the file itself. A tree watch gathers events for 50 ms, re-examines only the reported paths, rescans when the
   OS reports lost events, reconciles quietly every 60 s, and stops with a refusal past 200,000 files.
-- A tree watch is also given the folders the index walk left out through git's rules, a `.ignore` or a deny glob
+- A tree watch is also given the folders the index walk left out through a `.gitignore`, a `.ignore`, the root's `.git/info/exclude` or a deny glob
   (`ignore` on `watch_root`, replaced by `watch_ignore`): they are not listed, counted or reported, and only folders
   inside the watched root count. A walk that finds the rules changed sends the new list; a folder that stops being left
   out is read again and its files reported created. A folder is left out only when every root the tree holds left it out.

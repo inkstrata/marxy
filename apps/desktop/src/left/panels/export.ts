@@ -282,10 +282,13 @@ function lookAtBundle(ctx: Ctx, ticked: readonly string[]): NonNullable<ExportSt
   return look;
 }
 
-/** What the reader said of the files that may hold secrets among `ticked`: another choice of files is asked about anew. */
+/**
+ * What the reader said of the files that may hold secrets among `ticked`. For another choice of files, one let in is asked
+ * about anew, and one kept out stays out.
+ */
 function saidOf(st: ExportState, ticked: readonly string[]): Map<string, boolean> {
   const of = ticked.join('\n');
-  if (st.secrets.of !== of) st.secrets = { of, said: new Map() };
+  if (st.secrets.of !== of) st.secrets = { of, said: new Map([...st.secrets.said].filter(([, goes]) => !goes)) };
   return st.secrets.said;
 }
 

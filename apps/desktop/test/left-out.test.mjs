@@ -298,6 +298,18 @@ test('Before Build: a linked file that may hold secrets is named and stays out u
     await tick(page, PLAN);
     await show(page, 'export');
     await page.waitForFunction(() => { const r = document.querySelector('.marxy-drawer [data-marxy-left-row="x:/r/plans/.env"]'); return r && !r.querySelector('.marxy-l-ck.marxy-l-on'); });
+    // Ticked in Places it goes in; taken out here it stays out, whatever else is ticked later.
+    const env = (on) => page.waitForFunction((want) => { const r = document.querySelector('.marxy-drawer [data-marxy-left-row="x:/r/plans/.env"]'); return r && r.innerText.includes('You ticked it') && !!r.querySelector('.marxy-l-ck.marxy-l-on') === want; }, on);
+    await tick(page, '/r/plans/.env');
+    await show(page, 'export');
+    await env(true);
+    await click(page, 'x:/r/plans/.env');
+    await env(false);
+    await tick(page, VEND);
+    await show(page, 'export');
+    await page.waitForFunction(() => document.querySelector('.marxy-drawer [data-marxy-left-row="w:ticked"]').innerText.includes('4 ·'));
+    await looked(page);
+    await env(false);
   });
 });
 

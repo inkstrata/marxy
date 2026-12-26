@@ -67,20 +67,20 @@ test('each link that will not work once unpacked is said, with why; those that w
   const text = [
     '# Index\n\n<a id="own"></a>\n',
     '[ok](plan.md) [ok](plan.md#the-parts) [ok](plan.md:3) [ok](plan.md#L3) [ok](plan.md#raw) [ok](#index) [ok](#own) [ok](#top) [ok](img/) [ok](my%20notes.md) ![ok](img/a.png) [ok](https://x.y/z.md) [ok](mailto:a@b.c) [ok](//host/x)',
-    '[x](gone.md) [x](ignored.md) [x](../../out.md) [x](same.md) [x](../lib/) [x](/notes/plan.md) [x](only.md) [x](plan.md#no-such) [x](#nowhere) [x](what%3F.md) ![x](img/gone.png)',
+    '[x](gone.md) [x](ignored.md) [x](../../out.md) [x](same.md) [x](../lib/) [x](/notes/plan.md) [x](only.md) [x](plan.md#no-such) [x](#nowhere) [x](what%3F.md) [x](aux.md) ![x](img/gone.png)',
   ].join('\n');
-  const files = { [DOC]: text, '/r/notes/plan.md': '# Plan\n\n## The parts\n\n<h2 id="raw">Raw</h2>\n', '/r/notes/my notes.md': 'x', '/r/notes/img/a.png': 'x', '/r/a/same.md': 'x', '/r/b/same.md': 'x', '/r/lib/x.ts': 'x', '/r/notes/deep/only.md': 'x', '/r/notes/what?.md': 'x' };
+  const files = { [DOC]: text, '/r/notes/plan.md': '# Plan\n\n## The parts\n\n<h2 id="raw">Raw</h2>\n', '/r/notes/my notes.md': 'x', '/r/notes/img/a.png': 'x', '/r/a/same.md': 'x', '/r/b/same.md': 'x', '/r/lib/x.ts': 'x', '/r/notes/deep/only.md': 'x', '/r/notes/what?.md': 'x', '/r/notes/aux.md': 'x' };
   const at = repo(files, { unlisted: { '/r/notes/ignored.md': 'x' } });
   const { goes } = await at([DOC], true);
   assert.deepEqual(why(goes), {
     'gone.md': 'missing', 'ignored.md': 'unlisted', '../../out.md': 'outside', 'same.md': 'several', '../lib/': 'folder', '/notes/plan.md': 'top',
-    'only.md': 'name', 'plan.md#no-such': 'place', '#nowhere': 'place', 'what%3F.md': 'windows', 'img/gone.png': 'missing',
+    'only.md': 'name', 'plan.md#no-such': 'place', '#nowhere': 'place', 'what%3F.md': 'windows', 'aux.md': 'windows', 'img/gone.png': 'missing',
   });
   const words = brokenWords(goes.layout.broken, goes.layout.at).join('\n');
   assert.match(words, /- In notes\/index\.md: `gone\.md` leads to nothing on this computer either/);
-  assert.equal(words.split('\n').length, 11);
+  assert.equal(words.split('\n').length, 12);
   // Left out by the reader's choice, each link to one is said too.
-  assert.deepEqual(Object.entries(why((await at([DOC], false)).goes)).filter(([, w]) => w === 'left').map(([l]) => l).sort(), ['/notes/plan.md', 'img/a.png', 'my%20notes.md', 'only.md', 'plan.md', 'plan.md#L3', 'plan.md#no-such', 'plan.md#raw', 'plan.md#the-parts', 'plan.md:3', 'what%3F.md']);
+  assert.deepEqual(Object.entries(why((await at([DOC], false)).goes)).filter(([, w]) => w === 'left').map(([l]) => l).sort(), ['/notes/plan.md', 'aux.md', 'img/a.png', 'my%20notes.md', 'only.md', 'plan.md', 'plan.md#L3', 'plan.md#no-such', 'plan.md#raw', 'plan.md#the-parts', 'plan.md:3', 'what%3F.md']);
 });
 
 test('a file from outside the ticked files’ folder keeps its folders, so the link to it works', async () => {

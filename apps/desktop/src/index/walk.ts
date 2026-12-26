@@ -20,7 +20,7 @@ import { isIgnored } from '@marxy/core/src/index-model/ignore.ts';
 import { noteContent, wantsContent, type ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { derivesTranscript } from '@marxy/core';
 import { textOfHead } from '../document/encoding.ts';
-import { basename, dirname, joinPath, normalizePath, pathUnder, relativePath } from '@marxy/core/src/index-model/paths.ts';
+import { basename, dirname, joinPath, normalizePath, relativePath } from '@marxy/core/src/index-model/paths.ts';
 
 /** Shell surface the index walk needs (`readDir`, byte reads for headings). */
 export interface IndexLoadShell {
@@ -40,17 +40,17 @@ const HEAD_READS_AT_ONCE = 16;
 /** The most heads one walk reads for content detection: a folder of thousands of extension-less files is classified by name past it. */
 const DETECT_CAP = 2_000;
 
-/** How far below a root a checkout is looked for: a worktree beside others, or under `.claude/worktrees/<name>`. */
-export const CHECKOUT_PROBE_DEPTH = 3;
+/** The most of an ignore file that is read, which is also the most of a head the shell gives: its rules past that are not known. */
+export const IGNORE_READ_BYTES = 256 * 1024;
 
 export interface IndexWalk {
   readonly entries: readonly IndexEntry[];
   readonly notice?: IndexNotice;
-  /** Shell calls this walk made (`readDir` and `readFile`; root detection is not counted). */
+  /** Shell calls this walk made (`readDir`, `readFile` and `readHead`, refused ones too; root detection is not counted). */
   readonly calls: number;
   /**
-   * The ignore rules of what is in the root, as this walk read them (its own files' and those of the repository it lies
-   * in), so a watch event can be judged by the same rules without walking again. Empty on a disabled walk.
+   * The root's own ignore rules (`IGNORE_SOURCES`) as this walk read them, so a watch event can be judged by the same rules
+   * without walking again. Empty on a disabled walk.
    */
   readonly ignoreRules: readonly IgnoreRule[];
   /** The walk stopped at its directory budget: how many folders it listed before it did. */
@@ -122,12 +122,10 @@ export async function walkRoot(
       return shell.readHead(path, maxBytes);
     },
   };
-  const top = await repositoryAbove(shell, root);
-  const above = ignoreRulesFrom(root, await ignoreFilesAbove(shell, root, top));
-  const { reader, ignoreTexts, stoppedAt, skipped } = await prefetchDirectoryReader(counted, shell, root, top, deny, limits);
+  const { reader, ignoreTexts, stoppedAt, skipped } = await prefetchDirectoryReader(counted, root, deny, limits);
   limits.signal?.throwIfAborted();
   const ignoredDirs: string[] = [];
-  const candidates = collectFiles(root, reader, { extraRules: deny, above, ignoredDirs });
+  const candidates = collectFiles(root, reader, { extraRules: deny, ignoredDirs });
   await detectContent(shell, candidates.map((c) => c.path));
   const reusable = new Map<string, IndexEntry>();
   if (previous && previous.root === root) {
@@ -166,7 +164,7 @@ export async function walkRoot(
     const kept = reusable.get(entry.path);
     return kept ? { ...entry, title: kept.title, headings: kept.headings } : entry;
   });
-  return { entries, notice: built.notice, calls, ignoreRules: [...above, ...ignoreRulesFrom(root, ignoreTexts)], stoppedAt, skipped, ignoredDirs };
+  return { entries, notice: built.notice, calls, ignoreRules: ignoreRulesFrom(root, ignoreTexts), stoppedAt, skipped, ignoredDirs };
 }
 
 /** `fn` over `items` with at most `limit` running at once; results in the order of `items`. */
@@ -233,40 +231,25 @@ async function pathHasGit(shell: IndexLoadShell, dir: string): Promise<boolean> 
   }
 }
 
-/** The top of the repository `root` lies in, itself or a folder above it; null when it is in none. */
-async function repositoryAbove(shell: IndexLoadShell, root: string): Promise<string | null> {
-  for (let dir = normalizePath(root); ; dir = dirname(dir)) {
-    if (await pathHasGit(shell, dir)) return dir;
-    if (dirname(dir) === dir) return null;
+/** An ignore file's text, one cut short up to its last whole line; undefined where there is none to read, or the shell refuses it. */
+async function ignoreText(shell: IndexLoadShell, path: string): Promise<string | undefined> {
+  try {
+    const bytes = await shell.readHead(path, IGNORE_READ_BYTES);
+    return new TextDecoder().decode(bytes.length < IGNORE_READ_BYTES ? bytes : bytes.subarray(0, bytes.lastIndexOf(0x0a) + 1));
+  } catch {
+    return undefined;
   }
 }
-
-const textAt = (shell: IndexLoadShell, path: string): Promise<string | undefined> =>
-  shell.readFile(path).then((bytes) => new TextDecoder().decode(bytes), () => undefined);
 
 /**
  * The `info/exclude` of the checkout at `dir`: what its owner leaves out here alone. A worktree has its repository's, read
- * only where the reader's places reach it. Undefined where there is none.
+ * only where the reader's places reach it. Undefined where there is none. Three reads at most.
  */
 async function gitExclude(shell: IndexLoadShell, dir: string): Promise<string | undefined> {
-  const [own, link] = await Promise.all([textAt(shell, joinPath(dir, '.git/info/exclude')), textAt(shell, joinPath(dir, '.git'))]);
+  const own = await ignoreText(shell, joinPath(dir, '.git/info/exclude'));
   if (own !== undefined) return own;
-  return link === undefined ? undefined : textAt(shell, `${gitGroupKey(dir, link)}/info/exclude`);
-}
-
-/** What the repository whose top is `top` leaves out in `root`, below it: its `info/exclude` and the `.gitignore` of each folder down to `root`. */
-async function ignoreFilesAbove(shell: IndexLoadShell, root: string, top: string | null): Promise<Map<string, string>> {
-  const texts = new Map<string, string>();
-  const start = normalizePath(root);
-  if (top === null || top === start) return texts;
-  const exclude = await gitExclude(shell, top);
-  if (exclude !== undefined) texts.set(joinPath(top, '.git/info/exclude'), exclude);
-  for (let dir = dirname(start); ; dir = dirname(dir)) {
-    const path = joinPath(dir, '.gitignore');
-    const text = await textAt(shell, path);
-    if (text !== undefined) texts.set(path, text);
-    if (dir === top) return texts;
-  }
+  const link = await ignoreText(shell, joinPath(dir, '.git'));
+  return link === undefined ? undefined : ignoreText(shell, `${gitGroupKey(dir, link)}/info/exclude`);
 }
 
 async function pathIsDirectory(shell: IndexLoadShell, path: string): Promise<boolean> {
@@ -279,9 +262,7 @@ async function pathIsDirectory(shell: IndexLoadShell, path: string): Promise<boo
 
 async function prefetchDirectoryReader(
   shell: IndexLoadShell,
-  probe: IndexLoadShell,
   root: string,
-  top: string | null,
   deny: readonly IgnoreRule[] = [],
   limits: WalkLimits = {},
 ): Promise<{ reader: DirectoryReader; ignoreTexts: ReadonlyMap<string, string>; stoppedAt?: number; skipped: string[] }> {
@@ -292,11 +273,9 @@ async function prefetchDirectoryReader(
   const queue: string[] = [normalizePath(root)];
   let stoppedAt: number | undefined;
   const skipped: string[] = [];
-  const start = normalizePath(root);
-  // No listing shows a `.git`, so it is asked for: at the root of a checkout, or, in a folder of projects, at each folder
-  // near the top. Inside a repository, git asks no other's rules.
-  const mayBeCheckout = (dir: string): boolean =>
-    top === start ? dir === start : top === null && (pathUnder(start, dir) ?? '').split('/').length <= CHECKOUT_PROBE_DEPTH;
+  // No listing shows a `.git`, and asking every folder for one would cost as much as the walk: only the root is asked.
+  const exclude = await gitExclude(shell, normalizePath(root));
+  if (exclude !== undefined) textCache.set(joinPath(root, '.git/info/exclude'), exclude);
 
   for (let at = 0; at < queue.length; at++) {
     limits.signal?.throwIfAborted();
@@ -320,15 +299,11 @@ async function prefetchDirectoryReader(
       });
     }
     dirCache.set(key, entries);
-    if (mayBeCheckout(key)) {
-      const exclude = await gitExclude(probe, key);
-      if (exclude !== undefined) textCache.set(joinPath(key, '.git/info/exclude'), exclude);
-    }
     // Read an ignore file only where this listing shows one.
     for (const entry of entries) {
       if (entry.isDir || !isIgnoreFile(entry.name)) continue;
       // One that cannot be read counts as absent.
-      const text = await textAt(shell, entry.path);
+      const text = await ignoreText(shell, entry.path);
       if (text !== undefined) textCache.set(entry.path, text);
     }
     for (const entry of entries) {

@@ -515,53 +515,6 @@ fn a_repository_probe_stops_at_the_nearest_repository() {
     );
 }
 
-#[test]
-fn what_a_repository_leaves_out_is_read_from_its_top_down_to_a_place_and_nowhere_else() {
-    let t = Tree::new("ignore-above");
-    let sep = std::path::MAIN_SEPARATOR;
-    for dir in ["repo/.git/info", "repo/docs/plans", "repo/other"] {
-        fs::create_dir_all(t.0.join(dir)).unwrap();
-    }
-    fs::write(t.0.join("repo/.git/HEAD"), b"ref: refs/heads/main\n").unwrap();
-    for file in [
-        ".gitignore",
-        "repo/.git/info/exclude",
-        "repo/.git/info/attributes",
-        "repo/.gitignore",
-        "repo/.ignore",
-        "repo/docs/.gitignore",
-        "repo/other/.gitignore",
-        "repo/docs/plans/a.md",
-    ] {
-        fs::write(t.0.join(file), b"x\n").unwrap();
-    }
-    let set = RwLock::new(OpenedSet::default());
-    open_file(&set, &t.s("repo/docs/plans/a.md"));
-    for held in [
-        "repo/.gitignore".to_string(),
-        "repo/docs/.gitignore".to_string(),
-        format!("repo{sep}.git{sep}info{sep}exclude"),
-    ] {
-        assert_eq!(read_file_in(&set, &t.s(&held)).unwrap(), b"x\n", "{held}");
-        assert_eq!(code(check(&set, &t.s(&held), Need::Write)), "outside");
-    }
-    // Above the repository, beside the way down, another name, or a repository's other files.
-    for out in [
-        ".gitignore".to_string(),
-        "repo/other/.gitignore".to_string(),
-        "repo/.ignore".to_string(),
-        format!("repo{sep}.git{sep}info{sep}attributes"),
-    ] {
-        assert_eq!(code(read_file_in(&set, &t.s(&out))), "outside", "{out}");
-    }
-    // Where there is no repository a `.gitignore` above says nothing, and is not read.
-    fs::remove_dir_all(t.0.join("repo/.git")).unwrap();
-    assert_eq!(
-        code(read_file_in(&set, &t.s("repo/docs/.gitignore"))),
-        "outside"
-    );
-}
-
 /// Everything the set holds, to show a read added nothing.
 fn holding(set: &RwLock<OpenedSet>) -> String {
     format!("{:?}", set.read().unwrap())

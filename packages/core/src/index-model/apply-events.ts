@@ -93,23 +93,17 @@ function allowed(rel: string, rules: readonly IgnoreRule[], deny: readonly Ignor
 /**
  * A root's ignore rules from the ignore files a walk read, in the order `collectFiles` gathers them: a directory's rules
  * before any of its subdirectories', and in one directory by `IGNORE_SOURCES`, so the last matching rule wins as it does in
- * the walk. A file in a folder above the root gives the rules that hold for what is in the root.
+ * the walk.
  */
 export function ignoreRulesFrom(root: string, files: ReadonlyMap<string, string>): IgnoreRule[] {
-  const found: { dir: string; depth: number; order: number; rules: IgnoreRule[] }[] = [];
+  const found: { dir: string; depth: number; order: number; text: string }[] = [];
   for (const [path, text] of files) {
-    const at = normalizePath(path);
-    const order = IGNORE_SOURCES.findIndex((source) => at.endsWith(`/${source}`));
-    if (order === -1) continue;
-    const folder = at.slice(0, -IGNORE_SOURCES[order]!.length - 1) || '/';
-    const dir = pathUnder(root, folder);
-    const depth = dir ? dir.split('/').length : 0;
-    if (dir !== undefined) found.push({ dir, depth, order, rules: parseIgnore(text, dir) });
-    else {
-      const above = pathUnder(folder, root);
-      if (above) found.push({ dir: '', depth: -above.split('/').length, order, rules: parseIgnore(text, '', above) });
-    }
+    const rel = pathUnder(root, path);
+    const order = IGNORE_SOURCES.findIndex((source) => rel === source || rel?.endsWith(`/${source}`));
+    if (rel === undefined || order === -1) continue;
+    const dir = rel.slice(0, Math.max(0, rel.length - IGNORE_SOURCES[order]!.length - 1));
+    found.push({ dir, depth: dir === '' ? 0 : dir.split('/').length, order, text });
   }
   found.sort((a, b) => a.depth - b.depth || (a.dir < b.dir ? -1 : a.dir > b.dir ? 1 : 0) || a.order - b.order);
-  return found.flatMap((f) => f.rules);
+  return found.flatMap((f) => parseIgnore(f.text, f.dir));
 }
