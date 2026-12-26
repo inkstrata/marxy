@@ -14,12 +14,14 @@ import { createUntitledNamer, documentName, isUntitled } from '../document/untit
 import { isArchiveEntry } from '../document/entries.ts';
 import { onEncodingChoice } from '../document/encoding.ts';
 import { installVersionRecorder } from '../versions/recorder.ts';
+import { sameBytes } from '../versions/store.ts';
 import { createKeeper, type Keeper, type ScratchNames } from '../drafts/keeper.ts';
 import { offerDrafts, type Offer } from '../drafts/offer.ts';
 import { heldStores, onHeld, settle, storeToStage } from '../left/held.ts';
 import { hasUnsaved } from '../unsaved.ts';
 import { createSince, growsByNature, type SinceTracker } from '../since/since.ts';
 import { createMoved, type Moved } from '../files/moved.ts';
+import { createArrivals } from '../files/arrived.ts';
 import { createRenamesHeard, type RenamesHeard } from '../files/heard.ts';
 import { createSpelling, type Spelling } from '../files/spelling.ts';
 import { stillThere, type Where } from '../document/where.ts';
@@ -179,6 +181,13 @@ export function createPanes(deps: PanesDeps): AppPanes {
     },
   });
 
+  /** What came into the projects lately, to offer for a file that has gone. One a pane has already needs no offer. */
+  const arrivals = createArrivals({
+    index: deps.open.index,
+    holds: async (path, bytes) => sameBytes(await shell.peekFile(path), bytes),
+    shown: (path) => stores.held(path) !== null,
+  });
+
   /** The panes that show `store`, left to right: the views its one watch reloads. */
   const panesOver = (store: DocumentStore): Pane<AppPane>[] => (set?.panes ?? []).filter((pane) => pane.content.store() === store);
   const showing = (store: DocumentStore): AppPane[] => panesOver(store).map((pane) => pane.content);
@@ -241,6 +250,8 @@ export function createPanes(deps: PanesDeps): AppPanes {
       unseen: () => stores.markUnseen(store),
       adrift: () => drafts?.adrift(store),
       heard: (events) => void renames.hear(events),
+      followed: () => renames.hear([]),
+      arrivals,
       dropKept: () => stores.warm().includes(store) && stores.drop(store.snapshot().path),
       watching(ok) {
         if (ok) return void unwatched.delete(store);
@@ -286,6 +297,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
       ...deps.open,
       pathMoved: (from, to, again) => moved.move(from, to, { again }),
       heard: (events) => void renames.hear(events),
+      followed: () => renames.hear([]),
       spelling,
       shell,
       view,
@@ -379,6 +391,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
     spelling,
     destroy() {
       offEncoding();
+      arrivals.stop();
       since.destroy();
       stores.clearWarm();
       looks.stop();

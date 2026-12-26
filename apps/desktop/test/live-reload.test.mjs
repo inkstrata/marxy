@@ -1013,6 +1013,7 @@ test('events on the open link path reload it and show the removal notice', async
     });
     await page.waitForFunction(() => document.getElementById('doc')?.textContent?.includes('The target was edited.'));
     await page.evaluate(() => {
+      window.__marxyHandle.shell.remove('/r/docs/link.md');
       window.__marxyHandle.shell.emit([{ kind: 'removed', path: '/r/docs/link.md' }]);
     });
     await page.waitForFunction((text) => document.getElementById('marxy-notices')?.textContent?.includes(text), FILE_REMOVED_ON_DISK);
@@ -1028,6 +1029,7 @@ test('deleted event keeps the page and shows file-removed notice', async () => {
     await boot(page, { '/r/A.md': b64(A) }, ['/r/A.md']);
     const heading = await page.evaluate(() => document.querySelector('#doc h1')?.textContent);
     await page.evaluate(() => {
+      window.__marxyHandle.shell.remove('/r/A.md');
       window.__marxyHandle.shell.emit([{ kind: 'removed', path: '/r/A.md' }]);
     });
     await page.waitForFunction((text) => document.getElementById('marxy-notices')?.textContent?.includes(text), FILE_REMOVED_ON_DISK);

@@ -77,7 +77,8 @@ nothing else stay under the old name.
 
 On Windows and on most Macs `Notes.md` and `notes.md` are one file; on Linux, and in some folders of any system, they are two. The
 disk is asked, never the letters: what the reader opens is spelled as the disk writes it before anything is read or kept for it
-(`files/spelling.ts`), so every file above holds one spelling and compares paths letter for letter.
+(`files/spelling.ts`), so every file above holds one spelling and compares paths letter for letter. The folder of a column page is
+spelled so too, before the page finds each folder on the way in the listing before.
 
 What an earlier Marxy kept under other spellings of a file is not lost. The next time the file is opened it is put together under
 the disk's spelling: one line in Recent, one pin, every note, the later of two reading places, and the earlier copies of both in the
