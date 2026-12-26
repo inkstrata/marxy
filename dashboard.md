@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 23:00 PT. Week of 2026-12-11.
+Updated Dec 25, 23:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -221,7 +221,7 @@ none
 
 ## Health
 - main CI: success, 4h ago
-- windows: ok, verify ok, 17h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
+- windows: ok, verify ok, 18h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 6d ago
