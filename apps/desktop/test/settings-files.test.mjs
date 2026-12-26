@@ -160,6 +160,17 @@ test('Settings closed with something half typed leaves an edit of the same key m
     await page.waitForFunction(() => document.querySelector('[data-marxy-setting="show_whitespace"] input')?.checked === false);
     await shut(page);
     await fileSays(page, '/config', /vim -x/);
+    // Edited a moment before Settings closes, and no watch has told of it yet: the same.
+    await settings(page);
+    await field.focus();
+    await page.keyboard.press('End');
+    await page.keyboard.type(' -y');
+    await page.evaluate(() => window.__marxyHandle.shell.plant('/config', new TextEncoder().encode('external_editor = "nano"\n')));
+    await shut(page);
+    await says(page, 'vim -x -y');
+    await idle(page);
+    assert.equal(await read(page, '/config'), 'external_editor = "nano"\n');
+    assert.deepEqual((await notices(page)).filter((t) => /change it again/.test(t)), []);
   });
 });
 

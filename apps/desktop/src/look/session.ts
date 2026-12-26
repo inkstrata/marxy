@@ -108,13 +108,17 @@ export function createLookSession(opts: SessionOptions): LookSession {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let told = false;
 
-  /** The theme's look with the text size and measure config.toml sets, which the page has while the theme paints it. */
+  /**
+   * The theme's look with the text size and measure config.toml sets, which the page has while the theme paints it. A size or
+   * a measure the reader gave that look before is theirs, and stands.
+   */
   const asSet = (s: LookState): LookState => {
     const id = themeLook() ?? s.id;
+    const kept = s.tweaks[id] ?? {};
     const size = Math.min(SIZES[1], Math.max(SIZES[0], currentTextSize()));
     const measure = currentMeasure();
-    const sized = merged(s, id).size === size ? s : tweak(s, 'size', size, id);
-    return measure === null || merged(sized, id).measure === measure ? sized : tweak(sized, 'measure', measure, id);
+    const sized = kept.size !== undefined || merged(s, id).size === size ? s : tweak(s, 'size', size, id);
+    return measure === null || kept.measure !== undefined || merged(sized, id).measure === measure ? sized : tweak(sized, 'measure', measure, id);
   };
 
   /**

@@ -2,7 +2,7 @@
 // never written over with the defaults. Node only; the store is module state, so the tests run in order.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { merged, saveAs, setLean, tweak } from '@marxy/theme';
+import { merged, saveAs, setLean, tweak, type Rule } from '@marxy/theme';
 import { flushLooks, loadLooks, lookFilesChanged, looksOn, lookState, setLookState } from './store.ts';
 
 const enc = new TextEncoder();
@@ -94,14 +94,14 @@ test('a look.toml edited by hand while Marxy runs is taken: it stands to the let
   setLookState(setLean(lookState(), true));
   await flushLooks();
   assert.deepEqual([merged(lookState(), 'book').size, lookState().lean], [26, true]);
-  assert.match(f.files['/cfg/look.toml']!, /lean = true[^]*size = 26/);
+  assert.match(String(f.files['/cfg/look.toml']), /lean = true[^]*size = 26/);
   // A dial moved and an edit of another value of the same look: both are kept.
   setLookState(tweak(lookState(), 'measure', 71, 'book'));
   f.files['/cfg/look.toml'] = f.files['/cfg/look.toml']!.replace('size = 26', 'size = 28');
   await lookFilesChanged();
   await flushLooks();
   assert.deepEqual([merged(lookState(), 'book').size, merged(lookState(), 'book').measure], [28, 71]);
-  assert.match(f.files['/cfg/look.toml']!, /size = 28[^]*measure = 71/);
+  assert.match(String(f.files['/cfg/look.toml']), /size = 28[^]*measure = 71/);
   assert.deepEqual(f.said, []);
 });
 
@@ -112,6 +112,92 @@ test('an edit found by a write that has nothing else to say leaves the file as i
   setLookState(lookState());
   await flushLooks();
   assert.deepEqual([f.writes, f.files['/cfg/look.toml'], f.said], [[], `${OK}# my note\n`, []]);
+});
+
+test('an edit that puts back what the last write replaced is an edit, though something changed here while that write was under way', async () => {
+  const f = fakeShell({ '/cfg/look.toml': `${OK}[tweaks.book.type]\nsize = 20\n` });
+  await loadLooks(f.shell as never, f.say);
+  const before = f.files['/cfg/look.toml']!;
+  const write = f.shell.writeFileAtomic;
+  f.shell.writeFileAtomic = async (path, bytes) => {
+    setLookState(tweak(lookState(), 'measure', 71, 'book'));
+    f.shell.writeFileAtomic = write;
+    await write(path, bytes);
+  };
+  setLookState(tweak(lookState(), 'size', 28, 'book'));
+  await flushLooks();
+  assert.match(String(f.files['/cfg/look.toml']), /size = 28/);
+  f.files['/cfg/look.toml'] = before;
+  await lookFilesChanged();
+  await flushLooks();
+  assert.deepEqual([merged(lookState(), 'book').size, merged(lookState(), 'book').measure], [20, 71]);
+  assert.match(String(f.files['/cfg/look.toml']), /size = 20[^]*measure = 71/);
+});
+
+test('a look.toml written beside a look of the reader\'s own that was not is known for what it holds', async () => {
+  const own = '/cfg/looks/mine-night.look.toml';
+  const f = fakeShell({ '/cfg/look.toml': `${OK}[tweaks.book.type]\nsize = 20\n`, [own]: 'name = "Mine"\n[type]\nsize = 21\n' });
+  await loadLooks(f.shell as never, f.say);
+  const before = f.files['/cfg/look.toml']!;
+  // The own look is edited after the files were looked at, as its write comes: that write alone is refused.
+  let reads = 0;
+  const read = f.shell.readFile;
+  f.shell.readFile = async (path) => {
+    if (path === own && ++reads === 2) f.files[own] = 'name = "Mine"\n[type]\nsize = 23\n';
+    return read(path);
+  };
+  setLookState(tweak({ ...lookState(), mine: lookState().mine.map((m) => ({ ...m, size: 25 })) }, 'size', 28, 'book'), { mine: 'mine-night' });
+  await flushLooks();
+  assert.match(String(f.files['/cfg/look.toml']), /size = 28/);
+  f.files['/cfg/look.toml'] = before;
+  await lookFilesChanged();
+  await flushLooks();
+  assert.deepEqual([merged(lookState(), 'book').size, merged(lookState(), 'mine-night').size], [20, 23]);
+  assert.match(String(f.files['/cfg/look.toml']), /size = 20/);
+  assert.match(String(f.files[own]), /size = 23/);
+});
+
+test('a look.toml emptied and left so leaves the looks on or off as they were, is said once and is not written over; one taken away is a new state, and said', async () => {
+  for (const on of [true, false]) {
+    const f = fakeShell({ '/cfg/look.toml': `on = ${on}\nlook = "book"\n[tweaks.book.type]\nsize = 25\n` });
+    await loadLooks(f.shell as never, f.say);
+    f.files['/cfg/look.toml'] = '';
+    await lookFilesChanged('again');
+    await lookFilesChanged('again');
+    assert.deepEqual([looksOn(), lookState().id, merged(lookState(), 'book').size], [on, 'book', 25]);
+    assert.equal(f.said.length, 1);
+    assert.match(f.said[0]!, /look\.toml could not be read · it is empty · the look as it was last read stands/);
+    setLookState(setLean(lookState(), true), { on });
+    await flushLooks();
+    assert.deepEqual([f.writes, f.files['/cfg/look.toml']], [[], '']);
+    delete f.files['/cfg/look.toml'];
+    await lookFilesChanged('again');
+    assert.deepEqual([looksOn(), merged(lookState(), 'book').size, lookState().lean], [false, 21, true], 'what was changed here since stands');
+    assert.match(f.said[1]!, /look\.toml is gone · the looks are as new/);
+    await flushLooks();
+  }
+});
+
+test('a look of the reader\'s own emptied keeps what it last said', async () => {
+  const own = '/cfg/looks/mine-night.look.toml';
+  const f = fakeShell({ '/cfg/look.toml': 'on = true\nlook = "mine-night"\n', [own]: 'name = "Mine"\n[type]\nsize = 23\n' });
+  await loadLooks(f.shell as never, f.say);
+  f.files[own] = '';
+  await lookFilesChanged('again');
+  assert.deepEqual([lookState().id, merged(lookState(), 'mine-night').size, f.said.length], ['mine-night', 23, 1]);
+  assert.match(f.said[0]!, /mine-night\.look\.toml could not be read · it is empty/);
+});
+
+test('rules put in another order by hand keep it when something changed here is still to be written', async () => {
+  const rule = (id: string): string => `[[rule]]\nid = "${id}"\nlabel = "${id}"\nwhen = { path = "${id}/" }\nset = { look = "book" }\n`;
+  const f = fakeShell({ '/cfg/look.toml': `${OK}${rule('a')}${rule('b')}` });
+  await loadLooks(f.shell as never, f.say);
+  setLookState(setLean(lookState(), true));
+  f.files['/cfg/look.toml'] = `${OK}${rule('b')}${rule('new')}${rule('a')}`;
+  await flushLooks();
+  const order = (rules: readonly Rule[]): string[] => rules.map((r) => r.id);
+  assert.deepEqual([order(lookState().userRules), lookState().lean], [['b', 'new', 'a'], true]);
+  assert.deepEqual([...String(f.files['/cfg/look.toml']).matchAll(/^id = "(.*)"/gm)].map((m) => m[1]), ['b', 'new', 'a']);
 });
 
 test('a look.toml half written, or gone for a moment, leaves the look as it was; one that stays broken is said once and never written over', async (t) => {
@@ -138,7 +224,7 @@ test('a look.toml half written, or gone for a moment, leaves the look as it was;
   await lookFilesChanged();
   assert.deepEqual([...looks(), lookState().lean], [true, 'book', 27, true]);
   await flushLooks();
-  assert.match(f.files['/cfg/look.toml']!, /lean = true[^]*size = 27/);
+  assert.match(String(f.files['/cfg/look.toml']), /lean = true[^]*size = 27/);
 });
 
 test('a look of the reader\'s own edited by hand is taken, and one that no longer parses keeps what it last said', async () => {

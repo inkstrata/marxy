@@ -96,7 +96,8 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
     const was = stateOfKey(hand)?.value;
     adopt(now);
     if (hand !== undefined && stateOfKey(hand)?.value !== was) editedUnderHand = true;
-    if (!outside || hush || trouble !== null) return;
+    // One emptied or taken away is said by who read it.
+    if (!outside || hush || trouble !== null || now.bytes.length === 0) return;
     const kept = rowStands ? stateOfKey(hand)?.row.label : undefined;
     say({ kind: 'info', text: `config.toml changed on disk; the page shows it as it is now${kept ? `, but for ${kept}, which you are changing` : ''}.`, transient: true });
   }
@@ -199,8 +200,14 @@ export function mountSettings(host: HTMLElement, handle: AppHandle, opts: { read
 
   /** The page is closed on a field with something typed in it: the same as leaving it. Not every engine tells a field taken out that it changed. */
   function giveHalfTyped(): void {
-    const row = stateOfKey(rowInHand()?.dataset.marxySetting)?.row;
-    if (row && inHand instanceof HTMLInputElement && inHand.type === 'text' && inHand.value !== inHand.defaultValue) give(row, inHand.value, false);
+    const state = stateOfKey(rowInHand()?.dataset.marxySetting);
+    if (!state || !(inHand instanceof HTMLInputElement) || inHand.type !== 'text' || inHand.value === inHand.defaultValue) return;
+    const typed = inHand.value;
+    // The file is looked at first: an edit of the key may be there that no watch has told of yet.
+    void handle.configFile.look().then((now) => {
+      if (settingsOf(now.inForce).states.find((s) => s.row.key === state.row.key)?.value !== state.value) editedUnderHand = true;
+      give(state.row, typed, false);
+    });
   }
 
   /** A field left with something typed, over an edit of its key made in the file meanwhile: the edit stands, and what was typed is said. */

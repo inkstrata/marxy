@@ -408,12 +408,35 @@ type Parts = Record<string, unknown>;
 const isParts = (v: unknown): v is Parts => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** The two say the same: a file read twice gives other objects, and only what they hold tells an edit. */
-function same(a: unknown, b: unknown): boolean {
+export function sameParts(a: unknown, b: unknown): boolean {
   if (a === b) return true;
-  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => sameParts(x, b[i]));
   if (!isParts(a) || !isParts(b)) return false;
   const keys = Object.keys(a);
-  return keys.length === Object.keys(b).length && keys.every((k) => k in b && same(a[k], b[k]));
+  return keys.length === Object.keys(b).length && keys.every((k) => k in b && sameParts(a[k], b[k]));
+}
+
+type Ids = readonly string[];
+/** `ids` puts what it shares with `base` in another order. */
+const reordered = (ids: Ids, base: Ids): boolean => !sameParts(ids.filter((id) => base.includes(id)), base.filter((id) => ids.includes(id)));
+
+/** `lead`'s order, with what only `other` has put in after what it stands after there. */
+function woven(lead: Ids, other: Ids): string[] {
+  const out = [...lead];
+  other.forEach((id, i) => {
+    if (!out.includes(id)) out.splice(i === 0 ? 0 : out.indexOf(other[i - 1]!) + 1, 0, id);
+  });
+  return out;
+}
+
+/** A list whose order counts (the first rule that fits wins): `next`'s order, unless only `loaded` was put in another. */
+function listOver(loaded: readonly Keyed[], base: readonly Keyed[], next: readonly Keyed[]): Keyed[] {
+  const idsOf = (list: readonly Keyed[]): string[] => list.map((x) => x.id);
+  const [l, b, n] = [idsOf(loaded), idsOf(base), idsOf(next)];
+  const mine = new Map(loaded.map((x) => [x.id, x]));
+  const changed = new Map(next.filter((x) => !base.some((y) => sameParts(x, y))).map((x) => [x.id, x]));
+  const order = reordered(l, b) && !reordered(n, b) ? woven(l, n) : woven(n, l);
+  return order.flatMap((id) => changed.get(id) ?? (b.includes(id) && !n.includes(id) ? [] : (mine.get(id) ?? [])));
 }
 
 function partsOver(loaded: Parts, base: Parts, next: Parts): Parts {
@@ -421,15 +444,10 @@ function partsOver(loaded: Parts, base: Parts, next: Parts): Parts {
   for (const k of Object.keys(base)) if (!(k in next)) delete out[k];
   for (const [k, n] of Object.entries(next)) {
     const b = base[k];
-    if (same(n, b)) continue;
+    if (sameParts(n, b)) continue;
     const l = loaded[k];
-    if (Array.isArray(n) && Array.isArray(b)) {
-      const kept = new Set((n as Keyed[]).map((x) => x.id));
-      const gone = new Set((b as Keyed[]).map((x) => x.id).filter((id) => !kept.has(id)));
-      const changed = new Map((n as Keyed[]).filter((x) => !b.some((y) => same(x, y))).map((x) => [x.id, x]));
-      const list = l as Keyed[];
-      out[k] = [...list.filter((x) => !gone.has(x.id)).map((x) => changed.get(x.id) ?? x), ...[...changed.values()].filter((x) => !list.some((y) => y.id === x.id))];
-    } else out[k] = isParts(n) && isParts(b) && isParts(l) ? partsOver(l, b, n) : n;
+    if (Array.isArray(n) && Array.isArray(b) && Array.isArray(l)) out[k] = listOver(l as Keyed[], b as Keyed[], n as Keyed[]);
+    else out[k] = isParts(n) && isParts(b) && isParts(l) ? partsOver(l, b, n) : n;
   }
   return out;
 }

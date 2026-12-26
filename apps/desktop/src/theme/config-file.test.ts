@@ -3,7 +3,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { createConfigFile } from './config-file.ts';
-import { writeReaderKey } from './reader-config.ts';
+import { resetReaderKey, writeReaderKey } from './reader-config.ts';
 import { createSettingsFolder } from './settings-folder.ts';
 
 const enc = new TextEncoder();
@@ -86,13 +86,28 @@ test('a file half saved, emptied, gone or held shut is looked at again before it
   r.set('size = 27\n');
   await r.config.look();
   assert.deepEqual([r.news.at(-1), r.sizes], ['outside: size = 27', [27]]);
-  // A file emptied, or taken away, and left so says nothing any more: every setting is at its default.
+  // A file emptied, or taken away, and left so: every setting is at its default, and that is said.
   r.set(null);
   await r.config.look();
   t.mock.timers.tick(400);
   await settle();
   assert.deepEqual([r.news.at(-1), r.sizes, r.config.now().exists], ['outside: ', [27, 20], false]);
+  assert.equal(r.said.at(-1), 'config.toml is gone · every setting is at its default');
   r.config.stop();
+  const e = rig('size = 26\n');
+  e.set('');
+  await e.config.look();
+  assert.deepEqual([e.sizes, e.said], [[], []]);
+  t.mock.timers.tick(400);
+  await settle();
+  assert.deepEqual([e.sizes, e.said], [[20], ['config.toml is empty · every setting is at its default']]);
+  e.config.stop();
+  // Marxy's own last reset leaves it empty too, and has nothing to say.
+  const own = rig('size = 26\n');
+  await resetReaderKey(own.shell as never, 'size');
+  await own.config.look();
+  assert.deepEqual([own.text(), own.said], ['', []]);
+  own.config.stop();
 });
 
 test('the settings folder is watched once with its looks, each file\'s word goes to who reads it, and a burst is one', async (t) => {

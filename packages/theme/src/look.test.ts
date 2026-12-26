@@ -292,3 +292,15 @@ test('an edit made in look.toml is laid over a change not yet written down to on
   assert.deepEqual(s.userRules.map((r) => r.label), ['Again', 'B']);
   assert.deepEqual(layOver(mine, was, read(22, 'A')), mine, 'the same file read again is no edit');
 });
+
+test('a list laid over another keeps the order of the side that put it in another, the edit\'s where neither or both did, and every side\'s own', () => {
+  const s = (ids: string) => ({ ...defaultLookState(), userRules: [...ids].map((id) => ({ id, label: id, on: true, user: true, when: {} })) }) as ReturnType<typeof defaultLookState>;
+  const over = (loaded: string, base: string, next: string) => layOver(s(loaded), s(base), s(next)).userRules.map((r) => r.id).join('');
+  assert.equal(over('ab', 'ab', 'bna'), 'bna');
+  assert.equal(over('ab', 'ab', 'anb'), 'anb', 'one put in between stands there');
+  assert.equal(over('ba', 'ab', 'abn'), 'bna', 'the reader\'s own order here, the new one after what it follows');
+  assert.equal(over('axb', 'ab', 'ba'), 'bax');
+  assert.equal(over('abx', 'ab', 'a'), 'ax');
+  assert.equal(over('b', 'ab', 'abn'), 'bn', 'one taken out here stays out');
+  assert.equal(over('ba', 'ab', 'nab'), 'nba');
+});

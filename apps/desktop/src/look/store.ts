@@ -12,6 +12,7 @@ import {
   lookFileError,
   lookFileName,
   lookFileOn,
+  sameParts,
   removedLookFile,
   stateFromToml,
   stateToToml,
@@ -163,22 +164,35 @@ export function flushLooks(): Promise<void> {
       const removed = [...removedMine];
       dirtyMine.clear();
       removedMine.clear();
+      // `filed` is what a file says as soon as its own write is done, whatever has changed here since.
       for (const id of mine) {
-        if (snapshot.mine.some((m) => m.id === id) && !(await write(lookPath(id), toFile(snapshot, id)))) dirtyMine.add(id);
+        if (!snapshot.mine.some((m) => m.id === id)) continue;
+        const text = toFile(snapshot, id);
+        if (await write(lookPath(id), text)) fileMine(id, fromFile(id, text));
+        else dirtyMine.add(id);
       }
-      for (const id of removed) if (!(await write(lookPath(id), removedLookFile(id)))) removedMine.add(id);
+      for (const id of removed) {
+        if (await write(lookPath(id), removedLookFile(id))) fileMine(id, null);
+        else removedMine.add(id);
+      }
       // Kept for when the file reads again.
       if (unreadable) {
         unwritten = true;
         return;
       }
-      await write(statePath(), stateToToml(snapshot, wasOn));
-      if (!unwritten) filed = { state: snapshot, on: wasOn };
+      const text = stateToToml(snapshot, wasOn);
+      if (await write(statePath(), text)) filed = { state: stateFromToml(text, filed.state.mine), on: wasOn };
     } catch (e) {
       tell({ kind: 'error', text: `${writing} could not be written · ${e instanceof Error ? e.message : String(e)} · the look is in force until Marxy closes` });
     }
   });
   return pending;
+}
+
+/** The file of the reader's own look `id` holds `look` now; null when it is set aside. */
+function fileMine(id: string, look: Look | null): void {
+  const others = filed.state.mine.filter((m) => m.id !== id);
+  filed = { ...filed, state: { ...filed.state, mine: look === null ? others : [...others, look] } };
 }
 
 const statePath = (): string => joinPath(dir, LOOK_STATE_FILE);
@@ -198,6 +212,9 @@ interface Files {
   readonly shut: Set<string>;
 }
 
+/** A file that held something and is there with nothing in it says nothing: it was cut short, not written so. */
+const emptied = (path: string, body: string): boolean => body.trim() === '' && (seen.get(path) ?? '').trim() !== '';
+
 async function readFiles(from: Shell): Promise<Files> {
   const mine: Look[] = [];
   const bodies = new Map<string, string>();
@@ -216,6 +233,10 @@ async function readFiles(from: Shell): Promise<Files> {
       if (read.kind !== 'bytes') continue;
       const body = decoder.decode(read.bytes);
       bodies.set(stat.path, body);
+      if (emptied(stat.path, body)) {
+        broken.set(id, `${LOOKS_DIR}/${name} could not be read · it is empty`);
+        continue;
+      }
       const look = fromFile(id, body);
       if (look) mine.push(look);
       else if (lookFileError(body) !== null) broken.set(id, `${LOOKS_DIR}/${name} could not be read · ${lookFileError(body)}`);
@@ -225,9 +246,9 @@ async function readFiles(from: Shell): Promise<Files> {
   }
   const read = await readOrMissing(() => from.readFile(statePath()));
   const text = read.kind === 'bytes' ? decoder.decode(read.bytes) : null;
-  if (read.kind !== 'failed') bodies.set(statePath(), text ?? '');
-  else shut.add(statePath());
-  const why = read.kind === 'failed' ? failureText(read.error) : text === null ? null : lookFileError(text);
+  if (text !== null) bodies.set(statePath(), text);
+  if (read.kind === 'failed') shut.add(statePath());
+  const why = read.kind === 'failed' ? failureText(read.error) : text === null ? null : emptied(statePath(), text) ? 'it is empty' : lookFileError(text);
   return { text, mine, bodies, broken, shut, error: why === null ? null : `${LOOK_STATE_FILE} could not be read · ${why}` };
 }
 
@@ -245,9 +266,9 @@ export function lookFilesChanged(when: 'heard' | 'again' = 'heard'): Promise<voi
 
 /**
  * Takes an edit made in the files since Marxy last read or wrote them. What the edit says wins, and a change of the
- * reader's not yet written is kept where the files say nothing new. A file that does not read, or is empty for a moment, may
- * be half saved: it is looked at once more, and after that the look last read stands, the file is said once, and it is not
- * written over until it reads.
+ * reader's not yet written is kept where the files say nothing new. A file that does not read, or is emptied, may be half
+ * saved: it is looked at once more, and after that the look last read stands, the file is said once, and it is not written
+ * over until it reads. A look.toml that is gone for good is a new state, as at launch, and that is said.
  */
 async function takeFiles(when: 'heard' | 'again' | 'write'): Promise<void> {
   const files = await readFiles(shell!);
@@ -269,6 +290,7 @@ async function takeFiles(when: 'heard' | 'again' | 'write'): Promise<void> {
     const body = files.bodies.get(path) ?? '';
     const why = brokenAt.get(path);
     if (why === undefined) {
+      if (path === statePath() && files.text === null) tell({ kind: 'info', text: `${LOOK_STATE_FILE} is gone · the looks are as new, and the theme paints the page` });
       bad.delete(path);
       seen.set(path, body);
       continue;
@@ -287,6 +309,8 @@ async function takeFiles(when: 'heard' | 'again' | 'write'): Promise<void> {
     : { state: files.text === null ? { ...defaultLookState(), mine } : stateFromToml(files.text, mine), on: files.text !== null && lookFileOn(files.text) };
   for (const id of [...dirtyMine]) {
     if (!news.has(lookPath(id)) || files.broken.has(id)) continue;
+    // The file gives the same look, in other letters: the change made here is still to be written.
+    if (sameParts(files.mine.find((m) => m.id === id), filed.state.mine.find((m) => m.id === id))) continue;
     dirtyMine.delete(id);
     tell({ kind: 'info', text: `${LOOKS_DIR}/${lookFileName(id)} was changed outside Marxy · the look is as the file says, not as it was changed here a moment ago` });
   }
