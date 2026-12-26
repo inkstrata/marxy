@@ -160,6 +160,44 @@ test('three levels: a release alike put on top leaves the place in its own relea
   }
 });
 
+test('like parts under a title that changed: the headings nearer the place still say which part is its own', () => {
+  const line = 'The window opens where it was closed.';
+  const release = (v: string): string => `## ${v}\n\n### Fixed\n\n${line}\n\n`;
+  const page = (title: string, ...parts: string[]): string => `# Status ${title}\n\n${parts.join('')}`;
+  const before = page('01', release('v3'), release('v2'), release('v1'));
+  const left = before.indexOf(line, before.indexOf('## v2'));
+  const without = release('v2').replace(`${line}\n\n`, '');
+  assert.deepEqual(partOf(before, left, page('02', release('v4'), release('v3'), without, release('v1'))), ['v2', '### Fixed'], 'its line taken out');
+  const more = release('v2').replace(line, `More of it.\n\n${line}`);
+  assert.deepEqual(partOf(before, left, page('02', release('v3'), more, release('v1'), release('v0'))), ['v2', line], 'a line put above it');
+  // With the title as it was, a release alike in another file part of the same names is not the place's.
+  const twice = `${page('01', release('v2'))}${page('02', release('v2'))}`;
+  const second = twice.lastIndexOf(line);
+  assert.equal(headingsOver(twice, byteOf2(twice, second)).length, 3);
+  const at = byteOf2(twice, second);
+  const after = `${page('03', release('v2'))}${page('01', more)}${page('02', more)}`;
+  const found = findPlace(bytesOf(after), { byteOffset: at, fraction: 0 }, placeMark(bytesOf(twice), at, headingsOver(twice, at))!)!;
+  assert.equal(found.byteOffset, byteOf2(after, after.lastIndexOf(line)));
+});
+
+test('what only looks like a fence hides no heading after it', () => {
+  const parts = ['One', 'Two', 'Three'].map((n) => `## ${n}\n\nWhat ${n} has to say is said here, once.\n\n`);
+  for (const no of ['```ls -la``` lists the files in it.', '    ```', '\t```']) {
+    const before = `${no}\n\n${parts.join('')}`;
+    const after = `${no}\n\nNew words on top of it all.\n\n${parts.join('').replace('What Two has to say is said here, once.\n\n', '')}`;
+    assert.deepEqual(back(before, 'What Two', after), { text: '## Two', fraction: 0 }, no);
+  }
+});
+
+test('like parts under headings with a rule below them', () => {
+  const day = (d: string): string => `${d}\n${'-'.repeat(d.length)}\n\n- [ ] mail\n- [ ] review\n- [ ] notes\n\n`;
+  const days = ['Friday', 'Monday', 'Sunday'].map(day).join('');
+  const at = days.indexOf('- [ ] review');
+  const after = days.replace('- [ ] review', '- [x] review') + day('Friyay');
+  const found = findPlace(bytesOf(after), { byteOffset: at, fraction: 0 }, placeMark(bytesOf(days), at, [0])!)!;
+  assert.equal(found.byteOffset, at);
+});
+
 test('a paragraph moved to another part is followed there', () => {
   assert.deepEqual(back(doc, para(131), insert(doc.replace(`${para(131)}\n\n`, ''), para(170), `${para(131)}\n\n`)), { text: para(131), fraction: 0.25 });
 });
