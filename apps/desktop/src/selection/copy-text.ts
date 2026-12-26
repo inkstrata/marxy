@@ -14,7 +14,6 @@ const LINE_CLASSES = ['marxy-verse-line', 'marxy-written-line', 'marxy-lines-row
 const TABLE_PARTS = new Set(['table', 'thead', 'tbody', 'tfoot', 'tr']);
 
 import { pendingBlocks } from '../render/progressive.ts';
-import { rowsViewIn } from '../view/reading-rows.ts';
 
 let inertDoc: Document | null = null;
 
@@ -74,10 +73,7 @@ export function cloneRangeInert(range: Range, exact = false): DocumentFragment {
   };
   if (root.nodeType === Node.TEXT_NODE) out.appendChild(target.createTextNode(textPart(root as CharacterData)));
   else copyPart(root, out);
-  if (!exact) {
-    appendRest(range, root, out, target);
-    fillRows(range, root, out, target);
-  }
+  if (!exact) appendRest(range, out, target);
   return out;
 }
 
@@ -99,19 +95,11 @@ export function selectsAll(range: Range, article: HTMLElement): boolean {
   return range.endContainer === article && holdsStart(range, article);
 }
 
-/**
- * Select all over a reading table drawn in part: the rows off the page are not in the copy of it, so the table's body in
- * the copy is made again from every row of the view, as Copy as markdown reads them from the bytes.
- */
-function fillRows(range: Range, root: Node, out: DocumentFragment, target: Document): void {
+/** The article that `range` is in, or that it holds. */
+export function articleOf(range: Range): HTMLElement | null {
+  const root = range.commonAncestorContainer;
   const element = root instanceof Element ? root : root.parentElement;
-  const article = element?.closest<HTMLElement>('.marxy-article') ?? element?.querySelector<HTMLElement>('.marxy-article') ?? null;
-  if (!article || !selectsAll(range, article)) return;
-  const view = rowsViewIn(article);
-  if (!view?.windowed()) return;
-  const body = out.querySelector('.marxy-records .marxy-reading-table tbody');
-  if (!body) return;
-  body.replaceChildren(view.allRowsIn(target));
+  return element?.closest<HTMLElement>('.marxy-article') ?? element?.querySelector<HTMLElement>('.marxy-article') ?? null;
 }
 
 /**
@@ -120,9 +108,8 @@ function fillRows(range: Range, root: Node, out: DocumentFragment, target: Docum
  * end of the page ends at the article itself, at the count of blocks it then held) and the blocks still to be appended
  * (`pendingBlocks`). Select all then Copy copies the document, not the part of it drawn when it was selected.
  */
-function appendRest(range: Range, root: Node, out: DocumentFragment, target: Document): void {
-  const element = root instanceof Element ? root : root.parentElement;
-  const article = element?.closest<HTMLElement>('.marxy-article') ?? element?.querySelector<HTMLElement>('.marxy-article') ?? null;
+function appendRest(range: Range, out: DocumentFragment, target: Document): void {
+  const article = articleOf(range);
   if (!article) return;
   const pending = pendingBlocks(article);
   const { endContainer, endOffset } = range;
@@ -175,7 +162,7 @@ export function textFromDomSelection(sel: Selection): string {
 }
 
 /** `shown` null: the page's text as it is in the DOM; else as shown, with folded sections kept or not. */
-function textFromFragment(root: DocumentFragment | Node, shown: 'shown' | 'open' | null): string {
+export function textFromFragment(root: DocumentFragment | Node, shown: 'shown' | 'open' | null): string {
   const parts: string[] = [];
   let afterLabel = false;
   let last = '';
@@ -192,13 +179,16 @@ function textFromFragment(root: DocumentFragment | Node, shown: 'shown' | 'open'
     afterLabel = false;
     if (node.nodeType === Node.ELEMENT_NODE) {
       const el = node as Element;
-      for (const cls of el.classList) {
+      const classed = el.className !== '';
+      if (classed) for (const cls of el.classList) {
         if (SKIP.has(cls)) return;
         if (shown !== null && HIDDEN_ON_PAGE.has(cls) && !(shown === 'open' && FOLD_CLASSES.has(cls))) return;
       }
       if (shown !== null) {
         if (el.localName === 'button') return;
-        if (LINE_CLASSES.some((c) => el.classList.contains(c)) || el.localName === 'tr') lineBreak();
+        // A line of the file after another is a new line though the one before it is empty.
+        if (classed && el.classList.contains('marxy-lines-row') && el.previousElementSibling?.classList.contains('marxy-lines-row')) push('\n');
+        else if (el.localName === 'tr' || (classed && LINE_CLASSES.some((c) => el.classList.contains(c)))) lineBreak();
         else if ((el.localName === 'td' || el.localName === 'th') && el.previousElementSibling !== null) push('\t');
       }
       if (hiddenInHead(node as Element)) {

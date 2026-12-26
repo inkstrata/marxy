@@ -21,6 +21,7 @@ import type { NodeMap } from './render/post.ts';
 import type { SaveResult } from './save.ts';
 import type { Frame } from './frame/types.ts';
 import type { RenderedSelection } from './selection/view.ts';
+import type { ConfigFile } from './theme/config-file.ts';
 import type { OpenDocument } from './view/rendered-view.ts';
 
 /** For a module that keeps a file of Marxy's own: whether there is a folder for it, and where. */
@@ -315,6 +316,8 @@ export type AppHandle = {
   panes(): AppPanes;
   /** The rail, drawer, heads and panel around the panes, and the fold that leaves the page alone. */
   frame(): Frame;
+  /** config.toml while Marxy runs: what it holds, and what is told when it changes, whoever wrote it. */
+  readonly configFile: ConfigFile;
   /** The theme config.toml names, started again now (a theme folder is followed while it is in force). */
   restartTheme(): Promise<void>;
   /**

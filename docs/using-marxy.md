@@ -391,7 +391,9 @@ name, they say so and copy nothing.
 **Copy and paste** (`commands/copy-write.ts`, `source/paste.ts`, `paste/`). A copy puts one clipboard
 item holding its plain text, and its HTML when the form has one: Copy as Rich text writes the selection's
 sanitised HTML beside its plain text (CF_HTML on Windows); no form writes RTF. Select all then Copy on a long
-page still being drawn copies the whole document (and a long table drawn in part, every row of it), not only the part drawn so far, and so does Copy as markdown (the bytes of every block of the file). Select all (Mod+A) on a viewer's page (a PDF, Word, deck, spreadsheet, mail, database) selects that page and not the rail beside it; on a mail page it selects the head and attachments but not an HTML message's body, which is drawn in a sandboxed frame the page's selection cannot reach (copy that from inside the body). A paste into Source that
+page still being drawn copies the whole document, not only the part drawn so far, and so does Copy as markdown (the bytes of every block of the
+file). Of a long table that is every row, in the order and with the filter you see, and of a big file read as lines every line its level keeps, as
+plain text. If you select something else before all of it is read, nothing is copied and a notice says so. Select all (Mod+A) on a viewer's page (a PDF, Word, deck, spreadsheet, mail, database) selects that page and not the rail beside it; on a mail page it selects the head and attachments but not an HTML message's body, which is drawn in a sandboxed frame the page's selection cannot reach (copy that from inside the body). A paste into Source that
 carries HTML (from a browser, Word, Teams or a chat tool) is read through the shell and goes in as
 Markdown, with its links, lists, headings, tables and code; Mod+Alt+Shift+V pastes the plain text
 unconverted. This needs the native clipboard of macOS or Windows; on Linux the editor pastes the plain
@@ -634,7 +636,9 @@ of its widest columns, a formula at its operators. A table of very many columns 
 a quarter of their size. A long table or a big log is printed whole, in the order and with the filter you see, though the
 window draws only the rows near the screen; past 10,000 rows or lines (fewer when they are very wide), which is about as much as
 a print can hold, the paper ends with how many there are ("The first 10,000 rows of 50,000"). In Source and in Table view the paper
-holds only what is on the screen: go to Read to print it all. A print waits until a long page is read to its end, with
+holds only what is on the screen: go to Read to print it all. A web page and plain text of
+a long table or a big log have every row, with no bound, in the order and with the filter you see; a table of more than 100
+columns ends by saying that it has the first 100. A print or an export waits until a long page is read to its end, with
 Stop beside the button once that takes a moment. The page in the window does not change, and you stay where you were. The files a Markdown page points to are the
 ones a click on its links would open, however a link is written, with its pictures and the paths it writes out for files beside
 it (`src/main.rs`), as long as they are in its own repository and Marxy lists them: a file that a `.gitignore`, a `.ignore` or the repository's `.git/info/exclude` names is left out. Each is there
@@ -681,9 +685,14 @@ alone while you try it or drag a dial, and is set whole when you wear it or the 
 Settings are `config.toml` in the config folder ([data-on-disk.md](data-on-disk.md)). The Settings
 page (`apps/desktop/src/settings/settings.ts`) draws one row per key from `SETTINGS` in
 `packages/theme/src/settings-schema.ts`, writes one line per change over the bytes it last read, and
-refuses to write if the file changed on disk or is not valid TOML. A hand edit to the file shows at
-once; a field you are typing in, or a slider you are dragging, keeps what you gave it, and a notice
-names it. A changed row has a dot that resets it.
+refuses to write if the file changed on disk or is not valid TOML. A hand edit to the file is taken at
+once, with Settings open or closed: the page follows, and the text-size keys go on from the size it says. A file that
+is not valid TOML, or is gone for a moment as an editor saves it, changes nothing: the settings as they were last read
+stand, and a notice says why if it stays so. One left empty, or deleted, puts every setting at its default, as at launch, and
+a notice says that. A field you are typing in, or a slider you are dragging, keeps what you gave
+it, and a notice names it. Enter writes what you typed; leaving the field, or closing Settings, writes it only where the
+file's word on that setting has not changed meanwhile, and otherwise says what was not written. A changed row has a dot
+that resets it.
 
 Theme, Variant, Text size and Measure are the look's while a look paints the page ([Looks](#looks)). Settings then shows
 what the look has on those rows, with *Open Look* in place of a control and *Use the theme* on Theme, which gives the page

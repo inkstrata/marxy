@@ -141,7 +141,7 @@ test('Select all then Copy on a long CSV copies every row, not the rows drawn', 
       const article = document.querySelector('.marxy-article');
       const range = document.createRange();
       range.selectNodeContents(article);
-      return (await import('/src/selection/copy-text.ts')).textFromRange(range);
+      return (await (await import('/src/selection/copy-rows.ts')).copyOfRange(range, 'text')).text;
     });
     assert.ok(copied.includes(`\n${ROWS}\tLima`) || copied.includes(`${ROWS}\t`), 'the last row is in the copy');
     assert.ok(copied.split('\n').length > ROWS, 'every row is in the copy');
