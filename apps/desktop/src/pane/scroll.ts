@@ -38,7 +38,7 @@ export function installScroll<C extends PaneContent>(panes: PaneSet<C>): void {
     return () => {
       // The split is still laid out here: the cleanup runs before the second pane goes (it has already
       // left `panes.panes`, so it is the one taken when the split began).
-      rightPlace = right && right.view.mode === 'rendered' && right.view.document() ? right.view.position() : null;
+      rightPlace = right && right.view.mode === 'rendered' && right.view.document() ? right.view.placeBeforeResize() : null;
     };
   });
 

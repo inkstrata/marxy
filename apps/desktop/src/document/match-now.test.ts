@@ -4,7 +4,7 @@ import { matchNow } from './match-now.ts';
 import type { DocumentSnapshot } from './store.ts';
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
-const open = (disk: string, buffer: string): DocumentSnapshot => ({ dirty: disk !== buffer, disk: bytes(disk), buffer: { bytes: bytes(buffer) } }) as unknown as DocumentSnapshot;
+const open = (disk: string, buffer: string): DocumentSnapshot => ({ path: '/w/a.md', dirty: disk !== buffer, disk: bytes(disk), buffer: { bytes: bytes(buffer) } }) as unknown as DocumentSnapshot;
 
 test('a match goes by its byte on the disk where nothing is unsaved, and is carried through what is', () => {
   const disk = 'One.\nA red\tkite.\n';

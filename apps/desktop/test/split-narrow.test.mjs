@@ -155,6 +155,37 @@ for (const [given, stays] of [[1, 0], [0, 1]]) {
   });
 }
 
+test('closing the left pane while the panes are being narrowed keeps the paragraph the right one was at', async () => {
+  await withPage(['/r/L.md', '/r/M.md'], async (page) => {
+    await readTo(page, 1, 0.3);
+    const before = await paragraph(page, 1);
+    // A width changed while the page is still being set for the last one leaves the page off the reader's place until it is
+    // set for the new one. The widths are walked until the page is off, and the close is asked for then, with the edge still moving.
+    await page.evaluate(async () => {
+      const set = window.__marxyHandle.panes();
+      const [left, right] = set.panes;
+      const main = document.querySelector('#marxy-main');
+      const at = right.view.position().byteOffset;
+      let width = 1240;
+      const narrower = () => {
+        width -= 5;
+        main.style.width = `${width}px`;
+      };
+      for (let step = 0; step < 70 && Math.abs(right.view.position().byteOffset - at) < 2000; step++) {
+        narrower();
+        await new Promise((r) => setTimeout(r, 90 + (step % 10) * 4));
+      }
+      const drag = setInterval(narrower, 60);
+      await set.close(left);
+      clearInterval(drag);
+    });
+    await count(page, 1);
+    await idle(page);
+    const after = await paragraph(page, 0);
+    assert.ok(before > 90 && Math.abs(after - before) <= 1, `the pane that stayed: ${before}, then ${after}`);
+  }, { '/r/L.md': long, '/r/M.md': long });
+});
+
 test('a given-back document that another program changed comes back at the text it was left at', async () => {
   const lines = Array.from({ length: 300 }, (_, n) => (n % 25 === 0 ? `## Part ${n}` : `P${n} ${para(`Line ${n}`)}`));
   const long = `${lines.join('\n\n')}\n`;

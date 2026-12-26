@@ -231,7 +231,8 @@ export function createPaneSet<C extends PaneContent>(deps: PaneSetDeps<C>): Pane
         await right.content.foldSource();
         if (right.view.sourceHasUnfoldedEdits()) return false;
         const source = right.view.mode === 'source';
-        const position = right.view.position();
+        // The pane may be closing because the window narrowed: its place is where the reader was before that.
+        const position = right.view.placeBeforeResize();
         // A byte is a hex landing to a binary viewer (an image, an archive): a page in Read would turn to hex.
         const binary = right.view.viewer()?.binary === true;
         await left.content.replace(path, binary ? {} : { at: position.byteOffset });

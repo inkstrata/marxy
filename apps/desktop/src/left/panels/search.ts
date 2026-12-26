@@ -403,8 +403,8 @@ function keptOf(handle: AppHandle, path: string, line: number, at: number, text:
   // unfolded: the list's texts are read the same way, and the match is looked for among them.
   const now = storeAt(handle, path)?.snapshot();
   const version = now?.version ?? 0;
-  if (!now?.dirty || !now.disk) return { path, key: `h:${path}:${line - 1}`, line, at, version };
   const moved = matchNow(now, at, text);
+  if (!now?.dirty || !now.disk) return { path, key: `h:${path}:${line - 1}`, line, at: moved, version };
   if (moved === null) return { path, key: `lost:${path}`, line, at: null, version };
   const to = lineOfByte(now.buffer.bytes, moved);
   return { path, key: `h:${path}:${to - 1}`, line: to, at: moved, version };
