@@ -11,7 +11,7 @@
 // it, and 48 tabs would hold 48 folders. What no watch hears is not followed, and the tab says nothing is at its path.
 //
 // Only a rename is followed, which the shell says when the very file (its id on the volume) has another name. A file gone and
-// another come is never one, however alike the two.
+// another come is never one, however alike the two: that one is only offered (`arrived.ts`).
 import type { WatchEvent } from '@marxy/shell-api';
 import { fileKey } from '@marxy/core';
 import { remap } from './moved.ts';
