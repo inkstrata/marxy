@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 26, 08:00 PT. Week of 2026-12-11.
+Updated Dec 26, 08:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261226-0030: 1 opened, 0 repaired, stopped: queue empty after one top-up piece (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-26-night.md))
@@ -208,7 +208,7 @@ none
 
 ## Health
 - main CI: success, 7h ago
-- windows: ok, verify failed, 2h ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
+- windows: ok, verify failed, 3h ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
 - macos: ok, 6d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 6d ago
