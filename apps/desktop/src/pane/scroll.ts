@@ -15,13 +15,9 @@
 // its own section and never moves. Closing the left pane hands the right pane's place (fraction too) to
 // the first pane, which shows that document from then on.
 
-import type { ReadingPosition } from '@marxy/core/src/contracts/position.ts';
 import type { PaneContent, PaneSet } from './pane-set.ts';
 
 export function installScroll<C extends PaneContent>(panes: PaneSet<C>): void {
-  /** The right pane's place as its split ended, for a close that keeps its document in the first pane. */
-  let rightPlace: ReadingPosition | null = null;
-
   // The first pane's place is read live and put back on its own scroller before the split lays out: its
   // last scroll event may be older than a window resize or a script's scroll, and the split clamps the
   // window's scroll to 0 before `onSplit` runs. Rebinding to the same scroller with the place given notes it.
@@ -33,20 +29,15 @@ export function installScroll<C extends PaneContent>(panes: PaneSet<C>): void {
   });
 
   panes.onSplit(() => {
-    const [first, right] = panes.panes;
+    const [first] = panes.panes;
     first?.view.rebindScroller(first.host);
-    return () => {
-      // The split is still laid out here: the cleanup runs before the second pane goes (it has already
-      // left `panes.panes`, so it is the one taken when the split began).
-      rightPlace = right && right.view.mode === 'rendered' && right.view.document() ? right.view.position() : null;
-    };
+    return () => {};
   });
 
   panes.onChange((e) => {
     if (e.kind !== 'close') return;
     const first = panes.panes[0];
-    const given = e.pane?.slot === 0 && rightPlace !== null && rightPlace.path === first?.path() ? rightPlace : undefined;
-    rightPlace = null;
+    const given = e.place !== undefined && e.place.path === first?.path() ? e.place : undefined;
     first?.view.rebindScroller(document.documentElement, given);
   });
 }

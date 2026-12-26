@@ -5,10 +5,10 @@
 // the rest from disk, narrowed first by the shell's content search where the text is plain.
 import { searchSkipReason, fileTypeFor } from '@marxy/core/src/kind/registry.ts';
 import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
-import { carriedThrough, utf8Length } from '@marxy/core';
 import type { AppHandle } from '../../app-types.ts';
 import { changesOf } from '../../changes/patch.ts';
 import { beginSaveQuery, collectionOf, saveQuery } from '../../collection/load.ts';
+import { matchLost, matchNow } from '../../document/match-now.ts';
 import { isUntitled } from '../../document/untitled.ts';
 import { isArchiveEntry } from '../../document/entries.ts';
 import { fileEnvOf } from '../../files/env-of.ts';
@@ -399,20 +399,13 @@ function openHit(ctx: PanelContext<SearchState>, g: Group, x: LineHit, e?: RowEv
 
 const saveChord = (handle: AppHandle): string => commandChordText(handle.keymap(), 'document.save');
 
-/**
- * What to keep of a match from the Line: `text` at byte `at` of line `line`. The Line reads files as they are on the disk, so
- * in one with unsaved changes the match is carried through them to where it is now, the place the list has it at. Where that
- * is not certain it has no place: another line's would send the reader wrong.
- */
+/** What to keep of a match from the Line: `text` at byte `at` of line `line` on the disk, at the place the list has it at (`matchNow`). */
 function keptOf(handle: AppHandle, path: string, line: number, at: number, text: string): NonNullable<SearchState['kept']> {
   // unfolded: the list's texts are read the same way, and the match is looked for among them.
   const now = storeAt(handle, path)?.snapshot();
   const version = now?.version ?? 0;
-  if (!now?.dirty || !now.disk) return { path, key: `h:${path}:${line - 1}`, line, at, version };
-  const end = at + utf8Length(text);
-  // The Line shows control characters as spaces. Other bytes there: the disk was written since the store read it.
-  const same = text !== '' && decoder.decode(now.disk.subarray(at, end)).replace(/\p{Cc}/gu, ' ') === text;
-  const moved = same ? carriedThrough(now.disk, now.buffer.bytes, at, end) : null;
+  const moved = matchNow(now, at, text);
+  if (!now?.dirty || !now.disk) return { path, key: `h:${path}:${line - 1}`, line, at: moved, version };
   if (moved === null) return { path, key: `lost:${path}`, line, at: null, version };
   const to = lineOfByte(now.buffer.bytes, moved);
   return { path, key: `h:${path}:${to - 1}`, line: to, at: moved, version };
@@ -437,7 +430,7 @@ function keptRow(ctx: PanelContext<SearchState>, res: Result): HTMLElement | nul
     return row({
       k: key,
       nm: basename(path),
-      small: `line ${line} on the disk: not found in the unsaved changes`,
+      small: matchLost(line),
       title: path,
       what: basename(path),
       go: 'open',

@@ -15,7 +15,7 @@ import type { DocumentStore } from '../document/store.ts';
 import { onHeld, saveHeld, unseenHeld } from '../left/held.ts';
 import { hasUnsavedAt } from '../unsaved.ts';
 import { GONE, goneMark } from '../notices/disk.ts';
-import { notify } from '../notices/index.ts';
+import { dismiss, notify } from '../notices/index.ts';
 import { onProposals, proposalOn } from '../proposals/state.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import { commandChordText } from './branch-info.ts';
@@ -163,6 +163,13 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
   const heldAt = (path: string): DocumentStore | null => unseenHeld(handle).find((s) => s.snapshot().path === path) ?? null;
   const dirtyPath = (path: string): boolean => hasUnsavedAt(handle, path);
   model.spare = dirtyPath;
+  /** The question a tab's Close put up about a file no pane shows, by its store: it goes once there is nothing left to ask. */
+  const asked = new Map<DocumentStore, number>();
+  const endAsked = (store: DocumentStore): void => {
+    const notice = asked.get(store);
+    asked.delete(store);
+    if (notice !== undefined) dismiss(notice);
+  };
   const offHeld = onHeld((saved) => {
     // Its tab is the file's from here on, whether or not a pane shows it.
     if (saved) model.renamed(saved.from, saved.to);
@@ -204,7 +211,8 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
       const held = showing.length === 0 ? heldAt(tab.path) : null;
       if (held) {
         // Its changes live only in the store the tab stands for: they are saved or let go first.
-        notify({
+        endAsked(held);
+        const notice = notify({
           kind: 'refused',
           text: `${nameOf(tab.path)} has changes that are not saved, and no pane shows it · save them or discard them first`,
           actions: [
@@ -212,6 +220,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
             { label: 'Discard', onClick: () => void discardAll(held) },
           ],
         });
+        asked.set(held, notice);
         return;
       }
       if (showing.length === 0) {
@@ -728,6 +737,10 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame): TabRow {
   const namesNow = (): string => JSON.stringify(model.tabs.map((t) => nameOf(t.path)));
 
   function render(): void {
+    if (asked.size > 0) {
+      const unseen = unseenHeld(handle);
+      for (const store of [...asked.keys()]) if (!unseen.includes(store)) endAsked(store);
+    }
     // An edit keeps a glance: it is no longer a look.
     for (const t of model.tabs) if (t.glance && dirtyPath(t.path)) model.keep(t.id);
     model.focus(panes().focused.slot);
