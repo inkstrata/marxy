@@ -186,6 +186,38 @@ test('closing the left pane while the panes are being narrowed keeps the paragra
   }, { '/r/L.md': long, '/r/M.md': long });
 });
 
+test('closing the left pane keeps a line just landed on far down a block where it stands in the right one', async () => {
+  const lines = Array.from({ length: 180 }, (_, i) => `line ${i + 1} of the listing`);
+  const listing = `# Listing\n\n\`\`\`\n${lines.join('\n')}\n\`\`\`\n\n${para('After').repeat(60)}\n`;
+  await withPage(['/r/A.md', '/r/L.md'], async (page) => {
+    // How far down the window line 120 stands.
+    const stands = (slot) => page.evaluate((slot) => {
+      const { view, article } = window.__marxyHandle.panes().panes[slot];
+      const walk = document.createTreeWalker(article.querySelector('pre'), NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        const at = walk.currentNode.data.indexOf('line 120 of');
+        if (at < 0) continue;
+        const range = document.createRange();
+        range.setStart(walk.currentNode, at);
+        range.setEnd(walk.currentNode, at + 4);
+        // With one pane the window scrolls, and its element's own box goes up with the page.
+        const top = view.scroller === document.documentElement ? 0 : view.scroller.getBoundingClientRect().top;
+        return Math.round(range.getBoundingClientRect().top - top);
+      }
+      return NaN;
+    }, slot);
+    await page.evaluate((byte) => window.__marxyHandle.panes().panes[1].view.landOn(byte), listing.indexOf('line 120 of'));
+    await idle(page);
+    const before = await stands(1);
+    assert.ok(before > 0 && before < 900, `line 120 is on the screen: ${before} px`);
+    await page.evaluate(() => window.__marxyHandle.panes().close(window.__marxyHandle.panes().panes[0]));
+    await count(page, 1);
+    await idle(page);
+    const after = await stands(0);
+    assert.ok(Math.abs(after - before) < 60, `line 120 stood ${before} px down, then ${after}`);
+  }, { '/r/L.md': listing });
+});
+
 test('a given-back document that another program changed comes back at the text it was left at', async () => {
   const lines = Array.from({ length: 300 }, (_, n) => (n % 25 === 0 ? `## Part ${n}` : `P${n} ${para(`Line ${n}`)}`));
   const long = `${lines.join('\n\n')}\n`;

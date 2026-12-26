@@ -3114,8 +3114,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     // Source keeps its own place over a new box (`keepSourcePlace`).
     if (viewMode !== 'rendered' || !shown || path === '') return position();
     // A place held (by the resize observer if it ran first, or while the page is still being set for the width before this
-    // one) or landed on is the reader's; else the page is as that observer will find it.
-    if (heldPosition?.path === path || (anchor !== null && !anchorShare)) return awaited(path);
+    // one) or still to come is the reader's; else the page is as that observer will find it. A landing on the page is read
+    // from it as well: its anchor names the block, not how far down the block the line landed on stands.
+    if (heldPosition?.path === path || landsLater) return awaited(path);
     return doc.clientWidth !== seenWidth ? exactly(placeSeen(path)) : position();
   }
 
