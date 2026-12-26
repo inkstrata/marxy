@@ -69,6 +69,8 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
    again as its page, parsed in the worker (in slices on the page where none can start). While either page is printed, its
    rows or lines, to a bound, stand beside the ones on screen for the paper alone (`view/paper-rows.ts`). While the page is laid out for
    paper the view reads no place from it and sets nothing by it, and it goes back to one place after (`view/paper-place.ts`).
+   What takes every row (that print, Export's web page and plain text, a copy of the whole page) asks `view/every-row.ts`,
+   which draws them a slice at a time from the order and filter of that moment; `selection/copy-rows.ts` makes the text and the markup.
 6. **Render and sanitise.** `renderDocumentSafeHtml` (`packages/core/src/render/pipeline.ts`) renders the
    tree to HTML and passes it through the allow-list sanitiser (`packages/core/src/sanitize/`). Provenance
    is written under per-render secret attribute names and published as `data-marxy-s` / `data-marxy-e`

@@ -40,7 +40,7 @@ const EXPORT_ATTRIBUTES: ReadonlySet<string> = new Set([...KEEP_ATTRIBUTES, 'id'
 const SOFT_HYPHEN = /\u00ad/g;
 
 function hasAny(el: Element, classes: readonly string[]): boolean {
-  return classes.some((c) => el.classList.contains(c));
+  return el.className !== '' && classes.some((c) => el.classList.contains(c));
 }
 
 function clean(root: Node, folds: 'shown' | 'open', keep: ReadonlySet<string>): void {
@@ -76,9 +76,13 @@ function clean(root: Node, folds: 'shown' | 'open', keep: ReadonlySet<string>): 
  * `ids` keeps the ids of a page written to a file; a copy for the clipboard has none.
  */
 export function htmlFromRange(range: Range, exact = false, folds: 'shown' | 'open' = 'shown', ids = false): string {
-  if (range.collapsed) return '';
+  return range.collapsed ? '' : htmlFromFragment(cloneRangeInert(range, exact), folds, ids);
+}
+
+/** The same for a part already copied out of the page: a run of rows that were never on it (`copy-rows.ts`). */
+export function htmlFromFragment(part: DocumentFragment, folds: 'shown' | 'open' = 'shown', ids = false): string {
   const box = inertDocument().createElement('div');
-  box.append(cloneRangeInert(range, exact));
+  box.append(part);
   clean(box, folds, ids ? EXPORT_ATTRIBUTES : KEEP_ATTRIBUTES);
   // Reading the markup of a detached container, never writing any: the sanitiser is the second line.
   const html = box.innerHTML;

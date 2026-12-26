@@ -905,15 +905,16 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       if (state.selection.kind !== 'none') selectNone();
       return;
     }
-    // A click is no drag: nothing is recorded. Big Markdown read as lines has its rows' own ranges, and asking for its
-    // blocks would parse the whole file, which it is never until it is shown rendered.
+    // A click is no drag: nothing is recorded. A big file read as lines is one block, and its rows have their own ranges:
+    // asking for its blocks would parse the whole file, which big Markdown never is until it is shown rendered.
     if (domSel.rangeCount === 0 || domSel.isCollapsed) return;
     // Recorded again once the parse is in: until then it names the marked blocks alone.
     const here = coming();
     void here?.then(() => {
       if (state.selection.kind === 'text' && opts.store()?.snapshot() === snap) recordTextSelection();
     });
-    const blocks = here !== null || unparsedLines(article) ? [] : snap.ast.children.map((b) => b.src);
+    const lines = linesViewIn(article)?.lines;
+    const blocks = lines ? [{ file: snap.path, start: 0, end: lines.bytes.length }] : here !== null ? [] : snap.ast.children.map((b) => b.src);
     const drag = recordDrag(article, domSel, snap.buffer.path, blocks);
     if (!drag) return;
     state = select(state, { kind: 'text', ...drag, version: active.shownVersion ?? snap.version });
