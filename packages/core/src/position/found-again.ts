@@ -77,16 +77,30 @@ function lineFrom(bytes: Uint8Array, from: number, reach: number): Line {
 /** The number a line has in a mark. */
 const told = (line: Line): number => (line.length < TOLD_FROM ? UNTOLD : line.hash);
 
-/** How deep a heading the line is: by the `#`s it opens with, or by a line of only `=` or `-` under it; 0 for any other line. */
-function levelOf(bytes: Uint8Array, line: Line): number {
+/**
+ * How deep a heading the line is: by the `#`s it opens with, or, for a line that `opens` a paragraph, by a line of only
+ * `=` or `-` under it; 0 for any other line.
+ */
+function levelOf(bytes: Uint8Array, line: Line, opens: boolean): number {
   let n = 0;
   while (n < 7 && bytes[line.ink + n] === HASH) n++;
   const c = bytes[line.ink + n];
   if (n > 0 && n < 7 && (c === SPACE || c === TAB)) return n;
   const rule = bytes[line.next];
-  if (rule !== 61 && rule !== 45) return 0;
+  if (!opens || (rule !== 61 && rule !== 45) || marksBlock(bytes, line)) return 0;
   const under = lineFrom(bytes, line.next, HASHED);
   return runOf(bytes, line.next) !== under.length ? 0 : rule === 61 ? 1 : 2;
+}
+
+/** Whether the line opens a list item, a quote, a table or a piece of HTML, or is a rule itself: a rule under it is no heading's. */
+function marksBlock(bytes: Uint8Array, line: Line): boolean {
+  let i = line.ink;
+  const c = bytes[i]!;
+  if (c === 62 || c === 124 || c === 60 || runOf(bytes, i) === line.length) return true;
+  while (i < line.ink + 9 && bytes[i]! >= 48 && bytes[i]! <= 57) i++;
+  const mark = bytes[i];
+  const item = i > line.ink ? mark === 46 || mark === 41 : mark === 45 || mark === 42 || mark === 43;
+  return item && (bytes[i + 1] === SPACE || bytes[i + 1] === TAB);
 }
 
 /** How often the byte at `at` stands there in a row, counted up to HASHED. */
@@ -308,11 +322,18 @@ function createSearch(bytes: Uint8Array, kept: Mark, stayed: number, moved: numb
       else if (!telling && best.at !== at) best = { ...best, telling: false };
     };
     let at = start;
+    /** Whether nothing stands on the line before the one read now. */
+    let blank = start === 0;
     while (at < bytes.length && at < to + LINE_REACH) {
       const from = at;
       const next = lineFrom(bytes, from, Math.max(0, to - from) + LINE_REACH);
       at = next.next;
-      if (next.length === 0) continue;
+      if (next.length === 0) {
+        blank = true;
+        continue;
+      }
+      const opens = blank && next.ink === from;
+      blank = false;
       if (line) {
         consider(line, besideOf(next));
         before = besideOf(line);
@@ -328,7 +349,7 @@ function createSearch(bytes: Uint8Array, kept: Mark, stayed: number, moved: numb
       if (fence) continue;
       // A heading of another format is known by its line alone: it stands as deep as the place had it.
       const kin = headings.findIndex((h) => h.hash === next.hash);
-      const level = levelOf(bytes, next) || (kin < 0 ? 0 : headings.length - kin);
+      const level = levelOf(bytes, next, opens) || (kin < 0 ? 0 : headings.length - kin);
       if (level === 0) continue;
       while (over.length > 0 && over.at(-1)!.level >= level) over.pop();
       own = 0;

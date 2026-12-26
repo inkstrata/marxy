@@ -198,6 +198,25 @@ test('like parts under headings with a rule below them', () => {
   assert.equal(found.byteOffset, at);
 });
 
+test('a rule under a list, a quote or a table is no heading', () => {
+  const line = 'The window opens where it was closed.';
+  for (const above of ['- one\n- two', '> said so', '1. one', '| a |\n| b |', '- one\n  more of it', '- one\nand more', '***', '<br>']) {
+    const release = (v: string): string => `# ${v}\n\n${above}\n---\n\n${line}\n\n`;
+    const before = ['v3', 'v2', 'v1'].map(release).join('');
+    const left = before.indexOf(line, before.indexOf('# v2'));
+    const own = release('v2').replace(line, `More of it.\n\n${line}`);
+    const after = `${release('v3')}${own}${release('v1')}${release('v0')}`;
+    const byte = byteOf2(before, left);
+    const found = findPlace(bytesOf(after), { byteOffset: byte, fraction: 0 }, placeMark(bytesOf(before), byte, headingsOver(before, byte))!)!;
+    assert.equal(found.byteOffset, byteOf2(after, after.indexOf(line, after.indexOf('# v2'))), above);
+  }
+  const release = (v: string): string => `## ${v}\n\n- released to everyone\n---\n\n### Fixed\n\n${line}\n\n`;
+  const before = ['v3', 'v2', 'v1'].map(release).join('');
+  const left = before.indexOf(line, before.indexOf('## v2'));
+  const without = release('v2').replace(`${line}\n\n`, '');
+  assert.deepEqual(partOf(before, left, `${release('v4')}${release('v3')}${without}${release('v1')}`), ['v2', '### Fixed']);
+});
+
 test('a paragraph moved to another part is followed there', () => {
   assert.deepEqual(back(doc, para(131), insert(doc.replace(`${para(131)}\n\n`, ''), para(170), `${para(131)}\n\n`)), { text: para(131), fraction: 0.25 });
 });
