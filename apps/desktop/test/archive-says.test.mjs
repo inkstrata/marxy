@@ -145,8 +145,8 @@ test('a cut tar says it is cut in the app’s words, and gives no total', async 
 test('a lone gzip says its size once all of it is read, and none when it is damaged or longer than an entry opens with', async () => {
   const joined = Buffer.concat([gzipSync('one line\n'.repeat(100)), gzipSync('five.')]);
   await withFrame(at('joined.txt.gz', new Uint8Array(joined)), async (page) => {
-    await page.waitForSelector('.marxy-arch-lede');
-    assert.doesNotMatch(await lede(page), /5 bytes unpacked/, 'its last member alone is not its size');
+    // Both its members, and not the five bytes its last one ends by saying.
+    await page.waitForFunction(() => /, 905 bytes unpacked\./.test(document.querySelector('.marxy-arch-lede')?.textContent ?? ''));
   });
   const text = gzipSync('one line\n'.repeat(100));
   await withFrame(at('whole.txt.gz', new Uint8Array(text)), async (page) => {
