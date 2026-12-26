@@ -28,7 +28,7 @@ function elsewhere(pathPart: string): string | null {
 }
 
 /** A name Windows keeps for a device in every folder (`NUL`, `con.txt`, `COM1 .log`): opening one reaches the port or the console. */
-const DEVICE = /^(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[0-9\u00b9\u00b2\u00b3]) *(?:\.|$)/i;
+export const DEVICE = /^(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[0-9\u00b9\u00b2\u00b3]) *(?:\.|$)/i;
 
 /**
  * Where an address written from the repository's top (`/docs/plan.md`) leads, read as an image's is: from that top, with

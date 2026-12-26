@@ -219,8 +219,12 @@ icon for what it is and opens its second line with its kind and size.
 **What it searches.** Files come from an index of each folder in scope: the open document's repository
 (the nearest folder holding `.git`), the places added in Places, and recent folders
 (`index/`, `collection/`). Only Markdown files are read for the index (title and headings from their
-first 256 KB); `.gitignore` and `.ignore` are honoured and folders such as `node_modules`, `target` and
-`.git` are skipped. The index is kept in `index-<hash>.json` in the data folder and patched from a tree
+first 256 KB); folders such as `node_modules`, `target` and `.git` are skipped, and what a
+`.gitignore` or a `.ignore` in the folder names, or its own `.git/info/exclude` when it is the top of a repository, is left
+out. Only rules inside the folder count, so one that lies in a repository is listed though a rule further up leaves it out. Of
+git's rules these are not read: a `.gitignore` or an `info/exclude` above the folder, the `info/exclude` of a repository further
+down in it, that of a worktree whose main checkout is in no place of yours, git's global excludes file, and what is past the
+first 256 KB of any of them. A change to `info/exclude` counts from the next time the folder is walked. The index is kept in `index-<hash>.json` in the data folder and patched from a tree
 watch. A file in two of these folders, one inside the other, is listed and counted once: Places shows it under the
 inner one, and it stays when either folder is closed and the other still holds it. `#` searches file contents
 through the shell without indexing them: smart case, files up to 256 MB read in chunks, binaries and credential files (`.env`, `.npmrc`, keys and the like; see file-kinds) skipped. The notice under the field says when a search stopped early (after
@@ -637,8 +641,15 @@ a long table or a big log have every row, with no bound, in the order and with t
 columns ends by saying that it has the first 100. A print or an export waits until a long page is read to its end, with
 Stop beside the button once that takes a moment. The page in the window does not change, and you stay where you were. The files a Markdown page points to are the
 ones a click on its links would open, however a link is written, with its pictures and the paths it writes out for files beside
-it (`src/main.rs`), as long as they are in its own repository and Marxy lists them: a file that a `.gitignore` or an `.ignore` names is left out. Each is there
-once, and none for a link that is refused, leads to a folder or could be several files. A viewer adds its own forms:
+it (`src/main.rs`), as long as they are in its own repository and Marxy lists them: a file that a `.gitignore`, a `.ignore` or the repository's `.git/info/exclude` names is left out. Each is there
+once, and none for a link that is refused, leads to a folder or could be several files. They keep their folders in the
+bundle, so a link from one to another works once it is unpacked. Before you build, the panel lists what you would give away
+and what would not work. A file that may hold secrets (`.env`, a private key, a certificate: the names that are kept out of
+search and previews) stays out when a page only points to it, until you tick it there; one you ticked in Places goes in,
+and can be taken out there; it then stays out until you tick it there again. Under *Links that will not work* is every link of the pages in the bundle that would lead
+nowhere for whoever unpacks it, with why: its file is left out, missing or outside the repository, the heading it names is
+not in the file, it is written from the top of the repository, or its name is one that another computer spells or keeps
+otherwise. The manifest lists them too. A viewer adds its own forms:
 an archive's listing, a PDF's text, a mail part, a sheet or table as CSV, a database's schema. A CSV cell that opens with `=`, `+`, `-`, `@`, a tab or a carriage return gets a leading `'` so a spreadsheet shows it as text; a plain number such as `-3.5` is left as it is. A database view stopped at its 2 s cap exports the rows it gave, and the preview says the rest are not in the file.
 Everything goes through the system's save dialog.
 
