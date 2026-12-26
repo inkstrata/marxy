@@ -1719,7 +1719,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     const code = anchor > block.start ? codeBlock(block.start) : null;
     let line = -1;
     if (code) while (line + 1 < code.starts.length && code.starts[line + 1]! <= anchor) line++;
-    putBack({
+    restoreTo([block], {
       path: openPath,
       byteOffset: block.start,
       fraction: !code ? drawnDown(block.el, nodeFor(shown.nodeMap, block.el), anchor, bufferNow(), scroller.clientHeight) : line > 0 ? codeLineFraction(code.code, line, code.starts.length) : 0,
