@@ -164,6 +164,16 @@ export function layoutLeftOut(name: string, gone: boolean): string {
 }
 
 /** What resolving a disk conflict did. Both are outcomes the reader chose. */
+export function conflictHeldSaved(heldName: string, copyName: string | undefined): Said {
+  return {
+    kind: 'done',
+    text: said(
+      `The file is gone from disk, and what another program last wrote to it was saved as ${heldName}`,
+      copyName === undefined ? 'your text is still open here' : `your version was saved as ${copyName}, and is still open here`,
+    ),
+  };
+}
+
 export function conflictCopySaved(copyName: string, stillDirty: boolean): Said {
   return {
     kind: 'done',

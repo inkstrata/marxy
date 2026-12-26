@@ -828,7 +828,7 @@ function folderIo(files: Map<string, Uint8Array>, failWrite?: (path: string) => 
     ...io,
     async peekFile(path) {
       const bytes = files.get(path);
-      if (!bytes) throw new Error('not found');
+      if (!bytes) throw Object.assign(new Error('not found'), { code: 'not-found' });
       return bytes;
     },
     async writeFileNew(path, bytes) {
@@ -1012,21 +1012,42 @@ test('a Save as elsewhere ends the pending choice about the old file', async () 
   assert.equal(store.conflict(), null);
 });
 
-test('the file deleted while a choice is pending: Take theirs refuses and keeps the edits; stale bytes are never adopted', async () => {
+test('the file deleted while a choice is pending: Take theirs has no version to take, so the held bytes go to a copy of their own and the edits stay', async () => {
   const { files, store } = await conflicted(enc.encode('one\n'), { start: 0, end: 3, replacement: 'two' }, enc.encode('three\n'));
   files.delete(PATH);
-  const before = store.snapshot();
   const outcome = await store.resolveConflict('theirs');
-  assert.equal(outcome.result, 'failed');
-  assert.equal(store.snapshot(), before, 'buffer, history and disk untouched');
-  assert.ok(store.conflict(), 'still pending');
+  assert.deepEqual(outcome, { result: 'resolved', heldCopy: '/repo/doc (theirs).md' });
+  assert.equal(dec.decode(files.get('/repo/doc (theirs).md')!), 'three\n', 'the other program\'s words are kept');
+  assert.equal(files.has('/repo/doc (mine).md'), false, 'the reader\'s buffer is not copied by this choice');
+  assert.equal(dec.decode(store.snapshot().buffer.bytes), 'two\n', 'the buffer is kept, not replaced by the held bytes');
+  assert.equal(store.snapshot().dirty, true);
+  assert.equal(files.has(PATH), false, 'nothing recreated the file');
+  assert.equal(store.conflict(), null);
 });
 
-test('the file deleted while a choice is pending: Keep mine saves the copy and keeps the buffer, adopting nothing', async () => {
+test('a file that cannot be read for a moment is not a removed one: the choice fails, stays open, and a second try takes the file', async () => {
+  const { files, io, store } = await conflicted(enc.encode('one\n'), { start: 0, end: 3, replacement: 'two' }, enc.encode('three\n'));
+  const peek = io.peekFile!;
+  let busy = true;
+  io.peekFile = async (path) => {
+    if (busy) throw Object.assign(new Error('in use by another program'), { code: 'denied' });
+    return peek(path);
+  };
+  const first = await store.resolveConflict('theirs');
+  assert.equal(first.result, 'failed');
+  assert.equal(dec.decode(store.conflict()!), 'three\n', 'still pending, the held bytes still there');
+  assert.equal(files.size, 1, 'nothing was written');
+  busy = false;
+  assert.deepEqual(await store.resolveConflict('theirs'), { result: 'resolved' });
+  assert.equal(dec.decode(store.snapshot().buffer.bytes), 'three\n');
+});
+
+test('the file deleted while a choice is pending: Keep mine saves the copy and the held bytes, keeps the buffer, adopting nothing', async () => {
   const { files, store } = await conflicted(enc.encode('one\n'), { start: 0, end: 3, replacement: 'two' }, enc.encode('three\n'));
   files.delete(PATH);
   const outcome = await store.resolveConflict('mine');
-  assert.deepEqual(outcome, { result: 'resolved', copy: '/repo/doc (mine).md' });
+  assert.deepEqual(outcome, { result: 'resolved', copy: '/repo/doc (mine).md', heldCopy: '/repo/doc (theirs).md' });
+  assert.equal(dec.decode(files.get('/repo/doc (theirs).md')!), 'three\n');
   assert.equal(dec.decode(files.get('/repo/doc (mine).md')!), 'two\n');
   assert.equal(dec.decode(store.snapshot().buffer.bytes), 'two\n');
   assert.equal(store.snapshot().canUndo, true);
