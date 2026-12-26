@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 20:00 PT. Week of 2026-12-11.
+Updated Dec 25, 20:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -209,8 +209,6 @@ none
 - #1074 docs(spike): the trash, the refusing rename and the delete on Windows
 - #1072 fix(look): a refused look write names the file that failed
 - #1071 feat(keys): a held key runs a one-shot action once
-**2026-12-18**
-- #1068 feat(files): one file menu wherever a file is shown, and the file's verbs as commands that take the file
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
@@ -222,8 +220,8 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is older than the weekly reset; plan intake is for an older head
 
 ## Health
-- main CI: success, 57m ago
-- windows: ok, verify ok, 14h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
+- main CI: success, 1h ago
+- windows: ok, verify ok, 15h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 6d ago
