@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 16:31 PT. Week of 2026-12-11.
+Updated Dec 25, 17:01 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,10 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1216 perf(view): an edit, its undo and a reload work over the blocks they touch
+- #1217 fix(sheets): text cells show in their number format, and dates, elapsed time and spaced digits as Excel has them
+- #1214 fix(position): a file changed on disk while it was away opens at the text the reader left
+- #1215 fix(files): a file gone is said once and its new place offered, and columns open by any case
 - #1206 fix(export): a long table or a big log prints every row, not the ones on screen
 - #1213 fix(open): a late save's answer opens nothing over a newer file, and two ends of playing on Linux
 - #1201 fix(left): Search's keys tick each file once, and bring the page and the cursor to any match
@@ -209,7 +213,7 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: in_progress, 38m ago
+- main CI: pending, 1m ago
 - windows: ok, verify ok, 11h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -217,6 +221,6 @@ none
 - last cleanup macos: 11d ago
 
 ## Budget
-- last usage reading: 2h ago
+- last usage reading: 3h ago
 - automation this week: 46% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
