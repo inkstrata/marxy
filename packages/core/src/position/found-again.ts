@@ -18,8 +18,8 @@ const REACH = [32 * 1024, 1024 * 1024] as const;
 const HASHED = 256;
 /** How far a line's start, or the next line, is looked for from the place itself. Past it the line is not told. */
 const LINE_REACH = 64 * 1024;
-/** The headings a mark keeps: the one the place is under, and the one over that, which tells two of one name apart. */
-const HEADINGS = 2;
+/** The headings a mark keeps: the one the place is under, and the two over that, which tell parts of one name apart. */
+const HEADINGS = 3;
 /** The longest mark this module makes, and so the longest it reads. */
 export const PLACE_MARK_MAX = 100;
 /** A line shorter than this has no number in a mark: a few characters can be told from one by trying them all. */
@@ -83,6 +83,15 @@ function levelOf(bytes: Uint8Array, line: Line): number {
   while (n < 7 && bytes[line.ink + n] === HASH) n++;
   const c = bytes[line.ink + n];
   return n > 0 && n < 7 && (c === SPACE || c === TAB) ? n : 0;
+}
+
+/** The run of backticks or tildes that opens or closes a block of code on its line; `bare` when nothing follows it. Null for any other line. */
+function fenceOf(bytes: Uint8Array, line: Line): { readonly char: number; readonly run: number; readonly bare: boolean } | null {
+  const char = bytes[line.ink]!;
+  if (char !== 96 && char !== 126) return null;
+  let run = 1;
+  while (bytes[line.ink + run] === char) run++;
+  return run < 3 ? null : { char, run, bare: line.length === Math.min(run, HASHED) };
 }
 
 /** Where the line holding `at` starts, or null when that is past LINE_REACH. */
@@ -191,10 +200,8 @@ export function findPlace(bytes: Uint8Array, was: Place, mark: string): Place | 
   const stayed = Math.min(Math.max(0, was.byteOffset), bytes.length);
   const moved = Math.min(Math.max(0, was.byteOffset + bytes.length - kept.size), bytes.length);
   const found = (at: number): Place => ({ byteOffset: Math.min(Math.max(0, at), bytes.length), fraction: was.fraction });
-  // What stands there must be under the place's own headings too: in a file of like parts another part reads the same. A
-  // heading is as far above the place as it was, or, for text put between the two, where it always was.
-  const isAt = (at: number): boolean =>
-    same(aroundOf(bytes, at), kept) && kept.headings.every((h) => headingHash(bytes, at - h.under) === h.hash || headingHash(bytes, stayed - h.under) === h.hash);
+  // The place's own headings must be as far above it as they were: in a file of like parts another part reads the same.
+  const isAt = (at: number): boolean => same(aroundOf(bytes, at), kept) && kept.headings.every((h) => headingHash(bytes, at - h.under) === h.hash);
   if (isAt(stayed)) return found(stayed);
   if (isAt(moved)) return found(moved);
 
@@ -227,7 +234,7 @@ const besideOf = (line: Line): Beside => ({ told: told(line), length: line.lengt
 function createSearch(bytes: Uint8Array, kept: Mark, stayed: number, moved: number) {
   let best: Found | null = null;
   const { headings } = kept;
-  const [nearest, parent] = headings;
+  const nearest = headings[0];
   let headingAt: { at: number; own: boolean; off: number } | null = null;
 
   const offBy = (at: number, by = 0): number => Math.min(Math.abs(at - stayed + by), Math.abs(at - moved + by));
@@ -249,9 +256,12 @@ function createSearch(bytes: Uint8Array, kept: Mark, stayed: number, moved: numb
     /** Where the last line that reads as the place's heading stood; whether the lines read now are in the place's own part. */
     let headed = -1;
     let own = false;
-    /** Whether the place's heading would be its own here: its parent has come, at this level, and nothing has ended that. */
-    let open = parent === undefined;
-    let openLevel = 0;
+    /** The headings over the line read now, the outermost first; `taken`: the place's heading was met under it already. */
+    const over: { readonly level: number; readonly hash: number; taken: boolean }[] = [];
+    /** Whether `over` ends with the headings that stood over the place's own. One further off than what was read is taken as said. */
+    const underItsOwn = (): boolean => headings.slice(1).every((h, i) => over.at(-1 - i)?.hash === h.hash || (i > 0 && start > 0 && over.length <= i));
+    // A `#` in a block of code is no heading; read from the middle, the file does not say whether a fence opens or closes one.
+    let fence: ReturnType<typeof fenceOf> = null;
     const consider = (it: Line, after: Beside): void => {
       const fits = fitOf(it, before, after, own);
       const fit = fits === 0 ? 0 : own ? fits + OWN : fits;
@@ -276,22 +286,28 @@ function createSearch(bytes: Uint8Array, kept: Mark, stayed: number, moved: numb
       // One line past the end, read for the last one's neighbour.
       if (next.ink >= to) return;
       line = next;
-      const level = levelOf(bytes, next);
-      if (level > 0) {
-        own = false;
-        if (parent !== undefined && level <= openLevel) open = false;
+      const mark = start === 0 ? fenceOf(bytes, next) : null;
+      if (mark) {
+        if (!fence) fence = mark;
+        else if (mark.bare && mark.char === fence.char && mark.run >= fence.run) fence = null;
       }
-      if (parent !== undefined && next.hash === parent.hash) {
-        open = true;
-        openLevel = level;
+      if (fence) continue;
+      // A heading written another way than with `#` is known by its line alone: it stands as deep as the place had it.
+      const kin = headings.findIndex((h) => h.hash === next.hash);
+      const level = levelOf(bytes, next) || (kin < 0 ? 0 : headings.length - kin);
+      if (level === 0) continue;
+      while (over.length > 0 && over.at(-1)!.level >= level) over.pop();
+      own = false;
+      if (kin === 0) {
+        headed = next.ink;
+        // Two parts can each have a "Fixed": the first one under its own headings is the place's.
+        const parent = over.at(-1);
+        own = underItsOwn() && !(headings.length > 1 && parent?.taken);
+        if (own && parent) parent.taken = true;
+        const off = offBy(headed, headings[0]!.under);
+        if (!headingAt || (own && !headingAt.own) || (own === headingAt.own && off < headingAt.off)) headingAt = { at: headed, own, off };
       }
-      if (next.hash !== nearest?.hash) continue;
-      headed = next.ink;
-      // Two parts can each have a "Fixed": the first one under its own parent is the place's.
-      own = open;
-      const off = offBy(headed, nearest.under);
-      if (!headingAt || (own && !headingAt.own) || (own === headingAt.own && off < headingAt.off)) headingAt = { at: headed, own, off };
-      if (parent !== undefined) open = false;
+      over.push({ level, hash: next.hash, taken: false });
     }
     if (line) consider(line, { told: at === bytes.length ? EDGE : UNTOLD, length: 0 });
   }
@@ -299,7 +315,7 @@ function createSearch(bytes: Uint8Array, kept: Mark, stayed: number, moved: numb
   return {
     read,
     best: (): Found | null => best,
-    /** Where the heading the place was under is, and whether its parent says it is that one; null when it was not read. */
+    /** Where the heading the place was under is, and whether those over it say it is that one; null when it was not read. */
     heading: (): { readonly at: number; readonly own: boolean } | null => headingAt,
   };
 }

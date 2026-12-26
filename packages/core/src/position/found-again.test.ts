@@ -127,6 +127,39 @@ test('like parts: one put on top and one dropped at the end, as long as the rest
   assert.equal(partOf(log, left, runs(106, 102).replace(run(103), ''))[1], 'The build passed on every machine it was tried on.', 'the run itself gone');
 });
 
+test('like parts: a change in the place\'s own part and a part added below leave the place in its own', () => {
+  const day = (d: string): string => `## ${d}\n\n- [ ] mail\n- [ ] review\n- [ ] notes\n\n`;
+  const days = ['Friday', 'Monday', 'Sunday'].map(day).join('');
+  const at = days.indexOf('- [ ] review');
+  for (const [was, now] of [['- [ ] review', '- [x] review'], ['- [ ] mail', '- [x] mail'], ['- [ ] review', '- [ ] rewrit'], ['- [ ] review\n', '']] as const) {
+    assert.equal(partOf(days, at, days.replace(was, now) + day('Sunday').replace('Sunday', 'Friyay'))[0], 'Friday', now);
+  }
+  // A comment in a block of code is no heading.
+  const host = (h: string): string => `## Host ${h}\n\n\`\`\`sh\n# set up\nsudo apt-get install the-things-it-needs\nrestart\n\`\`\`\n\nIt answers on port 80 once that is done.\n\n`;
+  const hosts = ['A', 'B', 'C'].map(host).join('');
+  const line = 'It answers on port 80 once that is done.';
+  const inB = hosts.indexOf(line, hosts.indexOf('## Host B'));
+  const more = hosts.replace(host('B'), host('B').replace('restart\n', 'restart\nrestart again\n')) + host('D');
+  assert.deepEqual(partOf(hosts, inB, more), ['Host B', line]);
+});
+
+test('three levels: a release alike put on top leaves the place in its own release', () => {
+  const release = (v: string): string => `# ${v}\n\n## Client\n\n### Fixed\n\n- The window opens where it was closed.\n\n## Server\n\n### Fixed\n\n- The window opens where it was closed.\n\n`;
+  const all = ['v3', 'v2', 'v1'].map(release).join('');
+  const left = (part: string): number => all.indexOf('- The window', all.indexOf(part, all.indexOf('# v2')));
+  const cameTo = (at: number, after: string): string => {
+    const found = findPlace(bytesOf(after), { byteOffset: at, fraction: 0 }, placeMark(bytesOf(all), at, headingsOver(all, at))!)!;
+    const over = headingsOver(after, found.byteOffset).map((h) => after.slice(h).split('\n')[0]!);
+    return `${over.reverse().join(' ')} | ${after.slice(found.byteOffset).split('\n')[0]!}`;
+  };
+  for (const part of ['## Client', '## Server']) {
+    const own = `# v2 ${part} ### Fixed | - The window opens where it was closed.`;
+    assert.equal(cameTo(left(part), release('v4') + all), own, 'as long as the others');
+    assert.equal(cameTo(left(part), `${release('v4')}A word on it.\n\n${all}`), own, 'longer');
+    assert.equal(cameTo(left(part), release('v4') + all.replace(release('v1'), '')), own, 'and the oldest dropped');
+  }
+});
+
 test('a paragraph moved to another part is followed there', () => {
   assert.deepEqual(back(doc, para(131), insert(doc.replace(`${para(131)}\n\n`, ''), para(170), `${para(131)}\n\n`)), { text: para(131), fraction: 0.25 });
 });
