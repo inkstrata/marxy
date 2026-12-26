@@ -56,7 +56,7 @@ export function standForPaper(every: EveryRow): { readonly page: HTMLElement | n
   if (drawn < every.count) {
     line = document.createElement('div');
     line.className = 'marxy-reading-foot';
-    line.textContent = firstOf(drawn, every.unit, every.count);
+    line.textContent = firstOf(drawn, every.unit, every.count, every.where);
   }
   if (sheet) {
     if (line) sheet.page.append(line);

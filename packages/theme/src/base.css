@@ -1870,6 +1870,8 @@ th[aria-sort="ascending"] .marxy-table-lens-arrow, th[aria-sort="descending"] .m
   color: var(--marxy-color-text-faint); font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none;
 }
 .marxy-lines-text { display: block; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--marxy-color-text); }
+/* Source's lines on paper, in the editor's own ink. */
+.marxy-source-lines .marxy-lines-text { color: var(--marxy-color-code-text); }
 /* Source's lines on paper: a byte that is not text in a thin box, as the editor has it (stray-bytes.ts). */
 .marxy-lines-text .marxy-stray-byte { display: inline-block; margin: 0 0.05em; padding: 0 0.15em; border: 1px solid currentColor; border-radius: 2px; font-size: 0.75em; line-height: 1.2; }
 .marxy-lines-time { color: var(--marxy-tok-comment); }

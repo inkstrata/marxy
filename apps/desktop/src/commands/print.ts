@@ -7,10 +7,11 @@ import { dismiss, notify } from '../notices/index.ts';
 import { appHandle } from './app-handle.ts';
 import type { Command } from './registry.ts';
 
-/** The page is being read for a print: asked for again, it is on its way. */
+/** A page is being read for a print: until it is with the system, another is not begun. */
 let reading = false;
 
 const whyNot = (): string | null => {
+  if (reading) return 'A page is still being read to its end to print · its notice has Stop';
   const handle = appHandle();
   return handle ? whyNotPrinted(handle.panes().focused) : 'Nothing is open';
 };

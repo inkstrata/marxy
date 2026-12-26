@@ -53,18 +53,10 @@ export const runMarks = StateField.define<DecorationSet>({
 const runsLaid = StateEffect.define<null>();
 
 /** Whether the marks are all of the text as it is now. */
-const runsRead = StateField.define<boolean>({
+export const runsRead = StateField.define<boolean>({
   create: () => false,
   update: (read, tr) => (tr.docChanged ? false : read) || tr.effects.some((e) => e.is(runsLaid)),
 });
-
-/** The longest a print waits for a file's colours: past it, what is not read yet is printed plain. */
-const COLOURS_WAIT_MS = 3000;
-
-/** Resolves once a code file's colours are all laid; at once for a text that has none coming. */
-export async function coloursRead(view: EditorView): Promise<void> {
-  for (const from = performance.now(); view.state.field(runsRead, false) === false && view.dom.isConnected && performance.now() - from < COLOURS_WAIT_MS; ) await new Promise((r) => setTimeout(r, 30));
-}
 
 /** The effect that lays a piece over a doc of `length`; the last piece also clears what an earlier, longer text left past the end. */
 export function pieceEffect(piece: RunsPiece, length: number): StateEffect<unknown> {
@@ -205,11 +197,11 @@ interface FenceBody {
 }
 
 /** The fences with a body in the visible ranges whose language has grammar runs. Quoted fences are left plain. */
-export function fenceBodies(state: EditorView['state'], ranges: readonly { from: number; to: number }[]): FenceBody[] {
+export function fenceBodies(state: EditorView['state'], ranges: readonly { from: number; to: number }[], tree = syntaxTree(state)): FenceBody[] {
   const out: FenceBody[] = [];
   const seen = new Set<number>();
   for (const { from, to } of ranges) {
-    syntaxTree(state).iterate({
+    tree.iterate({
       from,
       to,
       enter(node) {
@@ -231,6 +223,18 @@ export function fenceBodies(state: EditorView['state'], ranges: readonly { from:
     });
   }
   return out;
+}
+
+/** The runs of a fence whose tokens are kept (Read's store), or undefined. */
+export function keptRuns(lang: string, text: string): Uint32Array | undefined {
+  const known = peekTokens(lang, text);
+  return known && (known.runs ??= runsFromTokens(known.lines));
+}
+
+/** The runs of a fence just read, its tokens kept where the store takes them. */
+export function keepRuns(lang: string, text: string, lines: Parameters<typeof rememberTokens>[2]): Uint32Array {
+  if (!peekTokens(lang, text)) rememberTokens(lang, text, lines);
+  return keptRuns(lang, text) ?? runsFromTokens(lines);
 }
 
 type FenceTokens = (code: string, lang: string, live: () => boolean) => ReturnType<typeof fenceTokens>;
@@ -273,8 +277,7 @@ export function fenceColour(tokens: FenceTokens = fenceTokens): Extension {
         for (const fence of fenceBodies(state, this.view.visibleRanges)) {
           const text = state.doc.sliceString(fence.from, fence.to, '\n');
           const key = `${fence.lang}\u0000${text}`;
-          const known = peekTokens(fence.lang, text);
-          const runs = known ? (known.runs ??= runsFromTokens(known.lines)) : this.unkept.get(key);
+          const runs = keptRuns(fence.lang, text) ?? this.unkept.get(key);
           if (runs) {
             pushAll(marks, marksFromRuns(runs, fence.from, fence.to));
           } else if (!this.asked.has(key)) {
@@ -289,9 +292,9 @@ export function fenceColour(tokens: FenceTokens = fenceTokens): Extension {
         void tokens(text, lang, () => !this.destroyed).then((lines) => {
           this.asked.delete(key);
           if (this.destroyed || !lines) return;
-          if (!peekTokens(lang, text)) rememberTokens(lang, text, lines);
+          const runs = keepRuns(lang, text, lines);
           if (!peekTokens(lang, text)) {
-            this.unkept.set(key, runsFromTokens(lines));
+            this.unkept.set(key, runs);
             if (this.unkept.size > UNKEPT_MAX) this.unkept.delete(this.unkept.keys().next().value!);
           }
           this.view.dispatch({ effects: fenceRunsArrived.of(null) });

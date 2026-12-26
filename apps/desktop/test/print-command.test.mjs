@@ -128,6 +128,42 @@ test('Source prints every line as it is typed, numbered as the gutter has them, 
   });
 });
 
+test('Source of a Markdown file prints in its colours to the end, its fences in theirs, and says how much of a very long one it holds', async () => {
+  const fence = (i) => ['```ts', `const tide${i} = "high"; // why`, '```'];
+  const part = (i) => [`## Part ${i}`, '', '> quoted `code` and a [link](https://example.org)', '', ...fence(i), '', '- **an item**'];
+  const text = ['# Notes', '', ...range(1200, part).flat()];
+  await withFrame({ files: { '/r/long.md': `${text.join('\n')}\n` }, open: ['/r/long.md'] }, async (page) => {
+    await quiet(page);
+    await source(page);
+    await page.waitForFunction(() => document.querySelector('.cm-line .marxy-tok-string') !== null);
+    /** The first part's lines, each piece of one with its colour: the editor's, or the paper's. */
+    const inks = (rows, first, count) => page.evaluate(([rows, first, count]) => window.__onSheet(() => {
+      const at = [...document.querySelectorAll(rows)].findIndex((el) => el.textContent === first);
+      return [...document.querySelectorAll(rows)].slice(at, at + count).map((line) => {
+        const out = [];
+        const walk = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
+        while (walk.nextNode()) {
+          const { color, fontWeight } = getComputedStyle(walk.currentNode.parentElement);
+          const said = `${color} ${fontWeight}`;
+          if (out.at(-1)?.[1] === said) out.at(-1)[0] += walk.currentNode.data;
+          else out.push([walk.currentNode.data, said]);
+        }
+        return out;
+      });
+    }), [rows, first, count]);
+    await command(page);
+    const drawn = await inks('.cm-line', '## Part 1', 9);
+    const near = await inks('[data-marxy-paper-whole] .marxy-lines-text', '## Part 1', 9);
+    assert.ok(new Set(drawn.flat().map(([, ink]) => ink)).size >= 6, JSON.stringify(drawn));
+    assert.deepEqual(near, drawn);
+    const far = await inks('[data-marxy-paper-whole] .marxy-lines-text', '## Part 1000', 9);
+    assert.deepEqual(far.map((l) => l.map(([, ink]) => ink)), near.map((l) => l.map(([, ink]) => ink)));
+    const seen = await paper(page);
+    assert.equal(seen.lines.length, 10_000);
+    assert.equal(await page.textContent('[data-marxy-paper-whole] .marxy-reading-foot'), `The first 10,000 lines of ${(text.length + 1).toLocaleString('en-GB')}; the file open in Source has them all.`);
+  });
+});
+
 test('the table view prints every row in its order, with its row numbers, and is where the reader had it after', async () => {
   await withFrame({ files: { [CSV]: sheet }, open: [CSV] }, async (page) => {
     await quiet(page);
@@ -166,6 +202,8 @@ test('the table view prints every row in its order, with its row numbers, and is
       window.__prints = 0;
       void window.__marxyHandle.commands().find((c) => c.id === 'document.print').run({});
     });
+    await page.waitForSelector('.marxy-notice button:text-is("Stop")');
+    assert.match(await page.evaluate(() => window.__marxyHandle.commands().find((c) => c.id === 'document.print').unavailable({})), /still being read.*Stop/, 'asked for again, it says why nothing more begins');
     await page.click('.marxy-notice button:text-is("Stop")');
     await page.waitForFunction(() => [...document.querySelectorAll('.marxy-notice-text')].some((el) => /nothing was printed/.test(el.textContent)));
     assert.equal(await prints(page), 0);
@@ -211,7 +249,8 @@ test('the page’s menu and the head’s print the page as Export does, without 
 test('a document, a message and a picture a viewer draws print whole; a page that cannot says why in the Line', async () => {
   const files = {
     '/r/survey.docx': demo('documents/harbour-survey-2026.docx'), '/r/reply.eml': demo('mail/re-gauge-readings.eml'), '/r/low.jpg': demo('images/harbour-at-low-water.jpg'),
-    '/r/notice.eml': demo('mail/low-water-notice.eml'), '/r/page.html': '<!doctype html><title>P</title><p>Words</p>', '/r/blob.bin': new Uint8Array([0, 1, 2, 3, 255, 254]), [MD]: notes,
+    '/r/notice.eml': demo('mail/low-water-notice.eml'), '/r/page.html': '<!doctype html><title>P</title><p>Words</p>', '/r/blob.bin': new Uint8Array([0, 1, 2, 3, 255, 254]), '/r/broken.docx': new Uint8Array([0x50, 0x4b, 3, 4, 0, 0, 1, 2]),
+    '/r/key.pem': readFileSync(new URL('../../../fixtures/certs/test-only-key.pem', import.meta.url)), [MD]: notes,
   };
   await withFrame({ files, open: [MD] }, async (page, { mod }) => {
     await quiet(page);
@@ -236,8 +275,9 @@ test('a document, a message and a picture a viewer draws print whole; a page tha
       await over(page);
     }
     const had = await prints(page);
-    for (const [path, why] of [['/r/notice.eml', /sealed frame.*Source/], ['/r/page.html', /sealed frame.*Source/], ['/r/blob.bin', /shown as bytes/]]) {
+    for (const [path, why, mode] of [['/r/notice.eml', /sealed frame.*Source/], ['/r/page.html', /sealed frame.*Source/], ['/r/blob.bin', /a card about the file/], ['/r/key.pem', /a card about the file/], ['/r/broken.docx', /a card about the file/], ['/r/broken.docx', /its bytes/, 'source']]) {
       await open(page, path);
+      await page.evaluate((mode) => window.__marxyHandle.panes().focused.view.setMode(mode), mode ?? 'rendered');
       await page.waitForSelector('.marxy-viewer-mount:not([hidden]) > *');
       if (path === '/r/notice.eml') await page.waitForSelector('.marxy-viewer-mount iframe');
       await page.keyboard.press(`${mod}+KeyK`);

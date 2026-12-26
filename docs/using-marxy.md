@@ -650,7 +650,7 @@ the panel was last set: on A4 in the look's own colours until you change that. I
 the Line's. A Word document or a deck, a book, a mail message sent as text and a picture (on one sheet, never enlarged) print
 as they are shown. A page that cannot be printed whole says why in the Line, and what to do instead: an HTML page and a
 message in HTML are in a sealed frame, but their Source prints; a PDF, a workbook, a database and an archive draw only
-the part near the screen; a font, a recording, a file shown as bytes and Marxy's own pages have nothing for paper.
+the part near the screen; a font, a recording, a card about a file, a file's bytes and Marxy's own pages have nothing for paper.
 
 ## Looks
 

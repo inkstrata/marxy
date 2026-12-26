@@ -4,6 +4,7 @@ import { basename } from '@marxy/core';
 import type { FramePane } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
 import type { KeptRows } from '../view/every-row.ts';
+import { PAPER_MAX_ROWS } from '../view/paper-rows.ts';
 import { pageStill, printPane, type PrintChoices } from './page.ts';
 import { viewerPage } from './printable.ts';
 
@@ -69,7 +70,7 @@ export async function printPage(o: Pick<WholePage, 'pane' | 'path' | 'offer'>, c
     let waited: KeptRows | null;
     do {
       waited = await sourceRows(pane);
-      await (waited ? waited.still() : pageStill(pane.view));
+      await (waited ? waited.still(PAPER_MAX_ROWS) : pageStill(pane.view));
       rows = await sourceRows(pane);
     } while (rows !== waited);
   };
