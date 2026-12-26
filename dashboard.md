@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 26, 01:15 PT. Week of 2026-12-11.
+Updated Dec 26, 01:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261226-0030: 1 opened, 0 repaired, stopped: queue empty after one top-up piece (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-26-night.md))
@@ -54,6 +54,8 @@ none
 - 39 What is left of the geometry table over the byte model; after 16 (sam... (L): merged #942
 
 ## Changelog
+**2026-12-26**
+- #1227 fix(document): a removed file's pending choice keeps the reader's words either way
 **2026-12-25**
 - #1226 docs(work): the rows that landed go, and what their builds and reviews found comes in
 - #1225 fix(view): a place gone to in a log or a long text is on the screen, and a log that grows can be copied whole
@@ -207,7 +209,6 @@ none
 - #1080 fix(parts): a log with no recognised line head is one entry per line
 - #1069 test: mend the two Windows nightly reds (Settings proposal count, re-registered watch)
 - #1074 docs(spike): the trash, the refusing rename and the delete on Windows
-- #1072 fix(look): a refused look write names the file that failed
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
@@ -219,8 +220,8 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is older than the weekly reset; plan intake is for an older head
 
 ## Health
-- main CI: success, 6h ago
-- windows: ok, verify ok, 19h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
+- main CI: in_progress, 0m ago
+- windows: ok, verify ok, 20h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 6d ago
