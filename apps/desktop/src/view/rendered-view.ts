@@ -33,6 +33,7 @@ import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
 import { createPageMarks } from './page-marks.ts';
+import { mountedBytes, topLevelOf } from './article-blocks.ts';
 import { createEndPin } from './end-pin.ts';
 import type { NameMarks } from '../names/marks.ts';
 import { createPaperPlace } from './paper-place.ts';
@@ -343,17 +344,6 @@ export const listStats: {
   onPass?: (article: HTMLElement, from: HTMLElement | undefined) => void;
 } = { built: 0 };
 
-/** The children of `article` holding `elements`, once each, in no particular order; none that left the page. */
-function topLevelOf(article: HTMLElement, elements: readonly Element[]): HTMLElement[] {
-  const found = new Set<HTMLElement>();
-  for (const el of elements) {
-    let block: Element | null = el;
-    while (block !== null && block.parentElement !== article) block = block.parentElement;
-    if (block instanceof HTMLElement && block.isConnected) found.add(block);
-  }
-  return [...found];
-}
-
 /**
  * The grid pass and the block list each read the whole article, so running them after every idle
  * batch of eight paragraphs made background typesetting quadratic in the document's length (a
@@ -372,15 +362,6 @@ const SYNC_SNAP_BLOCKS = 300;
 
 /** What a launch with no document and no Commonplace piece shows. */
 const EMPTY_HINT = '<p class="marxy-empty">Open a markdown file: <code>marxy README.md</code></p>';
-
-/** The source bytes the article holds so far: the end of its last block with provenance. */
-function mountedBytes(doc: HTMLElement): number {
-  for (let el = doc.lastElementChild; el !== null; el = el.previousElementSibling) {
-    const end = el.getAttribute('data-marxy-e');
-    if (end !== null) return Number(end);
-  }
-  return 0;
-}
 
 /** Sanitised (or empty-state) HTML into the article. `view/` is in registry.innerHtmlAllowedIn. */
 function assignHtml(doc: HTMLElement, html: string): void {
