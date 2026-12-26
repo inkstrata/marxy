@@ -56,8 +56,8 @@ export interface StoreIo {
 /** How a changed-on-disk conflict ended. 'none': there was nothing pending; nothing was done. */
 export type ConflictResolution =
   | { readonly result: 'none' }
-  /** The disk's bytes are now the buffer; with `copy`, the reader's buffer is at that new path first. */
-  | { readonly result: 'resolved'; readonly copy?: string }
+  /** The disk's bytes are now the buffer; with `copy`, the reader's buffer is at that new path first. With `heldCopy` the file was removed: the bytes another program had written are at that path, and the buffer is kept. */
+  | { readonly result: 'resolved'; readonly copy?: string; readonly heldCopy?: string }
   /** Nothing changed, the conflict is still pending. */
   | { readonly result: 'failed'; readonly error: unknown };
 
@@ -206,7 +206,9 @@ export interface DocumentStore {
    * existing path is never written over) and then, like 'theirs', adopts what is on disk now: it becomes
    * the buffer and `disk`, history is cleared as a reload does, and the guard is armed on it. 'theirs'
    * discards the unsaved edits: the caller folds unfolded Source text in first, so they count. A failed
-   * copy leaves the buffer and the pending conflict as they were.
+   * copy leaves the buffer and the pending conflict as they were. A file that is no longer there has no
+   * version to take: either choice writes the held bytes to `name (theirs).ext` (`heldCopy`), 'mine' also the buffer,
+   * and the buffer stays. A file that is there but cannot be read fails and leaves the choice open.
    */
   resolveConflict(choice: 'mine' | 'theirs'): Promise<ConflictResolution>;
   save(opts?: { to?: string }): Promise<{ result: 'saved' | 'unchanged' | 'failed'; error?: unknown }>;
@@ -317,14 +319,14 @@ function lazyTree(make: () => { readonly ast: Document; readonly nodeMap: NodeMa
   };
 }
 
-/** `notes.md` as `notes (mine).md`, `notes (mine 2).md`...; a name with no extension, or a dotfile, takes the tag last. */
-export function conflictCopyPath(path: string, n: number): string {
+/** `notes.md` as `notes (mine).md` (or `(theirs)`, the other program's held bytes), `notes (mine 2).md`...; a name with no extension, or a dotfile, takes the tag last. */
+export function conflictCopyPath(path: string, n: number, tag: 'mine' | 'theirs' = 'mine'): string {
   const slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
   const dir = path.slice(0, slash + 1);
   const name = path.slice(slash + 1);
   const dot = name.lastIndexOf('.');
   const [stem, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
-  return `${dir}${stem} (${n === 1 ? 'mine' : `mine ${n}`})${ext}`;
+  return `${dir}${stem} (${n === 1 ? tag : `${tag} ${n}`})${ext}`;
 }
 
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
@@ -739,29 +741,37 @@ export function openDocumentStore(
       return transition(async (): Promise<ConflictResolution> => {
         if (pending === null) return { result: 'none' };
         // What is on disk now, if it can be read: the choice is about the file as it is, not as it was when
-        // the conflict was noticed. A file that cannot be read is taken as the bytes that were refused.
+        // the conflict was noticed. A file that cannot be read for another reason stays a failure and the choice
+        // stays open, to be tried again; only a file that is not there is treated as removed.
         let theirs = pending;
         let gone = false;
         if (io.peekFile) {
           try {
             theirs = await io.peekFile(state.path);
-          } catch {
-            // Gone or unreadable: the held bytes are stale, never "theirs". Nothing is adopted.
+          } catch (error) {
+            if ((error as { code?: unknown } | null)?.code !== 'not-found') return { result: 'failed', error };
             gone = true;
           }
         }
         if (gone) {
-          // Either choice ends here the same way: there is no version on disk to take, and the reader's words are
-          // all that is left, so taking "theirs" must not leave them out of reach.
-          // A copy of the buffer is still safe to make; the buffer stays, and saving it would recreate the file.
-          const copy = await writeCopy();
-          if (typeof copy !== 'string') return copy;
+          // The held bytes are the other program's last words and only Marxy still has them: they go to a copy of
+          // their own, `name (theirs).ext`, before the choice ends, whichever way it was made. They are never
+          // adopted as the buffer, since no file holds them. "Mine" also copies the buffer; the buffer stays, and
+          // saving it would recreate the file.
+          const held = await writeCopy(pending, 'theirs');
+          if (typeof held !== 'string') return held;
+          let copy: string | undefined;
+          if (choice === 'mine') {
+            const made = await writeCopy(state.buffer.bytes, 'mine');
+            if (typeof made !== 'string') return made;
+            copy = made;
+          }
           pending = null;
-          return { result: 'resolved', copy };
+          return copy === undefined ? { result: 'resolved', heldCopy: held } : { result: 'resolved', copy, heldCopy: held };
         }
         let copy: string | undefined;
         if (choice === 'mine' && !sameBytes(state.buffer.bytes, theirs)) {
-          const made = await writeCopy();
+          const made = await writeCopy(state.buffer.bytes, 'mine');
           if (typeof made !== 'string') return made;
           copy = made;
         }
@@ -857,12 +867,12 @@ export function openDocumentStore(
     whenSettled,
   };
 
-  /** The buffer, byte for byte, at the first free `(mine)` name beside the file: its path, or the failure. Never over anything: each name is a create-only write. */
-  async function writeCopy(): Promise<string | { readonly result: 'failed'; readonly error: unknown }> {
+  /** `bytes`, byte for byte, at the first free `(mine)` or `(theirs)` name beside the file: its path, or the failure. Never over anything: each name is a create-only write. */
+  async function writeCopy(bytes: Uint8Array, tag: 'mine' | 'theirs'): Promise<string | { readonly result: 'failed'; readonly error: unknown }> {
     const writeFileNew = io.writeFileNew;
     if (!writeFileNew) return { result: 'failed', error: new Error('cannot write a copy without a create-only write, which could replace a file') };
     const from = state.path;
-    const made = await writeBeside({ writeFileNew }, (n) => conflictCopyPath(from, n), state.buffer.bytes, { max: 999, what: 'copy names' });
+    const made = await writeBeside({ writeFileNew }, (n) => conflictCopyPath(from, n, tag), bytes, { max: 999, what: 'copy names' });
     return made.result === 'written' ? made.path : { result: 'failed', error: made.error };
   }
 

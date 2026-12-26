@@ -493,7 +493,10 @@ beside itself as `name (fork).ext`, in the file's encoding, without touching any
 **A change on disk while edited.** The edits are kept and the disk's version is held aside; every pane
 showing the file says so. "Keep my version as a copy" writes the edits to `name (mine).ext`, in the file's encoding (when that
 encoding cannot hold them, nothing is written and the notice says to copy the text out of Source), and takes
-the disk's version; "Take the version on disk" discards the edits.
+the disk's version; "Take the version on disk" discards the edits. If the file has been removed, there is no version to take: either
+choice saves what another program last wrote to it as `name (theirs).ext` (and "Keep my version as a copy" the edits as
+`name (mine).ext`), the edits stay open, and a notice names the copies. A file that is there but cannot be read for the moment
+fails the choice and leaves it open to try again.
 
 **If Marxy closes before a save** (a crash, a power cut), the next start asks, once the page is up: "Marxy closed
 before your changes to **plan.md** were saved · 3 places, last typed today, 14.32", with "Put them back" and "Throw
