@@ -274,6 +274,12 @@ read, and the card's `checked` row says the rest was not.
   if the bytes changed since the range was resolved. Undo splices the old bytes back. Operations and
   transforms are pure `string → string` functions over the selected text
   (`packages/core/src/operations/`, `packages/core/src/transforms/`).
+- **The page after an edit** (an undo, a reload, a return from Source) keeps every block but the ones the change
+  touched (`render/incremental.ts`), and what is done to the page then is over the blocks that came in: the grid pass
+  (the block above them and the one below with them, which puts everything under them back on the grid), the marks for
+  hidden characters and link destinations, and the passes for images, maths, diagrams, colour and scrollers.
+  `view/deferred-passes.ts` holds which blocks those passes are still owed over: the whole page until they have begun
+  on it, after that only what changes put in. The byte ranges of the blocks below are still written one by one.
 - **Source** is a CodeMirror editor over the same bytes (`apps/desktop/src/source/`). Bytes that are not
   UTF-8 are held as single code units so they survive edits (`packages/core/src/buffer/source-text.ts`).
   Leaving Source folds its text back into the store as one minimal splice (`foldText`). Every writer of a whole store (undo and redo, a restored copy, Discard all, a staged replace, an outline move, a task tick) first calls `foldWholeStore` (`commands/edits.ts`), which folds the text typed in every pane that shows the store, not only the focused one. What hands the reader the document (a comparison, a copy, the Line's line numbers, the patch of the unsaved changes) reads it as `asTyped(store)`, which folds the same way and then takes the snapshot. While Source shows, the

@@ -219,3 +219,28 @@ test('a 2 MB Markdown file shows its first text before its notes, and the number
     assert.ok(times.note !== null, 'the notes arrive');
   }, { '/r/big.md': big }, { source: false });
 });
+
+test('an edit made in Read looks for no notes behind the page: they are found when Source shows again', async () => {
+  await withApp('/r/noted.md', async (page) => {
+    const label = () => page.evaluate(() => { const el = document.querySelector('.marxy-source-notes'); return el.hidden ? '' : el.textContent; });
+    await page.waitForFunction(() => document.querySelector('.marxy-source-notes')?.textContent === '3 notes');
+    await runCommand(page, 'view.mode-read');
+    await page.waitForFunction(() => document.body.dataset.marxyMode === 'rendered');
+    await page.evaluate(() => {
+      const was = IntersectionObserver.prototype.observe;
+      IntersectionObserver.prototype.observe = function (el) {
+        if (el.matches('.marxy-source-frame')) window.__waits = true;
+        return was.call(this, el);
+      };
+      const h = window.__marxyHandle;
+      const { buffer, version } = h.document().snapshot();
+      const start = new TextDecoder().decode(buffer.bytes).indexOf('## Fine');
+      return h.dispatch({ type: 'apply', range: { start, end: start }, replacement: '##### Skips again\n\n', label: 'edit', baseVersion: version });
+    });
+    await page.waitForFunction(() => window.__waits === true);
+    assert.equal(await label(), '', 'nothing was looked for while Source is behind the page');
+    await runCommand(page, 'view.mode-source');
+    await page.waitForFunction(() => { const el = document.querySelector('.marxy-source-notes'); return !el.hidden && el.textContent !== ''; });
+    assert.equal(await label(), '4 notes');
+  });
+});
