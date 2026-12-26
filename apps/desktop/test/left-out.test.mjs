@@ -305,7 +305,7 @@ test('Before Build: a linked file that may hold secrets is named and stays out u
     await env(true);
     await click(page, 'x:/r/plans/.env');
     await env(false);
-    await tick(page, VEND);
+    await tick(page, PG);
     await show(page, 'export');
     await page.waitForFunction(() => document.querySelector('.marxy-drawer [data-marxy-left-row="w:ticked"]').innerText.includes('4 ·'));
     await looked(page);
