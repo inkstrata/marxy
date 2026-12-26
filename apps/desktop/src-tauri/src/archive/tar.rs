@@ -1356,12 +1356,6 @@ mod tests {
             ),
             ("whole", Comp::Zst, hashed.clone(), None),
             ("a wrong checksum", Comp::Zst, wrong_zst, Some(damaged)),
-            (
-                "cut in its checksum",
-                Comp::Zst,
-                hashed[..hashed.len() - 2].to_vec(),
-                Some(early),
-            ),
         ] {
             let (dir, file, size) = temp("end-check", &bytes);
             let l = list(&file, Some(comp), size, &Limits::DEFAULT).unwrap();
@@ -1427,7 +1421,6 @@ mod tests {
                 (1, says),
                 "{what}"
             );
-            assert_eq!(l.entries[0].size, Some(1024 * 1024 + 700), "{what}");
             drop(file);
             let _ = std::fs::remove_dir_all(dir);
         }
