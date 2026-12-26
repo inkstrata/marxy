@@ -11,6 +11,7 @@
 // slot 1: the survivor's article is `#doc` again without any element being renamed.
 
 import type { Kind } from '@marxy/core/src/contracts/kinds.ts';
+import type { ReadingPosition } from '@marxy/core/src/contracts/position.ts';
 import { createPaneElement, paneKind, type PaneParts, type Slot } from './dom.ts';
 import type { OpenOptions } from '../document/open.ts';
 import type { RenderedView } from '../view/rendered-view.ts';
@@ -47,7 +48,12 @@ export interface Pane<C extends PaneContent = PaneContent> {
   kind(): Kind | null;
 }
 
-export type PaneChange<C extends PaneContent = PaneContent> = { readonly kind: 'open' | 'close' | 'focus' | 'ratio'; readonly pane?: Pane<C> };
+export type PaneChange<C extends PaneContent = PaneContent> = {
+  readonly kind: 'open' | 'close' | 'focus' | 'ratio';
+  readonly pane?: Pane<C>;
+  /** The left pane closed: the place in Read of the document that is in it now, as it was in the right one. */
+  readonly place?: ReadingPosition;
+};
 
 export interface PaneSet<C extends PaneContent = PaneContent> {
   /** Length 1 or 2, left to right. */
@@ -221,6 +227,7 @@ export function createPaneSet<C extends PaneContent>(deps: PaneSetDeps<C>): Pane
       if (pane.path() !== null && set.beforeReplace && !(await set.beforeReplace(pane))) return false;
       // The prompt waited on the reader: the other pane may have been closed meanwhile, and [left, right] is stale.
       if (panes.length < 2 || panes[0] !== left || panes[1] !== right) return false;
+      let place: ReadingPosition | undefined;
       if (pane === left) {
         // The survivor's document into slot 0, at its place, in its mode and through its store (held by
         // both views for this moment), then slot 1 goes. Text typed in the survivor's Source lives only in
@@ -231,8 +238,10 @@ export function createPaneSet<C extends PaneContent>(deps: PaneSetDeps<C>): Pane
         await right.content.foldSource();
         if (right.view.sourceHasUnfoldedEdits()) return false;
         const source = right.view.mode === 'source';
-        // The pane may be closing because the window narrowed: its place is where the reader was before that.
+        // The pane may be closing because the window narrowed: the place is where the reader was before that. Read once, here:
+        // by the time the left pane has the document, this page may have been set again and be off it.
         const position = right.view.placeBeforeResize();
+        if (right.view.mode === 'rendered' && right.view.document()) place = position;
         // A byte is a hex landing to a binary viewer (an image, an archive): a page in Read would turn to hex.
         const binary = right.view.viewer()?.binary === true;
         await left.content.replace(path, binary ? {} : { at: position.byteOffset });
@@ -245,7 +254,7 @@ export function createPaneSet<C extends PaneContent>(deps: PaneSetDeps<C>): Pane
       }
       unsplit();
       set.focus(left);
-      emit({ kind: 'close', pane });
+      emit({ kind: 'close', pane, place });
       return true;
     },
 

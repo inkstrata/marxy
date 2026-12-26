@@ -1507,8 +1507,11 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     // keep the place by the scroller's top, not its reading line, which then ended on another block.
     // A landing asked for during the burst (an open at a place, a jump) is newer than the place read before it: it stands.
     if (anchor !== null) holdAnchor();
-    else if (reason === 'resize') await holdPosition({ ...pos, path, mode: 'rendered' });
-    else putBack({ ...pos, path, mode: 'rendered' });
+    else if (reason === 'resize') {
+      // So does a place given during it (this pane took over the document of a pane that closed).
+      const given = heldPosition !== null && heldPosition !== from && heldPosition !== resizeHold && heldPosition.path === path;
+      await holdPosition(given ? heldPosition! : { ...pos, path, mode: 'rendered' });
+    } else putBack({ ...pos, path, mode: 'rendered' });
   }
 
   /** A user theme was applied (theme/user-theme.ts): the typesetter sets every paragraph again. */
