@@ -76,6 +76,14 @@ test('a block that crosses the size asked for is never cut: the part ends where 
   }
 });
 
+test('the first part of a file of labels and titles over and over is the beginning of the whole parse', () => {
+  const units = ['[a](b (c ', '](b (c) ) ', `![x${'\t'.repeat(40)}]]] `, '[a] [^a] ![^a] '];
+  for (const [i, unit] of units.entries()) for (const head of ['', '[a]: u\n\n[^a]: n\n\n']) {
+    const paragraph = `${unit.repeat(20)})\n\n`;
+    assert.ok(held(encode(head + paragraph.repeat(100)), 5000 + i, `${JSON.stringify(unit)} after ${JSON.stringify(head)}`));
+  }
+});
+
 test('a list 300 KB long: the part ends before it, and a file that begins with it has none', () => {
   const list = '- an item of the list\n'.repeat(14_000);
   const before = `# Title\n\n${prose(200)}`;
