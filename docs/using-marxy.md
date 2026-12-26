@@ -228,8 +228,9 @@ first 256 KB of any of them. A change to `info/exclude` counts from the next tim
 watch. A file in two of these folders, one inside the other, is listed and counted once: Places shows it under the
 inner one, and it stays when either folder is closed and the other still holds it. `#` searches file contents
 through the shell without indexing them: smart case, files up to 256 MB read in chunks, binaries and credential files (`.env`, `.npmrc`, keys and the like; see file-kinds) skipped. The notice under the field says when a search stopped early (after
-1 GB read, 15 seconds or 100,000 files) and how many files were skipped as binary, too large or unreadable. The
-Search panel reads whole files and still leaves out those over 4 MB, saying how many.
+1 GB read, 15 seconds or 100,000 files) and how many files were skipped as binary, too large or unreadable. It reads
+the disk; in a file with unsaved changes Enter goes to where the match is now, or opens the file and says that the match is not found
+in the unsaved changes. The Search panel reads whole files and still leaves out those over 4 MB, saying how many.
 
 ## The window
 

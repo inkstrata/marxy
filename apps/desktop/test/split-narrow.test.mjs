@@ -103,6 +103,121 @@ test('the given-back document stays a tab, and widening again restores the split
   });
 });
 
+/** A file long enough that a narrower column moves a place far down it by many paragraphs. */
+const long = `${Array.from({ length: 400 }, (_, n) => (n % 25 === 0 ? `## Part ${n}` : `P${n} ${para(`Line ${n}`).repeat(3)}`)).join('\n\n')}\n`;
+/** The number of the paragraph on pane `slot`'s reading line. */
+const paragraph = (page, slot) =>
+  page.evaluate((s) => {
+    const { view } = window.__marxyHandle.panes().panes[s];
+    const { bytes } = view.store().snapshot().buffer;
+    const at = view.position().byteOffset;
+    return Number(/^(?:P|## Part )(\d+)/.exec(new TextDecoder().decode(bytes.subarray(at, at + 40)))?.[1] ?? NaN);
+  }, slot);
+/** The window's edge drawn in, a width at a time, as a hand does it: the page is set again at some of the widths on the way. */
+const dragNarrow = async (page) => {
+  for (const width of [1500, 1300, 1100, 1000, 900]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.waitForTimeout(120);
+  }
+  await narrow(page);
+};
+const readTo = async (page, slot, share) => {
+  await page.evaluate(({ slot, share }) => {
+    const { scroller } = window.__marxyHandle.panes().panes[slot].view;
+    scroller.scrollTop = share * (scroller.scrollHeight - scroller.clientHeight);
+  }, { slot, share });
+  await idle(page);
+};
+
+for (const [given, stays] of [[1, 0], [0, 1]]) {
+  test(`narrowing the window and widening it again keeps the paragraph each pane was at, the ${given ? 'right' : 'left'} pane given back`, async () => {
+    await withPage(['/r/L.md', '/r/M.md'], async (page) => {
+      await page.evaluate((stays) => {
+        const set = window.__marxyHandle.panes();
+        set.focus(set.panes[stays]);
+      }, stays);
+      await readTo(page, given, 0.6);
+      await readTo(page, stays, 0.3);
+      const before = [await paragraph(page, 0), await paragraph(page, 1)];
+      assert.ok(before[given] > 200 && before[stays] > 90, `both are read far down: ${before}`);
+      await dragNarrow(page);
+      await count(page, 1);
+      await idle(page);
+      const alone = await paragraph(page, 0);
+      await narrow(page, 1920);
+      await count(page, 2);
+      await restored(page, ['/r/L.md', '/r/M.md'], stays);
+      await idle(page);
+      const after = [await paragraph(page, 0), await paragraph(page, 1)];
+      assert.ok(Math.abs(after[given] - before[given]) <= 1, `the pane given back: ${before[given]}, then ${after[given]}`);
+      assert.ok(Math.abs(alone - before[stays]) <= 1 && Math.abs(after[stays] - before[stays]) <= 1, `the pane that stayed: ${before[stays]}, ${alone} alone, then ${after[stays]}`);
+    }, { '/r/L.md': long, '/r/M.md': long });
+  });
+}
+
+test('closing the left pane while the panes are being narrowed keeps the paragraph the right one was at', async () => {
+  await withPage(['/r/L.md', '/r/M.md'], async (page) => {
+    await readTo(page, 1, 0.3);
+    const before = await paragraph(page, 1);
+    // A width changed while the page is still being set for the last one leaves the page off the reader's place until it is
+    // set for the new one. The widths are walked until the page is off, and the close is asked for then, with the edge still moving.
+    await page.evaluate(async () => {
+      const set = window.__marxyHandle.panes();
+      const [left, right] = set.panes;
+      const main = document.querySelector('#marxy-main');
+      const at = right.view.position().byteOffset;
+      let width = 1240;
+      const narrower = () => {
+        width -= 5;
+        main.style.width = `${width}px`;
+      };
+      for (let step = 0; step < 70 && Math.abs(right.view.position().byteOffset - at) < 2000; step++) {
+        narrower();
+        await new Promise((r) => setTimeout(r, 90 + (step % 10) * 4));
+      }
+      const drag = setInterval(narrower, 60);
+      await set.close(left);
+      clearInterval(drag);
+    });
+    await count(page, 1);
+    await idle(page);
+    const after = await paragraph(page, 0);
+    assert.ok(before > 90 && Math.abs(after - before) <= 1, `the pane that stayed: ${before}, then ${after}`);
+  }, { '/r/L.md': long, '/r/M.md': long });
+});
+
+test('closing the left pane keeps a line just landed on far down a block where it stands in the right one', async () => {
+  const lines = Array.from({ length: 180 }, (_, i) => `line ${i + 1} of the listing`);
+  const listing = `# Listing\n\n\`\`\`\n${lines.join('\n')}\n\`\`\`\n\n${para('After').repeat(60)}\n`;
+  await withPage(['/r/A.md', '/r/L.md'], async (page) => {
+    // How far down the window line 120 stands.
+    const stands = (slot) => page.evaluate((slot) => {
+      const { view, article } = window.__marxyHandle.panes().panes[slot];
+      const walk = document.createTreeWalker(article.querySelector('pre'), NodeFilter.SHOW_TEXT);
+      while (walk.nextNode()) {
+        const at = walk.currentNode.data.indexOf('line 120 of');
+        if (at < 0) continue;
+        const range = document.createRange();
+        range.setStart(walk.currentNode, at);
+        range.setEnd(walk.currentNode, at + 4);
+        // With one pane the window scrolls, and its element's own box goes up with the page.
+        const top = view.scroller === document.documentElement ? 0 : view.scroller.getBoundingClientRect().top;
+        return Math.round(range.getBoundingClientRect().top - top);
+      }
+      return NaN;
+    }, slot);
+    await page.evaluate((byte) => window.__marxyHandle.panes().panes[1].view.landOn(byte), listing.indexOf('line 120 of'));
+    await idle(page);
+    const before = await stands(1);
+    assert.ok(before > 0 && before < 900, `line 120 is on the screen: ${before} px`);
+    await page.evaluate(() => window.__marxyHandle.panes().close(window.__marxyHandle.panes().panes[0]));
+    await count(page, 1);
+    await idle(page);
+    const after = await stands(0);
+    assert.ok(Math.abs(after - before) < 60, `line 120 stood ${before} px down, then ${after}`);
+  }, { '/r/L.md': listing });
+});
+
 test('a given-back document that another program changed comes back at the text it was left at', async () => {
   const lines = Array.from({ length: 300 }, (_, n) => (n % 25 === 0 ? `## Part ${n}` : `P${n} ${para(`Line ${n}`)}`));
   const long = `${lines.join('\n\n')}\n`;
@@ -117,19 +232,12 @@ test('a given-back document that another program changed comes back at the text 
       const panes = window.__marxyHandle.panes();
       const { scroller } = panes.panes[1].view;
       scroller.scrollTop = 0.6 * (scroller.scrollHeight - scroller.clientHeight);
-      // The place kept is the one the pane has as it closes, in the narrow window: read here as it does.
-      const close = panes.close;
-      panes.close = (pane) => {
-        const at = pane.view.position().byteOffset;
-        window.__left = new TextDecoder().decode(pane.view.store().snapshot().buffer.bytes.subarray(at, at + 40)).split('\n')[0];
-        return close(pane);
-      };
     });
     await idle(page);
+    const left = await words(page);
+    assert.match(left, /^P\d+ Line/);
     await narrow(page);
     await count(page, 1);
-    const left = await page.evaluate(() => window.__left);
-    assert.match(left, /^P\d+ Line/);
     await page.evaluate(async (text) => {
       const { shell } = window.__marxyHandle;
       await shell.writeFileAtomic('/r/L.md', new TextEncoder().encode(text));
@@ -383,7 +491,8 @@ test('a Source pane given back on the right comes back at the place it was left'
     await count(page, 2);
     await restored(page, ['/r/A.md', '/r/B.md'], 0);
     assert.deepEqual(await paths(page), ['/r/A.md', '/r/B.md']);
-    assert.equal(await page.evaluate(() => window.__marxyHandle.panes().panes[1].view.mode), 'source');
+    // The switch to Source is the restore's last step, after the paths and the focus are back.
+    await page.waitForFunction(() => window.__marxyHandle.panes().panes[1].view.mode === 'source');
     await placeNear(page, 1, at, 120);
     assert.ok(Math.abs((await place(page, 1)) - at) < 120, `place ${at} -> ${await place(page, 1)}`);
   });
