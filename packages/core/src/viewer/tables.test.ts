@@ -323,6 +323,7 @@ test('General in a section is the number in General, with its sign and the words
   assert.equal(real(-3.6, 'General;(General)'), '(3.6)');
   assert.equal(real(-3.6, 'General;[Red]-General;0;@'), '-3.6');
   assert.equal(real(5, '"General"'), 'General', 'in quotes it is a word');
+  assert.deepEqual([real(0.5, 'General%'), real(-3.6, '0;General%'), real(0.07, 'General%'), real(0.5, 'General"%"')], ['50%', '360%', '7%', '0.5%']);
 });
 
 test('a format code of any length costs a cell next to nothing', () => {

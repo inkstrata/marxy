@@ -896,15 +896,15 @@ function formatNumber(v: number, code: string): string | null {
   const pieces = piecesOf(section);
   const shown = (list: readonly Piece[]): string => list.map((p) => p.s).join('');
   const sign = v < 0 && sections.length === 1 ? '-' : '';
+  x = Math.abs(x) * 100 ** pieces.filter((p) => p.code && p.s === '%').length;
   // The word General in a section is the number as General shows it, with the words beside it.
   const general = pieces.map((p) => (p.code && p.s.length === 1 ? p.s : '\0')).join('').search(/general/i);
-  if (general >= 0) return `${sign}${shown(pieces.slice(0, general))}${generalNumber(Math.abs(x))}${shown(pieces.slice(general + 'General'.length))}`;
+  if (general >= 0) return `${sign}${shown(pieces.slice(0, general))}${generalNumber(x)}${shown(pieces.slice(general + 'General'.length))}`;
   // The digit places, from a point that stands before the first of them.
   let start = pieces.findIndex(isHole);
   if (start < 0) return shown(pieces);
   if (pieces[start - 1]?.code && pieces[start - 1]!.s === '.') start--;
   const last = pieces.map(isHole).lastIndexOf(true);
-  x = Math.abs(x) * 100 ** pieces.filter((p) => p.code && p.s === '%').length;
   // The places in one run, with their exponent: a literal ends it.
   let run = '';
   for (const p of pieces.slice(start)) {
