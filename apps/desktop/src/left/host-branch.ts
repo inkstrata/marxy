@@ -3,7 +3,6 @@ import type { AppHandle } from '../app-types.ts';
 import { el } from '../frame/dom.ts';
 import type { Frame } from '../frame/types.ts';
 import { notify } from '../notices/index.ts';
-import { onWritten } from '../theme/written.ts';
 import { kitOf } from '../kits/registry.ts';
 import type { KitContext } from '../kits/context.ts';
 import type { Claim } from './page-claim.ts';
@@ -126,11 +125,11 @@ export function hostExtra(id: ExtraId, handle: AppHandle, frame: Frame, kit: Kit
     });
   };
   draw();
-  const offWritten = onWritten(draw);
+  const offFile = handle.configFile.onChange(draw);
   return {
     ...hosted,
     dispose() {
-      offWritten();
+      offFile();
       off?.();
       hosted.dispose();
     },

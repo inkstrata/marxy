@@ -72,7 +72,7 @@ function openLook(painter: LookPainter, kit: KitContext): Open {
 
   /** The live change on the page at once: what the store will say, painted before it says it. */
   function paintLive(): void {
-    painter.live(session.live() ? (looksOn() ? session.state() : session.seeded(session.state())) : null);
+    painter.live(session.live() ? session.state() : null);
   }
 
   const env = () => lookContext();

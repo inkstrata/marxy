@@ -88,7 +88,13 @@ export function canStepSize(by: 1 | -1): boolean {
   return by > 0 ? next <= (looksOn() ? LOOK_MAX : MAX_SIZE) : next >= (looksOn() ? LOOK_MIN : MIN_SIZE);
 }
 
+/** While config.toml's size is the page's, a size written in the file by hand is taken before it is changed. */
+async function sizeAsTheFileSays(): Promise<void> {
+  if (!looksOn()) await appHandle()?.configFile.look();
+}
+
 export async function stepSize(ctx: AppContext, by: 1 | -1): Promise<void> {
+  await sizeAsTheFileSays();
   if (!canStepSize(by)) return;
   if (looksOn()) return takeLookSize(lookState(), stepped(lookState(), by));
   await setSize(ctx, currentTextSize() + by);
@@ -102,6 +108,7 @@ export function canResetSize(): boolean {
 }
 
 export async function resetSize(ctx: AppContext): Promise<void> {
+  await sizeAsTheFileSays();
   if (!canResetSize()) return;
   if (!looksOn()) return setSize(ctx, DEFAULT_SIZE);
   const s = lookState();
