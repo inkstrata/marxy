@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 26, 09:00 PT. Week of 2026-12-11.
+Updated Dec 26, 09:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261226-0030: 1 opened, 0 repaired, stopped: queue empty after one top-up piece (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-26-night.md))
@@ -193,8 +193,6 @@ none
 - #1098 fix(kits): Metadata follows the explorer's cursor again, and Export on a glance says why
 - #1096 fix(keys): the Enter and Escape of an IME composition are the input method's
 - #1095 fix(keys): on a Mac, Control with a letter no longer runs the page's bare key
-- #1090 feat(kits): every kit says when it cannot act on the focused tab
-- #1076 fix(explorer): going into a folder is a step of Back, and Back keeps cursor and hidden names
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
@@ -207,7 +205,7 @@ none
 
 ## Health
 - main CI: success, 8h ago
-- windows: ok, verify failed, 3h ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
+- windows: ok, verify failed, 4h ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
 - macos: ok, 6d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 6d ago
