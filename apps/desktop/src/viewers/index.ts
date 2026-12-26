@@ -4,7 +4,7 @@ import { fileTypeFor, type ContentSignals } from '@marxy/core/src/kind/registry.
 import { basename, extensionOf } from '@marxy/core/src/index-model/paths.ts';
 import { encryptedWhy } from '@marxy/core/src/viewer/tables.ts';
 import { imageFactsFromBytes } from '@marxy/core/src/viewer/image-facts.ts';
-import { noFactsWords } from '@marxy/core';
+import { containerOf, noFactsWords } from '@marxy/core';
 import type { ImageFacts } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import type { KitContext } from '../kits/context.ts';
@@ -17,7 +17,6 @@ import { createCardViewer } from './card.ts';
 import { bytesChosen } from '../read-as/bytes-choice.ts';
 import { gatherFile, type ViewedFile } from './file.ts';
 import { databaseOf } from './table-cards.ts';
-import { containerOf } from '@marxy/core/src/office/held.ts';
 import { intend } from '../frame/intent.ts';
 import { createImageViewer, folderSteps } from './image.ts';
 import { archiveChosen } from '../read-as/archive-choice.ts';

@@ -7,7 +7,7 @@
 // the text views', and the page's elements name the file's own bytes. A Word 97-2003 document or deck (.doc, .ppt) is a
 // compound file the shell reads into the same blocks; Source is its bytes, as a .docx's.
 import { basename, extensionOf } from '@marxy/core/src/index-model/paths.ts';
-import { containerOf, heldInZip, isDeck, isLegacy, officeAccount, officeFormatOf, officeHeadLine, OfficeError, readLegacyOffice, readOffice, readRtfOffice, sourceRangeOf, startsAsRtf, writeMarkdown, FORMAT_WORDS, LEGACY_FILE_MAX, OFFICE_LIMITS, RTF_LIMITS, TYPE_PART, TYPE_PART_MAX, type OfficeFormat, type OfficeReading } from '@marxy/core/src/office/index.ts';
+import { containerOf, heldInZip, isDeck, isLegacy, officeAccount, officeFormatOf, officeHeadLine, readLegacyOffice, readOffice, readRtfOffice, sourceRangeOf, startsAsRtf, writeMarkdown, FORMAT_WORDS, LEGACY_FILE_MAX, OFFICE_LIMITS, RTF_LIMITS, TYPE_PART, TYPE_PART_MAX, type OfficeFormat, type OfficeReading } from '@marxy/core/src/office/index.ts';
 import type { ArchiveEntry, ArchiveListing } from '@marxy/shell-api';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import type { AppShell } from '../app-types.ts';
@@ -104,7 +104,7 @@ export async function openOfficeFor(shell: AppShell, file: Pick<ViewedFile, 'pat
   const typePart = entries.get(TYPE_PART);
   const stated = typePart && (typePart.size ?? Infinity) <= TYPE_PART_MAX ? await read(TYPE_PART).catch(() => null) : null;
   // A zip that says nothing of itself is read as its name says, whose reader says what is missing.
-  const held = heldInZip(entries.keys(), stated && new TextDecoder().decode(stated), named) ?? (isLegacy(named) || named === 'rtf' ? null : named);
+  const held = heldInZip(entries.keys(), stated, named) ?? (isLegacy(named) || named === 'rtf' ? null : named);
   if (held === null) return cannot(`${nameSays} a zip, and it holds no document or deck the app reads.`);
   if (held === 'xlsx' || held === 'ods') return cannot(`${nameSays} an ${heldWords(held)}. Under a name that ends in .${held} the app reads it.`);
   try {

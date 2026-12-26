@@ -114,9 +114,8 @@ export function saidEncoding(charset: string | null): string | null {
  * they read as it (a damaged character or two among whole ones included), else `unsaid`.
  */
 export function decodeCharset(bytes: Uint8Array, charset: string | null, unsaid = 'windows-1252'): string {
-  const said = saidEncoding(charset);
-  if (said !== null) return new TextDecoder(said).decode(bytes);
-  return new TextDecoder(firstNotUtf8Offset(bytes) < 0 || looksLikeUtf8(bytes) ? 'utf-8' : unsaid).decode(bytes);
+  const label = saidEncoding(charset) ?? (firstNotUtf8Offset(bytes) < 0 || looksLikeUtf8(bytes) ? 'utf-8' : unsaid);
+  return new TextDecoder(label).decode(bytes);
 }
 
 /** As far as a browser looks for it: the HTML standard's prescan. */

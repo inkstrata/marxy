@@ -4,10 +4,9 @@
 // name): nothing may treat it as a location. Its bytes live here, in memory, while a tab may show it. Light on purpose:
 // the open path reads it, so it imports nothing a document's first text would wait on.
 import { basename } from '@marxy/core/src/index-model/paths.ts';
-import { headEncoding } from '@marxy/core/src/encoding/decode.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { looksLikeMessage } from '@marxy/core/src/mail/sniff.ts';
-import { startsAsRtf } from '@marxy/core';
+import { headEncoding, startsAsRtf } from '@marxy/core';
 import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import type { DocumentStore } from './store.ts';
 

@@ -5,10 +5,9 @@
 // drawn in the embed's host with no pane of its own. Nothing is written, fetched or run: a picture a Markdown entry names
 // is its alt text, a link is followed only to another entry of the archive (the page hears `EMBED_LINK`), an HTML
 // entry is the safe page with scripts off, a notebook's outputs are as saved.
-import { KIND_HEAD_BYTES, PAGE_VIEWERS, detectKind, fileTypeFor, noteContent } from '@marxy/core';
+import { KIND_HEAD_BYTES, PAGE_VIEWERS, detectKind, fileTypeFor, isWideText, noteContent } from '@marxy/core';
 import { ENTRY_OPEN_CAP } from '@marxy/core/src/viewer/archive.ts';
 import { sizeWords } from '@marxy/core';
-import { isWideText } from '@marxy/core/src/encoding/decode.ts';
 import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { resolve } from '@marxy/theme';
 import type { AppShell } from '../app-types.ts';

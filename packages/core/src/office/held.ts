@@ -20,11 +20,11 @@ const BY_FOLDER: readonly (readonly [string, HeldInZip])[] = [['word/', 'docx'],
 const BY_TYPE: readonly (readonly [string, HeldInZip])[] = [['text', 'odt'], ['presentation', 'odp'], ['spreadsheet', 'ods']];
 
 /**
- * The document a zip holds, from its parts' names in lower case and the type it states; null when neither says.
+ * The document a zip holds, from its parts' names in lower case and the bytes of its `mimetype` part; null when neither says.
  * `named` is the format its name says: a file with that format's own folder is not another's.
  */
-export function heldInZip(parts: Iterable<string>, stated: string | null, named: OfficeFormat): HeldInZip | null {
-  const type = /^application\/vnd\.oasis\.opendocument\.([a-z]+)/.exec(stated ?? '')?.[1];
+export function heldInZip(parts: Iterable<string>, stated: Uint8Array | null, named: OfficeFormat): HeldInZip | null {
+  const type = /^application\/vnd\.oasis\.opendocument\.([a-z]+)/.exec(Array.from((stated ?? new Uint8Array()).subarray(0, TYPE_PART_MAX), (b) => String.fromCharCode(b)).join(''))?.[1];
   const byType = BY_TYPE.find(([t]) => t === type)?.[1];
   if (byType) return byType;
   const found = new Set<HeldInZip>();

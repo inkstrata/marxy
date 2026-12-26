@@ -91,7 +91,7 @@ const FILES = {
   '/r/named/new.rtf': readFileSync(join(demo, 'harbour-survey-2026.docx')),
   '/r/named/sheet.docx': storedZip({ '[Content_Types].xml': '<Types/>', 'xl/workbook.xml': '<workbook/>' }),
   '/r/named/plain.doc': storedZip({ 'notes/a.txt': 'a' }),
-  '/r/named/broken.docx': new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 1, 2, 3, 4]),
+  '/r/named/broken.docx': new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 4]),
   [STRANGER]: new Uint8Array([0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1, 0, 0, 0, 0]),
 };
 
@@ -358,7 +358,7 @@ test('an office file under another’s name opens as what its bytes hold, and Re
       await page.waitForFunction(
         ([p, h]) => window.__marxyHandle.panes().focused.path() === p && new RegExp(h).test(document.querySelector('.marxy-office .marxy-reading-head')?.textContent ?? ''),
         [path, head.source],
-      ).catch(async (e) => assert.fail(`${path}: ${await page.textContent('[data-marxy-viewer]')} · ${e.message}`));
+      ).catch(async (e) => assert.fail(`${path}: ${await page.evaluate(() => document.body.innerText)} · ${e.message}`));
       assert.match(await cardText(page, 'reading'), says, path);
     }
     // What cannot be read under the name is the card, which says what the name says and what the bytes are.
@@ -371,7 +371,7 @@ test('an office file under another’s name opens as what its bytes hold, and Re
       await page.waitForFunction(
         ([p, w]) => window.__marxyHandle.panes().focused.path() === p && new RegExp(w).test(document.querySelector('[data-marxy-viewer="card"]')?.textContent ?? ''),
         [path, says.source],
-      ).catch(async (e) => assert.fail(`${path}: ${await page.textContent('[data-marxy-viewer]')} · ${e.message}`));
+      ).catch(async (e) => assert.fail(`${path}: ${await page.evaluate(() => document.body.innerText)} · ${e.message}`));
     }
   });
 });
