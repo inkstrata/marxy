@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 19:03 PT. Week of 2026-12-11.
+Updated Dec 25, 19:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -222,14 +222,14 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 0m ago
-- windows: ok, verify ok, 13h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
+- main CI: in_progress, 27m ago
+- windows: ok, verify ok, 14h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 6d ago
 - last cleanup macos: 11d ago
 
 ## Budget
-- last usage reading: none yet (runs are blind until one exists)
-- automation this week: 0% of the weekly limit
+- last usage reading: 5h ago
+- automation this week: 46% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
