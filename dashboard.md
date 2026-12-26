@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 15:50 PT. Week of 2026-12-11.
+Updated Dec 25, 16:01 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,7 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1206 fix(export): a long table or a big log prints every row, not the ones on screen
 - #1213 fix(open): a late save's answer opens nothing over a newer file, and two ends of playing on Linux
 - #1201 fix(left): Search's keys tick each file once, and bring the page and the cursor to any match
 - #1210 fix(document): one document at a path when an open file is moved onto another open one
@@ -201,23 +202,15 @@ none
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
-- PR #1217 fix(sheets): text cells show in their number format, and da...: CODEOWNERS on main could not be read
-- PR #1216 perf(view): an edit, its undo and a reload work over the bl...: CODEOWNERS on main could not be read
-- PR #1215 fix(files): a file gone is said once and its new place offe...: CODEOWNERS on main could not be read
-- PR #1214 fix(position): a file changed on disk while it was away ope...: CODEOWNERS on main could not be read
-- PR #1206 fix(export): a long table or a big log prints every row, no...: CODEOWNERS on main could not be read
-- PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold; CODEOWNERS on main could not be read
-- PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: labelled hold; CODEOWNERS on main could not be read
-- PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: labelled hold; CODEOWNERS on main could not be read
-- PR #1112 plan(week): 2026-12-25: plan has no intake; CODEOWNERS on main could not be read
-- PR #1089 feat(core): name what Marxy cannot read from a hand-checked...: CODEOWNERS on main could not be read
-- PR #1067 docs(work): design the verbs that change files: labelled hold; CODEOWNERS on main could not be read
-- PR #1033 plan(week): 2026-12-18: plan intake is for an older head; CODEOWNERS on main could not be read
-- PR #1006 perf(view): skip the page's measuring while an empty articl...: CODEOWNERS on main could not be read
-- PR #949 perf: palette hold on 2 MB pages (partial): CODEOWNERS on main could not be read
+- PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
+- PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; labe...
+- PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: labelled hold
+- PR #1112 plan(week): 2026-12-25: plan has no intake
+- PR #1067 docs(work): design the verbs that change files: labelled hold
+- PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 10m ago
+- main CI: pending, 9m ago
 - windows: ok, verify ok, 10h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
