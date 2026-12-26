@@ -1,7 +1,8 @@
 //! Number formats for an xls and an ods, which calamine reads only as far as telling a date from a number. An xls's are
 //! its FORMAT and XF records and the XF each number cell names, read from the BIFF stream here; an ods's are its data
 //! styles (number, percentage, currency, date, time), written here as the format codes an xlsx carries, so the page
-//! applies one formatter to all three kinds. A cell with no format, or General, has none here.
+//! applies one formatter to all three kinds. A cell with no format, or General, has none here, nor has a text cell
+//! whose format says nothing of text (`shapes_text`).
 
 use std::collections::HashMap;
 use std::io::Read;
@@ -59,6 +60,12 @@ pub fn builtin(id: u16) -> Option<&'static str> {
 
 fn general(code: &str) -> bool {
     code.is_empty() || code.eq_ignore_ascii_case("general")
+}
+
+/// Whether a format may change how a text cell shows: it has a fourth section, or an `@` with something beside it. A
+/// quick look that may say yes to a code with neither (a quoted `;`): the page reads the sections themselves.
+pub fn shapes_text(code: &str) -> bool {
+    code != "@" && (code.contains('@') || code.bytes().filter(|&b| b == b';').count() >= 3)
 }
 
 #[derive(Default)]
@@ -143,6 +150,8 @@ const BOUNDSHEET: u16 = 0x0085;
 const NUMBER: u16 = 0x0203;
 const RK: u16 = 0x027E;
 const MULRK: u16 = 0x00BD;
+const LABEL: u16 = 0x0204;
+const LABELSST: u16 = 0x00FD;
 const FORMULA: u16 = 0x0006;
 
 /// The number formats of the xls at `src`; None when its workbook stream cannot be read or is encrypted.
@@ -234,6 +243,15 @@ pub fn xls_stream(b: &[u8], cap: usize) -> Option<CellCodes> {
                         put(&mut cells, r, c, xf);
                     }
                 }
+                LABEL | LABELSST if depth == 1 => {
+                    if let (Some(r), Some(c), Some(xf)) = (u16_at(d, 0), u16_at(d, 2), u16_at(d, 4))
+                    {
+                        let code = by_xf.get(xf as usize).copied().flatten();
+                        if code.is_some_and(|i| shapes_text(&table.codes[i as usize])) {
+                            put(&mut cells, r, c, xf);
+                        }
+                    }
+                }
                 MULRK if depth == 1 => {
                     if let (Some(r), Some(first)) = (u16_at(d, 0), u16_at(d, 2)) {
                         let n = d.len().saturating_sub(6) / 6;
@@ -274,6 +292,8 @@ pub struct OdsStyles {
 #[derive(Debug, Default, Clone)]
 struct Data {
     code: String,
+    /// A `number:text-style`: its own code is for text, and its maps' are for numbers.
+    text: bool,
     /// `style:map`s: (condition, the data style it applies).
     maps: Vec<(String, String)>,
 }
@@ -409,7 +429,12 @@ impl OdsStyles {
                     self.data.insert(n, Data::default());
                 } else {
                     *elapsed = attr(e, "number:truncate-on-overflow").as_deref() == Some("false");
-                    *cur = Some((n, name, Data::default()));
+                    let text = name == "number:text-style";
+                    let data = Data {
+                        text,
+                        ..Data::default()
+                    };
+                    *cur = Some((n, name, data));
                 }
             }
             return;
@@ -497,17 +522,28 @@ impl OdsStyles {
         d.code.push_str(&part);
     }
 
-    /// A data style's code, with the style a `value()>=0` map applies put first, as an xlsx's positive section.
+    /// A data style's code, with the style a `value()>=0` map applies put first, as an xlsx's positive section; a text
+    /// style's maps are its sections for positive numbers, negative ones and zero, and its own code comes last.
     fn data_code(&self, name: &str) -> Option<String> {
         let d = self.data.get(name)?;
-        let positive = d.maps.iter().find_map(|(c, a)| {
-            let c: String = c.chars().filter(|ch| !ch.is_whitespace()).collect();
-            matches!(c.as_str(), "value()>=0" | "value()>0")
-                .then(|| self.data.get(a))
-                .flatten()
-        });
-        let code = match positive {
-            Some(p) if !p.code.is_empty() => format!("{};{}", p.code, d.code),
+        let mapped = |conditions: &[&str]| {
+            d.maps.iter().find_map(|(c, a)| {
+                let c: String = c.chars().filter(|ch| !ch.is_whitespace()).collect();
+                conditions
+                    .contains(&c.as_str())
+                    .then(|| self.data.get(a))
+                    .flatten()
+                    .map(|p| p.code.as_str())
+            })
+        };
+        let positive = mapped(&["value()>=0", "value()>0"]);
+        let negative = mapped(&["value()<0"]).filter(|_| d.text);
+        let code = match (positive, negative) {
+            (Some(p), Some(n)) => {
+                let zero = mapped(&["value()=0"]).unwrap_or(p);
+                format!("{p};{n};{zero};{}", d.code)
+            }
+            (Some(p), None) if !p.is_empty() => format!("{p};{}", d.code),
             _ => d.code.clone(),
         };
         (!general(&code)).then_some(code)
@@ -545,12 +581,14 @@ impl OdsCodes {
         }
     }
 
-    /// Cells `rows` by `cols` of `sheet`, all in cell style `style`, hold values of the kind a format applies to.
+    /// Cells `rows` by `cols` of `sheet`, all in cell style `style`, hold values of the kind a format applies to: `text`,
+    /// or a number, a date or a time.
     pub fn put(
         &mut self,
         styles: &OdsStyles,
         sheet: &str,
         style: &str,
+        text: bool,
         rows: std::ops::Range<u32>,
         cols: std::ops::Range<u32>,
     ) {
@@ -565,7 +603,7 @@ impl OdsCodes {
                 i
             }
         };
-        let Some(i) = i else {
+        let Some(i) = i.filter(|&i| !text || shapes_text(&self.table.codes[i as usize])) else {
             return;
         };
         let cells = self.sheets.entry(sheet.to_string()).or_default();
