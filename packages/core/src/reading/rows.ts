@@ -817,6 +817,10 @@ export function recordsHeadText(rows: ReadingRows): string {
   return `JSON Lines · ${plural(good, 'record')}${settled ? '' : ' so far'} · ${keyCount(rows)}${notRecords > 0 ? ` · ${plural(notRecords, 'line')} not a record` : ''}${rows.cutRows > 0 ? ` · ${plural(rows.cutRows, 'record')} cut` : ''}`;
 }
 
+/** The line under rows or lines drawn in part where the page has no more of them to scroll to (a preview, a print). */
+export const firstOf = (shown: number, one: string, all: number | null): string =>
+  `The first ${plural(shown, one)}${all === null ? '' : ` of ${all.toLocaleString('en-GB')}`}; the file open in Read has them all.`;
+
 /** The line under a table still being read: how far through the file it is. Empty once every row is known. */
 export function readingRowsNote(rows: ReadingRows): string {
   if (rowsSettled(rows)) return '';
