@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 25, 18:30 PT. Week of 2026-12-11.
+Updated Dec 25, 19:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261225-0029: 0 opened, 0 repaired, stopped: status command hung on a GitHub call and usage was unreadable (blind) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-night.md))
@@ -55,6 +55,8 @@ none
 
 ## Changelog
 **2026-12-25**
+- #1225 fix(view): a place gone to in a log or a long text is on the screen, and a log that grows can be copied whole
+- #1223 fix(kinds): a file opens as what its bytes say, and a cut or damaged archive says so
 - #1222 fix(app): a split comes back where it was left, a tab's question goes once answered, and Enter in the Line finds a match through unsaved changes
 - #1224 feat(print): Print… for the page in front, and all of Source and Table view on paper
 - #1218 feat(export): a bundle says what it gives away and which links will not work, and info/exclude is honoured
@@ -219,7 +221,7 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is for an older head
 
 ## Health
-- main CI: pending, 2m ago
+- main CI: pending, 5m ago
 - windows: ok, verify ok, 13h ago, installer exit 0; kept D:\Dev\marxy\builds\20261225-0557-5a2ca7da\Mar...
 - macos: ok, 5d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -227,6 +229,6 @@ none
 - last cleanup macos: 11d ago
 
 ## Budget
-- last usage reading: 4h ago
+- last usage reading: 5h ago
 - automation this week: 46% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
