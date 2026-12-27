@@ -1,0 +1,114 @@
+{
+  "os": "windows",
+  "sha": "8e7b307c68b6ff4906788dcfb05c2df18eb8bfdb",
+  "startedAt": "2026-12-27T13:15:01.854Z",
+  "finishedAt": "2026-12-27T13:50:57.572Z",
+  "verify": {
+    "ok": false,
+    "steps": [
+      {
+        "name": "install",
+        "ok": true,
+        "seconds": 1
+      },
+      {
+        "name": "typecheck",
+        "ok": true,
+        "seconds": 89
+      },
+      {
+        "name": "lint",
+        "ok": true,
+        "seconds": 19
+      },
+      {
+        "name": "check",
+        "ok": true,
+        "seconds": 36
+      },
+      {
+        "name": "golden",
+        "ok": true,
+        "seconds": 28
+      },
+      {
+        "name": "fidelity",
+        "ok": true,
+        "seconds": 13
+      },
+      {
+        "name": "licences",
+        "ok": true,
+        "seconds": 13
+      },
+      {
+        "name": "unit-core",
+        "ok": true,
+        "seconds": 229
+      },
+      {
+        "name": "unit-theme",
+        "ok": true,
+        "seconds": 43
+      },
+      {
+        "name": "unit-typeset",
+        "ok": true,
+        "seconds": 51
+      },
+      {
+        "name": "unit-scripts",
+        "ok": true,
+        "seconds": 92
+      },
+      {
+        "name": "unit-desktop",
+        "ok": false,
+        "seconds": 112
+      },
+      {
+        "name": "unit-desktop-browser",
+        "ok": true,
+        "seconds": 125
+      },
+      {
+        "name": "lint-rust",
+        "ok": true,
+        "seconds": 45
+      },
+      {
+        "name": "cargo",
+        "ok": true,
+        "seconds": 26
+      },
+      {
+        "name": "aesthetics",
+        "ok": true,
+        "seconds": 651
+      },
+      {
+        "name": "mutations",
+        "ok": true,
+        "seconds": 4
+      },
+      {
+        "name": "build",
+        "ok": true,
+        "seconds": 405
+      },
+      {
+        "name": "tauri",
+        "ok": false,
+        "seconds": 160
+      }
+    ]
+  },
+  "reruns": [],
+  "install": {
+    "ok": null,
+    "skipped": "owner using the machine"
+  },
+  "skipped": [
+    "install"
+  ]
+}
