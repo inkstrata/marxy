@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 27, 04:00 PT. Week of 2026-12-11.
+Updated Dec 27, 04:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261227-0030: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: a full-screen app is on screen) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-27-night.md))
@@ -13,47 +13,22 @@ Updated Dec 27, 04:00 PT. Week of 2026-12-11.
 none
 
 ## Next up
-- 1 The Windows nightly green: `check:tauri` counts the proposals from th... (S): merged #947
-- 2 The explorer's shell: browsed folders, `browse_dir`, `read_rest`, the... (M): merged #911
-- 3 This computer: Home and the volumes on each system, three made-up com... (S): merged #990
-- 4 Files kept online are flagged and never read on rest; after 3 (S): merged #998
-- 5 The column page at `marxy:files`, reached by its address: columns fit... (M): merged #999
-- 6 The column page replaces the folder page; `frame/folder-page.ts` goes... (S): merged #1005
-- 7 A file's first lines at the top of the facts column after a rest; aft... (S): merged #1023
-- 8 Pictures in the rows anywhere on the disk, rows on screen only; after... (S): merged #1027
-- 9 The glance: Space opens a read-only tab in the Side that follows the... (M): not started
-- 10 The table view: `v`, Name, Kind, Size, Changed, sorted by header; aft... (M): merged #1048
-- 11 History, read-only: a file's commits in Versions through the three gi... (M): merged #1022
-- 12 No 2 MB action holds the page: closing the palette after a command, a... (M): PR #949 open (draft; no approval of the current head)
-- 13 A position that splits a CRLF moves before the CR in Source's Replace... (S): merged #946
-- 14 Copy as Markdown of a whole file with a byte-order mark leaves the ma... (S): merged #948
-- 15 Typed Source text and staged changes count as unsaved everywhere: Exp... (M): merged #997
-- 16 Source on a 2 MB page holds one task under 500 ms again: the mounted-... (S): PR #1006 open (draft; no approval of the current head)
-- 17 Export as a web page keeps heading ids, footnotes as a list with numb... (S): merged #993
-- 18 Select all then Copy on a viewer's page copies that page, and on a lo... (M): merged #994
-- 19 A file not in UTF-8 reads in its own encoding on every path, not only... (M): merged #1007
-- 20 Logs from the writers the doc lists get heads: ANSI-coloured levels,... (S): merged #1000
-- 21 A raw HTML block is a part of the page: the cursor stops on it, `v` t... (S): merged #1001
-- 22 A log's entry keeps its stack, and a patch's last hunk stops at the n... (S): merged #1014
-- 23 Spreadsheet number and date formats show the value Excel shows: scali... (M): merged #1021
-- 24 Lists and comments in Word and ODT table cells read as written: items... (M): merged #1020
-- 25 After a click on a heading, `d` and Alt+arrows act on the section, as... (S): merged #991
-- 26 Outline: "Notes 2" and the second "Notes" get different row keys, so... (S): merged #1018
-- 27 "Tabs to spaces" on a file with a byte-order mark gives the first lin... (S): merged #1004
-- 28 A PowerShell command ending in a path's backslash does not swallow th... (S): merged #1003
-- 29 Photo exposures under a second read as taken: 0.6 s, not 1/2 s (S): merged #1002
-- 30 A wheel over a rail panel scrolls that panel, never the page behind it (S): merged #992
-- 31 The README gives `browser-nightly` 240 minutes, and the day triage re... (S): merged #1013
-- 32 One hung volume never holds This computer: each volume's size asked o... (S): merged #1019
-- 33 Metadata follows the explorer's cursor: the listing's facts, or the g... (S): merged #1049
-- 34 Getting there: This computer at the head of Places, an editable path,... (M): merged #1052
-- 35 The explorer in a narrow window: one column of tall rows, the glance... (S): merged #1054
-- 36 A kit's panel in the Side, through the Side's one owner that piece 9... (M): merged #1050
-- 37 Look is a kit: Looks in the Drawer, Dials in the Side, the open docum... (L): merged #1108
-- 38 The specimen and Fit as the app's own pages, reached from *Try it on*... (M): merged #1136
-- 39 What is left of the geometry table over the byte model; after 16 (sam... (L): merged #942
+- 1 Carry-over, #1144: a path, a `path:line` or a file's name in a page l... (M): merged #1144
+- 2 Carry-over, #1128: a 1 MB page's first screen within a second, and no... (M): merged #1128
+- 3 Carry-over, #1132: the columns follow the disk (M): merged #1132
+- 4 What Lockdown needs of the shell's record of what it can do: links, *... (M): PR #1147 open (no approval of the current head; ci has not passed)
+- 5 Carry-over, built on its branch: what Marxy keeps of unsaved text is... (S): merged #1146
+- 6 A report's findings as they are drawn (`reports/2026-12-24-report-pag... (M): merged #1145
+- 7 Lockdown: one setting that holds every page at Read and refuses, in R... (M): PR #1148 open (draft; no approval of the current head)
+- 8 Run: one HTML file's scripts under a grant for that file, asked once... (M): not started
+- 9 A running page's console: its errors, what it logs and what it was re... (S): not started
+- 10 *What changed* marks what the other program changed, all of it and no... (M): not started
+- 11 *Open all* waits for the answer about each unsaved file, and a right-... (S): not started
+- 12 The gate runs the quick checks over the tree a merge would make, and... (S): merged #1155
 
 ## Changelog
+**2026-12-27**
+- #1112 plan(week): 2026-12-25
 **2026-12-26**
 - #1227 fix(document): a removed file's pending choice keeps the reader's words either way
 **2026-12-25**
@@ -189,23 +164,22 @@ none
 - #1093 build(release): one tag builds and publishes macOS, Windows and Linux
 
 ## Waiting for you
-- Decisions to tick in the plan: #1112
+- Decisions to tick in the plan: #1033
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
 - PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; labe...
 - PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: labelled hold
-- PR #1112 plan(week): 2026-12-25: plan has no intake
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 - PR #1033 plan(week): 2026-12-18: plan intake is older than the weekly reset; plan intake is for an older head
 
 ## Health
-- main CI: success, 27h ago
-- windows: ok, verify failed, 22h ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
+- main CI: in_progress, 10m ago
+- windows: ok, verify failed, 23h ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
 - macos: partial (skipped browser: owner using the machine), 2h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 7d ago
 - last cleanup macos: 12d ago
 
 ## Budget
-- last usage reading: 3h ago
+- last usage reading: 4h ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
