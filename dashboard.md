@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 26, 18:00 PT. Week of 2026-12-11.
+Updated Dec 26, 18:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261226-0030: 1 opened, 0 repaired, stopped: queue empty after one top-up piece (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-26-night.md))
@@ -191,7 +191,6 @@ none
 - #1092 test(desktop): the real-window check reads sizes in the one size format
 - #1097 test(desktop): fix test drift on the size format, file card and glance
 - #1098 fix(kits): Metadata follows the explorer's cursor again, and Export on a glance says why
-- #1096 fix(keys): the Enter and Escape of an IME composition are the input method's
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
@@ -204,7 +203,7 @@ none
 
 ## Health
 - main CI: success, 17h ago
-- windows: ok, verify failed, 12h ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
+- windows: ok, verify failed, 13h ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
 - macos: ok, 6d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 7d ago
