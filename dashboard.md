@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 27, 03:30 PT. Week of 2026-12-11.
+Updated Dec 27, 04:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261227-0030: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: a full-screen app is on screen) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-27-night.md))
@@ -198,9 +198,9 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is older than the weekly reset; plan intake is for an older head
 
 ## Health
-- main CI: success, 26h ago
+- main CI: success, 27h ago
 - windows: ok, verify failed, 22h ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
-- macos: partial (skipped browser: owner using the machine), 1h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: partial (skipped browser: owner using the machine), 2h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 7d ago
 - last cleanup macos: 12d ago
