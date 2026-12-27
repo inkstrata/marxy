@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 27, 01:00 PT. Week of 2026-12-11.
+Updated Dec 27, 01:30 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261227-0030: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: a full-screen app is on screen) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-27-night.md))
@@ -199,13 +199,13 @@ none
 
 ## Health
 - main CI: success, 24h ago
-- windows: ok, verify failed, 19h ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
+- windows: ok, verify failed, 20h ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
 - macos: ok, 6d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 7d ago
 - last cleanup macos: 12d ago
 
 ## Budget
-- last usage reading: 29m ago
+- last usage reading: 59m ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
