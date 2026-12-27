@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 26, 18:30 PT. Week of 2026-12-11.
+Updated Dec 26, 19:00 PT. Week of 2026-12-11.
 
 ## Last runs
 - night: night-20261226-0030: 1 opened, 0 repaired, stopped: queue empty after one top-up piece (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-26-night.md))
@@ -190,7 +190,6 @@ none
 **2026-12-19**
 - #1092 test(desktop): the real-window check reads sizes in the one size format
 - #1097 test(desktop): fix test drift on the size format, file card and glance
-- #1098 fix(kits): Metadata follows the explorer's cursor again, and Export on a glance says why
 
 ## Waiting for you
 - Decisions to tick in the plan: #1112
@@ -202,7 +201,7 @@ none
 - PR #1033 plan(week): 2026-12-18: plan intake is older than the weekly reset; plan intake is for an older head
 
 ## Health
-- main CI: success, 17h ago
+- main CI: success, 18h ago
 - windows: ok, verify failed, 13h ago, installer exit 0; kept D:\Dev\marxy\builds\20261226-0555-22d7351d\Mar...
 - macos: ok, 6d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -210,6 +209,6 @@ none
 - last cleanup macos: 12d ago
 
 ## Budget
-- last usage reading: 28h ago
+- last usage reading: 29h ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
