@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 27, 08:30 PT. Week of 2026-12-25.
+Updated Dec 27, 08:50 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261227-0030: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: a full-screen app is on screen) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-27-night.md))
-- day: day-20261226-0849: 0 opened, 0 repaired, stopped: nothing safe to start (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-26-day.md))
+- day: day-20261227-0849: 0 opened, 1 repaired, stopped: nothing buildable (queue pieces 8 and 9 wait on held piece 7) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-27-day.md))
 - now: now-20261224-1322: 36 opened, 4 repaired, stopped: the owner reboots the PC, and a new session goes on (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (9d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
 - plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (10d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
@@ -164,15 +164,13 @@ none
 - #1093 build(release): one tag builds and publishes macOS, Windows and Linux
 
 ## Waiting for you
-- Decisions to tick in the plan: #1033
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
 - PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; labe...
 - PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: labelled hold
 - PR #1067 docs(work): design the verbs that change files: labelled hold
-- PR #1033 plan(week): 2026-12-18: plan intake is older than the weekly reset; plan intake is for an older head
 
 ## Health
-- main CI: success, 4h ago
+- main CI: success, 5h ago
 - windows: partial (skipped install: owner using the machine), verify failed, 3h ago
 - macos: partial (skipped browser: owner using the machine), 6h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
