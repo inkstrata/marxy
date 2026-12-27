@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 27, 08:50 PT. Week of 2026-12-25.
+Updated Dec 27, 09:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261227-0030: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: a full-screen app is on screen) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-27-night.md))
@@ -172,7 +172,7 @@ none
 ## Health
 - main CI: success, 5h ago
 - windows: partial (skipped install: owner using the machine), verify failed, 3h ago
-- macos: partial (skipped browser: owner using the machine), 6h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: partial (skipped browser: owner using the machine), 7h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 7d ago
 - last cleanup macos: 12d ago
