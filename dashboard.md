@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 27, 19:00 PT. Week of 2026-12-25.
+Updated Dec 27, 19:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261227-0030: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: a full-screen app is on screen) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-27-night.md))
@@ -157,8 +157,6 @@ none
 - #1070 test(desktop): mend the browser nightly's red files; guards that need no browser run on every PR
 **2026-12-22**
 - #1101 docs(release): install steps, AppImage notices, and no names or attribution in the repository
-**2026-12-20**
-- #1099 test(linux): data files, notebooks and mail are not Marxy's default types
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -168,13 +166,13 @@ none
 
 ## Health
 - main CI: success, 15h ago
-- windows: partial (skipped install: owner using the machine), verify failed, 13h ago
+- windows: partial (skipped install: owner using the machine), verify failed, 14h ago
 - macos: partial (skipped browser: owner using the machine), 17h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 8d ago
 - last cleanup macos: 13d ago
 
 ## Budget
-- last usage reading: 18h ago
+- last usage reading: 19h ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
