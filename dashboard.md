@@ -1,13 +1,13 @@
 # Marxy dashboard
-Updated Dec 28, 00:30 PT. Week of 2026-12-25.
+Updated Dec 28, 00:31 PT. Week of 2026-12-25.
 
 ## Last runs
-- night: no run yet
-- day: no run yet
-- now: no run yet
-- friday: no run yet
-- plan: no run yet
-- cloud: no run yet
+- night: night-20261228-0030: 0 opened, 0 repaired, stopped: nothing startable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-28-night.md))
+- day: day-20261227-0849: 0 opened, 1 repaired, stopped: nothing buildable (queue pieces 8 and 9 wait on held piece 7) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-27-day.md))
+- now: now-20261224-1322: 36 opened, 4 repaired, stopped: the owner reboots the PC, and a new session goes on (4d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-now.md))
+- friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (10d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
+- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (11d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
+- cloud: cloud-20261224-2355: 75 opened, 75 merged by the gate, stopped: the owner's time was up (3d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-cloud.md))
 
 ## Asks
 none
@@ -173,6 +173,6 @@ none
 - last cleanup macos: 3h ago
 
 ## Budget
-- last usage reading: 24h ago
+- last usage reading: 0m ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
