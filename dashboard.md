@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 27, 21:30 PT. Week of 2026-12-25.
+Updated Dec 27, 22:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261227-0030: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: a full-screen app is on screen) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-27-night.md))
@@ -165,12 +165,12 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 17h ago
+- main CI: success, 18h ago
 - windows: partial (skipped install: owner using the machine), verify failed, 16h ago
-- macos: partial (skipped browser: owner using the machine), 19h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, verify failed, 3m ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 8d ago
-- last cleanup macos: 13d ago
+- last cleanup macos: 3m ago
 
 ## Budget
 - last usage reading: 21h ago
