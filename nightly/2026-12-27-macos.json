@@ -1,20 +1,26 @@
 {
   "os": "macos",
-  "sha": "22d7351d237ae6dfe2a6bb43451200686f33d515",
-  "startedAt": "2026-12-27T10:24:25.085Z",
-  "finishedAt": "2026-12-27T10:26:48.247Z",
-  "verify": null,
+  "sha": "8e7b307c68b6ff4906788dcfb05c2df18eb8bfdb",
+  "startedAt": "2026-12-28T05:53:40.133Z",
+  "finishedAt": "2026-12-28T05:57:47.251Z",
+  "verify": {
+    "ok": false,
+    "steps": [
+      {
+        "name": "browser",
+        "ok": false,
+        "seconds": 108
+      }
+    ]
+  },
   "reruns": [],
   "install": {
     "ok": true,
-    "notes": "pull ok; installer exit 0 (no-install, /Applications untouched); smoke pass"
+    "notes": "pull ok; installer exit 0 (no-install, /Applications untouched); smoke skipped (no frames)"
   },
   "slept": false,
-  "skipped": [
-    "browser"
-  ],
   "lastBrowser": {
-    "at": "2026-12-20T02:08:49.199Z",
-    "ok": true
+    "at": "2026-12-28T05:57:46.095Z",
+    "ok": false
   }
 }
