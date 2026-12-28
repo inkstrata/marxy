@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 28, 00:31 PT. Week of 2026-12-25.
+Updated Dec 28, 01:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261228-0030: 0 opened, 0 repaired, stopped: nothing startable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-28-night.md))
@@ -165,7 +165,7 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 20h ago
+- main CI: success, 21h ago
 - windows: partial (skipped install: owner using the machine), verify failed, 19h ago
 - macos: ok, verify failed, 3h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -173,6 +173,6 @@ none
 - last cleanup macos: 3h ago
 
 ## Budget
-- last usage reading: 0m ago
-- automation this week: 0% of the weekly limit
+- last usage reading: 29m ago
+- automation this week: 12% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
