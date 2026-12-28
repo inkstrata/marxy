@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 28, 04:00 PT. Week of 2026-12-25.
+Updated Dec 28, 04:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261228-0030: 0 opened, 0 repaired, stopped: nothing startable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-28-night.md))
@@ -166,13 +166,13 @@ none
 
 ## Health
 - main CI: success, 24h ago
-- windows: partial (skipped install: owner using the machine), verify failed, 22h ago
-- macos: ok, verify failed, 6h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: partial (skipped install: owner using the machine), verify failed, 23h ago
+- macos: ok, verify failed, 7h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 8d ago
-- last cleanup macos: 6h ago
+- last cleanup macos: 7h ago
 
 ## Budget
-- last usage reading: 3h ago
+- last usage reading: 4h ago
 - automation this week: 12% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
