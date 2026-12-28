@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 28, 13:30 PT. Week of 2026-12-25.
+Updated Dec 28, 14:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261228-0030: 0 opened, 0 repaired, stopped: nothing startable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-28-night.md))
@@ -165,7 +165,7 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 33h ago
+- main CI: success, 34h ago
 - windows: ok, verify failed, 8h ago, installer exit 0; kept D:\Dev\marxy\builds\20261228-0553-8e7b307c\Mar...
 - macos: ok, verify failed, 16h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
