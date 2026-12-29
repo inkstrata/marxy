@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 29, 12:30 PT. Week of 2026-12-25.
+Updated Dec 29, 13:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261229-0030: 0 opened, 0 repaired, stopped: nothing buildable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-29-night.md))
@@ -167,7 +167,7 @@ none
 ## Health
 - main CI: success, 2d ago
 - windows: ok, verify failed, 7h ago, installer exit 0; kept D:\Dev\marxy\builds\20261229-0553-8e7b307c\Mar...
-- macos: ok, 14h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 15h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 9d ago
 - last cleanup macos: 39h ago
