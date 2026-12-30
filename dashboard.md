@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 30, 02:30 PT. Week of 2026-12-25.
+Updated Dec 30, 03:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261229-0030: 0 opened, 0 repaired, stopped: nothing buildable (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-29-night.md))
@@ -151,7 +151,6 @@ none
 - #1091 docs(work): bug hunt 11: 34 findings, 10 rows
 - #1106 fix(look): do not write over a look.toml edited by hand
 - #1105 docs(work): what was checked before v0.2.0, and what was deferred
-- #1104 feat(auto): the owner's boost runs on 23 and 24 December
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -162,7 +161,7 @@ none
 ## Health
 - main CI: success, 3d ago
 - windows: ok, verify failed, 21h ago, installer exit 0; kept D:\Dev\marxy\builds\20261229-0553-8e7b307c\Mar...
-- macos: ok, 28h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 29h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 10d ago
 - last cleanup macos: 2d ago
