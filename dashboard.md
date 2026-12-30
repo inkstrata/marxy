@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Dec 30, 08:30 PT. Week of 2026-12-25.
+Updated Dec 30, 08:50 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261229-0030: 0 opened, 0 repaired, stopped: nothing buildable (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-29-night.md))
-- day: day-20261229-0849: 0 opened, 0 repaired, stopped: nothing buildable (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-29-day.md))
+- day: day-20261230-0849: 0 opened, 0 repaired, stopped: nothing startable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-30-day.md))
 - now: now-20261224-1322: 36 opened, 4 repaired, stopped: the owner reboots the PC, and a new session goes on (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (12d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
 - plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (13d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
@@ -160,7 +160,7 @@ none
 ## Health
 - main CI: success, 3d ago
 - windows: partial (skipped install: owner using the machine), verify failed, 3h ago
-- macos: ok, 34h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 35h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 10d ago
 - last cleanup macos: 2d ago
