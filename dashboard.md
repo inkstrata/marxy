@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 30, 07:00 PT. Week of 2026-12-25.
+Updated Dec 30, 07:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261229-0030: 0 opened, 0 repaired, stopped: nothing buildable (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-29-night.md))
@@ -159,7 +159,7 @@ none
 
 ## Health
 - main CI: success, 3d ago
-- windows: partial (skipped install: owner using the machine), verify failed, 1h ago
+- windows: partial (skipped install: owner using the machine), verify failed, 2h ago
 - macos: ok, 33h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 10d ago
