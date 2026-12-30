@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 29, 19:31 PT. Week of 2026-12-25.
+Updated Dec 29, 20:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261229-0030: 0 opened, 0 repaired, stopped: nothing buildable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-29-night.md))
@@ -155,8 +155,6 @@ none
 - #1103 docs(agents): what Marxy is for, a shorter guide for agents, and a merge gate that runs anywhere
 - #1102 fix(typeset): a line before a long code span keeps its words
 - #1070 test(desktop): mend the browser nightly's red files; guards that need no browser run on every PR
-**2026-12-22**
-- #1101 docs(release): install steps, AppImage notices, and no names or attribution in the repository
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -167,7 +165,7 @@ none
 ## Health
 - main CI: success, 3d ago
 - windows: ok, verify failed, 14h ago, installer exit 0; kept D:\Dev\marxy\builds\20261229-0553-8e7b307c\Mar...
-- macos: ok, 21h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- macos: ok, 22h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 10d ago
 - last cleanup macos: 46h ago
