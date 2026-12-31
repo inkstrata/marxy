@@ -1,13 +1,13 @@
 # Marxy dashboard
-Updated Dec 30, 23:30 PT. Week of 2026-12-25.
+Updated Dec 31, 00:00 PT. Week of 2026-12-25.
 
 ## Last runs
-- night: night-20261229-0030: 0 opened, 0 repaired, stopped: nothing buildable (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-29-night.md))
-- day: day-20261230-0849: 0 opened, 0 repaired, stopped: nothing startable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-30-day.md))
-- now: now-20261224-1322: 36 opened, 4 repaired, stopped: the owner reboots the PC, and a new session goes on (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-now.md))
-- friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (12d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
-- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (13d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
-- cloud: cloud-20261224-2355: 75 opened, 75 merged by the gate, stopped: the owner's time was up (5d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-cloud.md))
+- night: night-20261229-0030: 0 opened, 0 repaired, stopped: nothing buildable (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-29-night.md))
+- day: day-20261230-0849: 0 opened, 0 repaired, stopped: nothing startable (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-30-day.md))
+- now: now-20261224-1322: 36 opened, 4 repaired, stopped: the owner reboots the PC, and a new session goes on (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-now.md))
+- friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (13d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
+- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (14d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
+- cloud: cloud-20261224-2355: 75 opened, 75 merged by the gate, stopped: the owner's time was up (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-cloud.md))
 
 ## Asks
 none
