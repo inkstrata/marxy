@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 31, 15:00 PT. Week of 2026-12-25.
+Updated Dec 31, 15:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261231-0030: 0 opened, 0 repaired, stopped: nothing buildable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-night.md))
@@ -139,8 +139,6 @@ none
 - #1129 fix(scripts): the hanging check lets a brace hang by exactly its share
 - #1127 fix(theme): a theme's own rules for lists and code win over the base sheet again
 - #1119 feat(kinds): a page in the shape of a report opens as one
-- #1111 docs(work): the rows 0.3 needs, and what waits until after it
-- #1116 docs(work): the design of drafts: typed text outlives the app
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -150,8 +148,8 @@ none
 
 ## Health
 - main CI: success, 4d ago
-- windows: ok, verify failed, 9h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
-- macos: ok, 20h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: ok, verify failed, 10h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
+- macos: ok, 21h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 11d ago
 - last cleanup macos: 4d ago
