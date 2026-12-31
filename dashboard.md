@@ -1,8 +1,8 @@
 # Marxy dashboard
-Updated Dec 31, 00:30 PT. Week of 2026-12-25.
+Updated Dec 31, 00:31 PT. Week of 2026-12-25.
 
 ## Last runs
-- night: night-20261229-0030: 0 opened, 0 repaired, stopped: nothing buildable (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-29-night.md))
+- night: night-20261231-0030: 0 opened, 0 repaired, stopped: nothing buildable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-night.md))
 - day: day-20261230-0849: 0 opened, 0 repaired, stopped: nothing startable (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-30-day.md))
 - now: now-20261224-1322: 36 opened, 4 repaired, stopped: the owner reboots the PC, and a new session goes on (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (13d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
