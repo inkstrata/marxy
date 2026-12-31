@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 31, 02:00 PT. Week of 2026-12-25.
+Updated Dec 31, 02:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261231-0030: 0 opened, 0 repaired, stopped: nothing buildable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-night.md))
@@ -146,7 +146,6 @@ none
 - #1110 Open all in Places opens every ticked file
 - #1113 ci: the macOS job runs only by hand for now
 - #1108 feat(look): Look is a kit around the page, with its looks in the drawer and its dials in the Side
-- #1109 fix(editor): bind only this platform's chords in the block editor
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -156,8 +155,8 @@ none
 
 ## Health
 - main CI: success, 4d ago
-- windows: partial (skipped install: owner using the machine), verify failed, 20h ago
-- macos: ok, 7h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: partial (skipped install: owner using the machine), verify failed, 21h ago
+- macos: ok, 8h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 11d ago
 - last cleanup macos: 3d ago
