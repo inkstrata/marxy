@@ -1,0 +1,111 @@
+{
+  "os": "windows",
+  "sha": "8e7b307c68b6ff4906788dcfb05c2df18eb8bfdb",
+  "startedAt": "2026-12-31T13:15:02.322Z",
+  "finishedAt": "2026-12-31T13:55:27.880Z",
+  "verify": {
+    "ok": false,
+    "steps": [
+      {
+        "name": "install",
+        "ok": true,
+        "seconds": 1
+      },
+      {
+        "name": "typecheck",
+        "ok": true,
+        "seconds": 60
+      },
+      {
+        "name": "lint",
+        "ok": true,
+        "seconds": 28
+      },
+      {
+        "name": "check",
+        "ok": true,
+        "seconds": 34
+      },
+      {
+        "name": "golden",
+        "ok": true,
+        "seconds": 7
+      },
+      {
+        "name": "fidelity",
+        "ok": true,
+        "seconds": 15
+      },
+      {
+        "name": "licences",
+        "ok": true,
+        "seconds": 4
+      },
+      {
+        "name": "unit-core",
+        "ok": true,
+        "seconds": 249
+      },
+      {
+        "name": "unit-theme",
+        "ok": true,
+        "seconds": 45
+      },
+      {
+        "name": "unit-typeset",
+        "ok": true,
+        "seconds": 51
+      },
+      {
+        "name": "unit-scripts",
+        "ok": true,
+        "seconds": 92
+      },
+      {
+        "name": "unit-desktop",
+        "ok": false,
+        "seconds": 111
+      },
+      {
+        "name": "unit-desktop-browser",
+        "ok": true,
+        "seconds": 129
+      },
+      {
+        "name": "lint-rust",
+        "ok": true,
+        "seconds": 20
+      },
+      {
+        "name": "cargo",
+        "ok": true,
+        "seconds": 53
+      },
+      {
+        "name": "aesthetics",
+        "ok": true,
+        "seconds": 490
+      },
+      {
+        "name": "mutations",
+        "ok": true,
+        "seconds": 3
+      },
+      {
+        "name": "build",
+        "ok": true,
+        "seconds": 400
+      },
+      {
+        "name": "tauri",
+        "ok": false,
+        "seconds": 161
+      }
+    ]
+  },
+  "reruns": [],
+  "install": {
+    "ok": true,
+    "notes": "installer exit 0; kept D:\\Dev\\marxy\\builds\\20261231-0555-8e7b307c\\Marxy_0.2.0_x64-setup.exe; installed exe C:\\Users\\i\\AppData\\Local\\Marxy\\marxy.exe; smoke pass"
+  }
+}
