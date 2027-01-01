@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 31, 18:30 PT. Week of 2026-12-25.
+Updated Dec 31, 19:01 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261231-0030: 0 opened, 0 repaired, stopped: nothing buildable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-night.md))
@@ -27,6 +27,8 @@ none
 - 12 The gate runs the quick checks over the tree a merge would make, and... (S): merged #1155
 
 ## Changelog
+**2026-12-31**
+- #1228 test(window): the window check's Search word and columns case hold on Windows
 **2026-12-27**
 - #1112 plan(week): 2026-12-25
 **2026-12-26**
@@ -129,8 +131,6 @@ none
 - #1131 feat(names): a written name leads to the same place from the Line, the Links panel and every page
 - #1118 fix(shell): answer a command only for the app's own page
 - #1130 docs(work): how a report is set, a design with its pictures
-- #1123 feat(menu): nothing dead in the frame: every part of the window has its right-click menu
-- #1121 fix(files): a tab Marxy no longer holds follows its renamed file
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -139,7 +139,7 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 5d ago
+- main CI: in_progress, 0m ago
 - windows: ok, verify failed, 13h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
 - macos: ok, 24h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -147,6 +147,6 @@ none
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 12m ago
+- last usage reading: 42m ago
 - automation this week: 12% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
