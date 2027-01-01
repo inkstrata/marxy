@@ -26,8 +26,8 @@ came to be and bind nobody.
   where they stand. They are measured from what the reader last saw, however many rewrites ago, held in memory and
   gone with the tab. A log or a transcript that grows says nothing. (24 Dec 2026)
 - Marxy may say what changed, in the file on screen and among the reader's files. The November 2026 ruling against
-  reporting it is withdrawn. The page shown and worked on is the file as it is now, and going back to an earlier working
-  state is quick. That Marxy keeps no record of what was read still stands. (1 Jan 2027)
+  reporting it is withdrawn. What is current comes first, with a quick way back to an earlier working state; text not
+  yet saved keeps the protection above. (1 Jan 2027)
 - Marxy may delete, treated with rigor. (17 Dec 2026) To the system's trash, said as it happens and undoable;
   which verbs belong here at all is in [direction.md](direction.md#a-reader-not-a-file-manager).
 
