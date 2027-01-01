@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 31, 17:00 PT. Week of 2026-12-25.
+Updated Dec 31, 17:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261231-0030: 0 opened, 0 repaired, stopped: nothing buildable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-night.md))
@@ -136,7 +136,6 @@ none
 - #1120 feat(transcript): a session opens on its conversation, and Metadata says its model, times and tokens
 - #1126 feat(app): what another program changed is a word in the head and one key away
 - #1122 feat(links): a link in a page opens whatever file or folder it names
-- #1129 fix(scripts): the hanging check lets a brace hang by exactly its share
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -146,8 +145,8 @@ none
 
 ## Health
 - main CI: success, 5d ago
-- windows: ok, verify failed, 11h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
-- macos: ok, 22h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: ok, verify failed, 12h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
+- macos: ok, 23h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 12d ago
 - last cleanup macos: 4d ago
