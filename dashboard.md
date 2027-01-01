@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 13:30 PT. Week of 2026-12-25.
+Updated Jan 1, 14:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -16,10 +16,10 @@ none
 - 1 Carry-over, #1144: a path, a `path:line` or a file's name in a page l... (M): merged #1144
 - 2 Carry-over, #1128: a 1 MB page's first screen within a second, and no... (M): merged #1128
 - 3 Carry-over, #1132: the columns follow the disk (M): merged #1132
-- 4 What Lockdown needs of the shell's record of what it can do: links, *... (M): PR #1147 open (failed checks: browser; labelled hold)
+- 4 What Lockdown needs of the shell's record of what it can do: links, *... (M): not started
 - 5 Carry-over, built on its branch: what Marxy keeps of unsaved text is... (S): merged #1146
 - 6 A report's findings as they are drawn (`reports/2026-12-24-report-pag... (M): merged #1145
-- 7 Lockdown: one setting that holds every page at Read and refuses, in R... (M): PR #1148 open (no approval of the current head; waits for the owner: CODEOWNERS paths apps/desktop/src-t...)
+- 7 Lockdown: one setting that holds every page at Read and refuses, in R... (M): merged #1148
 - 8 Run: one HTML file's scripts under a grant for that file, asked once... (M): not started
 - 9 A running page's console: its errors, what it logs and what it was re... (S): not started
 - 10 *What changed* marks what the other program changed, all of it and no... (M): not started
@@ -27,6 +27,9 @@ none
 - 12 The gate runs the quick checks over the tree a merge would make, and... (S): merged #1155
 
 ## Changelog
+**2027-01-01**
+- #1150 fix(since): a document no pane shows any more is let go, and the gate's report page test holds its face
+- #1148 feat(shell): Lockdown keeps Marxy to the file it shows
 **2026-12-31**
 - #1229 test(view): a page's menu has Print in the link-any-file case
 - #1228 test(window): the window check's Search word and columns case hold on Windows
@@ -52,20 +55,14 @@ none
 - #1213 fix(open): a late save's answer opens nothing over a newer file, and two ends of playing on Linux
 - #1201 fix(left): Search's keys tick each file once, and bring the page and the cursor to any match
 - #1210 fix(document): one document at a path when an open file is moved onto another open one
-- #1209 fix(archives): a size is a total only when every part of it is said
-- #1197 feat(names): a path in a session's turn or a big file's line opens what it names
-- #1211 fix(view): a jump made just after the page reached its end is not taken back to the end
 
 ## Waiting for you
 - Decisions to tick in the plan: #1230
 - PR #1230 plan(week): 2027-01-01: plan has no intake
-- PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
-- PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; labe...
-- PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: labelled hold
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 17h ago
+- main CI: pending, 0m ago
 - windows: ok, verify failed, 8h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
 - macos: ok, 43h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -73,6 +70,6 @@ none
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 18h ago
+- last usage reading: 19h ago
 - automation this week: 58% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
