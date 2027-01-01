@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 08:50 PT. Week of 2026-12-25.
+Updated Jan 1, 09:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
