@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 31, 20:36 PT. Week of 2026-12-25.
+Updated Dec 31, 21:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261231-0030: 0 opened, 0 repaired, stopped: nothing buildable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-night.md))
@@ -121,8 +121,6 @@ none
 - #1132 fix(explorer): columns and the table follow the disk
 - #1128 perf(open): a big page shows its first screen before the rest of it is made
 - #1143 docs(todo): a held Shift+J at a list's end, a gate that looks at the merged tree, and what Run must close first
-- #1142 fix(main): the view is back under its recorded size, and a moved file's folder is there
-- #1141 feat(drafts): new documents, files no pane shows and files changed on disk outlive a crash too
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -131,7 +129,7 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 35m ago
+- main CI: success, 59m ago
 - windows: ok, verify failed, 15h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
 - macos: ok, 26h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -139,6 +137,6 @@ none
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 1h ago
-- automation this week: 12% of the weekly limit
+- last usage reading: 2h ago
+- automation this week: 58% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
