@@ -178,13 +178,18 @@ async function everyNoIsRefused({ shell, folder, elsewhere }: SuiteHost): Promis
   await elsewhere.write(file, bytes('a'));
   await shell.markOpened(file, 'file');
   await shell.markOpened(folder, 'root');
-  const calls: [string, Promise<unknown> | undefined][] = [];
+  // Each is listened to as it is made: one refused while an earlier one is still awaited would otherwise end the process.
+  const calls: [string, Promise<string> | undefined][] = [];
+  const ask = (need: string, call: Promise<unknown> | undefined): void => void calls.push([need, call && ended(call)]);
   for (const need of Object.keys(SPOKEN_FOR) as ShellNeed[]) {
-    if (!shell.can[need]) for (const call of SPOKEN_FOR[need](shell, file, folder)) calls.push([need, call]);
+    if (!shell.can[need]) for (const call of SPOKEN_FOR[need](shell, file, folder)) ask(need, call);
   }
-  if (shell.can.files === 'granted') calls.push(['files', shell.computer?.()], ['files', shell.markBrowsed(folder)]);
-  const denied = calls.filter((c): c is [string, Promise<unknown>] => c[1] !== undefined);
-  for (const [what, call] of denied) await refused(call, 'unsupported', `\`${what}\` is no`);
+  if (shell.can.files === 'granted') {
+    ask('files', shell.computer?.());
+    ask('files', shell.markBrowsed(folder));
+  }
+  const denied = calls.filter((c): c is [string, Promise<string>] => c[1] !== undefined);
+  for (const [what, how] of denied) same(await how, 'unsupported', `\`${what}\` is no`);
   return denied.length;
 }
 
