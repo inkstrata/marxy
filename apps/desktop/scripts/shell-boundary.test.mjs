@@ -241,7 +241,28 @@ test('on Windows the main window has dragDropEnabled off and is otherwise the sa
   assert.equal(base[0].label, 'main');
   assert.equal(base[0].dragDropEnabled, undefined, 'the drop stays on where tab drag does not need it off');
   // A platform file's array replaces the base one whole (JSON merge patch), so the window is restated in full.
-  assert.deepEqual(windows, [{ ...base[0], dragDropEnabled: false }]);
+  const { additionalBrowserArgs, ...window } = windows[0];
+  assert.equal(windows.length, 1);
+  assert.deepEqual(window, { ...base[0], dragDropEnabled: false });
+  assert.equal(typeof additionalBrowserArgs, 'string');
+});
+
+test('on Windows the web view has no way to the network: WebRTC, which no page policy stops, and its name lookups included', () => {
+  const [{ additionalBrowserArgs: args }] = JSON.parse(readFileSync(join(srcTauri, 'tauri.windows.conf.json'), 'utf8')).app.windows;
+  // That each does what it says is the real window's to show (`check:tauri`): an argument the engine does not know is ignored.
+  assert.deepEqual(args.match(/--(?:"[^"]*"|\S)+/g), [
+    // What wry passes when it is given no arguments; given any, it passes none of its own.
+    '--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection',
+    '--autoplay-policy=no-user-gesture-required',
+    // No UDP, under the argument's name in WebView2 and its other name in Chromium's headless shell.
+    '--webrtc-ip-handling-policy=disable_non_proxied_udp',
+    '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+    // TCP goes to a proxy nobody runs, this machine's own servers included.
+    '--proxy-server=127.0.0.1:9',
+    '--proxy-bypass-list=<-loopback>',
+    // A TURN server's name is looked up before the proxy is asked for it.
+    '--host-resolver-rules="MAP * ~NOTFOUND"',
+  ]);
 });
 
 test('run_command is sent a command id, never a program or its arguments', () => {

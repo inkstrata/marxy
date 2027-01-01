@@ -6,7 +6,7 @@
   "type": "module",
   "description": "The desktop shell (Tauri) and app UI.",
   "scripts": {
-    "dev": "tauri dev",
+    "dev": "node scripts/dev.mjs",
     "build": "vite build && tauri build --no-bundle -- --locked && node scripts/smoke-cli-open.mjs",
     "bundle": "vite build && tauri build -- --locked",
     "build:web": "vite build",
