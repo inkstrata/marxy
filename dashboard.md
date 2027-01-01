@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 08:00 PT. Week of 2026-12-25.
+Updated Jan 1, 08:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -78,7 +78,6 @@ none
 - #1190 test(browser): browser files wait for the state they read, and the kits run the explorer's two pages
 - #1186 fix(index): a file in two folders, one inside the other, is listed and counted once
 - #1187 fix(source): the address, the Outline's mark and Clip name the section on the reading line after typing
-- #1191 fix(theme): a removed word in a patch is readable on its tint in every look
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -88,8 +87,8 @@ none
 
 ## Health
 - main CI: success, 12h ago
-- windows: ok, verify failed, 2h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
-- macos: ok, 37h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: ok, verify failed, 3h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
+- macos: ok, 38h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 12d ago
 - last cleanup macos: 4d ago
