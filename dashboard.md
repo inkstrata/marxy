@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 31, 16:30 PT. Week of 2026-12-25.
+Updated Dec 31, 17:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261231-0030: 0 opened, 0 repaired, stopped: nothing buildable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-night.md))
