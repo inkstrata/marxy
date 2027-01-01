@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 01:00 PT. Week of 2026-12-25.
+Updated Jan 1, 01:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -105,11 +105,6 @@ none
 - #1159 fix(since): keep another program's change marked and new however much is typed around it
 - #1161 fix(left): a held Shift+J leaves the last row of a list ticked
 - #1155 feat(gate): the tree a merge would make is checked before it is made
-- #1162 docs(todo): what the reviews of 25 December found, and the next rows being built
-- #1158 fix(report): a line about another id keeps its own, and a full-width colon ends one
-- #1154 fix(places): Open all waits for the answer over unsaved changes, then opens every ticked file
-- #1152 fix(selection): a link alone on its line has the link's menu
-- #1153 fix(drafts): kept text goes only when a change of the settings turns keeping off
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -119,8 +114,8 @@ none
 
 ## Health
 - main CI: success, 5h ago
-- windows: ok, verify failed, 19h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
-- macos: ok, 30h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: ok, verify failed, 20h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
+- macos: ok, 31h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 12d ago
 - last cleanup macos: 4d ago
