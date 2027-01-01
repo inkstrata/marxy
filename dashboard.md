@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 09:30 PT. Week of 2026-12-25.
+Updated Jan 1, 10:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -71,8 +71,6 @@ none
 - #1196 fix(keys): Mod and + enlarge the text, and t alone is no step of the tabs
 - #1194 fix(selection): a middle click on a page's link follows it, and its links give a link's menu
 - #1199 fix(export): a print has every column on the sheet, and lines at the paper's width
-- #1181 ci(window): check Marxy's own window on Linux and macOS
-- #1192 fix(mail): letters, addresses and headerless text of a message read as they were sent
 
 ## Waiting for you
 - Decisions to tick in the plan: #1230
@@ -83,14 +81,14 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 13h ago
+- main CI: success, 14h ago
 - windows: ok, verify failed, 4h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
 - macos: ok, 39h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 12d ago
-- last cleanup macos: 4d ago
+- last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 14h ago
+- last usage reading: 15h ago
 - automation this week: 58% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
