@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 02:00 PT. Week of 2026-12-25.
+Updated Jan 1, 02:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -101,9 +101,6 @@ none
 - #1167 test(page-states): "Reading…" ends when the page is made, not when the open answers
 - #1163 fix(clip): Copy section copies the section it names, or says it cannot tell
 - #1166 fix(search): the page stays on the file the reader opened, however late the Search panel finds its hit
-- #1160 fix(theme): a page printed plain is dark ink on white, code and its colours too
-- #1159 fix(since): keep another program's change marked and new however much is typed around it
-- #1161 fix(left): a held Shift+J leaves the last row of a list ticked
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -113,8 +110,8 @@ none
 
 ## Health
 - main CI: success, 6h ago
-- windows: ok, verify failed, 20h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
-- macos: ok, 31h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: ok, verify failed, 21h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
+- macos: ok, 32h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 12d ago
 - last cleanup macos: 4d ago
