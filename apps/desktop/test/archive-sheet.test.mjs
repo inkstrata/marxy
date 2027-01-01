@@ -6,10 +6,10 @@ import { strict as assert } from 'node:assert';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { crc32 } from 'node:zlib';
 import { test as nodeTest } from 'node:test';
 import { skip, withFrame } from './support/frame.mjs';
 import { elapsed, frames, holdBudget, until } from './support/kit.mjs';
+import { storedZip } from './support/stored-zip.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
@@ -17,45 +17,6 @@ const root = join(fileURLToPath(new URL('../../../', import.meta.url)), 'fixture
 const SURVEY = '/r/archives/harbour-survey-2026.zip';
 const R = 'harbour-survey-2026/';
 const picture = (name) => readFileSync(join(root, 'images', name));
-
-/** A zip of `[name, bytes]` entries, stored, with the directory a reader lists from and each entry's checksum. */
-function storedZip(entries) {
-  const locals = [];
-  const central = [];
-  let at = 0;
-  for (const [name, data] of entries) {
-    const raw = Buffer.from(data);
-    const n = Buffer.from(name);
-    const crc = crc32(raw);
-    const head = Buffer.alloc(30);
-    head.writeUInt32LE(0x04034b50, 0);
-    head.writeUInt16LE(20, 4);
-    head.writeUInt32LE(crc, 14);
-    head.writeUInt32LE(raw.length, 18);
-    head.writeUInt32LE(raw.length, 22);
-    head.writeUInt16LE(n.length, 26);
-    const cd = Buffer.alloc(46);
-    cd.writeUInt32LE(0x02014b50, 0);
-    cd.writeUInt16LE(20, 4);
-    cd.writeUInt16LE(20, 6);
-    cd.writeUInt32LE(crc, 16);
-    cd.writeUInt32LE(raw.length, 20);
-    cd.writeUInt32LE(raw.length, 24);
-    cd.writeUInt16LE(n.length, 28);
-    cd.writeUInt32LE(at, 42);
-    locals.push(head, n, raw);
-    central.push(cd, n);
-    at += 30 + n.length + raw.length;
-  }
-  const cdBytes = Buffer.concat(central);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(entries.length, 8);
-  end.writeUInt16LE(entries.length, 10);
-  end.writeUInt32LE(cdBytes.length, 12);
-  end.writeUInt32LE(at, 16);
-  return new Uint8Array(Buffer.concat([...locals, cdBytes, end]));
-}
 
 const PICS = '/r/archives/quay-pictures.zip';
 const PICS_ZIP = storedZip([

@@ -138,7 +138,7 @@ export function coverageWords(face: Pick<FontFace, 'chars' | 'coverage'>): strin
 /** "1000 to the em · caps 700, x-height 500". */
 export function unitsWords(face: Pick<FontFace, 'unitsPerEm' | 'capHeight' | 'xHeight'>): string {
   const caps = face.capHeight !== null && face.capHeight > 0 ? ` · caps ${face.capHeight}${face.xHeight ? `, x-height ${face.xHeight}` : ''}` : '';
-  return `${face.unitsPerEm || 'not said'} to the em${caps}`;
+  return `${face.unitsPerEm ? `${face.unitsPerEm} to the em` : 'not said'}${caps}`;
 }
 
 /** "400 · width class 5 · fixed pitch". */

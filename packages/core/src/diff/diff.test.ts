@@ -7,7 +7,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { diffLines, splitLines, type DiffOp } from './lines.ts';
+import { diffLines, diffLinesDetailed, splitLines, type DiffLinesOptions, type DiffOp } from './lines.ts';
 import { unifiedDiff } from './unified.ts';
 import { cpuNow } from '../testing/cpu-clock.ts';
 
@@ -250,6 +250,42 @@ test('an inserted block that moves a repeated line does not drag the file into t
   assert.equal(applyUnified(a, u.text), b);
 });
 
+test('a paragraph moved is taken out and put in, and the ones it passed are as they were', () => {
+  const parts = Array.from({ length: 20 }, (_, i) => `Paragraph ${i}.\n\n`);
+  const moved = [...parts];
+  moved.splice(2, 0, ...moved.splice(15, 1));
+  for (const [a, b] of [[parts, moved], [moved, parts]] as const) {
+    const u = unifiedDiff(a.join(''), b.join(''));
+    assert.deepEqual([u?.added, u?.removed], [2, 2]);
+    assert.equal(applyUnified(a.join(''), u!.text), b.join(''));
+  }
+});
+
+test('one line that stands once and is moved over many alike does not drag them along', () => {
+  const alike = 'same\n'.repeat(9);
+  const u = unifiedDiff(`one\n${alike}`, `${alike}one\n`);
+  assert.deepEqual([u?.added, u?.removed], [1, 1]);
+});
+
+test('scattered changes and moves cost what they are: no line that was left alone is in the diff', () => {
+  const r = rng(77);
+  for (let round = 0; round < 200; round++) {
+    const a = Array.from({ length: 120 }, (_, i) => (i % 2 ? '' : `Line ${i}.`));
+    const b = [...a];
+    let edits = 0;
+    for (let i = 4 + Math.floor(r() * 6); i < 116; i += 4 + Math.floor(r() * 12)) {
+      b[i] = `Changed ${i}.`;
+      edits += 2;
+    }
+    b.push(b.shift() as string);
+    const ops = diffLines(a.join('\n'), b.join('\n')) as DiffOp[];
+    assert.equal(applyOps(a.join('\n'), b.join('\n'), ops), b.join('\n'));
+    const cost = ops.reduce((n, o) => n + (o.kind === 'equal' ? 0 : o.aEnd - o.aStart + (o.bEnd - o.bStart)), 0);
+    // The last line of each has no ending of its own, so the move costs four lines at the most.
+    assert.ok(cost <= edits + 4, `round ${round}: ${cost} lines for ${edits + 4}`);
+  }
+});
+
 test('a 10,000-line file with scattered edits diffs; over maxLines returns null (time printed, not asserted)', () => {
   const r = rng(99);
   const lines = Array.from({ length: 10_000 }, (_, i) => (i % 7 === 0 ? '}' : `statement ${i} ${Math.floor(r() * 1e6)};`));
@@ -328,6 +364,45 @@ test('a tiny budget degrades to a coarse diff that still applies', () => {
   assert.equal(u.exact, false);
   assert.equal(applyUnified(a, u.text), b);
   assert.equal(unifiedDiff(a, b)?.exact, true);
+});
+
+/** A diff, how many lines it takes out and puts in, and how often it looked at the clock: once a step, so its work on any machine. */
+function counted(a: string, b: string, opts: DiffLinesOptions): { exact: boolean; lines: number; looks: number } {
+  let looks = 0;
+  const d = diffLinesDetailed(a, b, 'any', { ...opts, now: () => (looks++, 0) })!;
+  assert.equal(applyOps(a, b, d.ops), b);
+  return { exact: d.exact, lines: d.ops.reduce((n, o) => n + (o.kind === 'equal' ? 0 : o.aEnd - o.aStart + (o.bEnd - o.bStart)), 0), looks };
+}
+
+test('the budget holds for shuffled lines, whatever is left of it when a search begins', () => {
+  const r = rng(9);
+  const lines = Array.from({ length: 2000 }, (_, i) => `Line ${i}\n\n`);
+  const shuffled = [...lines];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
+  }
+  const all = counted(lines.join(''), shuffled.join(''), { budget: 3_000_000 });
+  assert.equal(all.exact, true);
+  for (const budget of [20_000, 20_001, 30_001, 50_001]) {
+    const some = counted(lines.join(''), shuffled.join(''), { budget });
+    assert.equal(some.exact, false, `${budget}: the budget ran out, and is said to`);
+    assert.ok(some.looks < all.looks / 5, `${budget}: ${some.looks} steps, against ${all.looks} with all the budget`);
+  }
+});
+
+test('lines that all repeat get the whole budget in one search', () => {
+  const r = rng(5);
+  const code = ['}', '  return;', '  if (x) {', '', '  step();'];
+  const any = (): string => code[Math.floor(r() * code.length)]!;
+  const a = Array.from({ length: 4000 }, any);
+  const b = [...a];
+  for (let k = 0; k < 300; k++) b[Math.floor(r() * b.length)] = any();
+  const all = counted(a.join('\n'), b.join('\n'), { budget: 3_000_000 });
+  assert.equal(all.exact, true);
+  // Enough for one search and not for a first try and then another.
+  const { exact, lines } = counted(a.join('\n'), b.join('\n'), { budget: 160_000 });
+  assert.deepEqual({ exact, lines }, { exact: true, lines: all.lines });
 });
 
 test('past the clock cap the rest of the diff is a coarse replace that still applies', () => {

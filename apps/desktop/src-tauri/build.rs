@@ -65,6 +65,7 @@ const COMMANDS: &[&str] = &[
     "history_read",
     "media_facts",
     "media_envelope",
+    "media_choose",
     "decode_text",
     "encode_text",
     "encoding_readings",

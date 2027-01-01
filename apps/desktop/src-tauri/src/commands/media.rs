@@ -98,6 +98,30 @@ pub async fn media_envelope(
     .map_err(|e| ShellError::io(&shown, e))?
 }
 
+/// Gives the page's file input marked `mark` the file at `path`, for its player (`src/media_linux.rs`). Only WebKitGTK
+/// needs it: the page asks nowhere else, and is refused there.
+#[tauri::command]
+pub async fn media_choose(
+    window: tauri::WebviewWindow,
+    path: String,
+    mark: String,
+) -> Result<(), ShellError> {
+    let shown = path.clone();
+    crate::commands::fs::off_main(move || choose(&window, &path, &mark))
+        .await
+        .map_err(|e| ShellError::io(&shown, e))?
+}
+
+#[cfg(target_os = "linux")]
+fn choose(window: &tauri::WebviewWindow, path: &str, mark: &str) -> Result<(), ShellError> {
+    crate::media_linux::choose(window, scope::opened(), path, mark)
+}
+
+#[cfg(not(target_os = "linux"))]
+fn choose(_: &tauri::WebviewWindow, path: &str, _: &str) -> Result<(), ShellError> {
+    Err(ShellError::invalid(path, "this system plays marxy-file://"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

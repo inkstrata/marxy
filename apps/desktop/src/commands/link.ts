@@ -51,6 +51,7 @@ export function linkCommands(): readonly Command[] {
         return url !== null && linkKind(url) === 'web' && anchorOf(ctx) !== null;
       },
       run: follow,
+      refuse: follow,
     },
     {
       id: 'link.copy-address',

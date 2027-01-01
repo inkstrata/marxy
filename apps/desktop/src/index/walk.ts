@@ -5,7 +5,9 @@ import {
   buildIndex,
   classify,
   collectFiles,
+  gitGroupKey,
   ignoreRulesFrom,
+  isIgnoreFile,
   type DirectoryReader,
   type IgnoreRule,
   type IndexNotice,
@@ -38,14 +40,17 @@ const HEAD_READS_AT_ONCE = 16;
 /** The most heads one walk reads for content detection: a folder of thousands of extension-less files is classified by name past it. */
 const DETECT_CAP = 2_000;
 
+/** The most of an ignore file that is read, which is also the most of a head the shell gives: its rules past that are not known. */
+export const IGNORE_READ_BYTES = 256 * 1024;
+
 export interface IndexWalk {
   readonly entries: readonly IndexEntry[];
   readonly notice?: IndexNotice;
-  /** Shell calls this walk made (`readDir` and `readFile`; root detection is not counted). */
+  /** Shell calls this walk made (`readDir`, `readFile` and `readHead`, refused ones too; root detection is not counted). */
   readonly calls: number;
   /**
-   * The root's own ignore rules (its `.gitignore` and `.ignore` files) as this walk read them, so a
-   * watch event can be judged by the same rules without walking again. Empty on a disabled walk.
+   * The root's own ignore rules (`IGNORE_SOURCES`) as this walk read them, so a watch event can be judged by the same rules
+   * without walking again. Empty on a disabled walk.
    */
   readonly ignoreRules: readonly IgnoreRule[];
   /** The walk stopped at its directory budget: how many folders it listed before it did. */
@@ -226,6 +231,27 @@ async function pathHasGit(shell: IndexLoadShell, dir: string): Promise<boolean> 
   }
 }
 
+/** An ignore file's text, one cut short up to its last whole line; undefined where there is none to read, or the shell refuses it. */
+async function ignoreText(shell: IndexLoadShell, path: string): Promise<string | undefined> {
+  try {
+    const bytes = await shell.readHead(path, IGNORE_READ_BYTES);
+    return new TextDecoder().decode(bytes.length < IGNORE_READ_BYTES ? bytes : bytes.subarray(0, bytes.lastIndexOf(0x0a) + 1));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The `info/exclude` of the checkout at `dir`: what its owner leaves out here alone. A worktree has its repository's, read
+ * only where the reader's places reach it. Undefined where there is none. Three reads at most.
+ */
+async function gitExclude(shell: IndexLoadShell, dir: string): Promise<string | undefined> {
+  const own = await ignoreText(shell, joinPath(dir, '.git/info/exclude'));
+  if (own !== undefined) return own;
+  const link = await ignoreText(shell, joinPath(dir, '.git'));
+  return link === undefined ? undefined : ignoreText(shell, `${gitGroupKey(dir, link)}/info/exclude`);
+}
+
 async function pathIsDirectory(shell: IndexLoadShell, path: string): Promise<boolean> {
   const parent = dirname(path);
   const name = basename(path);
@@ -247,6 +273,9 @@ async function prefetchDirectoryReader(
   const queue: string[] = [normalizePath(root)];
   let stoppedAt: number | undefined;
   const skipped: string[] = [];
+  // No listing shows a `.git`, and asking every folder for one would cost as much as the walk: only the root is asked.
+  const exclude = await gitExclude(shell, normalizePath(root));
+  if (exclude !== undefined) textCache.set(joinPath(root, '.git/info/exclude'), exclude);
 
   for (let at = 0; at < queue.length; at++) {
     limits.signal?.throwIfAborted();
@@ -272,12 +301,10 @@ async function prefetchDirectoryReader(
     dirCache.set(key, entries);
     // Read an ignore file only where this listing shows one.
     for (const entry of entries) {
-      if (entry.isDir || (entry.name !== '.gitignore' && entry.name !== '.ignore')) continue;
-      try {
-        textCache.set(entry.path, new TextDecoder().decode(await shell.readFile(entry.path)));
-      } catch {
-        // unreadable ignore file: treated as absent
-      }
+      if (entry.isDir || !isIgnoreFile(entry.name)) continue;
+      // One that cannot be read counts as absent.
+      const text = await ignoreText(shell, entry.path);
+      if (text !== undefined) textCache.set(entry.path, text);
     }
     for (const entry of entries) {
       if (!entry.isDir || isDeniedName(entry.name)) continue;

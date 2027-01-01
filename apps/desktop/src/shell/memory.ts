@@ -1,11 +1,12 @@
 // In-memory Shell for the app harness: a recorded filesystem keyed by POSIX path.
 import { imageSizeFromBytes, isInsideImageRoot } from '@marxy/core/src/render/images.ts';
 import { isDeniedName } from '@marxy/core/src/index-model/deny.ts';
-import { basename, dirname, extensionOf, fileKey, isWindowsPath, normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import { basename, dirname, extensionOf, fileKey, isWindowsPath, normalizePath, spelledAsAsked } from '@marxy/core/src/index-model/paths.ts';
 import { searchContent, searchablePaths } from '@marxy/core/src/index-model/content-search.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
 import { imageFactsFromBytes, imageFormatOf } from '@marxy/core/src/viewer/image-facts.ts';
 import { looksLikeMessage } from '@marxy/core/src/mail/sniff.ts';
+import { startsAsRtf } from '@marxy/core';
 import { magicOf, textTest } from '@marxy/core/src/viewer/bytes.ts';
 import { decodedFrame, parseDecodedFrame, type DecodedText, type EncodingReadings } from '@marxy/core/src/encoding/byte-map.ts';
 import { decodeBytes, encodeTextBytes, headEncoding, readingsOf } from '@marxy/core/src/encoding/decode.ts';
@@ -19,7 +20,7 @@ import type { OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
 import { archiveCall, boundedInflate, PAGE_ARCHIVE_LIMITS } from '../viewers/archive-bytes.ts';
 import { clipboard } from './clipboard.ts';
-import type { CommandRun } from '../app-types.ts';
+import type { CommandRun, Playable } from '../app-types.ts';
 import type { HistoryLog } from '../versions/history.ts';
 
 const { BUNDLE_ID, CONCEALED, READABLE, SOURCE, TRANSIENT, checkWrite, shellError } = clipboard;
@@ -188,6 +189,7 @@ export type MemoryShell = Pick<
   assetUrl(path: string): string;
   /** A blob URL of the file's bytes, typed by its magic (an SVG as image/svg+xml): what an image page draws. */
   fileUrl(path: string): string;
+  playable(path: string): Promise<Playable>;
   /** What each file's head says it is: the text test and a binary's format, as the Rust detection gives them. */
   detectFiles(paths: readonly string[]): Promise<(ContentSignals | null)[]>;
   /** The native readers' facts for the demo's fonts and media (harness/native-stand-in.ts); null for anything else. */
@@ -872,7 +874,9 @@ export function createMemoryShell(
         if (encoding?.startsWith('utf-16') || encoding?.startsWith('utf-32')) return { class: 'text', encoding } as const;
         // As detect.rs: a PNM header under a PNM name is the picture, though P1 to P3 are text throughout.
         if (/\.(pbm|pgm|ppm|pnm|pam)$/i.test(path) && head[0] === 0x50 && head[1] >= 0x31 && head[1] <= 0x37 && [0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x20].includes(head[2])) return { class: 'binary', format: 'pnm' } as const;
-        if ((magic && FORMAT_WORDS[magic.format]) || t.nul > 0) return { class: 'binary', format: magic ? FORMAT_WORDS[magic.format] : undefined } as const;
+        if ((magic && FORMAT_WORDS[magic.format]) || t.nul > 0) return { class: 'binary', format: startsAsRtf(head) ? 'rtf' : magic ? FORMAT_WORDS[magic.format] : undefined } as const;
+        // As detect.rs: RTF is RTF whatever its name.
+        if (startsAsRtf(head)) return { class: 'text', ...(encoding ? { encoding } : {}), lang: 'rtf' } as const;
         // As detect.rs's heuristic: a file with no extension whose head is a message's headers is mail.
         if (!/\.[^./]+$/.test(path.slice(path.lastIndexOf('/') + 1)) && looksLikeMessage(head)) return { class: 'text', lang: 'eml' } as const;
         return encoding === '8-bit' ? ({ class: 'text', encoding } as const) : ({ class: 'text' } as const);
@@ -1085,8 +1089,9 @@ export function createMemoryShell(
       // A folder's own watch also hears where the documents linked in it are.
       const linked = recursive ? [] : [...fileLinks].filter(([from]) => dirname(from) === top).map(([from]) => dirname(followed(from)));
       const seen = watchScope(top, recursive, opts?.ignore ?? [], linked);
+      const asked = spelledAsAsked(root, top);
       const hear = (events: readonly WatchEvent[]): void => {
-        const mine = seen.of(events);
+        const mine = seen.of(events).map((e) => (e.to === undefined ? { ...e, path: asked(e.path) } : { ...e, path: asked(e.path), to: asked(e.to) }));
         if (mine.length > 0) onEvents(mine);
       };
       watches.add(hear);
@@ -1096,7 +1101,7 @@ export function createMemoryShell(
           if (!recursive || !watches.has(hear)) return;
           const before = watchScope(top, recursive, seen.ignored());
           seen.ignore(ignore);
-          const back = [...store.keys()].filter((path) => seen.holds(path) && !before.holds(path)).map((path) => ({ kind: 'created' as const, path }));
+          const back = [...store.keys()].filter((path) => seen.holds(path) && !before.holds(path)).map((path) => ({ kind: 'created' as const, path: asked(path) }));
           if (back.length > 0) onEvents(back);
         },
         close() {
@@ -1359,6 +1364,10 @@ export function createMemoryShell(
       const media = MEDIA_MIME[magicOf(bytes)?.format ?? ''];
       const blob = new Blob([bytes.slice()], { type: MIME[imageFormatOf(bytes) ?? ''] ?? media ?? 'application/octet-stream' });
       return URL.createObjectURL(blob);
+    },
+    async playable(path) {
+      const url = this.fileUrl(path);
+      return { url, done: () => URL.revokeObjectURL(url) };
     },
     hasGitMarker(dir) {
       const root = normalizePath(dir).replace(/\/$/, '');

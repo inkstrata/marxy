@@ -7,7 +7,7 @@
  * view's business; `pnpm gate:fidelity` fails if this directory starts converting.
  */
 import { convertFileSrc, invoke } from '@tauri-apps/api/core';
-import { fileKey, normalizePath } from '@marxy/core/src/index-model/paths.ts';
+import { fileKey, normalizePath, spelledAsAsked } from '@marxy/core/src/index-model/paths.ts';
 import { isInsideImageRoot } from '@marxy/core/src/render/images.ts';
 import { searchablePaths } from '@marxy/core/src/index-model/content-search.ts';
 import type { ContentSignals } from '@marxy/core/src/kind/registry.ts';
@@ -19,7 +19,8 @@ import type { ArchiveEntryRef, ArchiveHead, ArchiveListing, BrowseListing, Compu
 import { clipboard } from './clipboard.ts';
 import { listen } from './events.ts';
 import { createEarlyBuffer, eventsForWatch, isNotWatching, refusalForWatch } from './watch-filter.ts';
-import type { CommandRun } from '../app-types.ts';
+import { diskPlayer } from '../viewers/play-linux.ts';
+import type { CommandRun, Playable } from '../app-types.ts';
 import { lock, type Held } from '../lockdown.ts';
 import type { HistoryLog } from '../versions/history.ts';
 import type { FontFacts, GlyphFacts } from '@marxy/core/src/viewer/font.ts';
@@ -28,6 +29,9 @@ import { pushAll } from '@marxy/core/src/util/spread.ts';
 
 /** Session-only `marxy-file:` roots. Rust also records each one; this copy is the app's check. */
 const assetScopes = new Set<string>();
+
+/** Plays a file on Linux. One for the page: its files are handed over one at a time. */
+const playFromDisk = diskPlayer();
 
 const PLATFORM = navigator.platform.startsWith('Mac') ? 'macos' : navigator.platform.startsWith('Win') ? 'windows' : 'linux';
 
@@ -396,6 +400,7 @@ export const shell: Pick<
   assetUrl(path: string): string;
   /** `marxy-file://` for a file the page opened; Rust refuses any other. */
   fileUrl(path: string): string;
+  playable(path: string): Promise<Playable>;
   /** commands/os.rs `open_with_system`: a file the page opened, to its default program or selected in the file manager. */
   openInSystem(path: string, how: 'open' | 'reveal'): Promise<void>;
   /** commands/recent.rs `note_recent`: a document opened, for the system's Recent list. */
@@ -592,6 +597,14 @@ export const shell: Pick<
     }
   },
   fileUrl: (path) => convertFileSrc(path, 'marxy-file'),
+  playable: async (path) => {
+    if (PLATFORM !== 'linux') return { url: convertFileSrc(path, 'marxy-file'), done() {} };
+    try {
+      return await playFromDisk((mark) => invoke<void>('media_choose', { path, mark }));
+    } catch (err) {
+      throw shellErrorFromInvoke(err);
+    }
+  },
   openInSystem: async (path, how) => {
     try {
       await invoke('open_with_system', { path, reveal: how === 'reveal' });
@@ -790,6 +803,7 @@ export const shell: Pick<
       pending = [];
       onEvents(batch);
     };
+    let asked = normalizePath;
     const receive = (payload: unknown, key: string) => {
       const refusal = refusalForWatch(payload, key);
       if (refusal !== undefined) {
@@ -798,8 +812,7 @@ export const shell: Pick<
         opts?.onRefused?.(refusal);
         return;
       }
-      // Spelled as `readDir` and `realPath` spell a path: Rust names a Windows file with backslashes.
-      const mine = eventsForWatch(payload, key).map((e) => (e.to === undefined ? { ...e, path: normalizePath(e.path) } : { ...e, path: normalizePath(e.path), to: normalizePath(e.to) }));
+      const mine = eventsForWatch(payload, key).map((e) => (e.to === undefined ? { ...e, path: asked(e.path) } : { ...e, path: asked(e.path), to: asked(e.to) }));
       if (mine.length === 0) return;
       pushAll(pending, mine);
       if (timer !== undefined) clearTimeout(timer);
@@ -815,8 +828,9 @@ export const shell: Pick<
       else receive(payload, key);
     });
     let id: number;
+    let folder: string;
     try {
-      ({ key, id } = await invoke<{ key: string; id: number }>('watch_root', {
+      ({ key, folder, id } = await invoke<{ key: string; folder: string; id: number }>('watch_root', {
         root,
         recursive,
         ignore: recursive ? (opts?.ignore ?? []).filter(isPathOnDisk) : [],
@@ -825,6 +839,7 @@ export const shell: Pick<
       stop();
       throw err;
     }
+    asked = spelledAsAsked(root, folder);
     for (const payload of early.drain()) receive(payload, key);
     return {
       setIgnore: async (folders) => {
@@ -924,7 +939,7 @@ export const shell: Pick<
     await invoke('clipboard_write', { text: data.text, html: data.html ?? null });
   },
   ...clipboard.tauri(invoke),
-  configPaths: () => invoke<{ config: string; data: string }>('config_paths'),
+  configPaths: () => invoke<{ config: string; data: string }>('config_paths').then(({ config, data }) => ({ config: normalizePath(config), data: normalizePath(data) })),
   readDir: async (dir) => {
     onDiskOnly(dir);
     return (await invoke<FileStat[]>('read_dir', { dir })).map((s) => ({ ...s, path: normalizePath(s.path) }));

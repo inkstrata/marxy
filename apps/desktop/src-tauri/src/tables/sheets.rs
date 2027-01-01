@@ -272,7 +272,7 @@ fn xlsx_links(src: Source, look: &ZipLook) -> Vec<String> {
 type Spans = HashMap<String, Vec<[u32; 4]>>;
 
 /// An ods's merged ranges per table, from its cells' spans; the other files it links to (`table:table-source`); and
-/// the format code of each cell holding a number, a date or a time, from its cell style, its row's or its column's.
+/// the format code of each cell holding a value, from its cell style, its row's or its column's.
 fn ods_spans(bytes: &[u8], styles: &OdsStyles, codes: &mut OdsCodes) -> (Spans, Vec<String>) {
     let mut merges: Spans = HashMap::new();
     let mut links = Vec::new();
@@ -330,11 +330,13 @@ fn ods_spans(bytes: &[u8], styles: &OdsStyles, codes: &mut OdsCodes) -> (Spans, 
                     }
                 }
                 let repeat = num(attr(&e, "table:number-columns-repeated"));
+                let value_type = attr(&e, "office:value-type");
+                let text = value_type.as_deref() == Some("string");
                 let valued = matches!(
-                    attr(&e, "office:value-type").as_deref(),
+                    value_type.as_deref(),
                     Some("float" | "percentage" | "currency" | "date" | "time")
                 );
-                if valued {
+                if valued || text {
                     let style = attr(&e, "table:style-name")
                         .or_else(|| row_style.clone())
                         .or_else(|| {
@@ -345,7 +347,7 @@ fn ods_spans(bytes: &[u8], styles: &OdsStyles, codes: &mut OdsCodes) -> (Spans, 
                         });
                     if let Some(style) = style {
                         let cols = col..col.saturating_add(repeat);
-                        codes.put(styles, &table, &style, row..next, cols);
+                        codes.put(styles, &table, &style, text, row..next, cols);
                     }
                 }
                 col = col.saturating_add(repeat);
@@ -566,16 +568,16 @@ fn open_xlsx(src: Source, look: ZipLook, size: u64, limits: &Limits) -> Result<B
                     if seen > budget {
                         break;
                     }
-                    if !matches!(
-                        cell.get_value(),
-                        DataRef::Float(_) | DataRef::Int(_) | DataRef::DateTime(_)
-                    ) {
-                        continue;
-                    }
+                    let text = match cell.get_value() {
+                        DataRef::Float(_) | DataRef::Int(_) | DataRef::DateTime(_) => false,
+                        DataRef::String(_) | DataRef::SharedString(_) => true,
+                        _ => continue,
+                    };
                     let code = styles
                         .get(id)
                         .and_then(|st| st.number_format.as_ref())
-                        .map(|n| n.format_code.as_str());
+                        .map(|n| n.format_code.as_str())
+                        .filter(|c| !text || formats::shapes_text(c));
                     if let Some(x) = code.and_then(|c| formats.of(c)) {
                         styled.insert(cell.get_position(), x);
                     }
@@ -683,6 +685,7 @@ impl<'a> SheetCodes<'a> {
 fn formatted(d: &Data, v: Value, code: &str) -> Option<Value> {
     match d {
         Data::Int(_) | Data::Float(_) | Data::DateTime(_) => Some(v),
+        Data::String(_) if formats::shapes_text(code) => Some(v),
         Data::DateTimeIso(s) => formats::iso_date(s).map(|(v, iso)| Value::Date { v, iso }),
         Data::DurationIso(s) if !code.contains('[') => formats::iso_time(s).map(Value::real),
         _ => None,

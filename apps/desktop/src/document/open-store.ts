@@ -50,7 +50,8 @@ export function createStores(c: OpenCtx) {
    * Whether the document on screen holds typing the open that is landing was never asked about: a key pressed in Source,
    * or an edit applied to the store, since the open began or since the reader last answered for it. What was unsaved then
    * was answered (the ask over unsaved edits, the reader's discard, or the answer to typing during an earlier read), and a
-   * clean reload is no edit.
+   * clean reload is no edit. For a page that follows its file to a new name, typing already saved counts too: the save went to
+   * the old one, and the page must not go to a file without it.
    */
   function typedSinceAsked(): boolean {
     const base = s.typedBase;
@@ -58,6 +59,7 @@ export function createStores(c: OpenCtx) {
     if (!base || !open || open !== base.store) return false;
     const snap = open.snapshot();
     if (snap.dirty && snap.version !== base.version) return true;
+    if (!s.keepLeaving && open.writes() !== base.writes) return true;
     return c.viewsOf(open).some((v) => {
       if (!v.sourceHasUnfoldedEdits()) return false;
       const was = base.views.get(v);

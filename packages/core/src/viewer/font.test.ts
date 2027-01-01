@@ -78,6 +78,7 @@ test('the specimen keeps each set to what the font maps, and the grid leaves out
 
 test('the Font card says units, weight, coverage, embedding, container and tables in its words', () => {
   assert.equal(unitsWords(face()), '1000 to the em · caps 700, x-height 500');
+  assert.equal(unitsWords({ unitsPerEm: 0, capHeight: null, xHeight: null }), 'not said');
   assert.equal(weightWords(face({ fixedPitch: true })), '400 · width class 5 · fixed pitch');
   assert.equal(coverageWords(face()), '93 characters: Basic Latin 83, Latin-1 2');
   assert.equal(embeddingWords(0), 'installable: no limits set');

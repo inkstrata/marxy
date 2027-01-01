@@ -12,11 +12,10 @@ import type { AppHandle } from '../app-types.ts';
 import { discardAll } from '../changes/page.ts';
 import { splitSame } from '../commands/pane-split-same.ts';
 import type { DocumentStore } from '../document/store.ts';
-import { documentName } from '../document/untitled.ts';
 import { onHeld, saveHeld, unseenHeld } from '../left/held.ts';
 import { hasUnsavedAt } from '../unsaved.ts';
 import { GONE, goneMark } from '../notices/disk.ts';
-import { notify } from '../notices/index.ts';
+import { dismiss, notify } from '../notices/index.ts';
 import { onProposals, proposalOn } from '../proposals/state.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import { commandChordText } from './branch-info.ts';
@@ -116,7 +115,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame, mark: HTMLEle
   const model = new WindowTabs();
   const panes = () => handle.panes();
   /** What a tab is called: a session by its own title, any other file by its name. */
-  const nameOf = (path: string): string => (isTransient(path) ? documentName(path) : (handle.index.sessionTitle(path) ?? (basename(path) || path)));
+  const nameOf = (path: string): string => (isTransient(path) ? panes().nameOf(path) : (handle.index.sessionTitle(path) ?? (basename(path) || path)));
   const el = document.createElement('div');
   el.className = 'marxy-tabbar';
 
@@ -165,7 +164,16 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame, mark: HTMLEle
   const heldAt = (path: string): DocumentStore | null => unseenHeld(handle).find((s) => s.snapshot().path === path) ?? null;
   const dirtyPath = (path: string): boolean => hasUnsavedAt(handle, path);
   model.spare = dirtyPath;
-  const offHeld = onHeld(() => {
+  /** The question a tab's Close put up about a file no pane shows, by its store: it goes once there is nothing left to ask. */
+  const asked = new Map<DocumentStore, number>();
+  const endAsked = (store: DocumentStore): void => {
+    const notice = asked.get(store);
+    asked.delete(store);
+    if (notice !== undefined) dismiss(notice);
+  };
+  const offHeld = onHeld((saved) => {
+    // Its tab is the file's from here on, whether or not a pane shows it.
+    if (saved) model.renamed(saved.from, saved.to);
     model.adopt(unseenHeld(handle).map((s) => s.snapshot().path));
     render();
   });
@@ -204,7 +212,8 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame, mark: HTMLEle
       const held = showing.length === 0 ? heldAt(tab.path) : null;
       if (held) {
         // Its changes live only in the store the tab stands for: they are saved or let go first.
-        notify({
+        endAsked(held);
+        const notice = notify({
           kind: 'refused',
           text: `${nameOf(tab.path)} has changes that are not saved, and no pane shows it · save them or discard them first`,
           actions: [
@@ -212,6 +221,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame, mark: HTMLEle
             { label: 'Discard', onClick: () => void discardAll(held) },
           ],
         });
+        asked.set(held, notice);
         return;
       }
       if (showing.length === 0) {
@@ -244,7 +254,11 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame, mark: HTMLEle
           return;
         }
       }
-      if (!panes().panes.some((p) => p.path() === tab.path)) model.remove(id);
+      if (!panes().panes.some((p) => p.path() === tab.path)) {
+        // What a replace changed in it is still not saved: the tab stays, and says so.
+        if (heldAt(tab.path)) return row.close(id);
+        model.remove(id);
+      }
       render();
     },
     async reopen() {
@@ -290,7 +304,8 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame, mark: HTMLEle
       const store = pane.content.store();
       const before = last.get(pane.slot);
       if (path !== null && path !== before?.path) {
-        if (before && before.path !== null && store !== null && store === before.store) model.renamed(before.path, path);
+        // Unless the old name is another document's now, whose tab it is (document/displaced.ts).
+        if (before && before.path !== null && store !== null && store === before.store && panes().stores.held(before.path) === null) model.renamed(before.path, path);
         else {
           const { how, tabId } = takeIntent(pane.host, path);
           model.landed(pane.slot, path, how, tabId);
@@ -397,7 +412,7 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame, mark: HTMLEle
     node.dataset.marxyTabPath = path;
     const dirty = dirtyPath(path);
     const title = handle.index.sessionTitle(path);
-    node.title = isTransient(path) ? documentName(path) : `${title === undefined ? '' : `${spokenText(title)}\n`}${path}${dirty ? '\nUnsaved changes' : ''}${visible ? '\nShown in the other pane' : ''}${tab.glance ? '\nA glance: the next one replaces it' : ''}`;
+    node.title = isTransient(path) ? `${nameOf(path)}${dirty ? '\nUnsaved changes' : ''}` : `${title === undefined ? '' : `${spokenText(title)}\n`}${path}${dirty ? '\nUnsaved changes' : ''}${visible ? '\nShown in the other pane' : ''}${tab.glance ? '\nA glance: the next one replaces it' : ''}`;
     if (tab.glance) node.dataset.marxyGlance = '';
     if (proposalOn('drag')) {
       node.draggable = true;
@@ -723,6 +738,10 @@ export function mountTabRow(handle: AppHandle, frame: () => Frame, mark: HTMLEle
   const namesNow = (): string => JSON.stringify(model.tabs.map((t) => nameOf(t.path)));
 
   function render(): void {
+    if (asked.size > 0) {
+      const unseen = unseenHeld(handle);
+      for (const store of [...asked.keys()]) if (!unseen.includes(store)) endAsked(store);
+    }
     // An edit keeps a glance: it is no longer a look.
     for (const t of model.tabs) if (t.glance && dirtyPath(t.path)) model.keep(t.id);
     model.focus(panes().focused.slot);

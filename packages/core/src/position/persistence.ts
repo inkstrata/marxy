@@ -64,12 +64,18 @@ export class PositionPersistence {
     return readingPositionFromStored(path, stored);
   }
 
+  /** The place kept for `path` in the file itself, with the mark by which it is found in a file changed since; null without one. */
+  markedPlace(path: string): { readonly place: ReadingPosition; readonly mark: string } | null {
+    const stored = this.envelope.positions[path];
+    return stored?.mark === undefined || stored.stamp !== undefined ? null : { place: readingPositionFromStored(path, stored), mark: stored.mark };
+  }
+
   /** Every path a place is kept under. */
   paths(): string[] {
     return Object.keys(this.envelope.positions);
   }
 
-  note(path: string, position: ReadingPosition, stamp?: string): void {
+  note(path: string, position: ReadingPosition, stamp?: string, mark?: string): void {
     if (this.closed || this.readOnly) return;
     const entry: StoredPosition = {
       byteOffset: position.byteOffset,
@@ -77,6 +83,7 @@ export class PositionPersistence {
       mode: position.mode,
       at: Date.now(),
       ...(stamp === undefined ? {} : { stamp }),
+      ...(mark === undefined ? {} : { mark }),
     };
     this.envelope = upsertStoredPosition(this.envelope, path, entry);
     this.scheduleWrite();

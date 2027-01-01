@@ -101,3 +101,13 @@ test('a Windows key kept with backslashes by an earlier build reads as the slash
   assert.equal(loaded.envelope.positions['C:/notes/a.md'].byteOffset, 5);
   assert.equal(loaded.envelope.positions['C:/notes/b.md'].mode, 'source');
 });
+
+test('a mark is kept beside its place; an entry without one, and one too long to be a mark, are read by the byte', () => {
+  const entry = { byteOffset: 12, fraction: 0.5, mode: 'rendered' as const, at: 1 };
+  const envelope = upsertStoredPosition(emptyPositionsEnvelope(), '/a.md', { ...entry, mark: '1.a.0.b.c.d.0' });
+  const read = parsePositionsFile(serializePositionsFile(envelope));
+  assert.deepEqual(read.envelope.positions['/a.md'], { ...entry, mark: '1.a.0.b.c.d.0' });
+  assert.equal(read.envelope.version, 1, 'an earlier Marxy still reads and writes the file');
+  const others = { version: 1, positions: { '/old.md': entry, '/long.md': { ...entry, mark: 'x'.repeat(500) }, '/odd.md': { ...entry, mark: 7 } } };
+  assert.deepEqual(parsePositionsFile(new TextEncoder().encode(JSON.stringify(others))).envelope.positions, { '/old.md': entry, '/long.md': entry, '/odd.md': entry });
+});

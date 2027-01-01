@@ -12,6 +12,8 @@ import type { PaneViewer, ViewerMemory } from '../viewers/types.ts';
 import type { WatchEvent } from '@marxy/shell-api';
 import { effectForOpenDocument } from '@marxy/core/src/position/watch-events.ts';
 import { fileOnDiskNotice, fileRemovedNotice } from '../notices/disk.ts';
+import { createGone } from './gone.ts';
+import { whereIs, type Where } from './where.ts';
 import { documentName, isUntitled } from './untitled.ts';
 import { isAppPage } from './page-address.ts';
 import { entryLine, heldEntry, isArchiveEntry } from './entries.ts';
@@ -80,6 +82,7 @@ export function createViewers(c: OpenCtx) {
     const evidence = await view.showViewer(made, {
       mode,
       onMounted: () => {
+        s.pageIn?.();
         for (const follow of [...s.followers]) follow(null);
       },
     });
@@ -100,6 +103,7 @@ export function createViewers(c: OpenCtx) {
       s.viewing = file;
       await view.showViewer(createFailedViewer({ path: file, error: e }), {
         onMounted: () => {
+          s.pageIn?.();
           for (const follow of [...s.followers]) follow(null);
         },
       });
@@ -131,6 +135,21 @@ export function createViewers(c: OpenCtx) {
     }
   }
 
+  /** The file of the viewer's page when it has gone. Its bytes were never held whole, so no new file is offered for it. */
+  const gone = createGone({
+    path: () => (s.closed ? null : s.viewing),
+    exists: (path) => shell.stat(path).then((stat) => stat !== null, () => false),
+    serially,
+    followed: deps.followed,
+    say: () => fileRemovedNotice({ pane: paneOf(doc) }),
+    back: (path) => viewerFileChanged(path, [{ kind: 'modified', path }]),
+  });
+
+  function sayOnDisk(): void {
+    gone.over();
+    fileOnDiskNotice({ pane: paneOf(doc) });
+  }
+
   /**
    * The file a viewer shows changed on disk: its page is made again from what is there now, at the reader's place. Nothing
    * says what changed (the fence). A file gone keeps its page and says so, as a text file's does; renamed, it follows.
@@ -139,21 +158,10 @@ export function createViewers(c: OpenCtx) {
     if (s.closed || s.viewing !== file) return;
     const effect = effectForOpenDocument(events, file);
     if (effect.action === 'ignore') return;
-    if (effect.action === 'gone') {
-      fileRemovedNotice({ pane: paneOf(doc) });
-      return;
-    }
-    fileOnDiskNotice({ pane: paneOf(doc) });
+    if (effect.action === 'gone') return gone.lost();
+    if (effect.action === 'follow') return void (await viewerRenamedTo(file, effect.path));
+    sayOnDisk();
     const place = view.viewer()?.place?.();
-    if (effect.action === 'follow') {
-      // First, so the page under the new name finds what was kept; again once it is shown, for the place the old page noted as it went.
-      await deps.pathMoved?.(file, effect.path);
-      s.carriedPlace = place;
-      await c.open.openReplacing(effect.path);
-      s.carriedPlace = undefined;
-      await deps.pathMoved?.(file, effect.path, true);
-      return;
-    }
     const signals = (await shell.detectFiles?.([file]).then((found) => found[0] ?? null, () => null)) ?? null;
     if (s.closed || s.viewing !== file) return;
     if (signals) noteContent(file, signals);
@@ -178,10 +186,40 @@ export function createViewers(c: OpenCtx) {
     await view.showViewer(made, {
       mode: view.mode,
       onMounted: () => {
+        s.pageIn?.();
         for (const follow of [...s.followers]) follow(null);
       },
     });
   }
 
-  return { sayEntry, showFailed, showViewerFor };
+  /** The file a viewer shows was renamed: its page is made again under the new name, when the file is there. */
+  async function viewerRenamedTo(file: string, to: string): Promise<Where> {
+    const where = await whereIs(shell, file, to);
+    if (s.closed || s.viewing !== file) return 'moved';
+    if (where === 'lost') gone.lost();
+    else sayOnDisk();
+    // Another file has its name: the page is that one's now, as it is when a file is written over.
+    if (where === 'stays') await viewerFileChanged(file, [{ kind: 'modified', path: file }]);
+    if (where !== 'moved') return where;
+    const place = view.viewer()?.place?.();
+    // First, so the page under the new name finds what was kept; again once it is shown, for the place the old page noted as it went.
+    await deps.pathMoved?.(file, to);
+    s.carriedPlace = place;
+    const stopped = await c.open.openReplacing(to, undefined, undefined, false, false);
+    s.carriedPlace = undefined;
+    if (stopped) {
+      // It had gone on by then: nothing was replaced.
+      await deps.pathMoved?.(to, file, true);
+      gone.lost();
+      return 'lost';
+    }
+    await deps.pathMoved?.(file, to, true);
+    return 'moved';
+  }
+
+  /** Another of the window's watches heard where the file a viewer shows here went (`files/heard.ts`). */
+  const viewerRenamed = (from: string, to: string): Promise<Where> =>
+    serially(async () => (s.closed || s.viewing !== from ? 'moved' : viewerRenamedTo(from, to)));
+
+  return { sayEntry, showFailed, showViewerFor, viewerRenamed, notGone: gone.over };
 }

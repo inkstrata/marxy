@@ -24,7 +24,7 @@ test('a word with neither a slash nor an ending is no name', () => {
 });
 
 test('a line of a million characters is read once', () => {
-  for (const text of ['.'.repeat(1e6), 'a/'.repeat(5e5), `${'.'.repeat(1000)}x `.repeat(1000), 'a.b '.repeat(2.5e5), `${':1'.repeat(500)} `.repeat(1000)]) {
+  for (const text of ['.'.repeat(1e6), 'a/'.repeat(5e5), `${'.'.repeat(1000)}x `.repeat(1000), 'a.b '.repeat(2.5e5), `${':1'.repeat(500)} `.repeat(1000), `${'x'.repeat(1e6)}/a.ts`, 'x'.repeat(1000).concat('/ ').repeat(1000)]) {
     const t0 = performance.now();
     namesIn(text);
     assert.ok(performance.now() - t0 < 2000, `${text.slice(0, 6)} took ${performance.now() - t0} ms`);
@@ -43,4 +43,15 @@ test('only a name that leads to another file, or to a line, is marked, and its t
   assert.deepEqual(mark('index.ts'), { how: 'several', says: 'Could be any of 2 here' });
   assert.deepEqual(mark('a.md:4'), { how: 'one', says: 'docs/a.md · line 4' });
   for (const none of ['a.md', 'gone.ts', '.github', 'example.com']) assert.equal(mark(none), null, none);
+});
+
+test('a match a search tool printed is the file and its line, whatever the line says', () => {
+  const names = (text: string): string[] => {
+    const at = namesIn(text);
+    return Array.from({ length: at.length / 2 }, (_, i) => text.slice(at[2 * i], at[2 * i + 1]));
+  };
+  assert.deepEqual(names('src/app.ts:212:const n = 1'), ['src/app.ts:212']);
+  assert.deepEqual(names('src/app.ts:212:7:const n = 1'), ['src/app.ts:212:7']);
+  assert.deepEqual(names('see src/app.ts:212: it fails'), ['src/app.ts:212']);
+  assert.deepEqual(names('C:\\work\\app.ts:3:x'), ['C:\\work\\app.ts:3']);
 });

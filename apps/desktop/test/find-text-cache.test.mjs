@@ -7,7 +7,7 @@
 import { strict as assert } from 'node:assert';
 import { readdirSync, readFileSync } from 'node:fs';
 import { after, test as nodeTest } from 'node:test';
-import { holdMount, openBrowser, skip } from './support/kit.mjs';
+import { holdMount, openBrowser, skip, until } from './support/kit.mjs';
 import { bootTwoPanes, closeHarness } from './support/two-pane.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 180_000 }, fn);
@@ -33,7 +33,10 @@ function longDocument(size) {
   return parts.join('\n\n') + '\n';
 }
 
-const files = { ...FIXTURES, '/r/long.md': longDocument(900_000) };
+const LONG = longDocument(900_000);
+/** The start of the long page's last paragraph. */
+const LAST_PARAGRAPH = LONG.slice(LONG.lastIndexOf('Paragraph ')).split(' runs')[0] + ' runs';
+const files = { ...FIXTURES, '/r/long.md': LONG };
 
 async function withPage(open, fn) {
   const browser = await openBrowser();
@@ -91,6 +94,10 @@ test('the cache equals the DOM walk on every fixture, and a Range put through it
 
 test('on a page still mounting the cache holds the whole file, and the text is the same once the rest is in', async () => {
   await withPage('/r/long.md', async (page) => {
+    // The page is shown from the file's first part: held, it is part-mounted with every other block waiting once the rest
+    // of the file has joined them.
+    await page.evaluate(async () => { window.__stillArriving = (await import('/src/render/progressive.ts')).stillArriving; });
+    await until(page, () => !window.__stillArriving(document.getElementById('doc')));
     const mounting = await page.evaluate(async () => {
       const { createBlockCache, blocksOf } = await import('/src/find/text-cache.ts');
       const { collectText, inPage, placeRange } = await import('/src/find/walk.ts');
@@ -117,6 +124,7 @@ test('on a page still mounting the cache holds the whole file, and the text is t
     assert.ok(mounting, 'the page is still mounting');
     assert.ok(mounting.more, 'blocks are waiting');
     assert.ok(mounting.whole, 'the cache is the mounted text and then the waiting blocks');
+    assert.ok(mounting.text.includes(LAST_PARAGRAPH), 'to the last paragraph of the file');
     assert.equal(mounting.firstInPage, true);
     assert.equal(mounting.lastInPage, false, 'a match in a block not appended is not in the page');
     assert.equal(mounting.lastPlaced, false, 'and has no Range');

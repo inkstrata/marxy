@@ -50,6 +50,11 @@ export function load(st: HistoryState, handle: AppHandle, path: string, key: str
 
 async function openVersion(handle: AppHandle, path: string, c: HistoryCommit): Promise<void> {
   const when = commitWhen(c, Date.now());
+  // A commit listed while history could be read may be pressed once it cannot.
+  if (!handle.shell.can.readHistory) {
+    notify({ kind: 'refused', text: historyReadWords('unsupported', '', when) });
+    return;
+  }
   try {
     const bytes = await handle.shell.historyRead(path, c.sha);
     await handle.panes().openScratch(await versionText(handle.shell, path, bytes), { label: `${basename(path)}, as of ${shortId(c.sha)}`, beside: true });

@@ -1,7 +1,8 @@
 // One command that checks a tree in tiers and says what each step cost: `pnpm verify`.
 //   quick    install, typecheck, lint, pnpm check, the three gates, and the unit suites of the packages that changed
 //   changed  quick, plus the browser tests covering the changed folders (scripts/verify-map.json) and cargo test, and the
-//            aesthetics gate when a page's recorded kind changed
+//            aesthetics gate when a page's recorded kind changed; on Linux also the build and check:tauri, when the shell,
+//            or a part of the app that check covers, changed
 //   full     everything: every unit suite, Rust lint and tests, the browser tests, the aesthetics gate, the mutation check, the build and check:tauri
 // usage: node scripts/verify.mjs [--tier quick|changed|full] [--base <ref>] [--root <dir>] [--logs <dir>]
 //   [--from <step>] [--only a,b] [--skip a,b] [--list] [--check-map] [--jobs <n>] [--unit-jobs <n>] [--lock-wait <sec>] [--no-lock] [--timeout-scale <x>]
@@ -44,6 +45,8 @@ export const SUPPORT_SMOKE = [
 ];
 /** Paths with their own tests or no browser surface: a change here runs no browser file. */
 const NO_BROWSER_PREFIXES = ['apps/desktop/scripts/'];
+/** What the cases of `check:tauri` off Windows go through (apps/desktop/scripts/window-check.mjs), and that check itself. */
+const WINDOW_PATHS = /^(apps\/desktop\/(src-tauri\/|src\/(shell|document|keys|pane|parts|trust|viewers|palette|line|notices|view|source|frame|render|selection|commands|startup|index)\/|src\/[^/]+$|scripts\/(tauri-check|window-|data-folder|real-window-fixtures|smoke-))|packages\/shell-api\/)/;
 /** Steps that take the machine's CPU for minutes: a run holds one verify place from the first of them to the last. */
 export const HEAVY_STEPS = ['unit-core', 'unit-theme', 'unit-typeset', 'unit-scripts', 'unit-desktop', 'unit-desktop-browser', 'lint-rust', 'browser', 'cargo', 'build'];
 /** Runs at once on one machine: MARXY_VERIFY_SLOTS, default 2. */
@@ -157,7 +160,7 @@ function coreTestTexts(root) {
  * desktop-only pull request would not run them otherwise, and only the full run on main would.
  */
 export function classifyChanges(files, map, exists = () => true, coreReads = []) {
-  const out = { suites: new Set(), rust: false, shell: false, browser: new Set(), unmapped: [], any: false };
+  const out = { suites: new Set(), rust: false, shell: false, window: false, browser: new Set(), unmapped: [], any: false };
   const keys = Object.keys(map.map).sort((a, b) => b.length - a.length);
   const owns = (k, f) => {
     if (k === 'apps/desktop/src') return /^apps\/desktop\/src\/[^/]+$/.test(f);
@@ -175,6 +178,7 @@ export function classifyChanges(files, map, exists = () => true, coreReads = [])
     else if (ROOT_FILES_ALL.includes(f)) ['core', 'theme', 'typeset', 'scripts', 'desktop'].forEach(s => out.suites.add(s));
     if (coreReads.some(p => (p.endsWith('/') ? f.startsWith(p) : f === p))) out.suites.add('core');
     if (f.startsWith('apps/desktop/src-tauri/')) out.rust = true;
+    if (WINDOW_PATHS.test(f) && !/\.test\.[a-z]+$/.test(f)) out.window = true;
     // A cargo test runs the page's half of the shell over the real commands (src-tauri/src/shell_suite.rs).
     if (/^(apps\/desktop\/(src\/shell\/|test\/support\/shell-promises\.ts$|scripts\/shell-suite-rust\.mjs$)|packages\/shell-api\/)/.test(f)) out.shell = true;
     const test = f.match(/^apps\/desktop\/test\/([^/]+\.test\.mjs)$/);
@@ -240,11 +244,14 @@ export function parseCounts(text) {
   }
   const chk = t.match(/^check: (\d+)\/(\d+) passed/m);
   if (chk) return { pass: Number(chk[1]), fail: Number(chk[2]) - Number(chk[1]), skip: 0 };
-  if (has(/^(?:PASS|FAIL) /m)) return { pass: [...t.matchAll(/^PASS /gm)].length, fail: [...t.matchAll(/^FAIL /gm)].length, skip: 0 };
+  if (has(/^(?:PASS|FAIL) /m)) {
+    const lines = word => [...t.matchAll(new RegExp(`^${word} `, 'gm'))].length;
+    return { pass: lines('PASS'), fail: lines('FAIL'), skip: 0, ...(has(/^NOTE /m) ? { note: lines('NOTE') } : {}) };
+  }
   return null;
 }
 
-export const formatCounts = c => (c ? `${c.pass} pass, ${c.fail} fail${c.skip ? `, ${c.skip} skip` : ''}` : '');
+export const formatCounts = c => (c ? `${c.pass} pass, ${c.fail} fail${c.skip ? `, ${c.skip} skip` : ''}${c.note ? `, ${c.note} said in the log (NOTE)` : ''}` : '');
 
 /** The folder each unit step's node runner works in: its red files are named from there and rerun from there. */
 export const RERUN_CWD = { 'unit-core': 'packages/core', 'unit-theme': 'packages/theme', 'unit-typeset': 'packages/typeset', 'unit-scripts': '.', 'unit-desktop': 'apps/desktop', 'unit-desktop-browser': 'apps/desktop' };
@@ -317,6 +324,8 @@ export function catalog(ctx) {
   const { root, change, jobs } = ctx;
   const full = ctx.tier === 'full';
   const suite = s => full || change.suites.has(s);
+  // On Linux the release build and the check are quick enough for a change to have them before it lands.
+  const realWindow = () => full || (change.window && (ctx.platform ?? process.platform) === 'linux');
   const scriptsDir = join(root, 'scripts');
   const scriptTests = [
     ...listTests(scriptsDir, f => f.endsWith('.test.mjs') && (full || !SLOW_SCRIPT_TESTS.includes(f))).map(f => `scripts/${f}`),
@@ -358,9 +367,9 @@ export function catalog(ctx) {
     // `changed` takes it when a page's kind moved: the page then opens in another look, which only this gate renders.
     pnpm('aesthetics', ['gate:aesthetics', '--mechanical'], 3000, ['changed', 'full'], { when: () => full || change.files?.includes('packages/core/goldens/kinds.json') }),
     pnpm('mutations', ['--filter', '@marxy/desktop', 'test:mutations'], 600, ['full']),
-    pnpm('build', ['--filter', '@marxy/desktop', 'build'], 2400, ['full']),
-    // check:tauri drives the real WebView2 window over its debugging port, so it runs on Windows only.
-    pnpm('tauri', ['--filter', '@marxy/desktop', 'check:tauri'], 1800 + ctx.lockWait, ['full'], { when: () => (ctx.platform ?? process.platform) === 'win32' }),
+    pnpm('build', ['--filter', '@marxy/desktop', 'build'], 2400, ['changed', 'full'], { when: realWindow }),
+    // The real window: WebView2 over its debugging port on Windows, WebKitGTK and WKWebView through ten of those cases.
+    pnpm('tauri', ['--filter', '@marxy/desktop', 'check:tauri'], 1800 + ctx.lockWait, ['changed', 'full'], { when: realWindow }),
   ];
 }
 

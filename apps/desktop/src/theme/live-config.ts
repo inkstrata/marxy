@@ -2,7 +2,7 @@
 // sizes, the measure, and the theme (a bundled one, or a folder started again).
 import { parseConfig } from '@marxy/theme';
 import type { AppHandle } from '../app-types.ts';
-import { heedLockdown } from '../lockdown-heed.ts';
+import { notHere } from '../notices/not-here.ts';
 import { notify } from '../notices/index.ts';
 import { applyAppConfig } from './app-config.ts';
 import { themeMeant } from './bundled-themes.ts';
@@ -11,12 +11,7 @@ import { applyBundledTheme } from './user-theme.ts';
 
 export async function readConfigNow(handle: AppHandle): Promise<ReturnType<typeof parseConfig>['config'] | null> {
   if (!handle.shell.can.ownFolder) return null;
-  try {
-    const { config } = await handle.shell.configPaths();
-    return parseConfig(await (handle.shell.peekFile ?? handle.shell.readFile)(config)).config;
-  } catch {
-    return parseConfig(new Uint8Array()).config;
-  }
+  return parseConfig((await handle.configFile.look()).inForce).config;
 }
 
 /**
@@ -31,10 +26,12 @@ export async function writeAndApply(handle: AppHandle, key: ReaderKey, tomlValue
     notify({ kind: 'error', text: `config.toml could not be updated · ${e instanceof Error ? e.message : String(e)} · nothing was changed` });
     return false;
   }
-  if (bytes === null) return false;
+  if (bytes === null) {
+    notify({ kind: 'refused', text: notHere('ownFolder', 'this change is not kept') });
+    return false;
+  }
   const config = parseConfig(bytes).config;
   applyAppConfig(document.documentElement, config);
-  heedLockdown(handle.shell, config);
   if (key === 'theme') {
     const named = themeMeant(config.theme);
     if (named === null) await handle.restartTheme();

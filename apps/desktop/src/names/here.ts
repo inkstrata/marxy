@@ -25,19 +25,24 @@ export function createNames(deps: NamesDeps): Names {
   let made: { readonly entries: readonly IndexEntry[]; readonly windows: boolean; readonly here: FilesHere } | null = null;
   let last: { readonly of: FilesHere; readonly open: string; readonly here: FilesHere } | null = null;
   const root = (doc: string): string => pathsForDocument(doc).imageRoot;
+  const opened = (): string[] => deps.open().filter((p): p is string => p !== null && !isAppPage(p) && !isUntitled(p));
+  const listed = (open = opened()): FilesHere => {
+    const entries = deps.index.entries();
+    const windows = onWindows(open[0] ?? entries[0]?.path ?? '');
+    if (made === null || made.entries !== entries || made.windows !== windows) made = { entries, windows, here: filesHere(entries.map((e) => e.path), windows) };
+    return made.here;
+  };
   return {
     shell: deps.shell,
+    listed: () => listed(),
     here() {
-      const entries = deps.index.entries();
-      const open = deps.open().filter((p): p is string => p !== null && !isAppPage(p) && !isUntitled(p));
-      const windows = onWindows(open[0] ?? entries[0]?.path ?? '');
-      if (made === null || made.entries !== entries || made.windows !== windows) made = { entries, windows, here: filesHere(entries.map((e) => e.path), windows) };
+      const open = opened();
       // An open file the index does not hold is a table of its own beside it: opening one never makes the index's again.
-      const index = made.here;
+      const index = listed(open);
       const extra = open.filter((p) => index.at(index.fold(p)) === undefined);
       if (extra.length === 0) return index;
       const key = extra.join('\n');
-      if (last === null || last.of !== index || last.open !== key) last = { of: index, open: key, here: withFiles(index, filesHere(extra, windows)) };
+      if (last === null || last.of !== index || last.open !== key) last = { of: index, open: key, here: withFiles(index, filesHere(extra, onWindows(open[0]!))) };
       return last.here;
     },
     root,

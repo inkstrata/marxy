@@ -131,8 +131,9 @@ const MAC_KEYS: Readonly<Record<string, string>> = {
   Tab: '⇥',
 };
 
-/** `Mod+Shift+S` as `⇧⌘S` on a Mac and `Ctrl+Shift+S` elsewhere. */
+/** `Mod+Shift+S` as `⇧⌘S` on a Mac and `Ctrl+Shift+S` elsewhere; a sequence step by step, its letters as they are typed (`g T`). */
 export function keyLabel(spec: string, mac: boolean): string {
+  if (spec.includes(' ')) return spec.split(' ').map((step) => (/^[a-z]$/.test(step) ? step : /^Shift\+[A-Z]$/.test(step) ? step.slice(-1) : keyLabel(step, mac))).join(' ');
   const parts = spec.split('+');
   const key = parts[parts.length - 1]!;
   const mods = new Set(parts.slice(0, -1));
@@ -166,10 +167,9 @@ export interface ChordEvent {
 export function chordMatches(event: ChordEvent, spec: string, mac: boolean): boolean {
   const parts = spec.split('+');
   const key = parts[parts.length - 1]!;
-  // `Plus` is the + key, typed with Shift on some layouts and without on others: Shift is not asked about.
-  if (key === 'Plus') return event.key === '+' && !event.metaKey && !event.ctrlKey && !event.altKey;
   const needMod = parts.includes('Mod');
-  const needShift = parts.includes('Shift');
+  // `Plus` is the + key, typed with Shift on some layouts and without on others: Shift is not asked about.
+  const needShift = key === 'Plus' ? event.shiftKey : parts.includes('Shift');
   const needAlt = parts.includes('Alt');
   const mod = mac ? event.metaKey : event.ctrlKey;
   // A literal Ctrl (a Mac's Control key, as in Ctrl+[ for back) is checked on its own; off a Mac
@@ -182,6 +182,7 @@ export function chordMatches(event: ChordEvent, spec: string, mac: boolean): boo
   if (needShift !== event.shiftKey) return false;
   if (needAlt !== event.altKey) return false;
   // A letter arrives as `z` without Shift and `Z` with it: `Mod+Z` spells the key, not its case.
+  if (key === 'Plus') return event.key === '+';
   if (key.length !== 1) return event.key === key;
   if (event.key.toLowerCase() === key.toLowerCase()) return true;
   // A Cyrillic or Greek layout types `о` on the J key: a letter that is no ASCII is matched by where it sits.
@@ -212,7 +213,8 @@ export function commandForKey(event: ChordEvent, cmds: readonly Command[], ctx: 
   const mac = opts.mac ?? isMac();
   for (const cmd of cmds) {
     if (cmd.heardBy !== undefined || (opts.inEditable && cmd.global !== true)) continue;
-    const specs = chordsOf(cmd).filter((spec) => opts.pageKeys === true || !isPageKey(spec));
+    // A sequence (`g t`) is `sequenceFor`'s: its last key alone is another key.
+    const specs = chordsOf(cmd).filter((spec) => !spec.includes(' ') && (opts.pageKeys === true || !isPageKey(spec)));
     if (!specs.some((spec) => chordMatches(event, spec, mac))) continue;
     if (!cmd.when(ctx)) continue;
     return cmd;

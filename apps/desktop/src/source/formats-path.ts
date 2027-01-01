@@ -2,9 +2,9 @@
 // formatting command each time the palette lists them, while the commands' code (format-ops.ts) is read on the
 // first use.
 import { fileTypeOf } from '@marxy/core/src/kind/registry.ts';
-import { isUntitled } from '../document/untitled.ts';
+import { readAsPath } from '../document/untitled.ts';
 
 /** Formatting is Markdown's: a Markdown file or a scratch document (which is Markdown until it is named). */
 export function formatsPath(path: string): boolean {
-  return isUntitled(path) || fileTypeOf(path)?.kind === 'markdown';
+  return fileTypeOf(readAsPath(path))?.kind === 'markdown';
 }

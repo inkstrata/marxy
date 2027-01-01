@@ -312,7 +312,8 @@ async function bootBounded(page, files, argv, boundMs = 15000) {
     const outcome = await Promise.race([started, bound]);
     if (outcome !== 'started') return { outcome };
     const exit = await Promise.race([window.__f17.ready.then(() => 'ready'), bound]);
-    const calls = window.__f17.shell.calls.map((c) => c.method);
+    // The settings folder and its looks are watched too, once the text is up: not the document's.
+    const calls = window.__f17.shell.calls.filter((c) => !(c.method === 'watch' && ['/', '/looks'].includes(c.args[0]))).map((c) => c.method);
     return { outcome: exit, watches: calls.filter((m) => m === 'watch').length, assetUrls: calls.filter((m) => m === 'assetUrl').length };
   }, { files, argv, boundMs });
 }

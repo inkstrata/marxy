@@ -157,7 +157,7 @@ test('a margin note measures its room to the Shape strip, and falls back under i
   });
 });
 
-test('a large open says "Reading N MB…" in the grey of a tier while it works, and not after', async () => {
+test('a large open says "Reading N MB…" in the grey of a tier until its page is made, and not after', async () => {
   const big = Array.from({ length: 4_000 }, (_, i) => `## Part ${i}\n\nParagraph ${i} ${'lorem ipsum dolor sit amet '.repeat(10)}\n`).join('\n');
   await withFrame({ files: { '/r/a.md': '# A\n', '/r/big.md': big } , open: ['/r/a.md'] }, async (page) => {
     const said = page.evaluate(
@@ -176,8 +176,13 @@ test('a large open says "Reading N MB…" in the grey of a tier while it works, 
     const opening = open(page, '/r/big.md');
     assert.deepEqual(await said, { text: `Reading ${(big.length / 1024 / 1024).toFixed(1)} MB…`, tier: true });
     await opening;
-    assert.equal(await page.evaluate(() => document.querySelector('section.marxy-pane').hasAttribute('data-marxy-working')), false);
-    assert.ok(!/^Reading /.test((await page.textContent('section.marxy-pane .marxy-guess')) ?? ''));
+    // The open answers with its first screen. The words stay while the rest is made behind it, and go then; its last blocks
+    // go on the page after that, in idle time.
+    await page.waitForFunction(() => {
+      const pane = document.querySelector('section.marxy-pane');
+      return !pane.hasAttribute('data-marxy-working') && !/^Reading /.test(pane.querySelector('.marxy-guess').textContent);
+    }, null, { timeout: 30_000 });
+    await page.waitForFunction(() => document.querySelectorAll('section.marxy-pane .marxy-article h2').length === 4_000, null, { timeout: 30_000 });
   });
 });
 

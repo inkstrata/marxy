@@ -75,6 +75,10 @@ test('each tree passes on only the events under it, and every root holding the p
     ],
     'patched once per root that holds it, though both trees heard the one emit',
   );
+  assert.deepEqual(patches.map((p) => p.added), [['/c/docs/new.md'], ['/c/docs/new.md']], 'new to both');
+  shell.emit([{ kind: 'removed', path: '/c/docs/new.md' }, { kind: 'modified', path: '/c/README.md' }]);
+  await index.settled();
+  assert.deepEqual(patches.slice(2).flatMap((p) => p.added ?? []), [], 'a file written again is not');
   trees.stop();
 });
 

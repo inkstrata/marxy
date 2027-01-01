@@ -26,7 +26,7 @@ Run with `pnpm --filter @marxy/desktop <script>` from anywhere in the repository
 | `build` | the front end, the release binary, then the smoke check |
 | `bundle` | the front end, the release binary and the installer |
 | `build:demo`, `preview:demo`, `tour:demo` | the demo build, a server for it, and a drive through it |
-| `check:tauri` | drives the built window on Windows |
+| `check:tauri` | drives the app's own window: the release binary on Windows and Linux, a debug build it makes on macOS |
 | `shots <scenario.mjs>` | pictures of the app from source, or of the built window with `--exe` |
 | `test` | every test of the package, one file at a time (over an hour; day to day, run the files that cover the change) |
 | `test:mutations` | proves named tests fail when one change is patched in |
@@ -38,6 +38,7 @@ Run with `pnpm --filter @marxy/desktop <script>` from anywhere in the repository
 | Script | Is |
 | --- | --- |
 | `tauri-check.mjs` | `check:tauri`: launches the release binary with WebView2's debugging port open and checks the real window ([docs/testing.md](../../docs/testing.md#the-real-window)) |
+| `window-check.mjs`, `window-linux.mjs`, `window-mac.mjs` | `check:tauri` off Windows: its ten cases, and what presses the keys and reads the page on each system |
 | `shell-suite-rust.mjs` | the page's half of `cargo test shell_suite`, which starts it: every case of `test/support/shell-promises.ts` over the real commands |
 | `real-window-fixtures.mjs` | the samples `tauri-check.mjs` builds for its save, encoding, Lines and program-card cases: BOM encoders, a minimal PE, a 20 MB log, the process tree's memory |
 | `smoke-cli-open.mjs`, `smoke-verdict.mjs` | the smoke check at the end of `build`, and its pass, skip or fail ruling |

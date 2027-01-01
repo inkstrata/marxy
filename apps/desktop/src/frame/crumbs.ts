@@ -5,7 +5,7 @@ import { besideIn, folderOrder } from '@marxy/core/src/index-model/folder-order.
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { AppHandle } from '../app-types.ts';
 import { documentName } from '../document/untitled.ts';
-import { folderSteps, headingChain, headingsOf, siblingHeadings, type FolderStep, type HeadingMark } from './address.ts';
+import { folderSteps, siblingHeadings, type FolderStep } from './address.ts';
 import { filesPageOf } from '../document/page-address.ts';
 import { anchorBelow, openMenu, type MenuItem } from './menu.ts';
 import { setMarked } from './model/metadata-marks.ts';
@@ -14,7 +14,8 @@ import type { ViewerCrumb } from '../viewers/types.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { fileEnvOf } from '../files/env-of.ts';
 import { fileMenu } from '../files/menu.ts';
-import { headingMenu } from './head-menus.ts';
+import { goToHeading, headingMenu } from './head-menus.ts';
+import { sectionHere, type SectionHere } from './section-here.ts';
 import type { Frame, FramePane } from './types.ts';
 
 /** Why a folder could not be listed, in words: a drive's or a share's own root is never read as a whole. */
@@ -27,6 +28,9 @@ function folderUnread(dir: string, e: unknown): string {
 
 /** The most entries a folder's menu lists; the folder's columns list the rest. */
 const MENU_MAX = 200;
+
+/** How long after a key in Source the headings are looked at again. */
+const TYPED_MS = 250;
 
 export interface Crumbs {
   readonly el: HTMLElement;
@@ -45,8 +49,9 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
   /** What each folder or file crumb stands for, for its right-click: the folder or file, and what a click on it opens. */
   const meant = new WeakMap<Element, { readonly path: string; readonly folder: boolean; readonly click: () => void }>();
 
-  /** The heading each section's crumb stands for, for its right-click. */
-  const sections = new WeakMap<Element, HeadingMark>();
+  /** Where the reader is as last drawn, and which step of its chain each section's crumb stands for. */
+  let here: SectionHere | null = null;
+  const sections = new WeakMap<Element, number>();
 
   const sep = (): HTMLElement => {
     const s = document.createElement('span');
@@ -115,25 +120,16 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
     openMenu(anchorBelow(at), `${basename(dir) || dir}/`, items);
   }
 
-  function sectionMenu(at: HTMLElement, path: string, headings: readonly HeadingMark[], i: number): void {
+  function sectionMenu(at: HTMLElement, step: number): void {
+    const i = here?.chain[step];
+    if (!here?.ast || i === undefined) return;
+    const { ast, headings } = here;
     const items: MenuItem[] = siblingHeadings(headings, i).map((j) => ({
       title: headings[j]!.text || '(untitled heading)',
       detail: j === i ? 'here' : undefined,
-      run: async () => {
-        if (panes().focused !== pane) panes().focus(pane);
-        await handle.open(path, { at: headings[j]!.start });
-      },
+      run: () => goToHeading(handle, pane, ast, headings[j]!),
     }));
     openMenu(anchorBelow(at), 'Beside this section', items);
-  }
-
-  function readingByte(): number | null {
-    if (pane.path() === null || pane.view.document() === null) return null;
-    try {
-      return pane.view.position().byteOffset;
-    } catch {
-      return null;
-    }
   }
 
   function drawPlace(path: string | null): void {
@@ -184,20 +180,18 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
     if (path === null || placeEnd === null) return;
     const viewer = pane.view.viewer();
     if (viewer?.chain) return drawViewerChain(path, viewer.chain());
-    // A code file's Markdown parse waits for the first ask for Rendered: its headings are none until then.
-    const headings = pane.content.store()?.parsed() ? headingsOf(pane.view.document()?.ast) : [];
-    const at = readingByte();
-    const chain = at === null || pane.view.viewer() !== null ? [] : headingChain(headings, at);
-    const key = chain.map((i) => headings[i]!.start).join(',');
+    // The words are what is drawn; a press reads `here`, so it is of the last look also when the same words stand elsewhere now.
+    here = sectionHere(pane);
+    const words = here.chain.map((i) => here!.headings[i]!.text);
+    const key = JSON.stringify(words);
     if (key === drawnChain) return;
     drawnChain = key;
     while (placeEnd.nextSibling) placeEnd.nextSibling.remove();
-    for (const i of chain) {
-      const h = headings[i]!;
-      const step = crumb('section', h.text || '(untitled heading)', h.text, (b) => sectionMenu(b, path, headings, i));
-      sections.set(step, h);
+    words.forEach((text, n) => {
+      const step = crumb('section', text || '(untitled heading)', text, (b) => sectionMenu(b, n));
+      sections.set(step, n);
       el.append(sep(), step);
-    }
+    });
     fit();
   }
 
@@ -270,11 +264,21 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
       drawChain();
     });
   }
+  let typed: ReturnType<typeof setTimeout> | null = null;
   const onScroll = (e: Event): void => {
+    // Typing scrolls the text too: the look it asked for comes.
+    if (typed !== null) return;
     const t = e.target;
     if (t === document || t === pane.host || (t instanceof Node && pane.host.contains(t))) queueChain();
   };
   document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+  // Typing in Source moves what is on the reading line without a scroll. Looked at a few times a second, not at each key.
+  const offTyped = pane.content.onTyped(() => {
+    typed ??= setTimeout(() => {
+      typed = null;
+      drawChain();
+    }, TYPED_MS);
+  });
   const resized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => fit());
   resized?.observe(el);
   // A folder becomes a place after its file is shown (a viewer's, at idle): the steps are drawn again from it.
@@ -283,8 +287,8 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
   // heading's, its section's. A viewer's own step is the head's (head.ts).
   const offMenu = handle.contextMenus().provideMenu(el, ({ target }) => {
     const b = target.closest('.marxy-crumb');
-    const h = b ? sections.get(b) : undefined;
-    if (h) return headingMenu(handle, pane, h) ?? undefined;
+    const i = here?.chain[(b && sections.get(b)) ?? -1];
+    if (here && i !== undefined) return headingMenu(handle, pane, here.ast, here.headings[i]!) ?? undefined;
     const m = b ? meant.get(b) : undefined;
     if (!b || !m) return undefined;
     const own = m.folder ? [] : [{ title: 'What is beside it…', run: m.click }];
@@ -298,6 +302,8 @@ export function mountCrumbs(pane: FramePane, handle: AppHandle, frame: Frame): C
     destroy() {
       document.removeEventListener('scroll', onScroll, { capture: true });
       resized?.disconnect();
+      offTyped();
+      if (typed !== null) clearTimeout(typed);
       offIndex();
       offMenu();
       el.remove();

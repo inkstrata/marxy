@@ -2,6 +2,7 @@
 
 import type { ReadingPosition } from '../contracts/position.ts';
 import { normalizePath } from '../index-model/paths.ts';
+import { PLACE_MARK_MAX } from './found-again.ts';
 
 export const POSITIONS_FILE_VERSION = 1;
 export const POSITIONS_LRU_CAP = 5000;
@@ -17,6 +18,8 @@ export interface StoredPosition {
    * book's Markdown): the place stands only while the page is made the same. Absent for a text document.
    */
   readonly stamp?: string;
+  /** What stood at the place, as numbers (`found-again.ts`), by which it is found in a file changed since. */
+  readonly mark?: string;
 }
 
 export interface PositionsEnvelope {
@@ -78,7 +81,8 @@ function normalizeEntry(entry: unknown): StoredPosition | null {
   const at = typeof e.at === 'number' ? e.at : Date.now();
   const fraction = Math.min(1, Math.max(0, e.fraction));
   const stamp = typeof e.stamp === 'string' && e.stamp.length <= 64 ? e.stamp : undefined;
-  return stamp === undefined ? { byteOffset: e.byteOffset, fraction, mode: e.mode, at } : { byteOffset: e.byteOffset, fraction, mode: e.mode, at, stamp };
+  const mark = typeof e.mark === 'string' && e.mark.length <= PLACE_MARK_MAX ? e.mark : undefined;
+  return { byteOffset: e.byteOffset, fraction, mode: e.mode, at, ...(stamp === undefined ? {} : { stamp }), ...(mark === undefined ? {} : { mark }) };
 }
 
 export function serializePositionsFile(envelope: PositionsEnvelope): Uint8Array {

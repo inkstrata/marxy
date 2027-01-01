@@ -475,15 +475,17 @@ export function createSheetViewer(o: SheetOptions): PaneViewer {
       const v = cell?.v ?? null;
       if (!cell) body.append(factRow('value', 'empty'));
       else {
-        body.append(factRow('shows', shown.kind === 'none' ? 'nothing: no value was saved' : shown.text));
+        const hidden = shown.text === '' && savedValue(cell) !== '';
+        body.append(factRow('shows', shown.kind === 'none' ? 'nothing: no value was saved' : hidden ? 'nothing: its format hides the value' : shown.text));
         if (v && (v.k === 'real' || v.k === 'int')) {
           const raw = v.k === 'int' ? v.v : v.v === undefined ? (v.s ?? '') : String(v.v);
           if (raw !== shown.text) body.append(factRow('stored', raw));
         }
         if (v && v.k === 'date' && v.iso.replace('T', ' ') !== shown.text) body.append(factRow('stored', `${v.iso.replace('T', ' ')} (serial ${v.v})`));
+        if (v && v.k === 'text' && v.v !== shown.text) body.append(factRow('stored', v.more ? `${v.v}… +${n2(v.more)} more` : v.v));
         body.append(factRow('type', savedType(cell)));
         const code = cell.x === undefined ? null : book.formats[cell.x];
-        if (v && v.k !== 'text') {
+        if (v && (v.k !== 'text' || code)) {
           const fmt = el('span');
           fmt.append(el('code', 'marxy-fact-code', code ?? 'General'));
           if (!shown.applied) fmt.append(el('span', 'marxy-fact-quiet', ' · not applied here: shown as General'));

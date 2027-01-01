@@ -11,6 +11,7 @@ import { compareCommands } from './compare.ts';
 import { whatChangedCommands } from './what-changed.ts';
 import { configCommands } from './config.ts';
 import { exportCommands } from './export.ts';
+import { printCommands } from './print.ts';
 import { dataCommands } from './data.ts';
 import { kindCommands } from './kind.ts';
 import { kindToolCommands } from './kind-tools.ts';
@@ -97,6 +98,7 @@ export function commands(): readonly Command[] {
     ...whatChangedCommands(),
     ...configCommands(),
     ...exportCommands(),
+    ...printCommands(),
     ...transformCommands(),
     ...transformClipboardCommands(),
     ...lookCommands(),

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { automationMarker, authorMarker, evaluate, mainRedReason, lastReset, CONTRIBUTOR } from './merge-policy.mjs';
+import { automationMarker, authorMarker, evaluate, mainRedReason, CONTRIBUTOR } from './merge-policy.mjs';
 import { parseCodeowners } from './codeowners.mjs';
 
 const la = (s) => new Date(`${s}-08:00`);
@@ -103,12 +103,6 @@ test('a cloud session\'s footer below the marker is not the last word; anything 
   assert.equal(automationMarker(`${override}\n${signed('https://claude.ai/code/x1')}`)?.kind, 'override');
   assert.equal(authorMarker(`Does a thing.\n<!-- marxy-author run=r1 model=opus -->${footer}`)?.run, 'r1');
   for (const tail of ['\n---\nwait, not yet', `\n${signed('https://example.com')}`, '\n---']) assert.equal(automationMarker(override + tail), null, tail);
-});
-
-test('lastReset is the most recent Friday 20:00 local', () => {
-  assert.equal(lastReset(NOW).toISOString(), RESET.toISOString());
-  assert.equal(lastReset(la('2026-11-27T19:59:00')).toISOString(), RESET.toISOString());
-  assert.equal(lastReset(la('2026-11-27T20:00:00')).toISOString(), la('2026-11-27T20:00:00').toISOString());
 });
 
 test('a fully valid PR merges', () => assert.deepEqual(run(validPr()), { merge: true, reasons: [] }));

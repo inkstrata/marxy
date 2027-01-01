@@ -15,6 +15,7 @@ const WINDOW_ROWS: readonly (readonly [id: string, title: string, group: MenuGro
   ['tab.reopen', 'Reopen the closed tab', 'do'],
   ['view.open-beside', 'Open beside…', 'elsewhere'],
   ['view.split-same', 'Split this document', 'elsewhere'],
+  ['document.print', 'Print…', 'copy'],
   ['view.toggle-workspace', 'The page alone', 'view'],
   ['view.toggle-drawer', 'The left section', 'view'],
   ['look.pop', 'Look', 'view'],

@@ -39,6 +39,8 @@ export function draftNotKeptWords(no: DraftNotKept): string {
   switch (no) {
     case 'off':
       return 'A crash would take these: config.toml says keep_unsaved = false, so unsaved changes are not kept.';
+    case 'back':
+      return 'A crash would take what you typed after these went back: config.toml says keep_unsaved = false. What went back stays kept until you save it.';
     case 'secret':
       return 'A crash would take these: the name says the file may hold secrets, so what is typed in it is not kept anywhere else.';
     case 'denied':

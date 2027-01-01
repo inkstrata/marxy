@@ -1,7 +1,8 @@
 // The palette's scope: the current repository first, then the folders declared in
 // collection.toml in file order, then the twelve recent roots. One entry per path; the earliest root
-// in scope wins, so a folder nested in a repository is not listed twice.
+// in scope wins, so a folder nested in a repository is listed as part of it.
 import type { IndexEntry } from '@marxy/core';
+import { isUnderRoot } from '@marxy/core';
 import type { RootRank } from '../palette/search.ts';
 
 /**
@@ -34,6 +35,28 @@ export function scopeRoots({ current, declared, recent }: ScopeInput): readonly 
   return out;
 }
 
+/** Entries as `inScope` last named them, by the index's own: a rebuild makes only what changed. */
+const renamed = new WeakMap<IndexEntry, IndexEntry>();
+
+/**
+ * How the scope names an entry. The index gives each file one root, the nearest folder it holds; here a file belongs to
+ * the earliest folder in scope around it, which its row is written from and ranked by. A folder counts when `entries` has
+ * a file of its own: one the index does not hold (the `/` that stands in before any history) names nothing.
+ */
+export function inScope(entries: readonly IndexEntry[], scope: readonly string[]): (entry: IndexEntry) => IndexEntry {
+  const held = new Set<string>();
+  for (const entry of entries) held.add(entry.root);
+  const around = new Map<string, string>();
+  for (const root of held) around.set(root, scope.find((top) => top === root || (held.has(top) && isUnderRoot(root, top))) ?? root);
+  return (entry) => {
+    const root = around.get(entry.root) ?? entry.root;
+    if (root === entry.root) return entry;
+    let as = renamed.get(entry);
+    if (as?.root !== root) renamed.set(entry, (as = { ...entry, root }));
+    return as!;
+  };
+}
+
 export interface ScopedEntries {
   readonly entries: readonly IndexEntry[];
   /** The palette's notice line when the cap left entries out. */
@@ -52,14 +75,20 @@ export function scopedEntries(
 ): ScopedEntries {
   const byRoot = new Map<string, IndexEntry[]>();
   for (const root of scope) byRoot.set(root, []);
+  const into = (entry: IndexEntry) => {
+    const group = byRoot.get(entry.root);
+    if (group === undefined) byRoot.set(entry.root, [entry]);
+    else group.push(entry);
+  };
+  // A folder's own files first, then those of the folders inside it.
+  const as = inScope(entries, scope);
+  const inside: IndexEntry[] = [];
   for (const entry of entries) {
-    let group = byRoot.get(entry.root);
-    if (group === undefined) {
-      group = [];
-      byRoot.set(entry.root, group);
-    }
-    group.push(entry);
+    const named = as(entry);
+    if (named === entry) into(entry);
+    else inside.push(named);
   }
+  for (const entry of inside) into(entry);
   const out: IndexEntry[] = [];
   const seen = new Set<string>();
   let omitted = 0;

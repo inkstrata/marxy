@@ -22,7 +22,7 @@ import { markedNode, spokenText } from '../frame/model/metadata-marks.ts';
 import { row as drawRow } from '../left/ui.ts';
 import {
   chainOf, COLUMN_MIN, computerRows, crumbsOf, cutWords, factsOf, fitWidth, glanceLine, glances, headOf, HEAD_BYTES, iconKindOf, listingRows, longestName,
-  jumpTo, looksItself, nearestListed, opensColumn, parentOf, pickedEntry, placeIn, plainPath, readsHead, REST_MS, sameEntry, sameListing, stampTells, volumeWords, type Row,
+  jumpTo, looksItself, nearestListed, opensColumn, parentOf, pickedEntry, placeIn, plainPath, readsHead, REST_MS, sameEntry, sameListing, volumeWords, type Row,
 } from './model.ts';
 import { lookAgain } from './again.ts';
 import { viewerChanged } from '../viewers/signal.ts';
@@ -489,7 +489,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     try {
       do {
         c.more = false;
-        const whole = how === 'now' || (how === 'front' && c.rows.length <= SMALL_FOLDER) || !stampTells(dir, computer.volumes);
+        const whole = how === 'now' || (how === 'front' && c.rows.length <= SMALL_FOLDER);
+        // No stamp, no short answer: a folder just changed, or on a disk that keeps no times for its folders, is listed.
         const known = whole ? undefined : c.listing?.stamp;
         const signal = c.abort.signal;
         try {
@@ -879,36 +880,32 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
   // ---- the glance ----
   /** The reader asked for the glance and it has not been given up: Space opened it and nothing has closed it since. */
   let glanceWanted = false;
-  /** The first show is under way: the Side is not yet the glance's. */
-  let glanceOpening = false;
+  /** How many shows asked for have not ended: until they have, the Side may not be the glance's yet. */
+  let glanceShows = 0;
 
   /** Whether the glance is up (or being raised): the facts column then gives its room to the columns. */
   function glancing(): boolean {
-    if (glanceWanted && !glanceOpening && !kit.glance.isOpen()) {
+    if (glanceWanted && glanceShows === 0 && !kit.glance.isOpen()) {
       glanceWanted = false;
       lowerSheet();
     }
     return glanceWanted;
   }
 
-  /** The glance goes to the file under the cursor; asked while it is up, the Side's page is replaced (the newest wins). */
+  /** The glance goes to the file under the cursor: of the files asked for, the glance itself keeps the last. */
   async function glanceOn(row: Row): Promise<void> {
     const e = row.entry;
-    if (!e || kit.glance.about(row.path) !== null) {
-      // The rest that follows Space finds its own file still opening: the show under way says when that is over, or a key
-      // pressed meanwhile would find no glance to give back.
-      if (kit.glance.isOpen()) glanceOpening = false;
-      return;
+    if (!e) return;
+    let shown = false;
+    glanceShows++;
+    try {
+      shown = await kit.glance.show(row.path, { line: glanceLine(row), onlineOnly: e.onlineOnly === true, size: e.size });
+    } finally {
+      glanceShows--;
     }
-    const first = !kit.glance.isOpen();
-    const shown = await kit.glance.show(row.path, { line: glanceLine(row), onlineOnly: e.onlineOnly === true, size: e.size });
-    glanceOpening = false;
     if (destroyed) return;
-    if (shown && kit.glance.sheeted()) raiseSheet(row.path);
-    if (!shown && first) {
-      glanceWanted = false;
-      drawFacts();
-    }
+    if (shown && kit.glance.sheeted() && kit.glance.about(row.path) !== null) raiseSheet(row.path);
+    if (!shown && !glancing()) drawFacts();
   }
 
   /** Space: the glance on the file under the cursor, or given back when it is up. */
@@ -926,9 +923,8 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
       return;
     }
     glanceWanted = true;
-    glanceOpening = true;
-    drawFacts();
     void glanceOn(row);
+    drawFacts();
   }
 
   function drawFacts(): void {
@@ -942,7 +938,7 @@ export async function mountColumns(column: HTMLElement, kit: KitContext, subject
     // The glance is up: it follows the cursor once it rests on a file, and the facts are its head's line.
     if (glancing()) {
       factsEl.remove();
-      if (glances(row)) restTimer = setTimeout(() => { restTimer = null; void glanceOn(row); }, REST_MS);
+      if (glances(row)) restTimer = setTimeout(() => { restTimer = null; if (glancing()) void glanceOn(row); }, REST_MS);
       return;
     }
     const { title, facts } = factsOf(row, kit.places());

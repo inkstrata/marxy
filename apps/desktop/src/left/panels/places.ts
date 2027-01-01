@@ -7,6 +7,8 @@ import { removeRoot } from '@marxy/core/src/index-model/collection.ts';
 import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
 import type { AppHandle } from '../../app-types.ts';
 import { palette } from '../../commands/app-handle.ts';
+import { notHere } from '../../notices/not-here.ts';
+import { answers } from '../../commands/registry.ts';
 import { collectionFile, collectionOf } from '../../collection/load.ts';
 import { canRun, commandById, runCommand } from '../../frame/branches/run.ts';
 import { filesPageOf } from '../../document/page-address.ts';
@@ -19,7 +21,7 @@ import { kindLabel } from '../../frame/model/facts.ts';
 import { bytesChosen } from '../../read-as/bytes-choice.ts';
 import { isColumnsPage, showInColumns } from '../../commands/columns.ts';
 import { inOrder, moved } from '../../frame/model/places.ts';
-import { splitRoots } from '../../frame/model/tree.ts';
+import { checkoutGroups, splitRoots } from '../../frame/model/tree.ts';
 import { nextName, openSet, openTabs } from '../../frame/sets.ts';
 import { isTransient } from '../../frame/tabs.ts';
 import type { Frame } from '../../frame/types.ts';
@@ -88,7 +90,10 @@ async function removePlace(handle: AppHandle, path: string): Promise<void> {
   const shell = handle.shell;
   const file = await collectionFile(shell);
   const name = basename(path);
-  if (file === undefined) return;
+  if (file === undefined) {
+    notify({ kind: 'refused', text: notHere('ownFolder', `${name} was not removed`) });
+    return;
+  }
   const read = await readOrMissing(() => shell.readFile(file));
   if (read.kind === 'failed') {
     notify({ kind: 'refused', text: `${name} was not removed · collection.toml could not be read: ${failureText(read.error)}` });
@@ -182,8 +187,8 @@ async function runOrSay(handle: AppHandle, id: string): Promise<void> {
   const command = commandById(handle, id);
   if (!command) return;
   const c = buildAppContext(handle);
-  if (!command.when(c)) {
-    notify({ kind: 'refused', text: command.unavailable?.(c) ?? ` cannot run here` });
+  if (!answers(command, c)) {
+    notify({ kind: 'refused', text: command.unavailable?.(c) ?? `${command.title} cannot run here` });
     return;
   }
   await command.run(c);
@@ -427,12 +432,7 @@ const panel: PanelDef<PlacesState> = {
           add(asks(row({ k: `p:${p}`, d: 1, tw: '', nm: mark(titleOf(p) ?? nameOf(p), filter.words), small: `${titleOf(p) === undefined ? '' : `${nameOf(p)} `}› ${basename(dirname(p))}`, title: titled(p), cls: tabs.has(p) ? 'open' : '', go: 'go', run: (e) => open(ctx, p, e), verbs: () => verbsOf(fileMenu({ path: p }, 'places', env()), (e) => open(ctx, p, e as RowEvent | undefined)), menu: () => fileMenu({ path: p }, 'places', env()) }), p));
       });
 
-    const groupKeys = new Map<string, string>();
-    for (const e of entries) {
-      if (groupKeys.has(e.root)) continue;
-      const key = handle.index.checkoutKey(e.path);
-      if (key !== undefined && key.checkout === e.root) groupKeys.set(e.root, key.group);
-    }
+    const groupKeys = checkoutGroups(entries, (path) => handle.index.checkoutKey(path));
     const split = splitRoots(handle.index.roots(), (root) => groupKeys.get(root));
     const places = inOrder([...split.repositories, ...split.folders], frame.store.state.placeOrder);
     const shownPlaces = places.map((p) => p.root);

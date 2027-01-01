@@ -1,6 +1,6 @@
 // Running a registered command from a branch, in the focused pane's context, as the finder would.
 import type { AppHandle } from '../../app-types.ts';
-import type { Command } from '../../commands/registry.ts';
+import { answers, type Command } from '../../commands/registry.ts';
 import { buildAppContext } from '../../selection/bind.ts';
 
 export function commandById(handle: AppHandle, id: string): Command | undefined {
@@ -13,9 +13,10 @@ export function canRun(handle: AppHandle, id: string): boolean {
   return command !== undefined && command.when(buildAppContext(handle));
 }
 
+/** Runs `id` where it may run now, or has it say why this shell cannot. */
 export async function runCommand(handle: AppHandle, id: string): Promise<void> {
   const command = commandById(handle, id);
   if (!command) return;
   const ctx = buildAppContext(handle);
-  if (command.when(ctx)) await command.run(ctx);
+  if (answers(command, ctx)) await command.run(ctx);
 }

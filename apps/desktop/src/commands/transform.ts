@@ -11,13 +11,14 @@ import { TRANSFORMS, basename, readableText, textOf } from '@marxy/core';
 import { fileTypeOf } from '@marxy/core/src/kind/registry.ts';
 import type { ReaderCommand } from '@marxy/theme';
 import type { AppHandle, CommandRun, CommandRunCode } from '../app-types.ts';
-import { isUntitled } from '../document/untitled.ts';
+import { isUntitled, readAsPath } from '../document/untitled.ts';
 import { focusOrigin } from '../pane/focus.ts';
 import { addStep, applyToStore, canApply, createChain, eolOf, openedOf, output, replacesExactly, withoutBom, type Eol } from '../transform/chain.ts';
 import { fenceAt } from './fence-at.ts';
 import { foldWholeStore } from './edits.ts';
 import type { SheetTarget } from '../transform/sheet.ts';
 import { appHandle, palette } from './app-handle.ts';
+import { notHere } from '../notices/not-here.ts';
 import type { AppContext, Command } from './registry.ts';
 
 function inSourceMode(): boolean {
@@ -30,7 +31,7 @@ const hasDocument = (ctx: AppContext): boolean => ctx.document !== null || inSou
 
 /** Whether Markdown's rules apply to this file: a Markdown file, or a scratch document (which is read as Markdown). */
 function isMarkdown(path: string | null | undefined): boolean {
-  return path === null || path === undefined || isUntitled(path) || fileTypeOf(path)?.kind === 'markdown';
+  return path === null || path === undefined || fileTypeOf(readAsPath(path))?.kind === 'markdown';
 }
 
 export const NOT_UTF8 =
@@ -282,7 +283,7 @@ export async function openReaderCommand(ctx: AppContext, command: ReaderCommand)
   if (!handle) return;
   // A row drawn while it could may be pressed once it cannot.
   if (!handle.shell.can.runPrograms) {
-    ctx.showNotice(`Marxy does not start programs here · ${command.name} was not run`, { kind: 'refused' });
+    ctx.showNotice(notHere('runPrograms', `${command.name} was not run`), { kind: 'refused' });
     return;
   }
   const sheet = await import('../transform/sheet.ts');

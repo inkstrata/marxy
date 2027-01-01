@@ -242,3 +242,73 @@ test('Settings lists what can leave the computer, and not what cannot', () =>
     await page.waitForSelector('[data-marxy-privacy="leaves"]', { state: 'attached' });
     assert.deepEqual(await page.$$eval('[data-marxy-leave]', (els) => els.map((e) => e.dataset.marxyLeave)), ['clipboard']);
   }));
+
+// ---- a press on what was drawn before --------------------------------------------------------------------------------------
+
+/** Lists `query` in the Line, turns the answer, and presses Enter on the row that was listed. */
+const pressListed = async (page, mod, query, title, change) => {
+  await page.keyboard.press(`${mod}+k`);
+  await page.waitForSelector('#marxy-palette[open]');
+  await page.fill('#marxy-palette .marxy-palette-query', query);
+  const row = page.locator('#marxy-palette .marxy-palette-title', { hasText: title }).first();
+  await row.waitFor();
+  await allow(page, change);
+  await row.click();
+};
+
+test('a Line row listed before says why it did not run: the picker, a folder, and another program', () =>
+  withFrame({ files: REACH, open: [BLOB], can: { ...APP, pick: true } }, async (page, { mod }) => {
+    await pressListed(page, mod, '>open file', 'Open file…', { pick: false });
+    await notice(page, 'Marxy has no file picker here · Open file did not run');
+    await allow(page, { pick: true });
+    await pressListed(page, mod, '>add a folder', 'Add a folder to the Library…', { pick: false });
+    await notice(page, 'This window has no folder picker');
+    await pressListed(page, mod, '>with the system', 'Open the file with the system', { openFiles: false });
+    await notice(page, 'Marxy does not open files in other programs here · Open the file with the system did not run');
+    await pressListed(page, mod, '>reveal the file', 'Reveal the file in its folder', { reveal: false });
+    await notice(page, 'Marxy cannot show a file in its folder here · Reveal the file in its folder did not run');
+    assert.deepEqual([await asked(page, 'openDialog'), await asked(page, 'openInSystem')], [[], []]);
+  }));
+
+test('the empty window’s Open a file, listed before, says why it did not run', () =>
+  withFrame({ files: REACH, open: [], can: { pick: true } }, async (page, { mod }) => {
+    await pressListed(page, mod, '', 'Open a file', { pick: false });
+    await notice(page, 'Marxy has no file picker here · Open file did not run');
+    assert.deepEqual(await asked(page, 'openDialog'), []);
+  }));
+
+test('the Library’s Open a file…, drawn before, says why it did not run', () =>
+  withFrame({ files: REACH, open: [PAGE], can: { pick: true } }, async (page, { mod }) => {
+    await page.keyboard.press(`${mod}+Shift+E`);
+    await page.click('.marxy-drawer .marxy-l-hb[aria-label^="Open a file"]');
+    const item = page.locator('[role="menuitem"]', { hasText: 'Open a file…' });
+    await item.waitFor();
+    await allow(page, { pick: false });
+    await item.click();
+    await notice(page, 'Marxy has no file picker here · Open file did not run');
+    assert.deepEqual(await asked(page, 'openDialog'), []);
+  }));
+
+const COMMIT = { sha: '0123456789abcdef0123456789abcdef01234567', time: 1767600000, author: 'Ada', subject: 'The first plan' };
+const HISTORY = { [PAGE]: { log: { kind: 'commits', commits: [COMMIT], more: false, shallow: false } } };
+
+test('history: a commit listed before says why its version was not opened', () =>
+  withFrame({ files: REACH, open: [PAGE], history: HISTORY }, async (page) => {
+    await showPanel(page, 'versions');
+    const row = page.locator('.marxy-drawer').getByText(COMMIT.subject).first();
+    await row.waitFor();
+    await allow(page, { readHistory: false });
+    await row.click();
+    await notice(page, 'Marxy does not read a repository’s history here');
+    assert.deepEqual(await asked(page, 'historyRead'), []);
+  }));
+
+test('a link the system will not open says why, and offers its address', () =>
+  withFrame({ files: REACH, open: [PAGE] }, async (page) => {
+    await page.evaluate(() => {
+      window.__marxyHandle.shell.openExternal = () => Promise.reject(new Error('no program opens it'));
+    });
+    await page.click('.marxy-article a[href^="https:"]');
+    await notice(page, 'https://example.org/tides could not be opened: no program opens it');
+    assert.equal(await page.locator('.marxy-notice button:text-is("Copy the address")').count(), 1);
+  }));

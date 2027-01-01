@@ -18,6 +18,7 @@ import {
   drawnColumns,
   columnTotal,
   FIRST_ROWS,
+  firstOf,
   headHtml,
   indexSome,
   parseSome,
@@ -734,7 +735,7 @@ function streamedTree(bytes: Uint8Array, path: string, from: TreeFrom | null): R
 /** The line under a table drawn in part, for a page with no table of its own to scroll (a preview): where the rest are. */
 const moreRows = (shown: number, all: number | null): string =>
   all === null || all > shown
-    ? `<div class="marxy-reading-foot" data-marxy-rows-more>The first ${plural(shown, 'row')}${all === null ? '' : ` of ${all.toLocaleString('en-GB')}`}; the file open in Read has them all.</div>`
+    ? `<div class="marxy-reading-foot" data-marxy-rows-more>${firstOf(shown, 'row', all)}</div>`
     : '';
 const moreColumns = (rows: ReadingRows, shown: number): string =>
   rows.columns.length > shown ? `<div class="marxy-reading-foot">The first ${plural(shown, 'column')} of ${columnTotal(rows)}; ${allColumnsIn(rows)} has them all.</div>` : '';

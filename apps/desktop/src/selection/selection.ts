@@ -21,6 +21,8 @@ export type Selection =
       range?: Range;
       /** The bytes of the top-level blocks the drag touches, at `version`; null when it touches none. */
       src?: Source | null;
+      /** Select all: the whole document, whatever of it was drawn when it was made. */
+      all?: boolean;
       /** The store version the page showed when the drag was made: a later page drops it. */
       version?: number;
     };

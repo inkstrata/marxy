@@ -10,7 +10,8 @@ import type { DocumentStore } from '../document/store.ts';
 import { linksSoon } from '../frame/model/links.ts';
 import { fromOf } from '../names/follow.ts';
 import { leadsTo, type FilesHere } from '../names/leads-to.ts';
-import { linesNaming, placeLinks, tokenAround, type PlacedLink } from './doc-model.ts';
+import { lookedFrom } from '../names/looked.ts';
+import { linesNaming, placeLinks, tokenAround, type HereSays, type PlacedLink } from './doc-model.ts';
 import { lineOfByte, lineStarts } from './doc-shared.ts';
 import type { PaneView } from './types.ts';
 
@@ -19,7 +20,7 @@ export interface FileLinks {
   readonly markdown: boolean;
 }
 
-const kept = new Map<string, { sig: string; here: FilesHere; v: FileLinks | null }>();
+const kept = new Map<string, { sig: string; here: FilesHere; turn: number; says: HereSays; v: FileLinks }>();
 
 /** What one version of a store's text says, found once: its links and written paths, by line. Where they lead is not here: that depends on the files here. */
 interface Said {
@@ -51,15 +52,19 @@ export function linksOfPane(handle: AppHandle, pane: PaneView, path: string): Fi
   const here = handle.names.here();
   const root = handle.names.root(path);
   const sig = `${snap.version}:${snap.buffer.bytes.length}:${root}`;
-  const hit = kept.get(path);
-  if (hit && hit.sig === sig && hit.here === here) return hit.v;
+  const looked = lookedFrom(handle.names, path);
+  const kin = kept.get(path);
+  const hit = kin && kin.sig === sig && kin.here === here ? kin : undefined;
+  if (hit?.turn === looked.turn) return hit.v;
   const s = saidOf(store, path);
   if (s === undefined) return undefined;
+  // An answer from the disk places the links again; what the index said of each stands.
+  const says: HereSays = hit?.says ?? { links: new Map(), names: new Map() };
   const v: FileLinks = {
     markdown: s.markdown,
-    all: placeLinks({ docPath: path, links: s.links, written: s.written, here, root, places: handle.names.places() }),
+    all: placeLinks({ docPath: path, links: s.links, written: s.written, here, root, places: handle.names.places(), looked: looked.at, says }),
   };
-  kept.set(path, { sig, here, v });
+  kept.set(path, { sig, here, turn: looked.turn, says, v });
   if (kept.size > 40) kept.delete(kept.keys().next().value!);
   return v;
 }
@@ -90,7 +95,7 @@ function saidOf(store: DocumentStore, path: string): Said | undefined {
   const s: Said = {
     version: snap.version,
     markdown,
-    links: (found ?? []).map((l) => ({ url: l.url, line: lineOfByte(starts, l.start) })),
+    links: (found ?? []).map((l) => ({ url: l.url, line: lineOfByte(starts, l.start) + l.below })),
     written: linesNaming(text, mentions),
   };
   said.set(store, s);

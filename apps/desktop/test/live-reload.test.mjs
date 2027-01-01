@@ -904,7 +904,7 @@ test('Save as closes the old folder\'s watch and watches the new one', async () 
       const result = await h.save({ as: true });
       return {
         result,
-        watched: h.shell.calls.filter((c) => c.method === 'watch').map((c) => c.args[0]),
+        watched: h.shell.calls.filter((c) => c.method === 'watch' && !['/', '/looks'].includes(c.args[0])).map((c) => c.args[0]),
         closes: [...window.__watchCloses],
       };
     });
@@ -947,13 +947,13 @@ test('one watch per open and the previous handle is kept while its store is warm
     const files = { '/r/A.md': b64(A), '/s/C.md': b64(C) };
     await boot(page, files, ['/r/A.md']);
     const watchesAfterA = await page.evaluate(() =>
-      window.__marxyHandle.shell.calls.filter((c) => c.method === 'watch').length,
+      window.__marxyHandle.shell.calls.filter((c) => c.method === 'watch' && !['/', '/looks'].includes(c.args[0])).length,
     );
     assert.equal(watchesAfterA, 1);
     await page.evaluate(() => window.__marxyHandle.open('/s/C.md'));
     await page.waitForFunction(() => window.__marxyHandle.currentPath() === '/s/C.md');
     const { watchCount, closes } = await page.evaluate(() => ({
-      watchCount: window.__marxyHandle.shell.calls.filter((c) => c.method === 'watch').length,
+      watchCount: window.__marxyHandle.shell.calls.filter((c) => c.method === 'watch' && !['/', '/looks'].includes(c.args[0])).length,
       closes: window.__watchCloses.length,
     }));
     assert.equal(watchCount, 2);
@@ -1013,6 +1013,7 @@ test('events on the open link path reload it and show the removal notice', async
     });
     await page.waitForFunction(() => document.getElementById('doc')?.textContent?.includes('The target was edited.'));
     await page.evaluate(() => {
+      window.__marxyHandle.shell.remove('/r/docs/link.md');
       window.__marxyHandle.shell.emit([{ kind: 'removed', path: '/r/docs/link.md' }]);
     });
     await page.waitForFunction((text) => document.getElementById('marxy-notices')?.textContent?.includes(text), FILE_REMOVED_ON_DISK);
@@ -1028,6 +1029,7 @@ test('deleted event keeps the page and shows file-removed notice', async () => {
     await boot(page, { '/r/A.md': b64(A) }, ['/r/A.md']);
     const heading = await page.evaluate(() => document.querySelector('#doc h1')?.textContent);
     await page.evaluate(() => {
+      window.__marxyHandle.shell.remove('/r/A.md');
       window.__marxyHandle.shell.emit([{ kind: 'removed', path: '/r/A.md' }]);
     });
     await page.waitForFunction((text) => document.getElementById('marxy-notices')?.textContent?.includes(text), FILE_REMOVED_ON_DISK);
@@ -1047,6 +1049,7 @@ test('a rename of the open file follows it and leaves opens working', async () =
     await page.evaluate(async (text) => {
       const shell = window.__marxyHandle.shell;
       await shell.writeFileAtomic('/r/A-renamed.md', new TextEncoder().encode(text));
+      shell.remove('/r/A.md');
       shell.emit([{ kind: 'renamed', path: '/r/A.md', to: '/r/A-renamed.md' }]);
     }, A);
     await page.waitForFunction(() => window.__marxyHandle.currentPath() === '/r/A-renamed.md', null, { timeout: 5000 });

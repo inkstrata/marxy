@@ -62,7 +62,17 @@ export interface OpenState {
   asked: number;
   /** Every open asked for, counted when it is asked: one still waiting for the reader's answer over unsaved edits has no number in `asked` yet. */
   requests: number;
+  /**
+   * The questions over the document's unsaved edits that an open is waiting on (`ask`, open.ts). One is on screen at most; one
+   * already answered counts until its save is over. `askedAt`: what `requests` was when the last of them was asked.
+   */
+  asking: number;
+  askedAt: number;
   running: number;
+  /** The save under way and its store: an open asked for meanwhile waits until it is `over`, and asks only if edits are still unsaved then. */
+  saving: { readonly store: DocumentStore; readonly over: Promise<void> } | null;
+  /** Ends the hold on mode presses (`beginOpen`): run as the page of the open in hand goes in, and when that open ends. */
+  pageIn: (() => void) | null;
   /**
    * The file's size and times as the open's read began, and for which file: the watch compares them with the file's
    * when it starts, so a change made while the page was being made is not missed.
@@ -109,10 +119,10 @@ export interface OpenState {
   claimedOpen: DocumentStore | null;
   /**
    * What the document this open replaces held when the open began, or when the reader last answered for it: its store, that
-   * store's version, and for each view over it the Source text it held and whether that text was unfolded. Text typed since is
+   * store's version and writes, and for each view over it the Source text it held and whether that text was unfolded. Text typed since is
    * what the open's landing would tear down unasked: see `typedSinceAsked`.
    */
-  typedBase: { store: DocumentStore | null; version: number; views: Map<RenderedView, SourceHeld> } | null;
+  typedBase: { store: DocumentStore | null; version: number; writes: number; views: Map<RenderedView, SourceHeld> } | null;
 }
 
 /** What one view's Source held at a moment: its editor's document (an immutable value, compared by identity) and whether it was unfolded. */
@@ -140,7 +150,11 @@ export function createOpenState(): OpenState {
     closed: false,
     asked: 0,
     requests: 0,
+    asking: 0,
+    askedAt: 0,
     running: 0,
+    saving: null,
+    pageIn: null,
     readStamp: null,
     glance: null,
     settled: null,

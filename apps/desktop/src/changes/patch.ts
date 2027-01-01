@@ -52,3 +52,6 @@ const plural = (n: number, one: string, many: string): string => `${n} ${n === 1
 export function changesWords(c: Pick<Changes, 'places' | 'added' | 'removed'>): string {
   return `changed in ${plural(c.places, 'place', 'places')}, +${c.added} −${c.removed} ${c.added + c.removed === 1 ? 'line' : 'lines'}`;
 }
+
+/** What Discard says when it is done: a document with no file has nothing on disk to go back to, and a closed one no `u`. */
+export const discardedWords = (noFile: boolean, closed: boolean): string => `${noFile ? 'Discarded' : 'Back to what is on disk'}${closed ? '' : ' · u undoes that too'}`;

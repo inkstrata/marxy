@@ -209,9 +209,49 @@ test('a player that fails on the source turns the page to the facts-only card, w
   await withFrame({ files: FILES, open: ['/r/media/cut.mp4'] }, async (page) => {
     await page.waitForSelector('[data-marxy-viewer="media"] .marxy-media-noplay');
     assert.equal(await page.textContent('.marxy-media-title'), 'This system cannot play this MP4 file');
-    assert.match(await page.textContent('.marxy-media-said'), /^Its container is not one the app reads, and this system has no decoder for it\. The player said: .+\.$/);
+    assert.match(await page.textContent('.marxy-media-said'), /^Its bytes hold no MP4 header the app can read\. The player said: .*[^.]\.$/);
     await page.waitForFunction(() => document.querySelector('[data-marxy-head="0"] .marxy-guess')?.textContent === 'Facts only · cannot play here');
-    assert.match(await cardText(page, 'contents'), /Its container is not one the app reads/);
+    assert.match(await cardText(page, 'contents'), /Its bytes hold no MP4 header the app can read\.$/);
+  });
+});
+
+test('a recording whose facts could not be read says so and why, and nothing of its container', async () => {
+  await withFrame({ files: { ...FILES, '/r/media/old.avi': new Uint8Array(64) }, open: ['/r/README.md'] }, async (page) => {
+    // As the shell refuses a file that may not be read: the message starts with the path and ends with the OS's number.
+    await page.evaluate(() => {
+      window.__marxyHandle.shell.mediaFacts = (path) => Promise.reject(Object.assign(new Error(`${path}: Permission denied (os error 13)`), { code: 'io' }));
+    });
+    await page.evaluate((p) => window.__marxyHandle.open(p), '/r/media/cut.mp4');
+    await page.waitForSelector('[data-marxy-viewer="media"] .marxy-media-noplay');
+    assert.match(await page.textContent('.marxy-media-said'), /^Its facts could not be read: Permission denied\. /);
+    assert.match(await cardText(page, 'contents'), /^Its facts could not be read: Permission denied\./);
+    await page.evaluate((p) => window.__marxyHandle.open(p), '/r/media/old.avi');
+    await page.waitForSelector('.marxy-fcard-say');
+    assert.equal(await page.textContent('.marxy-fcard-say'), 'Its facts could not be read: Permission denied.');
+  });
+});
+
+test('what a player plays from is let go when its page is, and a file the shell will not hand over says so on the card', async () => {
+  await withFrame({ files: FILES, open: ['/r/README.md'] }, async (page) => {
+    await page.evaluate(() => {
+      const { shell } = window.__marxyHandle;
+      const playable = shell.playable.bind(shell);
+      window.__played = [];
+      shell.playable = async (path) => {
+        if (path.endsWith('chime.flac')) throw new Error(`${path}: the shell said no`);
+        const got = await playable(path);
+        const at = window.__played.push('held') - 1;
+        return { url: got.url, done: () => (window.__played[at] = 'let go') };
+      };
+    });
+    await openAnswering(page, '/r/media/bell-buoy.wav', 'maybe');
+    await page.waitForFunction(() => document.querySelector('audio.marxy-media-player')?.src.startsWith('blob:'));
+    assert.deepEqual(await page.evaluate(() => window.__played), ['held']);
+    await page.evaluate(() => window.__marxyHandle.open('/r/media/chime.flac'));
+    await page.waitForSelector('[data-marxy-viewer="media"] .marxy-media-noplay');
+    assert.equal(await page.textContent('.marxy-media-title'), 'This file did not reach the player');
+    assert.equal(await page.textContent('.marxy-media-said'), 'Marxy could not hand it over: the shell said no.', 'no decoder is blamed: none was asked');
+    await page.waitForFunction(() => window.__played.join() === 'let go');
   });
 });
 

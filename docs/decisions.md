@@ -16,6 +16,8 @@ came to be and bind nobody.
 - A save replaces the file in one step, and is refused when the file changed on disk since it was read.
 - Typed text lost without a word is the most serious kind of bug, whatever caused it. (18 Dec 2026)
 - A document is held once per window: two panes on one file share its unsaved changes.
+- An open file moved onto the path of another open one is that path's document. The one before it is let go, or, when it was
+  typed in, kept as a new document with no file; neither is written over the other. (25 Dec 2026)
 - What is typed and not saved is kept in Marxy's own folder until it is saved, undone or let go, and offered at the next
   start. It is never put over bytes it was not typed on, and nothing about it writes to the reader's file. (24 Dec 2026)
 - An earlier copy is kept before Marxy saves over a file and before an outside change replaces it, and at no
@@ -46,8 +48,13 @@ came to be and bind nobody.
 - HTML is held to the same standard as Markdown. (17 Dec 2026)
 - A written name leads to one place, a list, or nothing, and never to a guess. A page looks for it in its own repository;
   only the Line looks in every place. A link's own address comes first, with its refusals. (24 Dec 2026)
+- `plan.md:68` in a link is the file beside the page at a line, though a scheme may hold dots: a name, a dot, an ending and
+  only digits after the colon. It goes into the page as `./plan.md:68`, never as written. (25 Dec 2026)
 - A name in a page's text that leads somewhere has dots under it, in the text's own colour, and opens beside; a link has a
   line and the link's colour, and opens in its place. A name that leads nowhere is not marked. (24 Dec 2026)
+- A name in an agent's session is read from the folder the session says it was in, not from beside its file. That folder is a
+  claim: it counts only inside one of the reader's places, and gives no look at a file the index leaves out. (25 Dec 2026)
+- A middle click on a link is Mod+click: the other pane, as a browser's other tab. (25 Dec 2026)
 - What the app says about a file leads with what it is. "No reading" and "Unknown kind" are the phrases, and
   "probably" comes after the noun. (18 Dec 2026)
 
@@ -62,6 +69,9 @@ came to be and bind nobody.
   the Side. What is only being seen (a look tried, Before, day or night) writes nothing. (12 Dec 2026)
 - A look saved from a page a rule gives its look stays on that page: the rule takes the new look, and the window keeps
   what it wears. (12 Dec 2026)
+- While a look paints the page, its size, measure, theme and light or dark are the look's. Every key and command for them
+  changes whichever paints the page, Settings offers no control for what the look has set, and a theme chosen takes the
+  page back. Nothing is written to `config.toml` that the page does not show. (25 Dec 2026)
 - A page of a heavy file is never styled again for something only being shown: its screen stands in for it. (24 Dec 2026)
 - One chord means one thing in one place. Every command's chord can be changed, in the settings file, under
   the command's stable name. (17 Dec 2026)
@@ -77,6 +87,8 @@ came to be and bind nobody.
 - Each device reads its own disk. (10 Dec 2026)
 - An agent's session goes by the title it gives itself, its file's name beside it. The title is read from the file's end,
   only once a row has shown the session and again when it changes, and only in the reader's places. (24 Dec 2026)
+- A folder inside another place stays a place of its own. A file in both is listed and counted once, under the nearer;
+  the Line writes it from the first folder in its scope that holds it. (25 Dec 2026)
 - A repository's history is read with three plumbing calls to `git` in an emptied environment, so nothing the
   repository names is run. Marxy writes nothing to a repository.
 
@@ -90,6 +102,12 @@ came to be and bind nobody.
 - Raw HTML and remote images are granted per file, and an image's host by name.
 - One piece of code reaches the network: the fetch of a remote image the reader allowed.
 - Marxy calls no model. AI reaches Marxy through files. (17 Dec 2026)
+- On Linux a player plays from a file the shell hands to a file input of the page's own, since WebKitGTK's player reads no
+  scheme of ours before 2.54.5. No local web server, which every program on the machine could reach, and no `file:`
+  address, which would open the disk to a page. (25 Dec 2026)
+- Marxy adds no way in of its own to a release for a test: what the window check needs inside the app is behind a cargo
+  feature that a release does not compile with. The web views' own stay as their makers ship them (WebView2's debugging
+  port, WebKitGTK's automation): each is off until an environment variable is set before Marxy starts. (25 Dec 2026)
 - Lockdown holds every page at Read and closes each way out of the file; an administrator can lock it on. The
   system's own confinement comes later, Linux first. (17 Dec 2026)
 - No plugins. `[[command]]` runs the reader's own programs.

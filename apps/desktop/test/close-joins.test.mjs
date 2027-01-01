@@ -156,6 +156,48 @@ test('Save and close on a file no pane shows, its write refused, says why: the w
   });
 });
 
+test('the question a tab\'s Close puts over changes no pane shows goes once Save or Discard has answered it, and stays when the save is refused', async () => {
+  const files = { ...FILES, '/r/a.md': '# A\n\nThe early word here.\n', '/r/b.md': '# B\n\nAnd the early one there.\n' };
+  await withFrame({ files, open: ['/r/plan.md'] }, async (page) => {
+    await page.waitForSelector('[data-marxy-pane="0"] .marxy-article h1');
+    await page.evaluate(() => window.__marxyHandle.frame().left.show('search', { q: 'early', scope: 'grep' }, false));
+    await page.waitForSelector('.marxy-drawer input[data-marxy-left-field="search-r"]');
+    await page.fill('.marxy-drawer input[data-marxy-left-field="search-r"]', 'last');
+    await page.waitForFunction(() => /^Stage/.test(document.querySelector('.marxy-drawer .marxy-l-btns button.marxy-l-pri')?.textContent ?? ''));
+    await page.click('.marxy-drawer .marxy-l-btns button.marxy-l-pri');
+    const unsaved = (name) => page.locator('.marxy-tabbar .marxy-tab', { has: page.locator('.marxy-tab-name', { hasText: name }) }).locator('.marxy-tab-close[data-marxy-dirty]');
+    const question = (name) => page.locator('.marxy-notice', { hasText: `${name} has changes that are not saved, and no pane shows it` });
+    const disk = (path) => page.evaluate(async (p) => new TextDecoder().decode(await window.__marxyHandle.shell.readFile(p)), path);
+    for (const name of ['a.md', 'b.md']) await unsaved(name).click({ force: true });
+    for (const name of ['a.md', 'b.md']) await question(name).waitFor();
+    // Refused: the question is still the reader's to answer.
+    await page.evaluate(() => {
+      const { shell } = window.__marxyHandle;
+      const write = shell.writeFileAtomic;
+      shell.writeFileAtomic = async (path, ...rest) => {
+        if (path !== '/r/a.md') return write.call(shell, path, ...rest);
+        shell.writeFileAtomic = write;
+        throw new Error('disk is read-only');
+      };
+    });
+    await question('a.md').getByRole('button', { name: 'Save', exact: true }).click();
+    await page.locator('.marxy-notice', { hasText: 'a.md could not be saved' }).waitFor();
+    assert.equal(await question('a.md').count(), 1, 'nothing was saved: the question stays');
+    // Saved: that question goes, the other stays.
+    await question('a.md').getByRole('button', { name: 'Save', exact: true }).click();
+    await unsaved('a.md').waitFor({ state: 'detached' });
+    await idle(page);
+    assert.equal(await question('a.md').count(), 0, 'saved: nothing is left to ask');
+    assert.match(await disk('/r/a.md'), /The last word here\./);
+    assert.equal(await question('b.md').count(), 1, 'the other file is still asked about');
+    await question('b.md').getByRole('button', { name: 'Discard', exact: true }).click();
+    await unsaved('b.md').waitFor({ state: 'detached' });
+    await idle(page);
+    assert.equal(await question('b.md').count(), 0, 'discarded: nothing is left to ask');
+    assert.match(await disk('/r/b.md'), /And the early one there\./);
+  });
+});
+
 test('Close the others keeps a tab whose changes no pane shows, and does nothing when the open it needs is refused', async () => {
   const files = { ...FILES, '/r/a.md': '# A\n\nThe early word here.\n', '/r/b.md': '# B\n\nAnd the early one there.\n', '/r/c.md': '# C\n', '/r/d.md': '# D\n' };
   await withFrame({ files, open: ['/r/plan.md'] }, async (page) => {

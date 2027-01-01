@@ -12,7 +12,7 @@ import { shouldFlagInvisible } from '@marxy/core/src/render/invisibles.ts';
 import { frontMatterValues, type FrontMatterValues } from '@marxy/core/src/operations/front-matter-value.ts';
 import { walk } from '@marxy/core/src/transforms/prose.ts';
 import type { DocumentStore } from '../../document/store.ts';
-import { isUntitled } from '../../document/untitled.ts';
+import { readAsPath } from '../../document/untitled.ts';
 import { codePointLabel, codePointName, formatCount } from '../../source/frame-facts.ts';
 
 // ---- the words ---------------------------------------------------------------------------------------------------------
@@ -264,7 +264,7 @@ export function frontMatterEnd(bytes: Uint8Array): number {
 export function frontMatterOf(store: DocumentStore): { readonly document: Document; readonly bytes: Uint8Array; readonly values: FrontMatterValues } | null {
   const snap = store.snapshot();
   const path = snap.path;
-  if (!isUntitled(path) && fileTypeOf(path)?.kind !== 'markdown') return null;
+  if (fileTypeOf(readAsPath(path))?.kind !== 'markdown') return null;
   const bytes = snap.buffer.bytes;
   let document: Document;
   if (store.parsed()) {

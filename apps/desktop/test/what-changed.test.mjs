@@ -272,6 +272,24 @@ test('changes staged into a file no pane shows, and saved from there, are no out
     assert.equal(await chip(page), null);
   }));
 
+test('changes staged into the file beside one not yet looked at, and saved after leaving it: only the other program’s is marked', () =>
+  withApp({ [PLAN]: plan(), '/r/other.md': '# Other\n' }, async (page) => {
+    await rewrite(page, PLAN, plan({ 4: 'Theirs.' }));
+    await chipSays(page, 'Changed · 1 place');
+    await page.evaluate(async ([path, text]) => {
+      const { storeToStage } = await import('/src/left/held.ts');
+      window.__staged = await storeToStage(window.__marxyHandle, path);
+      await window.__staged.commitSource(text);
+    }, [PLAN, plan({ 1: 'Mine, above.', 4: 'Theirs.', 6: 'Mine, below.' })]);
+    await page.evaluate(() => window.__marxyHandle.open('/r/other.md'));
+    await page.waitForFunction(() => window.__marxyHandle.currentPath() === '/r/other.md');
+    await page.evaluate(async () => (await import('/src/left/held.ts')).saveHeld(window.__staged));
+    await page.evaluate((p) => window.__marxyHandle.open(p), PLAN);
+    await chipSays(page, 'Changed · 1 place');
+    await page.keyboard.press('w');
+    await marksAre(page, ['changed* Theirs.']);
+  }));
+
 test('in Source the word puts the caret on the change', () =>
   withApp({ [PLAN]: plan() }, async (page) => {
     await page.evaluate(() => window.__marxyHandle.panes().focused.view.setMode('source'));
@@ -296,6 +314,27 @@ test('in Source with typing above it, the word still puts the caret on the chang
     assert.equal(await page.evaluate(() => window.__marxyHandle.hasUnfoldedSource()), true);
     await page.click(CHIP());
     await page.waitForFunction(() => document.querySelector('.cm-activeLine')?.textContent === 'Fiftieth.' || getSelection()?.anchorNode?.textContent === 'Fiftieth.');
+  }));
+
+test('words typed in Source above and below a change: back on the page it is still new, and is the one place marked', () =>
+  withApp({ [PLAN]: plan() }, async (page) => {
+    await page.evaluate(() => window.__marxyHandle.panes().focused.view.setMode('source'));
+    await page.waitForSelector('.cm-content');
+    await rewrite(page, PLAN, plan({ 4: 'Theirs.' }));
+    await chipSays(page, 'Changed · 1 place');
+    await page.evaluate(async () => {
+      const { view } = (await import('/src/source/editor.ts')).activeSourceEditor();
+      for (const i of [1, 6]) {
+        const from = view.state.doc.toString().indexOf(`Paragraph ${i} `);
+        view.dispatch({ changes: { from, to: from + 'Paragraph'.length, insert: 'My own' } });
+      }
+    });
+    await page.evaluate(() => window.__marxyHandle.panes().focused.view.setMode('rendered'));
+    await page.waitForFunction(() => document.querySelector('.marxy-article')?.textContent.includes('My own 6'));
+    await chipSays(page, 'Changed · 1 place');
+    await page.keyboard.press('w');
+    await marksAre(page, ['changed* Theirs.']);
+    await chipSays(page, 'Changed · 1 of 1');
   }));
 
 test('a rewrite while the tab was behind is there on the way back, and goes with the tab', () =>
@@ -335,12 +374,22 @@ test('a table’s row, a line of code and a page with no blocks to mark each sho
   }, { open: ['/r/a.csv'] });
 });
 
-test('one word changed in a paragraph of two hundred is marked on each side of the page that compares them', () => {
-  const long = (w) => `# Long\n\n${Array.from({ length: 200 }, (_, i) => (i === 150 ? w : `word${i}`)).join(' ')}.\n`;
-  return withApp({ [PLAN]: long('before') }, async (page) => {
-    await rewrite(page, PLAN, long('after'));
+test('words changed in one paragraph, close together or five hundred words apart, are each marked on both sides of the page that compares them', () => {
+  const long = (length, changes) => `# Long\n\n${Array.from({ length }, (_, i) => changes[i] ?? `word${i}`).join(' ')}.\n`;
+  return withApp({ [PLAN]: long(200, { 150: 'before' }) }, async (page) => {
+    const words = () => page.evaluate(() => [...document.querySelectorAll('.marxy-diff-del-word, .marxy-diff-add-word')].map((e) => e.textContent));
+    await rewrite(page, PLAN, long(200, { 150: 'after' }));
     await page.keyboard.press('Shift+W');
     await page.waitForSelector('.marxy-diff-add-word');
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.marxy-diff-del-word, .marxy-diff-add-word')].map((e) => e.textContent)), ['before', 'after']);
+    assert.deepEqual(await words(), ['before', 'after']);
+    await page.evaluate((p) => window.__marxyHandle.open(p), PLAN);
+    await page.waitForFunction((p) => window.__marxyHandle.currentPath() === p, PLAN);
+    await rewrite(page, PLAN, long(600, { 30: 'one', 530: 'two' }));
+    await chipSays(page, 'Changed · 1 place');
+    await page.evaluate((p) => window.__marxyHandle.panes().since.seen(p), PLAN);
+    await rewrite(page, PLAN, long(600, { 30: 'first', 530: 'second' }));
+    await page.keyboard.press('Shift+W');
+    await page.waitForSelector('.marxy-diff-add-word');
+    assert.deepEqual(await words(), ['one', 'two', 'first', 'second']);
   });
 });

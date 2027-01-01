@@ -21,6 +21,7 @@ import type { NodeMap } from './render/post.ts';
 import type { SaveResult } from './save.ts';
 import type { Frame } from './frame/types.ts';
 import type { RenderedSelection } from './selection/view.ts';
+import type { ConfigFile } from './theme/config-file.ts';
 import type { OpenDocument } from './view/rendered-view.ts';
 
 /** For a module that keeps a file of Marxy's own: whether there is a folder for it, and where. */
@@ -93,6 +94,8 @@ export type AppShell = Pick<
    * did not open.
    */
   fileUrl(path: string): string;
+  /** What a player plays the file at `path` from: `fileUrl`'s address, but on Linux (`viewers/play-linux.ts`). Rejects a file the page did not open. */
+  playable(path: string): Promise<Playable>;
   /**
    * Hands a file the page opened to the system: `open` in the program the system uses for its kind
    * (never a program itself: that is refused), `reveal` selected in the system's file manager. Throws when refused; `unsupported` without `can.openFiles` or `can.reveal`.
@@ -165,6 +168,13 @@ export type RunningShell = AppShell & {
   /** Calls `cb` with the path of each file Marxy itself has just written (files/written.ts); returns what stops it. */
   onWritten(cb: (path: string) => void): () => void;
 };
+
+/** What a player plays a file from. */
+export interface Playable {
+  readonly url: string;
+  /** Lets go of it, once the player has. */
+  done(): void;
+}
 
 /** What a command printed and how it ended: `status` is null when a signal ended it. */
 export interface CommandRun {
@@ -310,6 +320,8 @@ export type AppHandle = {
   panes(): AppPanes;
   /** The rail, drawer, heads and panel around the panes, and the fold that leaves the page alone. */
   frame(): Frame;
+  /** config.toml while Marxy runs: what it holds, and what is told when it changes, whoever wrote it. */
+  readonly configFile: ConfigFile;
   /** The theme config.toml names, started again now (a theme folder is followed while it is in force). */
   restartTheme(): Promise<void>;
   /**

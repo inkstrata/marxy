@@ -9,17 +9,22 @@ import { oneWatchPerStore, watchDocument } from '../document/live-reload.ts';
 import { releaseEntriesNotShown } from '../document/entries.ts';
 import { createStoreRegistry, type StoreRegistry } from '../document/registry.ts';
 import type { DocumentStore } from '../document/store.ts';
+import { createDisplaced } from '../document/displaced.ts';
 import { createUntitledNamer, documentName, isUntitled } from '../document/untitled.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import { onEncodingChoice } from '../document/encoding.ts';
 import { installVersionRecorder } from '../versions/recorder.ts';
+import { sameBytes } from '../versions/store.ts';
 import { createKeeper, type Keeper, type ScratchNames } from '../drafts/keeper.ts';
 import { offerDrafts, type Offer } from '../drafts/offer.ts';
 import { heldStores, onHeld, settle, storeToStage } from '../left/held.ts';
+import { hasUnsaved } from '../unsaved.ts';
 import { createSince, growsByNature, type SinceTracker } from '../since/since.ts';
-import { createMoved, sameFolder, type Moved } from '../files/moved.ts';
+import { createMoved, type Moved } from '../files/moved.ts';
+import { createArrivals } from '../files/arrived.ts';
 import { createRenamesHeard, type RenamesHeard } from '../files/heard.ts';
 import { createSpelling, type Spelling } from '../files/spelling.ts';
+import { stillThere, type Where } from '../document/where.ts';
 import { kindsMoved } from '../commands/kind.ts';
 import { buildAppContext } from '../selection/bind.ts';
 import type { RenderedSelection } from '../selection/view.ts';
@@ -37,14 +42,17 @@ export { MAX_PANES, type Pane, type PaneContent, type PaneSet } from './pane-set
 export { idsForSlot, type Slot } from './dom.ts';
 
 /** A pane's content: its view and the open path that shows documents in it. */
-export type AppPane = PaneContent & OpenPath;
+export type AppPane = PaneContent & OpenPath & {
+  /** `cb` on each change typed in the pane's Source or in a block open in place; returns the unsubscribe. */
+  onTyped(cb: () => void): () => void;
+};
 
 export interface PanesDeps {
   readonly shell: AppShell;
   /** What every pane's view shares: the trust controller, the asset roots, the launch measure, the root lookup. */
-  readonly view: Pick<RenderedViewDeps, 'trust' | 'assetRoots' | 'measure' | 'rootFor' | 'keymap' | 'contextMenus' | 'markNames'>;
+  readonly view: Pick<RenderedViewDeps, 'trust' | 'assetRoots' | 'measure' | 'rootFor' | 'keymap' | 'contextMenus' | 'markNames' | 'nearNames'>;
   /** What every pane's open path shares. The first pane alone launches (`pieces`) and holds the selection. */
-  readonly open: Omit<OpenPathDeps, 'view' | 'stores' | 'selection' | 'shell' | 'watches' | 'viewsOver' | 'rejoin' | 'beforeSave'>;
+  readonly open: Omit<OpenPathDeps, 'view' | 'stores' | 'selection' | 'shell' | 'watches' | 'viewsOver' | 'displaced' | 'scratchNames' | 'beforeSave'>;
   /** The selection on the first pane's article. */
   selection(): RenderedSelection | null;
   /** The registry context commands on the first pane's article run in. */
@@ -66,7 +74,7 @@ function hostFor(parts: PaneParts, slot: Slot): ViewHost {
 export type AppPanes = PaneSet<AppPane> & {
   /** What follows a path when a file or folder is renamed or moved (`files/moved.ts`): the watcher and the file verbs say so once, each holder registers its own. */
   readonly moved: Moved;
-  /** Renames every watch of the window hears, for the tabs no pane or store holds (`files/heard.ts`). */
+  /** Renames every watch of the window hears, for its pages and tabs (`files/heard.ts`). */
   readonly renames: RenamesHeard;
   /** One spelling for each file, as the disk writes it (`files/spelling.ts`). */
   readonly spelling: Spelling;
@@ -78,8 +86,10 @@ export type AppPanes = PaneSet<AppPane> & {
    */
   openScratch(
     bytes: Uint8Array,
-    opts?: { readonly label?: string; readonly saveIn?: string; readonly onLanded?: () => void; readonly beside?: boolean; readonly onPath?: (path: string) => void },
+    opts?: ScratchNames & { readonly onLanded?: () => void; readonly beside?: boolean; readonly onPath?: (path: string) => void },
   ): Promise<Pane<AppPane> | null>;
+  /** What the document at `path` is called: the label it was opened with when it has no file and was given one, else its name. */
+  nameOf(path: string): string;
   /** `cb` runs when any pane's document opens, changes or closes, whichever code path opened it. */
   onAnyDocumentChange(cb: () => void): () => void;
   /** Source text typed in any pane that shows `store` goes into it, as one history entry (`foldWholeStore`, commands/edits.ts). */
@@ -107,6 +117,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
   const stores = createStoreRegistry({
     onClosed: (path) => shell.forgetRead?.(path),
     onSaved: (path, was, now) => savedHere?.(path, was, now),
+    onDisplaced: (store) => displaced.giveWay(store),
     warm: {
       limit: WARM_STORES,
       keeps(store) {
@@ -146,49 +157,88 @@ export function createPanes(deps: PanesDeps): AppPanes {
   const renames = createRenamesHeard({
     shell,
     known: () => moved.known(),
-    // Kept warm for its tab, or held with a watch: that follows it within its folder, the one it watches; a file moved to another
-    // is only gone to it, and a project's watch says where. One a replace opened, which no page has shown, has no watch.
-    held: (path, to) => {
-      const store = stores.held(path) ?? stores.warm().find((s) => s.snapshot().path === path);
-      return (store !== undefined && watches.of(store) !== null && sameFolder(path, to)) || (set?.panes ?? []).some((pane) => pane.path() === path);
+    // Shown by a pane, kept warm for its tab, or held with a change not yet saved: its own watch and this one follow it the same
+    // way, once. One a replace opened, which no page has shown, has no watch.
+    own(path) {
+      const store = stores.held(path) ?? stores.warm().find((s) => s.snapshot().path === path) ?? null;
+      const watched = store !== null && (showing(store).length > 0 || watches.of(store) !== null) ? store : null;
+      const viewed = (set?.panes ?? []).filter((pane) => pane.content.store() === null && pane.path() === path);
+      if (watched === null && viewed.length === 0) return null;
+      return async (to) => {
+        // The store's own watch, started now for a page still being made: it follows once that is in.
+        let where: Where = watched ? await (await watches.watch(watched)).renamed(path, to) : 'moved';
+        for (const pane of viewed) where = await pane.content.viewerRenamed(path, to);
+        return where;
+      };
     },
     async move(from, to) {
       const staged = stores.held(from);
       await moved.move(from, to);
       // Kept warm under the old name: its tab opens the new one afresh.
       stores.drop(from);
-      // Its change not yet saved goes to the new name with it.
-      if (staged && staged.snapshot().path !== to) await staged.rename(to);
+      // Its change not yet saved goes to the new name with it, unless a save has made the old one again.
+      if (staged && staged.snapshot().path !== to) await staged.rename(to, { if: async () => !(await stillThere(shell, from, to)) });
     },
   });
 
+  /** What came into the projects lately, to offer for a file that has gone. One a pane has already needs no offer. */
+  const arrivals = createArrivals({
+    index: deps.open.index,
+    holds: async (path, bytes) => sameBytes(await shell.peekFile(path), bytes),
+    shown: (path) => stores.held(path) !== null,
+  });
+
   /** The panes that show `store`, left to right: the views its one watch reloads. */
-  const showing = (store: DocumentStore): AppPane[] =>
-    (set?.panes ?? []).filter((pane) => pane.content.store() === store).map((pane) => pane.content);
+  const panesOver = (store: DocumentStore): Pane<AppPane>[] => (set?.panes ?? []).filter((pane) => pane.content.store() === store);
+  const showing = (store: DocumentStore): AppPane[] => panesOver(store).map((pane) => pane.content);
   const viewsOver = (store: DocumentStore): RenderedView[] => showing(store).map((pane) => pane.view);
   /** Source text typed in any pane that shows `store` goes into it: every pane's, whichever is focused. */
   const foldStore = async (store: DocumentStore): Promise<void> => {
     await showing(store)[0]?.foldSource();
   };
 
+  /** Runs `fn` on every view's queue of the store, left to right, so it cannot interleave with an open or a mode switch in either. */
+  const seriallyOver = <T>(store: DocumentStore, fn: () => Promise<T>): Promise<T> => {
+    const queues = viewsOver(store);
+    const run = (i: number): Promise<T> => (i >= queues.length ? fn() : queues[i]!.serially(() => run(i + 1)));
+    return run(0);
+  };
+
+  const scratchPath = (names: ScratchNames): string => {
+    const path = untitled.next(names.file);
+    scratches.set(path, names);
+    return path;
+  };
+  const displaced = createDisplaced({
+    showing: (store) => panesOver(store).map(({ host, content }) => ({ host, content })),
+    serially: seriallyOver,
+    held: (store) => stores.views(store) > 0,
+    foldStore,
+    unsaved: (store) => set !== null && hasUnsaved({ panes: () => app }, store),
+    scratchPath,
+    show(store) {
+      const { path, buffer } = store.snapshot(); // unfolded: no pane shows it, so nothing is typed in it
+      void set?.openIn('focused', path, { scratch: { bytes: buffer.bytes } });
+    },
+  });
+
   /**
    * One watch per store, the window's and not a pane's: the store is reloaded once however many panes
    * show it, each pane is put at its own place, and a change is asked of every pane's Source before it is
-   * adopted. Its work runs on every view's queue of the store, left to right, so it cannot interleave with an
-   * open or a mode switch in either; it is not re-entered through a queue (`follow` does not queue).
+   * adopted. Its work runs on every view's queue of the store (`seriallyOver`); it is not re-entered through a queue (`follow`
+   * does not queue).
    */
   const watches = oneWatchPerStore((store) =>
     watchDocument(store, () => viewsOver(store), {
       shell,
       pathMoved: (from, to, again) => moved.move(from, to, { again }),
       open: async (path, at, view) => {
-        const pane = showing(store).find((p) => p.view === view);
-        await pane?.follow(path, at);
+        return showing(store).find((p) => p.view === view)?.follow(path, at);
       },
-      serially<T>(fn: () => Promise<T>): Promise<T> {
-        const queues = viewsOver(store);
-        const run = (i: number): Promise<T> => (i >= queues.length ? fn() : queues[i]!.serially(() => run(i + 1)));
-        return run(0);
+      serially: (fn) => seriallyOver(store, fn),
+      taken(path) {
+        const there = stores.held(path);
+        return there !== null && there !== store;
       },
       foldSource: () => foldStore(store),
       async renamed(path) {
@@ -200,6 +250,8 @@ export function createPanes(deps: PanesDeps): AppPanes {
       unseen: () => stores.markUnseen(store),
       adrift: () => drafts?.adrift(store),
       heard: (events) => void renames.hear(events),
+      followed: () => renames.hear([]),
+      arrivals,
       dropKept: () => stores.warm().includes(store) && stores.drop(store.snapshot().path),
       watching(ok) {
         if (ok) return void unwatched.delete(store);
@@ -216,6 +268,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
   function content(parts: PaneParts, slot: Slot): AppPane {
     let openPath: OpenPath | null = null;
     let self: AppPane | null = null;
+    const typing = new Set<() => void>();
     // The command context is the first pane's; a second pane's task click edits its own store, never the
     // focused one's. The selection is the window's one, told about this pane's page.
     const selection = (): RenderedSelection | null => deps.selection()?.forArticle(parts.article) ?? null;
@@ -233,7 +286,10 @@ export function createPanes(deps: PanesDeps): AppPanes {
       modeChosen: (path, mode) => {
         if (landsInRead(path)) setSourceChosen(path, mode === 'source');
       },
-      typed: () => drafts?.typed(view),
+      typed: () => {
+        drafts?.typed(view);
+        for (const cb of [...typing]) cb();
+      },
       leaving: () => drafts?.leaving(view),
     });
     live.add(view);
@@ -241,6 +297,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
       ...deps.open,
       pathMoved: (from, to, again) => moved.move(from, to, { again }),
       heard: (events) => void renames.hear(events),
+      followed: () => renames.hear([]),
       spelling,
       shell,
       view,
@@ -248,13 +305,8 @@ export function createPanes(deps: PanesDeps): AppPanes {
       watches,
       viewsOver,
       beforeSave: async (bytes) => drafts?.beforeSave(bytes),
-      rejoin: async (store) => {
-        const path = store.snapshot().path;
-        for (const pane of set?.panes ?? []) {
-          const shown = pane.content.store();
-          if (shown && shown !== store && shown.snapshot().path === path) await pane.content.rejoin();
-        }
-      },
+      displaced: () => displaced.settled(),
+      scratchNames: (path) => scratches.get(path),
       selection,
       pieces: slot === 0 ? deps.open.pieces : null,
       sliced: () => set !== null && set.panes.length > 1,
@@ -265,6 +317,10 @@ export function createPanes(deps: PanesDeps): AppPanes {
     self = {
       ...path,
       view,
+      onTyped(cb) {
+        typing.add(cb);
+        return () => void typing.delete(cb);
+      },
       destroy() {
         path.close();
         view.destroy();
@@ -315,7 +371,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
   const destroyPanes = panes.destroy;
   installScroll(panes);
   // Each pane painted from the look engine with its own context, once looks are on.
-  const looks = installLookPainter(panes, { shell, ready: deps.view.measure.ready });
+  const looks = installLookPainter(panes, { shell, ready: deps.view.measure.ready, folder: deps.open.config.folder });
   panes.onSplit((m) => createDivider(panes, m, deps.view.contextMenus?.()).destroy);
   // An archive's entry no pane shows has no tab left (the frame drops it): its bytes go.
   panes.onChange((e) => {
@@ -335,6 +391,7 @@ export function createPanes(deps: PanesDeps): AppPanes {
     spelling,
     destroy() {
       offEncoding();
+      arrivals.stop();
       since.destroy();
       stores.clearWarm();
       looks.stop();
@@ -345,14 +402,14 @@ export function createPanes(deps: PanesDeps): AppPanes {
       destroyPanes();
     },
     openScratch(bytes: Uint8Array, opts?: Parameters<AppPanes['openScratch']>[1]) {
-      const path = untitled.next();
-      scratches.set(path, { label: opts?.label, saveIn: opts?.saveIn });
+      const path = scratchPath({ label: opts?.label, saveIn: opts?.saveIn, file: opts?.file });
       opts?.onPath?.(path);
       return panes.openIn(opts?.beside || panes.panes.length > 1 ? 'other' : 'focused', path, {
-        scratch: { bytes, label: opts?.label, saveIn: opts?.saveIn },
+        scratch: { bytes },
         onLanded: opts?.onLanded,
       });
     },
+    nameOf: (path: string) => scratches.get(path)?.label ?? documentName(path),
     stores,
     drafts,
     left: () => offer,

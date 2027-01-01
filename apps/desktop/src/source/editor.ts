@@ -10,8 +10,8 @@ import { setLineNumbersChoice } from './line-numbers.ts';
 import { columnGuideLook, liveMarxyTheme, NO_GUIDE, NO_MARKS, sourceHang, whitespaceMarks, type SourceLook } from './theme-bridge.ts';
 import { resolveColumnGuide, resolveShowWhitespace } from './view-aids.ts';
 import { fileTypeOf } from '@marxy/core/src/kind/registry.ts';
-import { isUntitled } from '../document/untitled.ts';
-import { scrollSourceToByte } from './mode-switch.ts';
+import { readAsPath } from '../document/untitled.ts';
+import type { TypedPlace } from './typed.ts';
 import { save } from '../save.ts';
 import { maxLineLengthForFile, tabSizeForFile } from './tab-width.ts';
 import { appHandle } from '../commands/app-handle.ts';
@@ -21,6 +21,7 @@ import { sourceEditChords } from '../commands/source-edit.ts';
 import { pushAll } from '@marxy/core/src/util/spread.ts';
 import { isMac } from '../platform.ts';
 import type { TypedText } from '../drafts/patch.ts';
+import type { KeptRows } from '../view/every-row.ts';
 
 export interface SourceEditorOptions {
   readonly parent: HTMLElement;
@@ -45,13 +46,21 @@ export interface SourceEditor {
   readonly buffer: Buffer;
   destroy(): void;
   replaceBuffer(buffer: Buffer): void;
+  /** Byte `byteOffset` of the buffer at the reading line. */
   scrollToByte(byteOffset: number): void;
+  /** A position of the editor's text at the reading line. */
+  scrollToPos(pos: number): void;
+  /** The bytes a position of the editor's text stands at, and the position for a byte (`TypingRecord`). */
+  placeAt(pos: number): TypedPlace;
+  posAt(byte: number): number;
   docText(): string;
   /** What was typed and not folded into the buffer; with `of`, what was typed over those bytes (`TypingRecord.typed`). */
   typed(of?: Uint8Array): TypedText | null;
   setLineNumbers(on: boolean): void;
   /** The notes about the file, in order; empty for an editor with no frame. */
   notes(): readonly { readonly from: number; readonly words: string }[];
+  /** Every line of the text, which the editor draws a screen of. */
+  readonly lines: KeptRows;
 }
 
 const lineNumbersCompartment = new Compartment();
@@ -142,8 +151,7 @@ export async function createSourceEditor(opts: SourceEditorOptions): Promise<Sou
  * (06-code.md, "Wrap or scroll?"). A scratch document is Markdown until it is named.
  */
 export function sourceWraps(path: string): boolean {
-  if (isUntitled(path)) return true;
-  const kind = fileTypeOf(path)?.kind;
+  const kind = fileTypeOf(readAsPath(path))?.kind;
   return kind === 'markdown' || kind === 'text';
 }
 
@@ -330,4 +338,4 @@ export async function refreshColumnGuide(view: EditorView, path: string): Promis
   if (view.dom.isConnected) setColumnGuideInView(view, column);
 }
 
-export { scrollSourceToByte, cmDocText, lineSeparatorFor };
+export { cmDocText, lineSeparatorFor };
