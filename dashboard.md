@@ -1,13 +1,13 @@
 # Marxy dashboard
-Updated Dec 31, 23:30 PT. Week of 2026-12-25.
+Updated Jan 1, 00:30 PT. Week of 2026-12-25.
 
 ## Last runs
-- night: night-20261231-0030: 0 opened, 0 repaired, stopped: nothing buildable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-night.md))
-- day: day-20261230-0849: 0 opened, 0 repaired, stopped: nothing startable (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-30-day.md))
-- now: now-20261231-1754: 2 opened, 3 repaired, stopped: the run's three-hour cap (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-now.md))
-- friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (13d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
-- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (14d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
-- cloud: cloud-20261224-2355: 75 opened, 75 merged by the gate, stopped: the owner's time was up (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-cloud.md))
+- night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
+- day: day-20261230-0849: 0 opened, 0 repaired, stopped: nothing startable (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-30-day.md))
+- now: now-20261231-1754: 2 opened, 3 repaired, stopped: the run's three-hour cap (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-now.md))
+- friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (14d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
+- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (15d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
+- cloud: cloud-20261224-2355: 75 opened, 75 merged by the gate, stopped: the owner's time was up (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-cloud.md))
 
 ## Asks
 none
@@ -110,9 +110,6 @@ none
 - #1154 fix(places): Open all waits for the answer over unsaved changes, then opens every ticked file
 - #1152 fix(selection): a link alone on its line has the link's menu
 - #1153 fix(drafts): kept text goes only when a change of the settings turns keeping off
-- #1151 docs(todo): the rows being built name their branches
-**2026-12-24**
-- #1149 docs(todo): three small ends the last reviews left
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -121,14 +118,14 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 3h ago
-- windows: ok, verify failed, 18h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
-- macos: ok, 29h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- main CI: success, 4h ago
+- windows: ok, verify failed, 19h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
+- macos: ok, 30h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 12d ago
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 4h ago
+- last usage reading: 5h ago
 - automation this week: 58% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
