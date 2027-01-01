@@ -97,6 +97,8 @@ const LEFT_ALONE: &[&str] = &[
     "font_glyph",
     "media_facts",
     "media_envelope",
+    // Linux's player is handed the one shown file, judged as `marxy-file://` judges it.
+    "media_choose",
     "decode_text",
     "encode_text",
     "encoding_readings",

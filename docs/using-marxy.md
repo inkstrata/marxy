@@ -766,7 +766,7 @@ Lockdown keeps Marxy to the file it shows. Turn it on in Settings, under Privacy
 Opening, searching, editing and saving files, copying, and *Reveal* (which shows the file in its folder and opens nothing of it) work as they
 do without it. What you copy goes to the system's clipboard, which other programs read and some systems share with your other devices.
 
-- **On at once.** An image already loaded stays on its page until its tab closes; nothing more is sent for it. A command already running ends within its ten seconds.
+- **On at once,** from Settings or from a line added to config.toml while Marxy runs. An image already loaded stays on its page until its tab closes; nothing more is sent for it. A command already running ends within its ten seconds.
 - **Off from the next start,** and only from Settings (or config.toml by hand): it asks once, and Lockdown stays on until Marxy closes. No notice offers to lift it.
 - **Seen.** The word *Lockdown* stands at the right end of the tab row while it is on, or at the foot of the window where the row is not shown. A press on it opens Settings.
 - **When in doubt, on.** Marxy starts with it on if config.toml is there and cannot be read, or says anything but `true` or `false` for `lockdown`. The line has to stand above the first `[table]` of the file.
