@@ -293,6 +293,22 @@ fn a_share_is_the_reader_s_to_name_and_not_a_link_s() {
     assert!(!new(r"\\?\UNC\marxy-lockdown.invalid\share\notes\b.md"));
     // A name `spelling` has no answer for is never one already opened from.
     assert!(new(r"\\.\UNC\marxy-lockdown.invalid\share\notes\b.md"));
+    // Not absolute to Rust, so a command that opens refuses it as no path; where a save dialog starts has only this to ask.
+    for nt in [
+        r"\??\UNC\marxy-lockdown.invalid\share\a.md",
+        "/??/UNC/marxy-lockdown.invalid/share/a.md",
+    ] {
+        assert!(new(nt), "{nt}");
+        assert!(Lockdown::starting(Some(Why::Set)).keeps_from(nt), "{nt}");
+        let answer = ask(&held, "mark_opened", json!({ "path": nt }));
+        assert_eq!(answer.unwrap_err()["code"], "invalid", "{nt}");
+        let answer = ask(&held, "allow_asset_scope", json!({ "dir": nt }));
+        assert_eq!(
+            answer.unwrap_err()["code"],
+            "invalid",
+            "{nt}, for its images"
+        );
+    }
     for here in [
         r"C:\notes\a.md",
         "C:/notes/a.md",

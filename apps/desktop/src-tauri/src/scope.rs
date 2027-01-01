@@ -501,16 +501,18 @@ pub(crate) fn names_a_share(path: &Path) -> bool {
 /// Lockdown the page may not be the first to name one: the launch, a drop and the system's picker still may.
 ///
 /// A share has more names than `\\server\share`: `\\.\UNC\...`, `\\?\unc\...` and `\\?\GLOBALROOT\Device\Mup\...` reach one
-/// too, and the list is the system's, not ours. So a path is known to be this computer's only by a drive letter, and a
-/// prefix `spelling` has no answer for counts as a new share.
+/// too, and so does `\??\UNC\...`, which Rust reads as no prefix at all and hands to Windows as it is. The list is the
+/// system's, not ours. So on Windows a path is known to be this computer's only by a drive letter, and any other that
+/// `spelling` has no answer for counts as a new share.
 pub(crate) fn on_a_new_share(set: &RwLock<OpenedSet>, raw: &str) -> bool {
     use std::path::{Component, Prefix};
     let path = Path::new(raw);
     let Some(key) = spelling(path) else {
-        return matches!(
+        let on_a_drive = matches!(
             path.components().next(),
-            Some(Component::Prefix(p)) if !matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_))
+            Some(Component::Prefix(p)) if matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_))
         );
+        return cfg!(windows) && !on_a_drive;
     };
     if !names_a_share(&key) {
         return false;

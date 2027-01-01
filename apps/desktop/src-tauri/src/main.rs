@@ -308,10 +308,7 @@ fn save_dialog_start(default_path: &str, name_only: bool) -> (Option<PathBuf>, S
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| default_path.to_string());
-    match path
-        .parent()
-        .filter(|d| !d.as_os_str().is_empty() && d.is_dir())
-    {
+    match path.parent().filter(|d| d.is_absolute() && d.is_dir()) {
         Some(dir) => (Some(dir.to_path_buf()), name),
         None => (None, name),
     }
@@ -679,13 +676,14 @@ fn resolve_watch_key(raw_roots: &HashMap<String, String>, root: &str) -> String 
 
 /// `resolve_watch_key` for a folder or a tree watch: the same resolution, under that kind's key.
 /// A root on a server nothing is open from is not looked up, since that signs in to it: a watch there was let in when
-/// something was, and its recording answers.
+/// something was, and its recording answers. Nor is one that is not absolute, which no watch was ever let in for.
 fn resolve_table_key(raw_roots: &HashMap<String, String>, root: &str, recursive: bool) -> String {
-    let canonical = if scope::on_a_new_share(scope::opened(), root) {
-        None
-    } else {
-        canonical_watch_root(root).ok()
-    };
+    let canonical =
+        if !Path::new(root).is_absolute() || scope::on_a_new_share(scope::opened(), root) {
+            None
+        } else {
+            canonical_watch_root(root).ok()
+        };
     match canonical {
         Some(canonical) => watch_table_key(&canonical, recursive),
         None => raw_roots
@@ -1866,6 +1864,12 @@ mod tests {
             save_dialog_start(missing.to_str().unwrap(), false),
             (None, "Untitled.md".to_string())
         );
+        // A folder that is not absolute is there (this crate's own) and is nobody's place.
+        assert!(Path::new("src").is_dir());
+        assert_eq!(
+            save_dialog_start("src/Untitled.md", false),
+            (None, "Untitled.md".to_string())
+        );
         // Lockdown, and a server nothing was opened from: the folder is there, and is not looked for.
         assert_eq!(
             save_dialog_start(there.to_str().unwrap(), true),
@@ -1879,11 +1883,22 @@ mod tests {
     #[test]
     fn a_watch_let_go_of_on_a_server_nothing_is_open_from_is_not_looked_up() {
         use super::resolve_table_key;
-        let share = r"\\localhost\C$\Windows";
         let none = HashMap::new();
-        assert_eq!(resolve_table_key(&none, share, false), share);
-        let recorded = HashMap::from([(share.to_string(), "recorded".to_string())]);
-        assert_eq!(resolve_table_key(&recorded, share, false), "recorded");
+        for share in [
+            r"\\localhost\C$\Windows",
+            r"\\.\UNC\localhost\C$\Windows",
+            r"\??\UNC\localhost\C$\Windows",
+        ] {
+            assert_eq!(resolve_table_key(&none, share, false), share);
+            let recorded = HashMap::from([(share.to_string(), "recorded".to_string())]);
+            assert_eq!(resolve_table_key(&recorded, share, false), "recorded");
+        }
+    }
+
+    #[test]
+    fn a_watch_let_go_of_by_a_path_that_is_not_absolute_is_not_looked_up() {
+        assert!(Path::new("src").is_dir());
+        assert_eq!(resolve_watch_key(&HashMap::new(), "src"), "src");
     }
 
     #[test]
