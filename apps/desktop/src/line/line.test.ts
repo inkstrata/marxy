@@ -25,7 +25,9 @@ test('lines and ranges; written references', () => {
   assert.deepEqual(lineQuery('120'), { from: 120, to: null });
   assert.deepEqual(lineQuery('40-52'), { from: 40, to: 52 });
   assert.deepEqual(lineQuery('40 – 52'), { from: 40, to: 52 });
-  assert.deepEqual(lineQuery('52-40'), { from: 52, to: null });
+  assert.deepEqual(lineQuery('52-40'), { from: 40, to: 52 }, 'a range written the other way round is the same lines');
+  assert.deepEqual(lineQuery('7-7'), { from: 7, to: null });
+  assert.equal(lineQuery('5-0'), null);
   assert.equal(lineQuery('0'), null);
   assert.equal(lineQuery('x12'), null);
 });

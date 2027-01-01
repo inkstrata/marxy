@@ -75,33 +75,86 @@ export function reparseMarkdown(previous: Document, before: Uint8Array, after: U
   // could not be trusted is parsed whole.
   const index = definitionIndex(previous) ?? (holdsDefinitions(previous) ?? holdsDefinitionMark(before) ? 'unknown' : NO_DEFINITIONS);
   if (index === 'unknown') return whole('a definition applies across the file');
-  const result = regionParse(previous, before, after, options, file, index);
-  if (result === 'definition') return whole('the change adds, removes or changes a definition, which applies across the file');
-  return result ?? whole('the region could not be shown to close');
+  const limit = Math.min(before.length, after.length);
+  let prefix = 0;
+  while (prefix < limit && before[prefix] === after[prefix]) prefix++;
+  let suffix = 0;
+  while (suffix < limit - prefix && before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) suffix++;
+  if (prefix === before.length && before.length === after.length) {
+    last = { kind: 'region', parsed: 0, attempts: 0 };
+    return previous; // the same bytes: the same parse
+  }
+  const region = regionParse(previous, before, after, prefix, before.length - suffix, options, index);
+  if (region === 'definition') return whole('the change adds, removes or changes a definition, which applies across the file');
+  if (region === null) return whole('the region could not be shown to close');
+  const { kept, until, delta, parsed, attempts } = region;
+  last = { kind: 'region', parsed, attempts };
+  const blocks = previous.children;
+  const moved = until === blocks.length ? [] : blocks.slice(until).map((b) => (delta === 0 ? b : movedBy(b, delta)));
+  return documentOf(file, after, [...blocks.slice(0, kept), ...region.blocks, ...moved], indexAfter(index, region.start, region.end, region.entries, delta));
 }
 
+/** What a change does to a document's top-level blocks: `previous.children[kept, until)` go and `blocks` come; those from `until` on are what they were, moved by `delta` bytes. */
+export interface ChangedBlocks {
+  readonly kept: number;
+  readonly until: number;
+  readonly blocks: readonly Block[];
+  readonly delta: number;
+}
+
+/**
+ * The top-level blocks that go and come when `text` replaces `[start, end)` of `before`, with no document made of them: what
+ * an ask about one place needs, for the cost of the blocks touched (and one copy of the bytes), not of a parse. Null when no
+ * more than `most` bytes parsed at a time can show them: a fence just opened takes the rest of the file. A definition that
+ * comes or goes is no reason for null, so a `[x]` in the new blocks may be read as it was before.
+ */
+export function changedBlocks(
+  previous: Document,
+  before: Uint8Array,
+  { start, end, text }: { readonly start: number; readonly end: number; readonly text: Uint8Array },
+  options: ParseOptions,
+  most: number,
+): ChangedBlocks | null {
+  if (previous.src.end !== before.length) return null;
+  const delta = text.length - (end - start);
+  const after = new Uint8Array(before.length + delta);
+  after.set(before.subarray(0, start));
+  after.set(text, start);
+  after.set(before.subarray(end), start + text.length);
+  const known = definitionIndex(previous);
+  const region = regionParse(previous, before, after, start, end, options, known === undefined || known === 'unknown' ? NO_DEFINITIONS : known, most);
+  if (region !== null && region !== 'definition') return region;
+  return after.length <= most ? { kept: 0, until: previous.children.length, blocks: parseMarkdown(after, options).children, delta } : null;
+}
+
+/** `ChangedBlocks`, with the definitions in the new ones, the bytes of `before` they replace, and what finding them took. */
+interface ChangedRegion extends ChangedBlocks {
+  readonly entries: readonly DefinitionEntry[];
+  readonly start: number;
+  readonly end: number;
+  readonly parsed: number;
+  readonly attempts: number;
+}
+
+/**
+ * The region touched by a change of `before[prefix, changeEnd)`, parsed; every byte of `before` outside that range stands in
+ * `after`. With `most`, no more than that many bytes are parsed at a time, and the file's definitions
+ * may change.
+ */
 function regionParse(
   previous: Document,
   before: Uint8Array,
   after: Uint8Array,
+  prefix: number,
+  changeEnd: number,
   options: ParseOptions,
-  file: string,
   index: DefinitionIndex,
-): Document | 'definition' | null {
+  most?: number,
+): ChangedRegion | 'definition' | null {
   const blocks = previous.children;
   const n = before.length;
   const m = after.length;
-  const limit = Math.min(n, m);
-  let prefix = 0;
-  while (prefix < limit && before[prefix] === after[prefix]) prefix++;
-  let suffix = 0;
-  while (suffix < limit - prefix && before[n - 1 - suffix] === after[m - 1 - suffix]) suffix++;
-  if (prefix === n && n === m) {
-    last = { kind: 'region', parsed: 0, attempts: 0 };
-    return previous; // the same bytes: the same parse
-  }
-  const changeEnd = n - suffix; // in `before`; `before[changeEnd…]` is `after[changeEnd + delta…]`
-  const delta = m - n;
+  const delta = m - n; // `before[changeEnd…]` is `after[changeEnd + delta…]`
   // A file that opens like frontmatter (`---` or `+++` alone on the first line) but does not close it
   // is parsed by micromark with a state that lasts the whole file (a block quote then no longer
   // interrupts a paragraph anywhere). Only frontmatter that closed, and that the change left alone,
@@ -131,25 +184,22 @@ function regionParse(
     const at = k < blocks.length ? blocks[k]!.src.start + delta : m; // the witness's line start, in `after`
     const end = k < blocks.length ? lineEndAfter(after, at) : m;
     // A region past half the file is no cheaper than the file; parse it whole instead.
-    if (k < blocks.length && end - restart > m / 2) return null;
+    if (most === undefined ? k < blocks.length && end - restart > m / 2 : end - restart > most) return null;
     const region = parseBlocksIn(after, restart, end, options, index);
     if (region === null) return null;
-    if (!region.agrees) return 'definition';
+    if (most === undefined && !region.agrees) return 'definition';
     const oldEnd = k < blocks.length ? blocks[k]!.src.start : n; // the witness's line start, in `before`
     if (k >= blocks.length) {
-      if (!sameDefinitions(entriesIn(entries, restart, oldEnd), region.entries)) return 'definition';
-      last = { kind: 'region', parsed: end - restart, attempts };
-      return documentOf(file, after, [...blocks.slice(0, kept), ...region.blocks], indexAfter(index, restart, oldEnd, region.entries, delta));
+      if (most === undefined && !sameDefinitions(entriesIn(entries, restart, oldEnd), region.entries)) return 'definition';
+      return { kept, until: k, blocks: region.blocks, delta, entries: region.entries, start: restart, end: oldEnd, parsed: end - restart, attempts };
     }
     const tail = region.blocks.at(-1);
     const prior = region.blocks.at(-2);
     if (tail !== undefined && prior !== undefined && tail.src.start === at && freshAmong(after, region.entries, prior, at)) {
       // The region's own block at the witness is dropped for the previous parse's, and so are its definitions.
       const replacing = entriesIn(region.entries, restart, at);
-      if (!sameDefinitions(entriesIn(entries, restart, oldEnd), replacing)) return 'definition';
-      const moved = blocks.slice(k).map((b) => (delta === 0 ? b : movedBy(b, delta)));
-      last = { kind: 'region', parsed: end - restart, attempts };
-      return documentOf(file, after, [...blocks.slice(0, kept), ...region.blocks.slice(0, -1), ...moved], indexAfter(index, restart, oldEnd, replacing, delta));
+      if (most === undefined && !sameDefinitions(entriesIn(entries, restart, oldEnd), replacing)) return 'definition';
+      return { kept, until: k, blocks: region.blocks.slice(0, -1), delta, entries: replacing, start: restart, end: oldEnd, parsed: end - restart, attempts };
     }
     k = witnessAt(k + step);
     step *= 2;

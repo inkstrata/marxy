@@ -82,7 +82,10 @@ After the nested ones.
 After the loose list.
 `;
 // Items whose text runs straight on from an id: each is the line its author wrote, in a list with findings and in one with none.
-const RUN_ON = ['REL-04.1 the first part', 'REL-04.2 the second part', 'F63–F70: the rows left', 'F71–F85: the rows done', 'R10, R11: decide', 'R12, R13: ask', 'MT-03/MT-04 both fail'];
+// The last stands in code: in words the page draws two hyphens as a dash.
+const RUN_ON = ['REL-04.1 the first part', 'REL-04.2 the second part', 'F63–F70: the rows left', 'F71–F85: the rows done', 'R10, R11: decide', 'R12, R13: ask', 'MT-03/MT-04 both fail', 'R14 / 15', 'F86 -- F90'];
+// Items that name another id, or whose separator has no space after it, are findings: what stands at the text's edge is the sentence.
+const OWN = [['SEC-01', ' the S3 bucket is open'], ['SEC-02：', '全角のコロン'], ['SEC-03—', 'the long dash']];
 const RUNS_ON = `# One
 
 Text.
@@ -108,6 +111,15 @@ Text.
 - MT-05[^1] noted
 - MT-06$x$ a formula
 - MT-07 $y$ another
+
+Text.
+
+- ${RUN_ON[7]}
+- \`${RUN_ON[8]}\`
+
+Text.
+
+- ${OWN.map((parts) => parts.join('')).join('\n- ')}
 
 ### REL-05.1: the third part
 
@@ -238,12 +250,12 @@ for (const width of [620, 1200])
     }));
 
 for (const width of [620, 1200])
-  test(`at ${width} px a line whose text runs straight on from an id reads as it was written`, () =>
+  test(`at ${width} px a line whose text runs straight on from an id reads as it was written, and one with an id of its own is a finding`, () =>
     withApp({ files: { '/r/reports/on.md': RUNS_ON }, open: ['/r/reports/on.md'], viewport: { width, height: 1200 } }, async (page, app) => {
       await showAs(page, 'kind.show-as.report');
       await page.waitForFunction(() => document.querySelectorAll('#doc .marxy-finding').length > 0);
       await app.typesetIdle();
-      const seen = await page.evaluate((lines) => {
+      const seen = await page.evaluate(([lines, findings]) => {
         const items = [...document.querySelectorAll('#doc li')];
         const range = document.createRange();
         // What is drawn from the text's edge on, left to right.
@@ -258,12 +270,14 @@ for (const width of [620, 1200])
           }
           return drawn.sort((a, b) => a[0] - b[0]).map(([, text]) => text).join('').trim();
         };
-        const own = lines.map((line) => items.find((item) => item.textContent.trim() === line));
-        return { read: own.map((item) => item && read(item)), bullets: own.map((item) => item && getComputedStyle(item).listStyleType), ids: [...document.querySelectorAll('#doc .marxy-id')].map((e) => e.textContent) };
-      }, RUN_ON);
+        const named = (line) => items.find((item) => item.textContent.trim() === line);
+        const own = lines.map(named);
+        return { read: own.map((item) => item && read(item)), sentences: findings.map((line) => named(line) && read(named(line))), bullets: own.map((item) => item && getComputedStyle(item).listStyleType), ids: [...document.querySelectorAll('#doc .marxy-id:not(.marxy-separator *)')].map((e) => e.textContent) };
+      }, [RUN_ON, OWN.map((parts) => parts.join(''))]);
       assert.deepEqual(seen.read, RUN_ON);
       assert.deepEqual(seen.bullets, RUN_ON.map(() => 'disc'));
-      assert.deepEqual(seen.ids, ['MT-01', 'MT-02', 'MT-07']);
+      assert.deepEqual(seen.sentences, OWN.map(([, sentence]) => sentence.trim()));
+      assert.deepEqual(seen.ids, ['MT-01', 'MT-02', 'MT-07', 'SEC-01', 'SEC-02', 'SEC-03']);
       const told = findingsOf(parseMarkdown(new TextEncoder().encode(RUNS_ON), { file: '/r/reports/on.md' })).map((f) => f.id);
       assert.deepEqual(seen.ids, told, "core's list of findings says the same");
     }));

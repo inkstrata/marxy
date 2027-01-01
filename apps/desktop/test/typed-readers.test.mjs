@@ -204,8 +204,17 @@ test('Clip: a section whose heading is gone from the typing says so and copies n
   await withApp({ files: FILES, open: [PAGE] }, async (page, app) => {
     await run(page, 'branch.clip');
     await drawerShows(page, 'clip');
-    await typeInSource(page, app, 'Was ', ['Home', 'Delete', 'Delete']);
-    await page.locator('.marxy-drawer .marxy-ditem', { hasText: 'Copy it as Markdown' }).click();
+    const row = page.locator('.marxy-drawer .marxy-ditem', { hasText: 'Copy it as Markdown' });
+    await page.keyboard.press(`${app.mod}+e`);
+    await page.waitForFunction(() => document.querySelector('.cm-editor .cm-content'));
+    await row.waitFor();
+    // Not by a key in the page, after which the rows are drawn again without the section: they still name it.
+    await page.evaluate(async () => {
+      const { view } = (await import('/src/source/editor.ts')).activeSourceEditor();
+      view.dispatch({ changes: { from: 0, to: 2, insert: 'Was ' }, userEvent: 'input.type' });
+    });
+    await page.waitForFunction(() => window.__marxyHandle.hasUnfoldedSource());
+    await row.click();
     await page.waitForFunction(() => document.querySelector('#marxy-notices')?.textContent.includes('is gone or can’t be told apart'));
     assert.equal(await copied(page), null);
   });
@@ -302,6 +311,20 @@ test('Clip: a release added above and a long bullet under the named heading leav
     await row.click();
     await copiedHolds(page, '###');
     assert.match(await copied(page), /^### Fixed\n\n- two and a long tail/);
+  });
+});
+
+test('Clip: a release cut above the named heading, with its own of the name, and another added at the end leave the row on its own', async () => {
+  await withApp({ files: FILES, open: [TWINS] }, async (page, app) => {
+    const row = await namingFirstFixed(page, app);
+    // What stood first now stands second, under 2.0.0: the first `Fixed` of the file is a new one.
+    await typeAround(page, [
+      { find: '### Fixed', insert: '### Fixed\n\n- three\n\n## 2.0.0\n\n', where: 'before' },
+      { find: 'After paragraph 79.', insert: '\n\n## 0.1.0\n\n### Fixed\n\n- none', where: 'after' },
+    ]);
+    await row.click();
+    await copiedHolds(page, '###');
+    assert.equal((await copied(page)).trimEnd(), '### Fixed\n\n- two');
   });
 });
 

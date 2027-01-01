@@ -1,7 +1,7 @@
 // The deterministic merge gate's rules. No agent merges on its own judgement; this decides from the PR's own record,
 // and the owner's override, written down by the agent they told, is part of that record.
 
-import { localParts, zonedTime, POLICY } from './governor.mjs';
+import { lastReset } from './governor.mjs';
 import { ownedFiles } from './codeowners.mjs';
 
 // The one account that contributes to the repository. Its comments are the automation's and the owner's; anyone
@@ -82,14 +82,6 @@ function sortComments(comments = []) {
     else owner.push(editedTime(c));
   }
   return { automation, owner };
-}
-
-// The most recent weekly reset (Friday 20:00 local) at or before now.
-export function lastReset(now, policy = POLICY) {
-  const l = localParts(now, policy.tz);
-  const back = (l.weekday - policy.reset.weekday + 7) % 7;
-  const t = zonedTime(l.year, l.month, l.day - back, policy.reset.hour, 0, policy.tz);
-  return t <= now ? t : zonedTime(l.year, l.month, l.day - back - 7, policy.reset.hour, 0, policy.tz);
 }
 
 const time = (c) => new Date(c.createdAt).getTime();

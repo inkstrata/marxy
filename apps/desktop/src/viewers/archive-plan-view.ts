@@ -17,7 +17,7 @@ export interface PlanApi {
 }
 
 export function createPlanView(c: ArchiveCtx): PlanApi {
-  const { s, state, wrap, top, nodes, byIndex, listing, shown, idOf, readings, pictures } = c;
+  const { s, state, wrap, top, nodes, byIndex, listing, sums, shown, idOf, readings, pictures } = c;
 
   const planInputs: PlanInput[] = listing.entries.map((e) => ({
     path: shown(e.path),
@@ -119,14 +119,23 @@ export function createPlanView(c: ArchiveCtx): PlanApi {
     if (!underEl) return;
     underEl.replaceChildren();
     const files = listing.entries.filter((e) => e.kind === 'file');
-    const value = (e: ArchiveEntry): number => (state.scale === 'packed' ? (e.packed ?? 0) : (e.size ?? 0));
+    const value = (e: ArchiveEntry): number => (state.scale === 'packed' ? (e.packed ?? e.size ?? 0) : (e.size ?? 0));
     const total = files.reduce((sum, e) => sum + value(e), 0);
     const big = files.reduce<ArchiveEntry | null>((a, b) => (a === null || value(b) > value(a) ? b : a), null);
+    const unsized = files.filter((e) => (state.scale === 'packed' ? (e.packed ?? e.size) : e.size) === null).length;
+    if (total === 0) {
+      // Nothing is drawn, so nothing is said of a scale.
+      underEl.append(el('span', 'marxy-arch-gap'));
+      return entriesSwitch(underEl, state.as!, (as) => c.api.setAs(as));
+    }
     const cap = el('span', 'marxy-arch-cap', `To scale by what each thing ${state.scale === 'packed' ? 'takes in the file' : 'unpacks to'}.`);
-    if (big && files.length > 1 && total > 0) {
+    if (unsized > 0) cap.append(` ${plural(unsized, 'file')} whose size is not said ${unsized === 1 ? 'is' : 'are'} not drawn.`);
+    else if (big && files.length > 1) {
       const nm = el('span', 'marxy-arch-capname');
       setMarked(nm, shown(big.path));
-      cap.append(' The largest is ', nm, `, ${Math.round((value(big) / total) * 100)}% of it.`);
+      // Of a listing that is only a part there is no whole to take a share of.
+      if (sums.short) cap.append(' The largest of what is listed is ', nm, '.');
+      else cap.append(' The largest is ', nm, `, ${Math.round((value(big) / total) * 100)}% of it.`);
     }
     underEl.append(cap, el('span', 'marxy-arch-gap'));
     if (!c.packedKnown) return entriesSwitch(underEl, state.as!, (as) => c.api.setAs(as));

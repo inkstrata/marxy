@@ -173,7 +173,7 @@ function verbRow(command: Command, chord: string | undefined, ctx: AppContext): 
 /**
  * The rows the page's menu shows for `ctx`: the selection's verbs (`menuVerbs`, the one written order), the first
  * seven, each with its chord from the keymap (`Mod+C` for the default copy verb, else the command's own; `Mod+Shift+C`
- * opens Copy as, which follows them when it applies); then the verb bar's verbs, when `withBarVerbs`; then "All
+ * opens Copy as, which follows them when it applies); then the verb bar's verbs and *Print…*, when `withBarVerbs`; then "All
  * actions…" when an operation applies that the rows do not show. The menu groups them (`shapeMenu`, `VERB_ROWS`).
  */
 export function verbMenuRows(ctx: AppContext, registered: readonly Command[], withBarVerbs = false, keymap: Keymap = keymapOf(registered)): VerbMenuRow[] {
@@ -197,6 +197,9 @@ export function verbMenuRows(ctx: AppContext, registered: readonly Command[], wi
     }
     rows.push(verbRow(command, keymap.shown(id), ctx));
   }
+  // Of the page, not of the part, so last of what copies; not beside a drag's words, which it would seem to print alone.
+  const print = withBarVerbs && ctx.selection.kind !== 'text' ? registered.find((c) => c.id === 'document.print') : undefined;
+  if (print?.when(ctx)) rows.push(verbRow(print, keymap.shown(print.id), ctx));
   const shownIds = new Set(shown.map((c) => c.id));
   // An operation (`op.*`, `fromOperation`'s ids) that applies and is not on a row: the palette lists it.
   const more =

@@ -415,9 +415,16 @@ nodeTest('the deny globs hold for the current repository and a recent root, not 
   await service.ensureRoot('/c/docs');
   await service.ensureRoot('/r');
   await service.ensureRoot('/r/n');
-  const paths = service.entries().map((e) => `${e.root} ${e.path}`);
+  const listed = () => service.entries().map((e) => `${e.root} ${e.path}`);
+  const paths = listed();
   assert.ok(!paths.some((p) => p.includes('/drafts/')), `no drafts through any root: ${JSON.stringify(paths)}`);
-  assert.ok(paths.includes('/c /c/docs/guide.md') && paths.includes('/r /r/n/kept.md'), JSON.stringify(paths));
+  assert.ok(paths.includes('/c/docs /c/docs/guide.md') && paths.includes('/r/n /r/n/kept.md'), JSON.stringify(paths));
+  // The folders around them hold the same files, less the same drafts: what is listed once those inside are let go.
+  service.dropRoot('/c/docs');
+  service.dropRoot('/r/n');
+  const outer = listed();
+  assert.ok(!outer.some((p) => p.includes('/drafts/')), `no drafts through the outer roots: ${JSON.stringify(outer)}`);
+  assert.ok(outer.includes('/c /c/docs/guide.md') && outer.includes('/r /r/n/kept.md'), JSON.stringify(outer));
   assert.equal(
     shell.calls.filter((c) => c.method === 'readFile' && String(c.args[0]).includes('/drafts/')).length,
     0,

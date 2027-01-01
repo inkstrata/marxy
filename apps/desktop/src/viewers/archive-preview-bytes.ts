@@ -19,6 +19,8 @@ const textHead = (b: Uint8Array): boolean => magicOf(b.subarray(0, 8192)) === nu
 export interface PreviewPooled {
   readonly path: string;
   readonly whole: boolean;
+  /** How many bytes are held: the entry's size, when it is whole. */
+  readonly bytes: number;
 }
 
 export interface PreviewBytes {
@@ -45,12 +47,24 @@ export function createPreviewBytes(d: { readonly shell: AppShell; readonly path:
     const got = pooled.get(e.index);
     if (got && heldEntry(got.path)) return got;
     pooled.delete(e.index);
-    const fits = e.size !== null && e.size <= ENTRY_OPEN_CAP;
+    // A size not said is no reason to stop at the beginning: the shell itself reads no further than the cap.
+    const unsaid = e.size === null;
+    const fits = unsaid || e.size <= ENTRY_OPEN_CAP;
+    const readWhole = async (): Promise<Uint8Array | null> => {
+      try {
+        return await shell.readArchiveEntry(path, e.index, e.path);
+      } catch (err) {
+        // Past the cap after all: its beginning is shown, as for an entry whose size said so.
+        if (unsaid && (err as { code?: string }).code === 'refused') return null;
+        throw err;
+      }
+    };
     let bytes: Uint8Array;
     let whole: boolean;
     try {
-      if (!textish(e) && fits) {
-        bytes = await shell.readArchiveEntry(path, e.index, e.path);
+      const all = !textish(e) && fits ? await readWhole() : null;
+      if (all) {
+        bytes = all;
         whole = true;
       } else {
         const [h] = await shell.readArchiveHeads(path, [{ index: e.index, name: e.path }], PREVIEW_TEXT);
@@ -60,8 +74,11 @@ export function createPreviewBytes(d: { readonly shell: AppShell; readonly path:
         whole = h.whole;
         // Its beginning says it is not text after all: a picture or a PDF is not read by its beginning, so all of it.
         if (!whole && fits && !textHead(h.bytes)) {
-          bytes = await shell.readArchiveEntry(path, e.index, e.path);
-          whole = true;
+          const rest = await readWhole();
+          if (rest) {
+            bytes = rest;
+            whole = true;
+          }
         }
       }
     } catch (err) {
@@ -69,7 +86,7 @@ export function createPreviewBytes(d: { readonly shell: AppShell; readonly path:
     }
     const mtimeMs = e.mtime ? Date.parse(e.mtime) : Number.NaN;
     const held = holdPreview({ archive: path, name: e.path, index: e.index, bytes, mtimeMs: Number.isNaN(mtimeMs) ? null : mtimeMs, ...(whole ? {} : { size: e.size ?? bytes.length }) });
-    const kept = { path: held.path, whole };
+    const kept = { path: held.path, whole, bytes: bytes.length };
     pooled.set(e.index, kept);
     return kept;
   }

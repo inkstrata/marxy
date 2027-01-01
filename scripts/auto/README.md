@@ -22,8 +22,8 @@ Pacific time. [`schedule.json`](schedule.json) holds the same list as data.
 
 **One machine carries most of it.** The desktop app's tasks run only while the app is open and the PC awake, and `tick`
 only while the PC is on. When it is off, nothing is built, reviewed or merged, and the dashboard stops where it was. The
-gate itself needs only Node and `gh` logged in as the contributor, so `node scripts/auto/auto.mjs merge` works from any
-clone, a cloud session included.
+gate itself needs only Node, `gh` logged in as the contributor, and a clone that is installed, so
+`node scripts/auto/auto.mjs merge` works from any such clone, a cloud session included.
 
 **In the cloud.** A build run can also be a Claude Code cloud task, which needs no machine of the owner's: job `cloud`,
 two pieces a run, no budget meters. Nothing schedules one yet.
@@ -44,6 +44,22 @@ No agent merges on its own judgement. `auto.mjs tick` merges one pull request at
 - the newest finished `ci` of a push to `main` did not fail, unless the pull request is labelled `fix-main`;
 - it touches no path in `.github/CODEOWNERS` and has no `hold` label;
 - if it is a plan: the week has turned, and an intake comment is newer than everything the owner said.
+
+When all of that holds, and before it merges, the gate makes the tree the merge would make with the `main` of that moment
+(`git merge-tree`, in a temporary folder that it removes) and runs over it the checks of `pnpm check` that read files
+alone, listed in `lib/merged-tree.mjs`: two pull requests that are green alone can be red together. It takes 15 to 30
+seconds. A text conflict or a red check holds the pull request with the check's own words. Not being able to tell holds it
+too: a commit that cannot be fetched, a clone whose history ends before the branch began (`git fetch --unshallow`),
+`typescript` not installed, a check that says nothing, 120 seconds gone, or a `main` that moved meanwhile. An owner's
+override does not stand in for it. `auto.mjs status` and the dashboard ask nothing themselves: they show what the merge on
+the same machine last found for that head, and a run sends a red one a builder.
+
+**What that step trusts.** It runs the pull request's own check scripts on the gate's machine, as the account that is
+logged in to `gh`. It passes them no token, but it is no sandbox: a script written to look for the login would find it.
+Only `merge` does this, and only for a pull request that everything above lets through, whose code would be on `main` a
+moment later, and which the nightly run then executes on the owner's machine. **`merge --dry-run` runs them too**, with no
+merge after it, so ask it only where the merge itself could run. The checks are the pull request's and not `main`'s
+because one that moves code changes a check's list with it, and `main`'s copy would hold it for good.
 
 Only comments by `inkstrata` count. A marker counts only as the last line of a comment, or of a pull request's body,
 above nothing but the footer a cloud session adds. A time that cannot be read holds. The rules are
@@ -74,6 +90,8 @@ push needs a new override, and any later comment by the owner takes one back.
 `auto.mjs status` answers with `next.steps`, from `lib/next.mjs`: open pull requests that need a builder; the owner's
 asks; unstarted pieces of the week; up to two ready tracker rows when the queue is short; a bug hunt; or `stop`, with the
 reason. Ready rows come in this order: losses of the reader's work, causes that cover several rows, then severity.
+A row that says "after", "with" or "waits for" another row is ready once every row it names has left the tracker, and a
+piece of the week whose rows have all left it has landed, whatever its branch was called.
 
 **No hunt while forty or more bug rows are open** (`HUNT_BACKLOG`). In ten days of December four hunts added 104 rows, and
 the tracker went from 26 rows to 188.
@@ -92,11 +110,6 @@ On the owner's PC a run asks `lib/governor.mjs` before it starts, before each ne
 | The weekly meter | the owner keeps 60% less what they have used, never under 15%, and at most 30% on Thursday, 15% on Friday and 2% in its last hours |
 | No reading of the meters | at most two builders and three hours |
 | The owner at the machine | nothing new starts (`lib/presence.mjs`: typing, a full-screen app, a game); `now` and Friday's run go on with light work |
-
-**The boost, 23 and 24 December 2026** (`POLICY.boost`). The owner asked for these two days to go to Marxy. Every Marxy
-job, `now` included, runs at any hour with a 2% weekly reserve, no new agents from 80% of the 5-hour meter, a stop at 90%
-and at most five hours a run. At the machine it is light work, as on Friday. `research-now` keeps its own rules, and hunts
-keep theirs. Delete the entry once it has ended.
 
 `now` always starts, because the owner asked. A profile for another project's queue, `research-now`, shares the rules.
 
@@ -136,10 +149,11 @@ Grow the product, not this.
 | `schedule.json` | every job, when and where it runs, as data |
 | `lib/governor.mjs` | the budget: may agent work start now, and until when |
 | `lib/merge-policy.mjs` | the gate's rules and the marker parser |
+| `lib/merged-tree.mjs` | the last check before a merge: the merged tree, and the checks that read files alone |
 | `lib/next.mjs` | what a run does next, and the facts that decide it |
 | `lib/github.mjs` | GitHub, over its REST API |
 | `lib/dashboard.mjs` | collects the state and draws the dashboard issue |
-| `lib/state.mjs` | local run logs, and the `auto-state` branch |
+| `lib/state.mjs` | where the checkout is, local run logs, and the `auto-state` branch |
 | `lib/presence.mjs` | whether the owner is using this machine |
 | `lib/codeowners.mjs` | which changed files wait for the owner |
 | `lib/clean.mjs` | the weekly cleanup |

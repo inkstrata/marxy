@@ -581,6 +581,21 @@ test('extend: a session cut at any byte and then read on from the cut is the ses
   assert.equal(cuts, 600);
 });
 
+test('cwdAt: each line has the folder the session was in when it was written, an unfinished last line’s read again as it grows', () => {
+  const at = (cwd: string | null, text: string): string => JSON.stringify({ type: 'user', ...(cwd === null ? {} : { cwd }), message: { role: 'user', content: text } });
+  const lines = [at(null, 'a'), JSON.stringify({ type: 'system', cwd: '/r' }), at(null, 'b'), at('/r', 'c'), at('/r/pkg', 'd'), at('/r', 'e')];
+  const bytes = bytesOf(`${lines.join('\n')}\n`);
+  const starts = lines.map((_, i) => lines.slice(0, i).reduce((n, l) => n + l.length + 1, 0));
+  const want = [undefined, '/r', '/r', '/r', '/r/pkg', '/r'];
+  for (let cut = 0; cut <= bytes.length; cut += 7) {
+    const d = createTranscriptDeriver(bytes.subarray(0, cut), '/r/s.jsonl');
+    while (!d.step(64));
+    d.extend(bytes);
+    while (!d.step(64));
+    assert.deepEqual(starts.map((s) => d.cwdAt(s + 1)), want, `cut at ${cut}`);
+  }
+});
+
 test('extend refuses bytes that do not begin with what was read, and an append reads only the new lines', () => {
   const head = `${user('a')}\n${agent('b')}\n`;
   const d = createTranscriptDeriver(bytesOf(head), '/r/s.jsonl');

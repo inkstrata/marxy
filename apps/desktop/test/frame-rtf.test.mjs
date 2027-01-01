@@ -45,6 +45,10 @@ const FILES = {
   [HOSTILE]: hostile(),
   [RAW_GREEK]: rawGreek,
   [WITH_BIN]: withBin,
+  // The same documents as other programs name them.
+  ...Object.fromEntries(['doc', 'docx', 'odt'].map((ext) => [`/r/docs/letter.${ext}`, notesBytes])),
+  '/r/docs/letter': notesBytes,
+  '/r/docs/scan.doc': withBin,
 };
 
 const open = (page, path) => page.evaluate((p) => window.__marxyHandle.open(p), path);
@@ -224,5 +228,28 @@ test('an RTF file with NULs among the raw bytes after \\bin still reads on the o
     await page.waitForFunction(() => document.querySelector('.marxy-hexpage') || document.querySelector('#marxy-source .cm-content')?.cmTile?.root?.view);
     const text = await editorState(page);
     if (text !== null) assert.match(text, /\\bin4 /);
+  });
+});
+
+test('RTF under a Word name, an OpenDocument one or none is the same page, its Source its own text, and Reading says the name and the bytes differ', async () => {
+  await withFrame({ files: FILES, open: ['/r/README.md'] }, async (page) => {
+    const landed = (path) =>
+      page.waitForFunction((p) => window.__marxyHandle.panes().focused.path() === p && document.querySelector('.marxy-office .marxy-article > p'), path);
+    for (const path of ['/r/docs/letter.doc', '/r/docs/letter.docx', '/r/docs/letter.odt', '/r/docs/letter']) {
+      await open(page, path);
+      await landed(path);
+      assert.match(await page.textContent('.marxy-office .marxy-reading-head'), /^Rich Text document · \d+ words/, path);
+      assert.equal(await page.textContent('.marxy-office .marxy-article h1'), 'Harbour notes', path);
+    }
+    await open(page, '/r/docs/letter.doc');
+    await landed('/r/docs/letter.doc');
+    assert.match(await cardText(page, 'reading'), /its name says \.doc, its bytes say RTF document/);
+    await page.click('.marxy-rs-source');
+    await page.waitForFunction(() => document.querySelector('#marxy-source .cm-content')?.cmTile?.root?.view);
+    assert.equal(await editorState(page), notesBytes.toString('latin1').replaceAll('\r\n', '\n'));
+    // Raw bytes in it, a NUL among them: read all the same.
+    await open(page, '/r/docs/scan.doc');
+    await landed('/r/docs/scan.doc');
+    assert.match((await page.textContent('.marxy-office .marxy-article > p')).replace(/\s+/g, ' '), /^Before Picture, not drawn: PNG, 4 bytes after$/);
   });
 });

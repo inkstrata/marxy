@@ -110,7 +110,7 @@ const watchGiven = (page) =>
   });
 
 /** The window's own rows as the browser build has them (no Open… without a system dialog, no closed tab to reopen). */
-const WINDOW = [['New'], ['Open beside…', 'Split this document'], ['The page alone', 'The left section', 'Look', 'Settings'], ['All actions…']];
+const WINDOW = [['New'], ['Open beside…', 'Split this document'], ['Print…'], ['The page alone', 'The left section', 'Look', 'Settings'], ['All actions…']];
 
 test('the window\'s menu: the rail\'s empty stretch has it after Arrange the rail…, each key from the keymap', async () => {
   await withFrame({ files: FILES, open: [NOTES] }, async (page) => {
@@ -238,12 +238,36 @@ test('a heading\'s menu in Source copies the section with what was just typed, a
   });
 });
 
-test('a heading typed away in Source: its menu says so, and copies nothing', async () => {
+test('of headings that repeat, Copy section takes the one its menu names, with releases typed in above and below it', async () => {
+  const log = '# Log\n\n## 1.0\n\n### Fixed\n\n- the first\n\n## 0.9\n\n### Fixed\n\n- the older\n';
+  await withFrame({ files: { [NOTES]: log }, open: [NOTES] }, async (page) => {
+    await page.waitForSelector('[data-marxy-pane="0"] .marxy-spine:not([hidden]) .marxy-spine-tick');
+    // The spine's ticks: the title, 1.0, its Fixed, 0.9, its Fixed.
+    const menu = await rightClickAt(page, (await tickPoints(page))[2]);
+    assert.equal(menu.head, 'Section · Fixed');
+    // Changed while the menu is up: what 1.0 said is under 0.9.9 now, a new item under 1.0, and one more release at the end.
+    await page.evaluate(async (text) => {
+      const store = window.__marxyHandle.document();
+      const { bytes } = store.snapshot().buffer;
+      await store.apply({ range: { start: 0, end: bytes.length }, replacement: text, label: 'typed', baseVersion: store.snapshot().version });
+    }, log.replace('- the first', '- the next\n\n## 0.9.9\n\n### Fixed\n\n- the first').concat('\n## 0.8\n\n### Fixed\n\n- the oldest\n'));
+    await runRow(page, 'Copy section');
+    await page.waitForFunction(() => window.__marxyHandle.shell.calls.some((c) => c.method === 'clipboardWriteItem'));
+    assert.deepEqual((await pasted(page)).map((s) => s.trimEnd()), ['### Fixed\n\n- the first']);
+  });
+});
+
+test('a heading typed away in Source under its open menu: the menu says so, and copies nothing; then the address has it no more', async () => {
   await withFrame({ files: FILES, open: [NOTES] }, async (page, { mod }) => {
     await inSource(page, mod);
-    await page.keyboard.press(`${mod}+a`);
-    await page.keyboard.type('No headings now.');
+    await page.keyboard.press(`${mod}+End`);
+    await page.keyboard.type('More.');
     await rightClickCrumb(page, 'Notes');
+    await page.evaluate(async () => {
+      const { view } = (await import('/src/source/editor.ts')).activeSourceEditor();
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: 'No headings now.' }, userEvent: 'input.type' });
+    });
+    await crumbOf(page, 'Notes').waitFor({ state: 'detached' });
     await runRow(page, 'Copy section');
     const said = page.locator('[data-marxy-pane="0"] .marxy-notice', { hasText: 'gone or can’t be told apart' });
     await said.waitFor();

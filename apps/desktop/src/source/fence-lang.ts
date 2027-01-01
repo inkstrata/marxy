@@ -27,11 +27,11 @@ const nameFor = (id: string): Decoration => {
 };
 
 /** The language id of each fence's body lines in the visible ranges, from the Markdown syntax tree. */
-export function fenceScopes(state: EditorState, ranges: readonly { from: number; to: number }[]): DecorationSet {
+export function fenceScopes(state: EditorState, ranges: readonly { from: number; to: number }[], tree = syntaxTree(state)): DecorationSet {
   const out: Range<Decoration>[] = [];
   const seen = new Set<number>();
   for (const { from, to } of ranges) {
-    syntaxTree(state).iterate({
+    tree.iterate({
       from,
       to,
       enter(node) {

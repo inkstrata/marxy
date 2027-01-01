@@ -6,13 +6,13 @@
 // heading and what follows it, or a slide) and their blocks. An RTF file is text, read from the store's bytes: Source is
 // the text views', and the page's elements name the file's own bytes. A Word 97-2003 document or deck (.doc, .ppt) is a
 // compound file the shell reads into the same blocks; Source is its bytes, as a .docx's.
-import { basename } from '@marxy/core/src/index-model/paths.ts';
-import { isDeck, isLegacy, officeAccount, officeFormatOf, officeHeadLine, OfficeError, readLegacyOffice, readOffice, readRtfOffice, sourceRangeOf, startsAsRtf, writeMarkdown, FORMAT_WORDS, LEGACY_FILE_MAX, OFFICE_LIMITS, RTF_LIMITS, type OfficeReading } from '@marxy/core/src/office/index.ts';
+import { basename, extensionOf } from '@marxy/core/src/index-model/paths.ts';
+import { containerOf, heldInZip, isDeck, isLegacy, officeAccount, officeFormatOf, officeHeadLine, readLegacyOffice, readOffice, readRtfOffice, sourceRangeOf, startsAsRtf, writeMarkdown, FORMAT_WORDS, LEGACY_FILE_MAX, OFFICE_LIMITS, RTF_LIMITS, TYPE_PART, TYPE_PART_MAX, type OfficeFormat, type OfficeReading } from '@marxy/core/src/office/index.ts';
 import type { ArchiveEntry, ArchiveListing } from '@marxy/shell-api';
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
 import type { AppShell } from '../app-types.ts';
 import { appHandle } from '../commands/app-handle.ts';
-import { bufferOffset, heldEncoding } from '../document/encoding.ts';
+import { ownBytesOf } from '../document/encoding.ts';
 import { accountElement } from '../frame/account.ts';
 import type { CardDef } from '../frame/cards/types.ts';
 import { openWebLink } from '../commands/web-link.ts';
@@ -21,7 +21,7 @@ import { notify } from '../notices/index.ts';
 import { treeParts } from '../parts/moves.ts';
 import { guardLongRuns } from '../render/long-runs.ts';
 import { fillOfficePage } from '../render/office-page.ts';
-import { goToLink } from '../names/go.ts';
+import { goToLink, openLanding } from '../names/go.ts';
 import { hasScheme, LINK_MALFORMED } from '../names/link-target.ts';
 import { byteCard, factsCard } from './cards.ts';
 import { fileCardElement } from './card.ts';
@@ -34,7 +34,7 @@ import { nextViewerId, viewerChanged } from './signal.ts';
 import { tablesReadingCard } from './table-cards.ts';
 import type { PaneViewer, PartUnit, ViewerExport, ViewerFind, ViewMode } from './types.ts';
 import { appendAll } from '@marxy/core/src/util/spread.ts';
-import { NO_READING } from '@marxy/core';
+import { fileTypeFor, NO_READING } from '@marxy/core';
 
 /** A picture larger than this shows its alt text: the page is for reading, not for a scan's full resolution. */
 export const PICTURE_MAX = 8 * 1024 * 1024;
@@ -48,37 +48,53 @@ export interface OfficeSetup {
   readonly entries: ReadonlyMap<string, ArchiveEntry>;
   /** For an RTF file read from a store that decoded it: the store's byte for each of the file's. */
   readonly toBuffer?: (f: number) => number;
+  /** The format its bytes hold, in words, when its name says another. */
+  readonly bytesSay?: string;
 }
 
-/** The file at `path` read as a document, or why it cannot be. Its parts come through the shell's zip reader. */
-export async function openOfficeFor(shell: AppShell, path: string, size?: number): Promise<OfficeSetup | { readonly kicker: string; readonly line: string }> {
-  const format = officeFormatOf(path);
-  if (!format) return { kicker: NO_READING, line: 'Its name is not a .docx, .pptx, .odt, .odp, .rtf, .doc or .ppt.' };
-  if (isLegacy(format)) {
-    const cannot = (line: string): { kicker: string; line: string } => ({ kicker: `A ${FORMAT_WORDS[format]} the app cannot read`, line });
-    if (!shell.officeFromOle) return cannot('This build has no reader for Word 97-2003 documents and decks.');
+const HELD_WORDS = { ...FORMAT_WORDS, xlsx: 'Excel workbook', ods: 'OpenDocument spreadsheet' } as const;
+/** "Word document (.docx)": a format the bytes hold, as it is said where the name says another. */
+const heldWords = (f: keyof typeof HELD_WORDS): string => `${HELD_WORDS[f]} (.${f})`;
+
+/**
+ * The file read as the document its bytes hold, or why it cannot be. The name is the first guess, and the bytes decide:
+ * a `.doc` that is a zip of parts is read as the `.docx` it is, and a `.docx` that is a compound file as a `.doc`, with
+ * `bytesSay` saying so. A zip's parts come through the shell's zip reader.
+ */
+export async function openOfficeFor(shell: AppShell, file: Pick<ViewedFile, 'path' | 'size' | 'head'>): Promise<OfficeSetup | { readonly kicker: string; readonly line: string }> {
+  const { path } = file;
+  const named = fileTypeFor(path).id === 'rtf' ? 'rtf' : officeFormatOf(path);
+  if (!named) return { kicker: NO_READING, line: 'Its name is not a .docx, .pptx, .odt, .odp, .rtf, .doc or .ppt.' };
+  const container = containerOf(file.head);
+  const cannot = (line: string, verb = 'read'): { kicker: string; line: string } => ({ kicker: `A ${FORMAT_WORDS[named]} the app cannot ${verb}`, line });
+  const why = (e: unknown): string => (e instanceof Error ? e.message : String(e));
+  /** The file's name, `.doc`, where the bytes say otherwise. */
+  const nameSays = `Its name says .${extensionOf(path) || named}, but its bytes are`;
+  if (container === 'compound' || (isLegacy(named) && container === null)) {
+    const under = isLegacy(named) ? '' : ` ${nameSays} a compound file, as an older or a locked document's are.`;
+    if (!shell.officeFromOle) return cannot(`This build has no reader for Word 97-2003 documents and decks.${under}`);
     const mb = 1024 * 1024;
-    if (size !== undefined && size > LEGACY_FILE_MAX) return cannot(`It is ${Math.ceil(size / mb)} MB, past the ${LEGACY_FILE_MAX / mb} MB read as a document.`);
+    if (file.size > LEGACY_FILE_MAX) return cannot(`It is ${Math.ceil(file.size / mb)} MB, past the ${LEGACY_FILE_MAX / mb} MB read as a document.${under}`);
     try {
       // The file is read whole and handed over as bytes: the shell's reader walks the compound file in memory.
-      return { reading: readLegacyOffice(await shell.officeFromOle(await shell.readFile(path))), read: async () => null, entries: new Map() };
+      const reading = readLegacyOffice(await shell.officeFromOle(await shell.readFile(path)));
+      return { reading, read: async () => null, entries: new Map(), ...bytesSaid(named, reading.doc.format) };
     } catch (e) {
-      return cannot(e instanceof Error ? e.message : String(e));
+      return cannot(why(e) + under);
     }
   }
-  if (format === 'rtf') {
+  if (named === 'rtf' && container === null) {
     // A large file under the name that is not RTF is said to be so from its head, not read whole first.
-    const head = await shell.readHead(path, 16).catch(() => null);
-    if (head && !startsAsRtf(head)) return { kicker: `A ${FORMAT_WORDS.rtf} the app cannot read`, line: 'Its bytes do not start with {\\rtf, as every RTF file does.' };
+    if (!startsAsRtf(file.head)) return cannot('Its bytes do not start with {\\rtf, as every RTF file does.');
     return openRtfFrom(() => shell.readFile(path));
   }
   let listing: ArchiveListing | null;
   try {
     listing = await shell.listArchive(path);
   } catch (e) {
-    return { kicker: `A ${FORMAT_WORDS[format]} the app cannot open`, line: e instanceof Error ? e.message : String(e) };
+    return cannot(why(e), 'open');
   }
-  if (!listing || listing.format !== 'zip') return { kicker: `A ${FORMAT_WORDS[format]} the app cannot open`, line: `Its bytes are not a zip, which every .${format} is.` };
+  if (!listing || listing.format !== 'zip') return cannot(`Its bytes are not a zip, which every .${named} is.`, 'open');
   // Office part names are matched without regard to case.
   const entries = new Map<string, ArchiveEntry>();
   for (const e of listing.entries) if (e.kind === 'file') entries.set(e.path.toLowerCase(), e);
@@ -86,39 +102,28 @@ export async function openOfficeFor(shell: AppShell, path: string, size?: number
     const e = entries.get(name.toLowerCase());
     return e ? shell.readArchiveEntry(path, e.index, e.path) : null;
   };
+  const typePart = entries.get(TYPE_PART);
+  const stated = typePart && (typePart.size ?? Infinity) <= TYPE_PART_MAX ? await read(TYPE_PART).catch(() => null) : null;
+  // A zip that says nothing of itself is read as its name says, whose reader says what is missing.
+  const held = heldInZip(entries.keys(), stated, named) ?? (isLegacy(named) || named === 'rtf' ? null : named);
+  if (held === null) return cannot(`${nameSays} a zip, and it holds no document or deck the app reads.`);
+  if (held === 'xlsx' || held === 'ods') return cannot(`${nameSays} an ${heldWords(held)}. Under a name that ends in .${held} the app reads it.`);
   try {
-    return { reading: await readOffice(format, read), read, entries };
+    return { reading: await readOffice(held, read), read, entries, ...bytesSaid(named, held) };
   } catch (e) {
-    if (e instanceof OfficeError) return { kicker: `A ${FORMAT_WORDS[format]} the app cannot read`, line: e.message };
-    return { kicker: `A ${FORMAT_WORDS[format]} the app cannot read`, line: e instanceof Error ? e.message : String(e) };
+    return cannot(held === named ? why(e) : `${nameSays} of a ${heldWords(held)}. ${why(e)}`);
   }
 }
 
-/**
- * The bytes an RTF file is read from: the file's own, which the store holds as they are for a UTF-8 file and decodes for
- * one in a legacy encoding (its bytes above 7F are in the RTF's code page, not the store's guess), with the store's byte
- * for each of them.
- */
-export function rtfSourceOf(path: string | null, text: Uint8Array): { readonly bytes: Uint8Array; readonly toBuffer?: (f: number) => number; readonly storeText: boolean } {
-  const held = heldEncoding(path);
-  // A store edited since it was read no longer matches the file's bytes: it is read as it stands.
-  if (!held || !sameBytes(held.text, text)) return { bytes: text, storeText: true };
-  return { bytes: held.raw, toBuffer: (f) => bufferOffset(path, text, f), storeText: false };
-}
-
-function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
-  if (a === b) return true;
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
-  return true;
-}
+/** What the page says beside its name when the bytes held another format than the name says. */
+const bytesSaid = (named: OfficeFormat, held: OfficeFormat): { bytesSay?: string } => (named === held ? {} : { bytesSay: heldWords(held) });
 
 /** An RTF file read from `text` (the store's bytes when `path` is given, else the file's), or why it cannot be. */
 export async function openRtfFrom(text: () => Uint8Array | Promise<Uint8Array>, path: string | null = null): Promise<OfficeSetup | { readonly kicker: string; readonly line: string }> {
   try {
     const held = await text();
     // Read from disk (no store), the bytes are the file's own.
-    const src = path === null ? { bytes: held, storeText: false } : rtfSourceOf(path, held);
+    const src = path === null ? { bytes: held, storeText: false, toBuffer: undefined } : ownBytesOf(path, held);
     return { reading: readRtfOffice(src.bytes, { storeText: src.storeText }), read: async () => null, entries: new Map(), toBuffer: src.toBuffer };
   } catch (e) {
     return { kicker: `A ${FORMAT_WORDS.rtf} the app cannot read`, line: e instanceof Error ? e.message : String(e) };
@@ -238,7 +243,7 @@ export function createOfficeViewer(o: OfficeOptions): PaneViewer {
     if (hasScheme(href) || href === '') return refuse(`${href || 'That link'} uses a scheme Marxy does not open · nothing was opened.`);
     // A relative link: the Markdown page's rule decides where it leads, and whether it may be followed at all.
     const handle = appHandle();
-    if (handle) void goToLink(handle.names, path, href, { at: a, open: (to) => handle.open(to.open), refuse });
+    if (handle) void goToLink(handle.names, path, href, { at: a, open: (to) => openLanding(handle, to), refuse });
   }
 
   // ---- the page ----------------------------------------------------------------------------------------------------------
@@ -591,7 +596,7 @@ export function createOfficeViewer(o: OfficeOptions): PaneViewer {
       refresh() {
         if (!o.text) return;
         try {
-          const src = rtfSourceOf(path, o.text());
+          const src = ownBytesOf(path, o.text());
           reading = readRtfOffice(src.bytes, { storeText: src.storeText });
           toBuffer = src.toBuffer ?? ((f: number) => f);
         } catch {

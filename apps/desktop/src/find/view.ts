@@ -641,6 +641,7 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
     if (top === null) return;
     const el = scroller();
     const delta = top - (viewTop() + readingLine(el.clientHeight));
+    pane.view.leaveEnd();
     el.scrollTop = el.scrollTop + delta;
     if (via === 'overlay') paintOverlay();
     else ensureWindow();
@@ -922,6 +923,7 @@ export function createFind(pane: Pane, deps: FindDeps): FindController {
       }
       input!.value = text;
       run({ keep: false });
+      if (opts?.focus === false) return;
       input!.focus({ preventScroll: true });
       input!.select();
     },

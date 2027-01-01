@@ -4,7 +4,7 @@
 // at launch without CodeMirror.
 
 import { fileTypeOf } from '@marxy/core/src/kind/registry.ts';
-import { isUntitled } from '../document/untitled.ts';
+import { readAsPath } from '../document/untitled.ts';
 
 /** The column the guide sits at when nothing says otherwise. */
 export const DEFAULT_GUIDE_COLUMN = 80;
@@ -30,8 +30,7 @@ export function resolveShowWhitespace(): boolean {
 
 /** Code, logs and terminal output (everything that is not prose) get the guide; Markdown and the text family do not. */
 export function defaultColumnGuideForPath(path: string): boolean {
-  if (isUntitled(path)) return false;
-  const kind = fileTypeOf(path)?.kind;
+  const kind = fileTypeOf(readAsPath(path))?.kind;
   return kind !== 'markdown' && kind !== 'text';
 }
 

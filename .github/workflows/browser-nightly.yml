@@ -18,9 +18,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: jdx/mise-action@v2
-        with:
-          cache: true
+      - uses: ./.github/actions/mise
       - run: pnpm install --frozen-lockfile
       # Chromium's headless shell too: long-run-open.test.mjs opens its files in both engines.
       - name: WebKit and Chromium for the browser tests

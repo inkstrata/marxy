@@ -3,8 +3,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { formatWindowTitle } from '../title.ts';
-import { openDocumentStore, openUntitledStore, type StoreIo } from './store.ts';
-import { createUntitledNamer, documentName, isUntitled } from './untitled.ts';
+import { openDocumentStore, openUntitledStore, parserOfPath, type StoreIo } from './store.ts';
+import { createUntitledNamer, documentName, isUntitled, readAsPath, versionOf } from './untitled.ts';
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -32,9 +32,23 @@ function recordingIo(disk?: { bytes: Uint8Array }): StoreIo & { writes: { path: 
 
 test('isUntitled matches the scratch shape and nothing a real file can be called', () => {
   for (const yes of ['untitled', 'untitled:2', 'untitled:3', 'untitled:10', 'untitled:42']) assert.equal(isUntitled(yes), true, yes);
-  for (const no of ['untitled:1', 'untitled:0', 'untitled:', 'untitled:02', 'Untitled', 'untitled.md', '/d/untitled', '/d/untitled:2', 'untitled:2:3', '', null, undefined]) {
+  for (const no of ['untitled:1', 'untitled:0', 'untitled:', 'untitled:02', 'Untitled', 'untitled.md', '/d/untitled', '/d/untitled:2', 'untitled:2:3', 'untitled:0/a.py', 'untitled/a.py', 'untitled:2/', 'untitled:2/d/a.py', '', null, undefined]) {
     assert.equal(isUntitled(no), false, String(no));
   }
+});
+
+test('the version of a file has its name: what it is called, read as and offered to be saved as', () => {
+  const namer = createUntitledNamer();
+  assert.deepEqual([namer.next('main.py'), namer.next(), namer.next('Makefile')], ['untitled:1/main.py', 'untitled:2', 'untitled:3/Makefile']);
+  assert.equal(isUntitled('untitled:1/main.py'), true);
+  assert.deepEqual(['untitled:1/main.py', 'untitled:2', 'untitled', '/d/main.py'].map(versionOf), ['main.py', null, null, null]);
+  assert.equal(documentName('untitled:1/main.py'), 'Your version of main.py');
+  // A backslash is an ordinary letter of a file's name on macOS and Linux.
+  assert.equal(isUntitled(createUntitledNamer().next('a\\b.py')), true);
+  assert.equal(documentName('untitled:1/a\\b.py'), 'Your version of a\\b.py');
+  assert.equal(parserOfPath('untitled:1/a\\b.py'), 'code');
+  assert.deepEqual(['untitled:1/main.py', 'untitled:3/Makefile', 'untitled:2', '/d/a.txt'].map((path) => parserOfPath(path)), ['code', 'code', 'markdown', parserOfPath('/d/a.txt')]);
+  assert.equal(readAsPath('untitled:2'), 'untitled.md');
 });
 
 test('a namer hands out untitled, untitled:2, untitled:3 and never one twice', () => {

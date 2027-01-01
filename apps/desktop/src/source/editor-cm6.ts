@@ -2,16 +2,17 @@
 
 import { encodeSourceText, langOf, type Buffer } from '@marxy/core';
 import { entryRefusal, isArchiveEntry } from '../document/entries.ts';
-import { isUntitled } from '../document/untitled.ts';
+import { readAsPath } from '../document/untitled.ts';
 import { notify, paneOf } from '../notices/index.ts';
 import { Compartment, EditorState, type Extension, Transaction } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { baseExtensions, clearHistory, editorDocConfig, isLargeSourceFile, sourceWraps, toggleLineNumbersInView, type SourceEditor, type SourceEditorOptions } from './editor.ts';
 import { createSourceFrame, type SourceFrame } from './frame.ts';
 import { onColourChoice } from '../render/colour-tier.ts';
+import { linesOfEditor } from './every-line.ts';
 import { attachLanguage, startColour } from './language.ts';
 import { resolveLineNumbers } from './line-numbers.ts';
-import { scrollSourceToByte } from './mode-switch.ts';
+import { scrollSourceTo } from './mode-switch.ts';
 import { readBack } from './stray-bytes.ts';
 import { recordTyping } from './typed.ts';
 
@@ -55,7 +56,7 @@ export async function createSourceEditor(
   const attach = (): void => {
     const mine = ++generation;
     // The registry's id for the file, so a theme's `[data-marxy-lang]` scope reaches Source as it reaches Read.
-    const lang = isUntitled(buffer.path) ? 'markdown' : langOf(buffer.path);
+    const lang = langOf(readAsPath(buffer.path));
     if (lang === undefined) delete view.dom.dataset.marxyLang;
     else view.dom.dataset.marxyLang = lang;
     void attachLanguage(view, buffer, () => !destroyed && mine === generation, compartments.languageCompartment, undefined, early);
@@ -77,6 +78,7 @@ export async function createSourceEditor(
 
   return {
     view,
+    lines: linesOfEditor(view, opts.parent),
     get buffer() {
       return buffer;
     },
@@ -92,8 +94,13 @@ export async function createSourceEditor(
       frame?.bind(next);
     },
     scrollToByte(byteOffset: number) {
-      scrollSourceToByte(buffer, view, byteOffset, readingLine());
+      scrollSourceTo(view, typing.posAt(byteOffset), readingLine());
     },
+    scrollToPos(pos: number) {
+      scrollSourceTo(view, pos, readingLine());
+    },
+    placeAt: typing.placeAt,
+    posAt: typing.posAt,
     docText() {
       return textNow();
     },

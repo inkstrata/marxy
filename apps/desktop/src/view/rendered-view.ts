@@ -25,14 +25,19 @@ import { wireArticle } from '../commands/document.ts';
 import type { DocumentSnapshot, DocumentStore, Transition } from '../document/store.ts';
 import { parserOfPath } from '../document/store.ts';
 import { documentName } from '../document/untitled.ts';
-import { currentPosition as positionOf, restoreScrollToPosition, type HeldPosition } from '../position/index.ts';
+import { currentPosition as positionOf, drawnDown, restoreScrollToPosition, type HeldPosition } from '../position/index.ts';
 import type { ScrollerGeometry } from '../position/position.ts';
 import type { TypedText } from '../drafts/patch.ts';
 import { renderRecord, spliceRendered, type RenderRecord } from '../render/incremental.ts';
 import { resolveImageRoot, stripNonLocalImages } from '../render/images.ts';
 import { createMountedSet, type MountedSet } from './mounted-set.ts';
 import { buildBlocks, buildBlocksByRange, nodeFor, type BlockList, type NodeMap } from '../render/post.ts';
-import { createReportMarks } from './report-marks.ts';
+import { createPageMarks } from './page-marks.ts';
+import { mountedBytes, topLevelOf } from './article-blocks.ts';
+import { createEndPin } from './end-pin.ts';
+import { writtenLineAt } from './written-line.ts';
+import type { NameMarks } from '../names/marks.ts';
+import { createPaperPlace } from './paper-place.ts';
 import { markArticleDirection } from '../render/direction.ts';
 import { installWideTables } from '../render/wide-tables.ts';
 import { DEFAULT_THRESHOLD, mountProgressively, parseInertInSlices, type ProgressiveMount } from '../render/progressive.ts';
@@ -51,11 +56,12 @@ import type { LaunchMeasure, RenderEvidence } from '../startup/measure.ts';
 import { landsInRead } from '../source/default-mode.ts';
 import type { TrustController } from '../trust/controller.ts';
 import type { PaneViewer } from '../viewers/types.ts';
+import { createDeferredPasses } from './deferred-passes.ts';
 import { createFoot, type Foot } from './foot.ts';
 import { joinRest, preparePart, type FirstPart, type Join, type JoinHost } from './first-screen.ts';
 import { openDocumentOf, sanitisedPage } from './made-page.ts';
 import { mapThroughTransition, removedBy } from './transition-place.ts';
-import type { MountedSourceEditor } from './source-mount.ts';
+import type { MountedSourceEditor, SourcePosition } from './source-mount.ts';
 import { isGlanceStore } from '../document/open-glance.ts';
 import { readOnlyRefusal } from '../document/entries.ts';
 
@@ -130,8 +136,9 @@ export interface RenderedViewDeps {
   keymap?(): Keymap;
   /** The right-click's owner: a derived page gives its menu there (a transcript's turns). */
   contextMenus?(): ContextMenus;
-  /** The names written in the page that lead somewhere are marked as they come near the screen (names/marks.ts). */
-  markNames?(article: HTMLElement, file: string): void;
+  /** The names written in the page that lead somewhere are marked as they come near the screen; `nearNames` is for a page that knows itself what is near. */
+  markNames?: NameMarks['mark'];
+  nearNames?: NameMarks['near'];
   /** The title, after a change settled or Source text was folded in. */
   refreshTitle?(): Promise<void>;
   /** The reader switched this view's document to `mode` (a key, a button, Jump to source): not an open's landing. */
@@ -148,7 +155,7 @@ export type SourceHarness = {
 };
 
 /** Where an open lands: a byte (a heading, a link), or a stored place, with how far down its block the reading line sat. */
-export type Landing = number | (Pick<ReadingPosition, 'byteOffset' | 'fraction'> & { readonly share?: true });
+export type Landing = number | (Pick<ReadingPosition, 'byteOffset' | 'fraction'> & Pick<HeldPosition, 'lead' | 'share'>);
 
 const byteOfLanding = (at: Landing): number => (typeof at === 'number' ? at : at.byteOffset);
 
@@ -188,9 +195,9 @@ export interface RenderedView {
   /** The page of the app's own the pane shows, or null. */
   viewer(): PaneViewer | null;
   /**
-   * An open of a document begins in this view: until the returned function is called a mode press is
-   * dropped, as is one already queued behind it. A press means the document the reader was looking at; the
-   * one opening is not that, and a toggle applied after it opened would undo the mode it opened in.
+   * An open of a document begins in this view: until the returned function is called, as the new page goes in, a mode
+   * press is dropped, as is one already queued behind it. A press means the document the reader was looking at; the one
+   * opening is not that, and a toggle applied after it opened would undo the mode it opened in.
    */
   beginOpen(): () => void;
   /** Starts loading Source's code for `path`, so an open that ends in Source does not wait for it after the file is read. */
@@ -211,17 +218,21 @@ export interface RenderedView {
   followEnd(): void;
   /** Where the reader is: the line on the reading line in Source, else the block position in this mode. */
   position(): ReadingPosition;
+  /** The same place, but as the reader last saw the page where a resize has just laid it out anew: for what closes the pane because of it. */
+  placeBeforeResize(): ReadingPosition;
   /** The reader's place while Source shows; null in Rendered or before the editor loaded. */
-  sourcePosition(): ReadingPosition | null;
+  sourcePosition(): SourcePosition | null;
   /** The block position for `path` in `mode` (this view's mode by default), from the block list. */
   blockPosition(path: string, mode?: 'rendered' | 'source'): ReadingPosition;
-  /** Mounts through `p` and puts it on the reading line. */
+  /** Lands on `p`, and Source opens there next. */
   restore(p: ReadingPosition): void;
   /**
    * Holds the block containing `at` at the reading line until the reader scrolls; a stored place is held at its
    * fraction of its block, as it was read.
    */
   landOn(at: Landing | undefined): void;
+  /** For what is about to scroll the page to a place itself (a match, an error's line): a held end does not take it back. */
+  leaveEnd(): void;
   /**
    * A landing was asked for since the shown document's open made its own: a link followed while the page was made or
    * while the open finished. A place the open still has to land on (the launch's stored one) gives way to it.
@@ -337,17 +348,6 @@ export const listStats: {
   onPass?: (article: HTMLElement, from: HTMLElement | undefined) => void;
 } = { built: 0 };
 
-/** The children of `article` holding `elements`, once each, in no particular order; none that left the page. */
-function topLevelOf(article: HTMLElement, elements: readonly Element[]): HTMLElement[] {
-  const found = new Set<HTMLElement>();
-  for (const el of elements) {
-    let block: Element | null = el;
-    while (block !== null && block.parentElement !== article) block = block.parentElement;
-    if (block instanceof HTMLElement && block.isConnected) found.add(block);
-  }
-  return [...found];
-}
-
 /**
  * The grid pass and the block list each read the whole article, so running them after every idle
  * batch of eight paragraphs made background typesetting quadratic in the document's length (a
@@ -358,26 +358,11 @@ function topLevelOf(article: HTMLElement, elements: readonly Element[]): HTMLEle
 const SNAP_INTERVAL_MS = 250;
 /** Blocks in a window of the whole-article grid pass made when a long document is wholly in. */
 const SLICE_BLOCKS = 128;
-/** How long after the reader's own input a scroll up is theirs, and how long after landing at the end the engine may move the page. */
-const PIN_INPUT_MS = 600;
-const PIN_SETTLE_MS = 3000;
 
 const ISLANDS = 'pre, table, img, .marxy-math-block, .marxy-math';
 
-/** The grid pass below a replaced block runs at once when at most this many blocks follow it, else at idle. */
-const SYNC_SNAP_BLOCKS = 300;
-
 /** What a launch with no document and no Commonplace piece shows. */
 const EMPTY_HINT = '<p class="marxy-empty">Open a markdown file: <code>marxy README.md</code></p>';
-
-/** The source bytes the article holds so far: the end of its last block with provenance. */
-function mountedBytes(doc: HTMLElement): number {
-  for (let el = doc.lastElementChild; el !== null; el = el.previousElementSibling) {
-    const end = el.getAttribute('data-marxy-e');
-    if (end !== null) return Number(end);
-  }
-  return 0;
-}
 
 /** Sanitised (or empty-state) HTML into the article. `view/` is in registry.innerHtmlAllowedIn. */
 function assignHtml(doc: HTMLElement, html: string): void {
@@ -447,10 +432,14 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     return Number.isFinite(offset) ? offset : 0;
   };
   let seenOffset = contentOffset();
+  let seenWidth = doc.clientWidth;
   const scrollListeners = new Set<() => void>();
   const noteScroll = (): void => {
+    if (paper.up()) return;
+    paper.at(scroller.scrollTop);
     seen = { scrollTop: scroller.scrollTop, clientHeight: scroller.clientHeight, scrollHeight: scroller.scrollHeight };
     seenOffset = contentOffset();
+    seenWidth = doc.clientWidth;
     // The table keeps the blocks around the reading line as the reader sees them now: a hold made after the page moves
     // (a resize, a pane opening, a new face) reads the place from them.
     mounted.look(seen.scrollTop > 0 ? seen.scrollTop - seenOffset + readingLine(seen.clientHeight) : null);
@@ -470,6 +459,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    */
   const placeNow = (path: string, mode: ReadingPosition['mode']): HeldPosition => {
     if (landsLater && path === openPathNow()) return awaited(path);
+    // On paper the scroller shows no place of the reader's: theirs is the last one asked for, or seen in the window.
+    if (paper.up()) return afterPaper?.path === path ? afterPaper : placeSeen(path);
     const offset = contentOffset();
     const near = scroller.scrollTop > 0 ? mounted.near(scroller.scrollTop - offset + readingLine(scroller.clientHeight)) : null;
     // At the top the place is the file's start, whatever the list says: it is not built for that.
@@ -481,12 +472,36 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * What a hold keeps when the layout has already changed under it: a width, a face, a pane opened or closed.
    */
   const placeSeen = (path: string): HeldPosition => currentPosition(seen, mounted.seen() ?? (seen.scrollTop > 0 ? blockList() : []), path, 'rendered');
-  /**
-   * Puts `p` back on the page as it stands now, from the blocks the geometry table finds around its byte (the block list
-   * where it has none: a reading, a derived view).
-   */
-  const putBack = (p: HeldPosition, offset?: number): void => restoreTo(mounted.nearByte(p.byteOffset) ?? blockList(), p, offset);
+  /** The blocks around `byte`: the geometry table's, else the block list (a reading, a derived view), else its line where the page names no blocks. */
+  const blocksNear = (byte: number): BlockList => {
+    const blocks = mounted.nearByte(byte) ?? blockList();
+    return blocks.length > 0 ? blocks : writtenLineAt(doc, byte);
+  };
+  /** Puts `p` back on the page as it stands now. */
+  const putBack = (p: HeldPosition, offset?: number): void => restoreTo(blocksNear(p.byteOffset), p, offset);
+  /** The place asked for while the page was on paper, put there once it is the window's again. */
+  let afterPaper: HeldPosition | null = null;
+  let setOnPaper = false;
+  const paper = createPaperPlace({
+    scroller: () => scroller,
+    back() {
+      const place = afterPaper;
+      afterPaper = null;
+      if (setOnPaper) {
+        // A page that came in while on paper (a reload) has lines broken to paper's width.
+        setOnPaper = false;
+        void relayoutKeepingReader('resize', place);
+        return;
+      }
+      if (place) {
+        mountThrough(place.byteOffset);
+        putBack(place);
+      } else if (end.held()) scroller.scrollTop = scroller.scrollHeight;
+    },
+    signal,
+  });
   const onScrollerScroll = (): void => {
+    if (paper.up()) return;
     // A scroll nobody here made (every restore notes its own, and the event finds nothing moved) is the
     // reader's or a script's, and releases whatever this view is holding the place with, as the reader's
     // input does: a hold put back after it would undo it (a scroll made just
@@ -494,53 +509,28 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     const own = scroller.scrollTop === seen.scrollTop;
     if (scroller !== document.documentElement && !own) releaseAnchor();
     noteScroll();
-    notePinned(own);
+    end.scrolled(own);
     for (const cb of [...scrollListeners]) cb();
   };
-  const distanceToEnd = (): number => scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
-  /**
-   * Whether this scroll is the reader at the end of the whole page, or away from it. A scroll up the reader did not
-   * make, soon after they landed at the end, is the engine's (laying out a piece that has just come near the screen can
-   * move the offset with the height unchanged): the end is put back. A scroll up after the reader's own input, or
-   * after the settling time, is theirs and ends the pin. A scroll this view made (`own`, a restore) never pins: one
-   * clamped on a page still short of its height would otherwise follow the end as the page grows (the relaunch fault).
-   */
-  const notePinned = (own: boolean): void => {
-    const top = scroller.scrollTop;
-    if (!own && top > 0 && distanceToEnd() <= 2 && viewMode === 'rendered' && (mount === null || mount.isComplete())) {
-      endPinned = true;
-      pinnedTop = top;
-      pinnedAt = performance.now();
-      return;
-    }
-    if (!endPinned || top >= pinnedTop - 1) return;
-    const now = performance.now();
-    // The reader's wheel is not listened for (a wheel listener makes WebKit repaint the whole page after every layout):
-    // a wheel or a key moves the page a little, and what the engine did moved it by more than three screens.
-    if (now - lastReaderInputAt < PIN_INPUT_MS || now - pinnedAt > PIN_SETTLE_MS || pinnedTop - top < scroller.clientHeight * 3) {
-      endPinned = false;
-      return;
-    }
-    scroller.scrollTop = scroller.scrollHeight;
-  };
-  /** Input that is the reader's, except the ones that take them to the end (those are what pins it). */
-  const onPinInput = (event: Event): void => {
-    if (event.type === 'keydown') {
-      const key = event as KeyboardEvent;
-      if (key.key === 'End' || (key.key === 'ArrowDown' && (key.metaKey || key.ctrlKey))) return;
-    }
-    if (isOwnInput(event)) lastReaderInputAt = performance.now();
-  };
-  const PIN_INPUT_TYPES = ['touchstart', 'pointerdown', 'mousedown', 'keydown'] as const;
-  for (const type of PIN_INPUT_TYPES) window.addEventListener(type, onPinInput, { capture: true, passive: true, signal });
+  const end = createEndPin({
+    scroller: () => scroller,
+    read: () => viewMode === 'rendered',
+    whole: () => mount === null || mount.isComplete(),
+    isOwnInput,
+    signal,
+  });
   /** WebKit fires the viewport's scroll at the Document, not at documentElement. */
   const scrollTarget = (el: HTMLElement): EventTarget => (el === document.documentElement ? document : el);
   scrollTarget(scroller).addEventListener('scroll', onScrollerScroll, { passive: true, signal });
 
   let restored: { readonly place: HeldPosition; readonly scroller: HTMLElement; readonly top: number } | null = null;
   /** Puts `p` on the reading line of this view's scroller, and notes where that left it. */
-  function restoreTo(blocks: BlockList, p: HeldPosition, offset: number = contentOffset()): void {
-    restoreScrollToPosition(scroller, blocks, p, offset);
+  function restoreTo(blocks: BlockList, p: HeldPosition, offset?: number): void {
+    if (paper.up()) {
+      afterPaper = p;
+      return;
+    }
+    restoreScrollToPosition(scroller, blocks, p, offset ?? contentOffset());
     noteScroll();
     restored = { place: p, scroller, top: scroller.scrollTop };
   }
@@ -591,22 +581,20 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * given back) re-wraps the lines and the engine clamps the offset, often to 0, with no script involved: the place is
    * put back from here. A scroll at another box than the one noted is that clamp, not the reader, and is not noted.
    */
-  let sourceKept: { readonly editor: MountedSourceEditor; box: string; byteOffset: number | null } | null = null;
+  let sourceKept: { readonly editor: MountedSourceEditor; box: string; pos: number | null } | null = null;
   let sourceKeeper: ResizeObserver | null = null;
   const sourceBox = (el: HTMLElement): string => `${el.clientWidth}x${el.clientHeight}`;
   function noteSourcePlace(): void {
     const kept = sourceKept;
-    const path = openPathNow();
-    if (!kept || kept.editor !== sourceEditor || viewMode !== 'source' || sourceHost.hidden || !path) return;
+    if (!kept || kept.editor !== sourceEditor || viewMode !== 'source' || sourceHost.hidden || !openPathNow()) return;
     const box = sourceBox(kept.editor.view.scrollDOM);
     if (box !== kept.box) return;
-    const place = sourcePosition(path);
-    kept.byteOffset = place && place.byteOffset > 0 ? place.byteOffset : null;
+    kept.pos = lineOnReadingLine()?.pos || null;
   }
   function keepSourcePlace(editor: MountedSourceEditor): void {
     sourceKeeper?.disconnect();
     const scrollDOM = editor.view.scrollDOM;
-    sourceKept = { editor, box: sourceBox(scrollDOM), byteOffset: null };
+    sourceKept = { editor, box: sourceBox(scrollDOM), pos: null };
     scrollDOM.addEventListener('scroll', noteSourcePlace, { passive: true });
     if (typeof ResizeObserver === 'undefined') return;
     sourceKeeper = new ResizeObserver(() => {
@@ -615,8 +603,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       const box = sourceBox(scrollDOM);
       if (box === kept.box) return;
       kept.box = box;
-      if (viewMode !== 'source' || sourceHost.hidden || scrollDOM.clientHeight === 0 || kept.byteOffset === null) return;
-      editor.scrollToByte(kept.byteOffset);
+      if (viewMode !== 'source' || sourceHost.hidden || scrollDOM.clientHeight === 0 || kept.pos === null) return;
+      editor.scrollToPos(kept.pos);
     });
     sourceKeeper.observe(scrollDOM);
   }
@@ -672,7 +660,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   let swapPlace: { path: string; version: number; exact: number; landed: ReadingPosition } | null = null;
   /** `sourceReadingPosition` (source/mode-switch.ts), loaded with the editor: CM6 stays on the lazy chunk. */
   let sourceReadingPositionIn:
-    | ((buffer: Buffer, view: never, readingLinePx: number) => { readonly byteOffset: number; readonly fraction: number })
+    | ((view: never, readingLinePx: number) => { readonly pos: number; readonly fraction: number })
     | null = null;
 
   /**
@@ -689,7 +677,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   const coming = (byte?: number): Promise<void> | null => join?.coming(byte) ?? null;
   /** The place `landsLater` waits for. */
   const awaited = (path: string): HeldPosition =>
-    heldPosition ?? { path, byteOffset: anchor ?? 0, fraction: anchorFraction, mode: 'rendered', ...(anchorShare ? { share: true as const } : {}) };
+    heldPosition ?? { path, byteOffset: anchor ?? 0, fraction: anchorFraction, mode: 'rendered', ...(anchorLead > 0 ? { lead: anchorLead } : {}), ...(anchorShare ? { share: true as const } : {}) };
 
   /**
    * The byte offset an open asked to land on. Every grid pass rebuilds the block list and the
@@ -703,6 +691,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * block's top, for every other landing (a heading, a link, an edit's mapped anchor).
    */
   let anchorFraction = 0;
+  /** How far above the anchor's block the reading line sat, in the margin before it: a place put back is held with it. */
+  let anchorLead = 0;
   /** The stored place's fraction is of the page's scroll range, not of a block (a page with no blocks). */
   let anchorShare = false;
   let anchorListening = false;
@@ -736,16 +726,6 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   let completePass: Promise<void> = Promise.resolve();
   /** A resize burst's relayout and the place it holds until the page is set again: `contentComplete` waits for it too. */
   let resizeSettled: Promise<void> = Promise.resolve();
-  /**
-   * True from a scroll that lands at the very end of a wholly mounted page until the reader scrolls up: the
-   * end then follows the page as pieces change height under it (they are split into lines and, being laid out only
-   * when near, take their real height as they arrive), so a jump to the end stays at the end.
-   */
-  let endPinned = false;
-  let pinnedTop = 0;
-  let pinnedAt = 0;
-  let lastReaderInputAt = Number.NEGATIVE_INFINITY;
-  let endObserver: ResizeObserver | null = null;
   let snapTimer = 0;
   let snapFrame = 0;
   /** The blocks whose own height changed since the last pass, for the next. */
@@ -794,9 +774,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   const openPathNow = (): string | null => store?.snapshot().path ?? null;
   const bufferNow = (): Buffer | null => store?.snapshot().buffer ?? null;
-  const afterRender = (): void => {
+  const afterRender = (added?: readonly HTMLElement[]): void => {
     markArticleDirection(doc, mount !== null && !reading && !derived && !plainText && !rowsView && !linesView);
-    deps.selection?.()?.afterRender();
+    deps.selection?.()?.afterRender(added);
   };
 
   /**
@@ -883,13 +863,15 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         rows,
         root,
         table,
+        names: (root, near) => deps.nearNames?.(root, openPathNow() ?? '', late.nearing(near)),
         scroller: () => scroller,
+        onPaper: paper.later,
         onDrawn: () => {
           if (!pageHidden()) refreshList(doc);
         },
         scrollTo: (top) => {
           releaseAnchor();
-          endPinned = false;
+          end.release();
           scroller.scrollTop = top;
           noteScroll();
         },
@@ -916,13 +898,15 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         lines,
         body,
         level,
+        names: (root, near) => deps.nearNames?.(root, openPathNow() ?? '', late.nearing(near)),
         scroller: () => scroller,
+        onPaper: paper.later,
         onDrawn: () => {
           if (!pageHidden()) refreshList(doc);
         },
         scrollTo: (top) => {
           releaseAnchor();
-          endPinned = false;
+          end.release();
           scroller.scrollTop = top;
           noteScroll();
         },
@@ -973,15 +957,20 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * scrolled (no `scrollTop` above 0) is at the top of the file, byte 0, as `positionAtScroll` reads it in
    * Rendered: a line under the reading line would put them below text written above.
    */
-  function sourcePosition(path: string): ReadingPosition | null {
-    const buffer = bufferNow();
-    if (viewMode !== 'source' || !sourceEditor || !buffer || !sourceReadingPositionIn) return null;
+  function lineOnReadingLine(): { readonly pos: number; readonly fraction: number } | null {
+    if (viewMode !== 'source' || !sourceEditor || !bufferNow() || !sourceReadingPositionIn) return null;
     // What scrolls in Source is the editor's own scroller in the frame (frame.css fixes the mount under the
     // head), else the window or the mount, depending on the page's rules: at the top only when none has moved.
     const atTop = scroller.scrollTop <= 0 && sourceHost.scrollTop <= 0 && sourceEditor.view.scrollDOM.scrollTop <= 0;
-    if (atTop) return { path, byteOffset: 0, fraction: 0, mode: 'source' };
-    const place = sourceReadingPositionIn(buffer, sourceEditor.view as never, readingLinePx());
-    return { path, byteOffset: place.byteOffset, fraction: place.fraction, mode: 'source' };
+    return atTop ? { pos: 0, fraction: 0 } : sourceReadingPositionIn(sourceEditor.view as never, readingLinePx());
+  }
+
+  /** That line in the bytes: a byte of the buffer the editor was given, whatever was typed over it since. */
+  function sourcePosition(path: string): SourcePosition | null {
+    const line = lineOnReadingLine();
+    if (!line) return null;
+    const { over, typed } = line.pos === 0 ? { over: 0, typed: 0 } : sourceEditor!.placeAt(line.pos);
+    return { path, byteOffset: over, typedOffset: typed, fraction: line.fraction, mode: 'source' };
   }
 
   /**
@@ -1068,7 +1057,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     sourceEntryPlace = null;
     const editor = await ensureSourceEditor();
     // The place a Source shown again had before is not put back over the one it is entered at.
-    if (sourceKept) sourceKept.byteOffset = null;
+    if (sourceKept) sourceKept.pos = null;
     plainText = false;
     setModeChrome('source');
     dropRetiredSource();
@@ -1266,12 +1255,11 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    */
   function focusSource(): void {
     const editor = sourceEditor;
-    const buffer = bufferNow();
-    if (!editor || !buffer || viewMode !== 'source') return;
+    if (!editor || !bufferNow() || viewMode !== 'source') return;
     const pane = doc.closest('section.marxy-pane');
     if (pane && !pane.hasAttribute('data-marxy-focus')) return;
     if (!caretKept) {
-      const at = utf16ToCmPos(buffer, editor.view.state as CmStateLike, byteToUtf16(buffer, lastReadingByteOffset));
+      const at = editor.posAt(lastReadingByteOffset);
       editor.view.dispatch({ selection: { anchor: at, head: at } });
     }
     editor.view.dom.querySelector<HTMLElement>('.cm-content')?.focus({ preventScroll: true });
@@ -1441,8 +1429,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   /** Who asked to hear that a post-pass changed the page's text (`onTextChange`). */
   const textListeners = new Set<() => void>();
 
-  function deferredStartupContext(file: string): DeferredStartupContext {
+  function deferredStartupContext(file: string, only: readonly HTMLElement[] | undefined): DeferredStartupContext {
     return {
+      only,
       shell,
       onTextChanged: () => {
         for (const cb of [...textListeners]) cb();
@@ -1452,7 +1441,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       rootFor: (path) => deps.rootFor(path),
       imageCtx: { shell, scopedRoots: deps.assetRoots },
       bytes: () => bufferNow()?.bytes ?? null,
-      markNames: deps.markNames,
+      markNames: (article, path) => deps.markNames?.(article, path, late),
       onLayoutChanged: (changed) => {
         if (changed && changed.length > 0) snapChanged(doc, changed);
         else if (doc.childElementCount > SLICE_BLOCKS && mount !== null) completePass = snapWhole(mount, doc);
@@ -1524,8 +1513,11 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     // keep the place by the scroller's top, not its reading line, which then ended on another block.
     // A landing asked for during the burst (an open at a place, a jump) is newer than the place read before it: it stands.
     if (anchor !== null) holdAnchor();
-    else if (reason === 'resize') await holdPosition({ ...pos, path, mode: 'rendered' });
-    else putBack({ ...pos, path, mode: 'rendered' });
+    else if (reason === 'resize') {
+      // So does a place given during it (this pane took over the document of a pane that closed).
+      const given = heldPosition !== null && heldPosition !== from && heldPosition !== resizeHold && heldPosition.path === path;
+      await holdPosition(given ? heldPosition! : { ...pos, path, mode: 'rendered' });
+    } else putBack({ ...pos, path, mode: 'rendered' });
   }
 
   /** A user theme was applied (theme/user-theme.ts): the typesetter sets every paragraph again. */
@@ -1551,7 +1543,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     putBack({ ...pos, path: openPath, mode: 'rendered' }, offset);
   }
 
-  const { entering, kindChanged } = createReportMarks(doc, kindNow, () => Boolean(shown) && !derived && !reading, () => { wideTables.measure(); return relayoutForTheme(); });
+  const { entering, kindChanged, late } = createPageMarks(doc, kindNow, () => Boolean(shown) && !derived && !reading, () => { wideTables.measure(); return relayoutForTheme(); });
 
   /**
    * Whether the page is behind Source. A hidden element keeps no computed style, so a grid pass over a hidden article
@@ -1562,18 +1554,21 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   function pageHidden(): boolean {
     return doc.hidden;
   }
+  /** Whether a grid pass waits: the page is behind Source, or on paper, whose layout is not the window's. */
+  const passWaits = (): boolean => pageHidden() || paper.later(passAfterPaper);
+  const passAfterPaper = (): void => scheduleSnap(doc);
 
   function snap(article: HTMLElement, from?: HTMLElement): void {
     cancelScheduledSnap();
     // The derived view is set by its own rules, not the grid pass: its block list is read, and the held place put back.
     if (derived) {
-      if (pageHidden()) return;
+      if (passWaits()) return;
       lastSnapAt = performance.now();
       if (shown) shown.blocks = derived.blocks();
       holdAnchor();
       return;
     }
-    if (pageHidden()) {
+    if (passWaits()) {
       changedBlocks = null;
       wholeGeneration += 1;
       return;
@@ -1594,7 +1589,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    * of every block of the article.
    */
   function snapChanged(article: HTMLElement, changed: readonly HTMLElement[]): void {
-    if (pageHidden()) return;
+    if (passWaits()) return;
     holdingScroll(() => snapBlocks(article, parseFloat(getComputedStyle(article).lineHeight), changed));
     refreshList(article);
     holdAnchor();
@@ -1614,16 +1609,16 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   /** The whole-article pass for a document that has just become whole, in windows when it is long. */
   async function snapWhole(current: ProgressiveMount, article: HTMLElement): Promise<void> {
     cancelScheduledSnap();
-    if (pageHidden()) return;
+    if (passWaits()) return;
     const generation = (wholeGeneration += 1);
     lastSnapAt = performance.now();
     await snapInSlices(article, parseFloat(getComputedStyle(article).lineHeight), {
       size: SLICE_BLOCKS,
       around: holdingScroll,
       yieldNow: yieldToEventLoop,
-      aborted: () => generation !== wholeGeneration || mount !== current || pageHidden(),
+      aborted: () => generation !== wholeGeneration || mount !== current || passWaits(),
     });
-    if (generation !== wholeGeneration || mount !== current || pageHidden()) return;
+    if (generation !== wholeGeneration || mount !== current || passWaits()) return;
     refreshList(article);
     holdAnchor();
   }
@@ -1631,6 +1626,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   function releaseAnchor(): void {
     anchor = null;
     anchorFraction = 0;
+    anchorLead = 0;
     anchorShare = false;
     heldPosition = null;
     landsLater = false;
@@ -1684,7 +1680,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   function blockContaining(open: OpenDocument, at: number): BlockList[number] | undefined {
     let before: BlockList[number] | undefined;
     let containing: BlockList[number] | undefined;
-    for (const block of mounted.nearByte(at) ?? (open === shown ? blockList() : open.blocks)) {
+    for (const block of open === shown ? blocksNear(at) : (mounted.nearByte(at) ?? open.blocks)) {
       if (block.start > at) break;
       before = block;
       const node = nodeFor(open.nodeMap, block.el);
@@ -1703,8 +1699,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     if (anchor === null) return;
     // A stored place names the block its fraction was read in, by the lookup `restoreTo` makes: not the innermost
     // block containing it, which can be another block starting at the same byte (a list and its first item).
-    if (anchorFraction > 0) {
-      putBack({ path: openPath, byteOffset: anchor, fraction: anchorFraction, mode: 'rendered', ...(anchorShare ? { share: true as const } : {}) });
+    if (anchorFraction > 0 || anchorLead > 0) {
+      putBack(awaited(openPath));
       return;
     }
     const block = blockContaining(shown, anchor);
@@ -1714,10 +1710,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     const code = anchor > block.start ? codeBlock(block.start) : null;
     let line = -1;
     if (code) while (line + 1 < code.starts.length && code.starts[line + 1]! <= anchor) line++;
-    putBack({
+    restoreTo([block], {
       path: openPath,
       byteOffset: block.start,
-      fraction: code && line > 0 ? codeLineFraction(code.code, line, code.starts.length) : 0,
+      fraction: !code ? drawnDown(block.el, nodeFor(shown.nodeMap, block.el), anchor, bufferNow(), scroller.clientHeight) : line > 0 ? codeLineFraction(code.code, line, code.starts.length) : 0,
       mode: 'rendered',
     });
     if (landedAt !== null && landedAt.path === openPath) landedAt.top = scroller.scrollTop;
@@ -1725,9 +1721,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   /**
    * Restores `position` on the page a re-render just made, and holds it there through the passes that
-   * follow: until the reader scrolls, or until the document is wholly in and wholly set.
+   * follow: until the reader scrolls, or until the document is wholly in and wholly set. `kept`: the page kept its blocks
+   * but those a change touched, whose grid passes are made as they come, so only one still asked for is run at the end.
    */
-  function holdPosition(position: HeldPosition): Promise<void> {
+  function holdPosition(position: HeldPosition, kept = false): Promise<void> {
     landsLater = coming(position.byteOffset) !== null;
     if (!landsLater) mountThrough(position.byteOffset);
     if (!shown) return Promise.resolve();
@@ -1745,7 +1742,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         if (set.done === done) break;
       }
       if (heldPosition !== position || mount !== current) return;
-      snap(doc);
+      if (!kept) snap(doc);
+      else if (snapTimer !== 0 || snapFrame !== 0) snapPending(doc);
+      else holdAnchor();
       heldPosition = null;
       if (anchor === null) stopListeningForReaderScroll();
     })();
@@ -1759,13 +1758,15 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     landsLater = coming(byte) !== null;
     if (!landsLater) mountThrough(byte);
     listenForReaderScroll();
-    // A landing is the newest place asked for: a place held from before it (the launch's, a resize's) gives way.
+    // A landing is the newest place asked for: a place held from before it (the launch's, a resize's, the end) gives way.
     releaseResizeHold();
     heldPosition = null;
-    anchor = (opts?.from ? (mounted.nearByte(byte) ?? blockList()).find((block) => block.start >= byte)?.start : undefined) ?? byte;
+    end.release();
+    anchor = (opts?.from ? blocksNear(byte).find((block) => block.start >= byte)?.start : undefined) ?? byte;
     const path = openPathNow();
     landedAt = typeof at === 'number' && path ? { path, byte, top: scroller.scrollTop } : null;
     anchorFraction = typeof at === 'number' || anchor !== byte ? 0 : at.fraction;
+    anchorLead = typeof at === 'number' || anchor !== byte ? 0 : (at.lead ?? 0);
     anchorShare = typeof at !== 'number' && anchor === byte && at.share === true;
     holdAnchor();
   }
@@ -1780,7 +1781,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
 
   /** Runs the pending snap now, over what it would have covered. */
   function snapPending(article: HTMLElement): void {
-    if (pageHidden()) {
+    if (passWaits()) {
       cancelScheduledSnap();
       changedBlocks = null;
       return;
@@ -1815,7 +1816,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   }
 
   function armSnap(article: HTMLElement): void {
-    if (snapTimer !== 0 || snapFrame !== 0 || pageHidden()) return;
+    if (snapTimer !== 0 || snapFrame !== 0 || passWaits()) return;
     const wait = Math.max(0, lastSnapAt + SNAP_INTERVAL_MS - performance.now());
     snapTimer = window.setTimeout(() => {
       snapTimer = 0;
@@ -1867,8 +1868,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     fontsLoaded = null;
     islandObserver?.disconnect();
     islandObserver = null;
-    endObserver?.disconnect();
-    endObserver = null;
+    end.unwatch();
   }
 
   function keepOnGrid(article: HTMLElement): void {
@@ -1900,6 +1900,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       settleResize = null;
     };
     resizeObserver = new ResizeObserver(() => {
+      // Paper's width is no resize: back in the window the page has the width it had.
+      if (paper.up()) return;
       // Hidden (Source mode) the article's blocks are not laid out: measuring now would zero every block position. The page
       // behind Source keeps its own box (skipped, not removed). Chromium and WebKit report a width it takes there only
       // once it shows, and the burst below re-breaks it then; an engine that reports it now would not report it again,
@@ -1945,6 +1947,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     });
     /** The burst's end: put the place back, or relayout and hold it until the page is set again. */
     async function afterBurst(): Promise<void> {
+      if (paper.up()) await new Promise<void>((resolve) => paper.later(resolve));
       // A pane scrolled during the burst, its scroll event not come yet (it waits for a frame, and this runs first):
       // released now, as that event would, so the relayout does not put back the place read before it.
       if (scroller !== document.documentElement && scroller.scrollTop !== seen.scrollTop) releaseAnchor();
@@ -1978,11 +1981,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     }
     resizeObserver.observe(article);
     // The page changes height under a reader who jumped to the end: the end stays where they put it.
-    endObserver = new ResizeObserver(() => {
-      if (!endPinned || article.hidden || viewMode !== 'rendered') return;
-      if (distanceToEnd() > 2) scroller.scrollTop = scroller.scrollHeight;
-    });
-    endObserver.observe(article);
+    end.watch(article);
   }
 
   /**
@@ -2179,7 +2178,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     if (landing !== null) {
       landOn(landing, { from: spanned });
     } else {
-      holdPosition({ ...position, path: snapshot.path });
+      holdPosition({ ...position, path: snapshot.path }, fell === null);
     }
     recordRepaint(t0, fell);
     settlePage(typesetting);
@@ -2250,18 +2249,13 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     // The blocks that came in join what the page watches and sets; the rest of them are as they were.
     watchIslands(doc, added);
     typeset?.adopt(added);
-    afterRender();
+    afterRender(added);
     trust.showNotices(removed, blockedImagesFrom(removed), { path: file, buffer: snapshot.buffer, pane: paneOf(doc) });
     refreshList(doc);
-    if (from !== null) {
-      // Under the change the grid is what it was, off by what the change added or removed. Near the end of the
-      // page that is a few blocks, set now; in the middle of a long one it is every block below, set at idle.
-      let below = 0;
-      for (let el = from.nextElementSibling; el !== null && below <= SYNC_SNAP_BLOCKS; el = el.nextElementSibling) below++;
-      if (below <= SYNC_SNAP_BLOCKS) snap(doc, from);
-      else scheduleSnap(doc, from);
-    }
-    deferAfterComplete(mount, file);
+    // The pass over the blocks that came in puts the one after them back on the grid, and everything under it with it:
+    // whole units are all it moves them by. `from` is that block when the change only took blocks away.
+    if (from !== null) snapChanged(doc, added.length > 0 ? added : [from]);
+    deferredPasses.ask(mount, file, added);
     return null;
   }
 
@@ -2510,15 +2504,22 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       onPlaceKept: noteScroll,
       // Every restore here notes where it put the scroller (`onScrollerScroll` tells its own scrolls the same way).
       ownScroll: () => scroller.scrollTop === seen.scrollTop,
-      hold: pageHidden,
+      hold: () => pageHidden() || paper.up(),
       // Where the engine has no idle callback, a chunk starts in the background lane's task, not a nested timer.
       scheduler: idleScheduler({ yieldTask: () => yieldToMain('background') }),
       // An open find holds Ranges placed from its walk of the text nodes; set in new nodes, those would leave the page.
       inPlace: () => article.ownerDocument.querySelector('.marxy-find') !== null,
+      beforeSet: (paragraphs) => {
+        if (paper.up()) setOnPaper = true;
+        late.before(paragraphs);
+      },
       onPass: (kind, set) => {
-        if (kind === 'background') scheduleSnap(article);
-        // A visible pass is announced only when lines moved, and names the paragraphs it set: the grid pass is over the
-        // blocks holding them, not every block of the article.
+        if (kind === 'background') {
+          if (set === undefined || derived) scheduleSnap(article);
+          else for (const block of topLevelOf(article, set)) scheduleChanged(article, block);
+        }
+        // A pass is announced only when lines moved, and names the paragraphs it set: the grid pass is over the blocks
+        // holding them, not every block of the article.
         else if (kind === 'visible' && set !== undefined && set.length > 0 && !derived) snapChanged(article, topLevelOf(article, set));
         else snap(article);
       },
@@ -2618,7 +2619,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
         mode: 'rendered',
       });
     }
-    deferAfterComplete(mounted, file);
+    deferredPasses.ask(mounted, file);
   }
 
   /**
@@ -2669,6 +2670,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       openSource: () => requestSwitchTo('source'),
       keymap: deps.keymap,
       contextMenus: deps.contextMenus,
+      names: (root, near) => deps.nearNames?.(root, path, near),
     });
     if (!pageHidden()) shown.blocks = derived.blocks();
   }
@@ -2739,7 +2741,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     mount?.cancel();
     join = null;
     cancelScheduledSnap();
-    endPinned = false;
+    end.release();
     // The repository root the images and links resolve against: asked once, never waited on.
     void resolveImageRoot(file, (path) => deps.rootFor(path));
     const t0 = performance.now();
@@ -2751,7 +2753,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       arriving,
       prepare: (parsed) => prepareParsed(parsed, file, page),
       entering,
-      hold: pageHidden,
+      hold: () => pageHidden() || paper.up(),
       onChunk: (added) => {
         if (mount !== current) return;
         chunks += 1;
@@ -2764,6 +2766,7 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       },
     });
     mount = current;
+    deferredPasses.pageSet();
     landsLater = false;
     mounted.attach(current);
     attachRows(current);
@@ -2807,17 +2810,8 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     return current.complete.then(() => (mount === current && current.isComplete() ? fn() : undefined));
   }
 
-  /** Images, KaTeX and highlighting for `file` (startup/idle-work.ts): the one place they are started. */
-  function deferredStartup(file: string): () => Promise<void> {
-    return () => runDeferredStartup(deferredStartupContext(file));
-  }
-
-  /** Each call supersedes the ones before it on the same mount: a reload during the first mount must not run the passes twice. */
-  let deferredGeneration = 0;
-  function deferAfterComplete(current: ProgressiveMount, file: string): void {
-    const generation = ++deferredGeneration;
-    void afterComplete(current, () => (generation === deferredGeneration ? whenIdle(deferredStartup(file)) : Promise.resolve()));
-  }
+  /** Images, KaTeX and highlighting (startup/idle-work.ts): the one place they are started. */
+  const deferredPasses = createDeferredPasses((file, only) => runDeferredStartup(deferredStartupContext(file, only)), afterComplete);
 
   /** A file that opened in Source has made no page, and Source is showing: nothing sets a page now. */
   function pageUnmade(): boolean {
@@ -3095,8 +3089,9 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
    */
   function rebindScroller(next: HTMLElement, given?: ReadingPosition): void {
     const path = openPathNow();
-    const before =
-      given ?? (shown && path && viewMode === 'rendered' ? placeSeen(path) : null);
+    // A place held is the reader's: the page may be off it while it is being set for a new width.
+    const held = heldPosition !== null && heldPosition.path === path ? heldPosition : null;
+    const before = given ?? held ?? (shown && path && viewMode === 'rendered' ? placeSeen(path) : null);
     if (next !== scroller) {
       scrollTarget(scroller).removeEventListener('scroll', onScrollerScroll);
       scroller = next;
@@ -3113,6 +3108,17 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
   function position(): ReadingPosition {
     const path = openPathNow() ?? '';
     return sourcePosition(path) ?? placeNow(path, viewMode);
+  }
+
+  function placeBeforeResize(): ReadingPosition {
+    const path = openPathNow() ?? '';
+    // Source keeps its own place over a new box (`keepSourcePlace`).
+    if (viewMode !== 'rendered' || !shown || path === '') return position();
+    // A place held (by the resize observer if it ran first, or while the page is still being set for the width before this
+    // one) or still to come is the reader's; else the page is as that observer will find it. A landing on the page is read
+    // from it as well: its anchor names the block, not how far down the block the line landed on stands.
+    if (heldPosition?.path === path || landsLater) return awaited(path);
+    return doc.clientWidth !== seenWidth ? exactly(placeSeen(path)) : position();
   }
 
   const view: RenderedView = {
@@ -3141,28 +3147,25 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
     expectReloadAt(p) {
       reloadAt = p;
     },
-    atEnd: () => viewMode === 'rendered' && !doc.hidden && (endPinned || ((mount === null || mount.isComplete()) && distanceToEnd() <= 2)),
+    atEnd: () => viewMode === 'rendered' && !doc.hidden && (end.held() || ((mount === null || mount.isComplete()) && (paper.up() ? seen.scrollHeight - seen.clientHeight - seen.scrollTop : end.distance()) <= 2)),
     followEnd() {
       if (viewMode !== 'rendered' || doc.hidden) return;
       releaseAnchor();
       scroller.scrollTop = scroller.scrollHeight;
       noteScroll();
-      endPinned = true;
-      pinnedTop = scroller.scrollTop;
-      pinnedAt = performance.now();
+      end.hold();
     },
     position,
+    placeBeforeResize,
     sourcePosition: () => sourcePosition(openPathNow() ?? ''),
     blockPosition: (path, mode = viewMode) => placeNow(path, mode),
     restore(p) {
       lastReadingByteOffset = p.byteOffset;
       lastReadingFraction = p.fraction;
-      if (coming(p.byteOffset)) return landOn(p);
-      mountThrough(p.byteOffset);
-      // From the blocks the geometry table finds around the byte, just mounted if they were not.
-      if (shown) restoreTo(mounted.nearByte(p.byteOffset) ?? blockList(), p);
+      landOn(p);
     },
     landOn,
+    leaveEnd: () => end.release(),
     landedSinceOpen: () => openGaveWay || landings !== landingsAtOpen,
     mountThrough,
     coming,
@@ -3232,7 +3235,10 @@ export function createRenderedView(host: ViewHost, deps: RenderedViewDeps): Rend
       // Once the whole document is in (at once under the threshold); later chunks do not hold the open
       // up, so the reader can switch mode or open another document while they are appended.
       const current = mount;
-      const deferred = deferredStartup(file);
+      const deferred = (): Promise<void> => {
+        deferredPasses.pageSet();
+        return deferredPasses.run(file);
+      };
       return async () => {
         if (!current || current.isComplete()) await deferred();
         else void afterComplete(current, () => whenIdle(deferred));

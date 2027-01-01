@@ -71,7 +71,8 @@ test('the palette offers a theme command for every bundled theme and Night and P
   ]);
   // Ink is in force in a fresh page (index.html inlines it for the first paint), so only it is hidden.
   assert.deepEqual(themes.filter((c) => c.when?.() === false).map((c) => c.id), ['view.theme-ink']);
-  assert.match(readFileSync(new URL('../src/commands/appearance.ts', import.meta.url), 'utf8'), /writeReaderKey/);
+  assert.match(readFileSync(new URL('../src/commands/appearance.ts', import.meta.url), 'utf8'), /remember\(ctx, 'theme'/);
+  assert.match(readFileSync(new URL('../src/commands/size-and-variant.ts', import.meta.url), 'utf8'), /writeReaderKey/);
 });
 
 test('Source builds its dark base theme from the page color-scheme, so Fjord under the light variant is dark', () => {

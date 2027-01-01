@@ -5,7 +5,7 @@
 // The layer follows the page: drawn again, once a frame, when blocks come in, change size or are set again, and only
 // while the marks are up.
 import type { SinceTracker } from './since.ts';
-import { elementsAt } from './elements.ts';
+import { elementsAt, footOf, goneAt } from './elements.ts';
 import type { DocumentStore } from '../document/store.ts';
 
 const LAYER = 'marxy-since-layer';
@@ -15,6 +15,8 @@ export const PLACES_MAX = 600;
 const BAR_PX = 36;
 const LINES_BAR_PX = 9;
 const EDGE_PX = 3;
+/** The rule of what was taken out is drawn this far above the part after it (frame.css), and as far below one it stands under. */
+const RULE_PX = 6.5;
 
 export interface SincePane {
   readonly host: HTMLElement;
@@ -65,15 +67,20 @@ export function followSinceMarks(pane: SincePane, since: SinceTracker): () => vo
     // Every box is read before any bar is written, so all of them cost one layout.
     const from = Math.max(0, Math.min(now.at - PLACES_MAX / 2, now.places.length - PLACES_MAX));
     for (const [k, place] of now.places.slice(from, from + PLACES_MAX).entries()) {
+      const at = from + k === now.at;
+      if (place.kind === 'removed') {
+        const gone = goneAt(article, place.start, bytes);
+        const box = gone?.part.getBoundingClientRect(); // scale: at most PLACES_MAX places, reads only
+        if (!gone || !box || box.height === 0) continue;
+        bars.push({ top: gone.under ? footOf(gone.part) + 2 * RULE_PX : box.top, height: 0, kind: 'removed', at });
+        continue;
+      }
       const found = elementsAt(article, place, bytes);
       if (found.length === 0) continue;
       const first = found[0]!.getBoundingClientRect(); // scale: at most PLACES_MAX places, reads only
       const last = found[found.length - 1]!.getBoundingClientRect(); // scale: as the line above
       if (first.height === 0 && last.height === 0) continue;
-      const at = from + k === now.at;
-      // At the end of the file nothing follows what was taken out: the tick stands under the last part.
-      const top = place.kind === 'removed' && place.start >= bytes.length ? last.bottom : first.top;
-      bars.push(place.kind === 'removed' ? { top, height: 0, kind: 'removed', at } : { top, height: last.bottom - top, kind: place.kind, at });
+      bars.push({ top: first.top, height: last.bottom - first.top, kind: place.kind, at });
     }
     const made = document.createDocumentFragment();
     for (const b of bars) {

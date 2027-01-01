@@ -66,6 +66,7 @@
     "allow-history-read",
     "allow-media-facts",
     "allow-media-envelope",
+    "allow-media-choose",
     "allow-decode-text",
     "allow-encode-text",
     "allow-encoding-readings",

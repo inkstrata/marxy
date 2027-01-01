@@ -27,6 +27,8 @@ export const FLOORS = [
   { fg: ['text', 'text-strong'], floor: 4.5, grounds: TEXT_GROUNDS },
   { fg: ['text-strong'], floor: 7, grounds: ['bg'] },
   { fg: ['text-secondary', 'text-faint'], floor: 4.5, grounds: ['bg', 'surface', 'code-bg', 'accent-wash', 'selection', 'find', 'find-current'] },
+  // A patch's changed words (`.marxy-diff-del-word`, `.marxy-diff-add-word` in base.css).
+  { fg: ['text', 'text-strong'], floor: 4.5, grounds: ['diff-del-word@code-bg', 'diff-add-word@code-bg'] },
   { fg: ['accent', 'link', 'accent-strong'], floor: 4.5, grounds: ['bg', 'surface', 'accent-wash'] },
   { fg: ['accent-fg'], floor: 4.5, grounds: ['accent', 'accent-strong'] },
   { fg: ['status-ok'], floor: 4.5, grounds: ['bg', 'surface', 'status-ok-wash'] },

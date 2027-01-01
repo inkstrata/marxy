@@ -530,6 +530,8 @@ export interface TranscriptDeriver {
   readonly lines: number;
   /** What the lines read so far say of the session itself: its models, its times, its tokens. */
   facts(): SessionFacts;
+  /** The folder the session was working in when the line holding byte `at` was written: the last one said by then. */
+  cwdAt(at: number): string | undefined;
   /** How many of the root's children are final: every one but the last until the file is read, then all. */
   readonly settled: number;
   /**
@@ -572,6 +574,8 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
   let nameless: number[] = [];
   let first = 0;
   const tally = createSessionTally();
+  /** Each folder the session says it is working in, from the line that first says it: a new one only when it moves. */
+  const folders: { readonly from: number; readonly cwd: string }[] = [];
   /** Takes the last line read out of the tally. */
   let uncount = (): void => undefined;
 
@@ -859,6 +863,8 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
       drop(lineSrc, '(not an object)', false);
       return;
     }
+    const cwd = str(b, field(b, value, 'cwd'));
+    if (cwd && cwd !== folders[folders.length - 1]?.cwd) folders.push({ from: start, cwd });
     const type = str(b, field(b, value, 'type'));
     const msg = field(b, value, 'message');
     const role = str(b, field(b, msg, 'role')) ?? str(b, field(b, value, 'role'));
@@ -913,6 +919,7 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
   const undo = (k: Before): void => {
     uncount();
     at = k.at;
+    if ((folders[folders.length - 1]?.from ?? -1) >= at) folders.pop();
     line = k.line;
     tree.from.length = k.from;
     tree.dropped.length = k.dropped;
@@ -994,6 +1001,16 @@ export function createTranscriptDeriver(bytes: Uint8Array, file: string): Transc
       return line;
     },
     facts: () => tally.facts(),
+    cwdAt(byte) {
+      let lo = 0;
+      let hi = folders.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (folders[mid]!.from <= byte) lo = mid + 1;
+        else hi = mid;
+      }
+      return folders[lo - 1]?.cwd;
+    },
     get settled() {
       return at >= n ? tree.children.length : Math.max(0, tree.children.length - 1);
     },

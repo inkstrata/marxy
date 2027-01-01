@@ -5,7 +5,7 @@
 import type { Buffer } from '@marxy/core';
 import type { Compartment, Extension } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
-import { isUntitled } from '../document/untitled.ts';
+import { readAsPath } from '../document/untitled.ts';
 import { fileTypeOf } from '@marxy/core/src/kind/registry.ts';
 import { LanguageSupport } from '@codemirror/language';
 import type { RunSessionOptions } from '@marxy/core/src/highlight/session.ts';
@@ -79,8 +79,7 @@ function colourReading(buffer: Pick<Buffer, 'path' | 'bytes'>): RunSessionOption
 
 /** What `path` is in Source: its Lezer package's id, and the language its runs are read in (Markdown's come with it). */
 function sourceLanguage(path: string): { cm?: string; lang?: string } {
-  if (isUntitled(path)) return { cm: 'markdown' };
-  const type = fileTypeOf(path);
+  const type = fileTypeOf(readAsPath(path));
   return { cm: type?.cm, lang: type?.cm === 'markdown' ? undefined : type?.lang };
 }
 

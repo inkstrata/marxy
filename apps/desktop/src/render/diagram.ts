@@ -4,6 +4,7 @@
 // to the block list, a click and a copy, and Its source shows the code again. A diagram the renderer cannot draw stays
 // code, with one line saying why.
 import { DIAGRAM_ID_MARK, peekDiagram, rememberDiagram } from './block-cache.ts';
+import { within } from './within.ts';
 
 const DONE = 'data-marxy-diagram';
 
@@ -36,9 +37,9 @@ function sourceButton(pre: HTMLElement): HTMLButtonElement {
   return b;
 }
 
-/** Draws every diagram part under `article` not yet drawn; `regrid` is called once when any was. */
-export async function applyDiagrams(article: HTMLElement, regrid: () => void): Promise<void> {
-  const pres = [...article.querySelectorAll<HTMLElement>(`pre[data-marxy-part="diagram"]:not([${DONE}])`)];
+/** Draws every diagram part under `article` (or in `roots` of it) not yet drawn; `regrid` is called once when any was. */
+export async function applyDiagrams(article: HTMLElement, regrid: () => void, roots: readonly HTMLElement[] = [article]): Promise<void> {
+  const pres = within(roots, `pre[data-marxy-part="diagram"]:not([${DONE}])`);
   if (pres.length === 0) return;
   const { render } = await import('./vendor/md-mermaid.js');
   const face = getComputedStyle(document.documentElement).getPropertyValue('--marxy-face-chrome').trim() || 'sans-serif';

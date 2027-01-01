@@ -36,7 +36,7 @@ test('a palette chunk that cannot be read is said in a notice, and the collectio
         palette: handle.palette,
         exposed: window.__marxyPalette ?? null,
         trees: typeof handle.trees?.stop,
-        watches: handle.shell.calls.filter((c) => c.method === 'watch').length,
+        watches: handle.shell.calls.filter((c) => c.method === 'watch' && !['/', '/looks'].includes(c.args[0])).length,
         text: document.querySelector('.marxy-article')?.textContent ?? '',
       };
     }, encoded);

@@ -17,6 +17,8 @@ import { fragmentIdCandidates, fragmentLanding, headingStartsById, lineFragment 
 import { byteOfLine, lineCount } from '../line/refs.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import { offsetThroughEdit } from '@marxy/core/src/position/restore.ts';
+import { drawnPlace, type DrawnPlace } from '@marxy/core/src/position/drawn.ts';
+import { drawnShare } from '../position/position.ts';
 import { readingPage } from '../parts/reading-parts.ts';
 import type { Shell } from '@marxy/shell-api';
 import type { AppShell } from '../app.ts';
@@ -30,7 +32,7 @@ import { readLink, type Names } from '../names/follow.ts';
 import { goToLink, goToName, type Opening } from '../names/go.ts';
 import { hasScheme } from '../names/link-target.ts';
 import { LEADS } from '../names/marks.ts';
-import { NAME } from '../names/written.ts';
+import { NAME, nameIn } from '../names/written.ts';
 import type { NodeMap } from '../render/post.ts';
 import {
   blockAt,
@@ -46,7 +48,7 @@ import {
   type SelectionState,
 } from './selection.ts';
 import { blockSpanning } from '../changes/part-edits.ts';
-import { cursorSelection, edgePart, extendHead, headingPart, intoPart, outPart, stepPart, type PartOk } from './cursor.ts';
+import { cursorSelection, edgePart, extendHead, headingPart, intoPart, outPart, parentBlock, stepPart, type PartOk } from './cursor.ts';
 import { applyInvisibleMarkers } from '../render/invisibles-dom.ts';
 import { depthHidden, dressDepths, exposeAt, standIn } from '../depths/dress.ts';
 import { mapRange, type Range } from '../depths/depth-maths.ts';
@@ -82,6 +84,11 @@ function isBlock(node: Node): node is Block {
 
 function elementForRange(article: HTMLElement, start: number, end: number): Element | null {
   return article.querySelector(`[data-marxy-s="${start}"][data-marxy-e="${end}"]`);
+}
+
+/** The link with this range: a paragraph that is one link has the same range on its own element, which comes first. */
+function linkForRange(article: HTMLElement, start: number, end: number): Element | null {
+  return article.querySelector(`a[data-marxy-s="${start}"][data-marxy-e="${end}"]`);
 }
 
 const PAINTED = ['marxy-selected', 'marxy-cursor', 'marxy-in-section'];
@@ -187,7 +194,10 @@ export interface RenderedSelection {
    * but `out` starts it on the first part at or below the reading line. False when it did not move.
    */
   cursorMove(move: CursorMove): boolean;
-  /** Puts the cursor on the innermost block at `byte` (after an edit moved its part there); false when it is not on the page. */
+  /**
+   * Puts the cursor on the innermost block drawn that holds `byte` (a hit gone to from the Line or Search, a part an edit
+   * moved), as `cursorMove` would; false when none on the page does.
+   */
   cursorAt(byte: number, length?: number): boolean;
   /** `cb` runs after each change of the selection, or of the pane it acts on. Returns the off switch. */
   onChange(cb: () => void): () => void;
@@ -198,11 +208,13 @@ export interface RenderedSelection {
    */
   selectAt(target: Element, opts: { readonly link: 'select' | 'follow' | 'go' }): Promise<void>;
   /**
-   * Select the innermost block whose `[data-marxy-s, data-marxy-e)` holds `byte` (a content-search hit).
+   * Select the innermost block whose `[data-marxy-s, data-marxy-e)` holds `byte` (a part just edited).
    * The caller has already mounted the page through `byte` (the open's `landOn`). Nothing is
    * selected when no mounted block holds the byte (a gap between blocks, or a byte past the end).
    */
   selectBlockAtByte(byte: number): void;
+  /** The focused pane's page brought to what the end of a followed link names: a line (`L68`) or a heading. */
+  land(fragment: string): void;
   /** One step back in the link history; true when it moved (the caller then has nothing left to do). */
   back(): boolean;
   /** Whether `back()` would move: the link history of the focused pane has a step before the page it is heading for. */
@@ -216,8 +228,11 @@ export interface RenderedSelection {
    * Mod+C pressed right after Mod+A, or on a busy page, would otherwise copy the selection made before it.
    */
   recordLive?(): void;
-  /** The first pane's page was set again: re-resolve the selection on it and mark it. */
-  afterRender(): void;
+  /**
+   * The first pane's page was set again: re-resolve the selection on it and mark it. `added`: the blocks a change put in,
+   * when the rest of the page is as it was; the marks are then put on those alone.
+   */
+  afterRender(added?: readonly HTMLElement[]): void;
   /**
    * Listens on another pane's article too: the selection acts on it once `focusArticle` names it.
    * Returns what takes it off again; a selection on it goes with it.
@@ -591,7 +606,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     const panes = panesNow();
     if (!path) return;
     const beside = panes !== undefined && splitRefusal(panes) === null;
-    await goToName(opts.names, path, el.textContent ?? '', { at: el, open: (to) => openLink(record, to, beside && to.open !== record.target.currentPath()) });
+    await goToName(opts.names, path, nameIn(el), { at: el, open: (to) => openLink(record, to, beside && to.open !== record.target.currentPath()) });
   };
 
   /** What a followed link came to, opened from `record`'s page: here, with Back to it, or beside. */
@@ -642,18 +657,21 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     const { article } = active.target;
     const sel = state.selection;
     const moved = carriedRange(sel, snap.buffer.bytes);
+    // A selected link is found again as the link, and anything else as the outer node of its range.
+    const link = sel.kind === 'node' && sel.node.type === 'link';
+    const carrierFor = link ? linkForRange : elementForRange;
     if (moved) {
-      const el = elementForRange(article, moved.start, moved.end);
-      const resolved = el ? resolve(el, snap.nodeMap)?.node : null;
+      const el = carrierFor(article, moved.start, moved.end);
+      const resolved = el ? resolve(el, snap.nodeMap, !link)?.node : null;
       const block = resolved ? null : blockAt(snap.ast, moved.start);
       const carrier = block ? elementForRange(article, block.src.start, block.src.end) : null;
       if (resolved && el) state = select(state, cursorSelection(snap.ast, resolved as Block, el));
       else if (block && carrier) state = select(state, cursorSelection(snap.ast, block, carrier));
       else state = select(state, { kind: 'none' });
     } else if (sel.kind === 'node') {
-      const el = elementForRange(article, sel.node.src.start, sel.node.src.end);
+      const el = carrierFor(article, sel.node.src.start, sel.node.src.end);
       if (el) {
-        const resolved = resolve(el, snap.nodeMap);
+        const resolved = resolve(el, snap.nodeMap, !link);
         if (resolved) state = select(state, { kind: 'node', node: resolved.node as Block | Inline, el });
         else state = select(state, { kind: 'none' });
       } else {
@@ -692,8 +710,8 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     const firstEl = elementForRange(article, sel.first.src.start, sel.first.src.end);
     const lastEl = elementForRange(article, sel.last.src.start, sel.last.src.end);
     if (!firstEl || !lastEl) return null;
-    const firstNode = resolve(firstEl, snap.nodeMap)?.node;
-    const lastNode = resolve(lastEl, snap.nodeMap)?.node;
+    const firstNode = resolve(firstEl, snap.nodeMap, true)?.node;
+    const lastNode = resolve(lastEl, snap.nodeMap, true)?.node;
     if (!firstNode || !lastNode || !isBlock(firstNode) || !isBlock(lastNode)) return null;
     if (firstNode.src.start > lastNode.src.start) return null;
     const { first, last } = runHull(snap.ast, firstNode, lastNode);
@@ -719,7 +737,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     const snap = opts.store()?.snapshot();
     if (!snap) return null;
     for (let carrier = raw.closest('[data-marxy-s]'); carrier; carrier = carrier.parentElement?.closest('[data-marxy-s]') ?? null) {
-      const resolved = resolve(carrier, snap.nodeMap);
+      const resolved = resolve(carrier, snap.nodeMap, true);
       if (resolved && isBlock(resolved.node)) return resolved.node;
     }
     return null;
@@ -753,7 +771,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       const start = Number(el.getAttribute('data-marxy-s'));
       const end = Number(el.getAttribute('data-marxy-e'));
       if (!(start <= byte && byte < end) || end - start >= bestSpan) continue;
-      const resolved = resolve(el, snap.nodeMap);
+      const resolved = resolve(el, snap.nodeMap, true);
       if (resolved && isBlock(resolved.node)) {
         best = el;
         bestSpan = end - start;
@@ -781,6 +799,9 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     if (!snap) return Promise.resolve();
     const record = active;
     const { article } = record.target;
+    // A session's turns and a big file's lines are no nodes of the page, and a name in one needs none to be followed.
+    const inRow = how.link === 'select' || !article.contains(raw) ? null : raw.closest(how.link === 'go' ? `[${NAME}]` : LEADS);
+    if (inRow !== null && inRow.closest(`${DERIVED}, [data-marxy-lines]`) !== null) return followName(inRow);
     // Its rows are lines, not nodes, and resolving one would parse the whole file.
     if (unparsedLines(article)) {
       selectNone();
@@ -813,7 +834,8 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     if (name !== null) return followName(name);
 
     // Inside a fenced part read as data, the part is what a click selects: its rows name bytes of the fence, not nodes.
-    const carrier = raw.closest('.marxy-part[data-marxy-s]') ?? raw.closest('[data-marxy-s]');
+    // Inside a link the link is, whole: words set as code, bold or a picture are how it looks, not a part of their own.
+    const carrier = raw.closest('.marxy-part[data-marxy-s]') ?? raw.closest('a[data-marxy-s]') ?? raw.closest('[data-marxy-s]');
     if (!carrier) {
       selectNone();
       return Promise.resolve();
@@ -857,7 +879,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       selectNone();
       return;
     }
-    if (raw.closest(DERIVED) !== null) return;
+    if (raw.closest(DERIVED) !== null && raw.closest(LEADS) === null) return;
     // Shift+click grows a block selection into a run of its siblings.
     if (ev.shiftKey && !ev.altKey && (state.selection.kind === 'node' || state.selection.kind === 'blocks') && active.target.article.contains(raw)) {
       extendTo(raw);
@@ -882,15 +904,16 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       if (state.selection.kind !== 'none') selectNone();
       return;
     }
-    // A click is no drag: nothing is recorded. Big Markdown read as lines has its rows' own ranges, and asking for its
-    // blocks would parse the whole file, which it is never until it is shown rendered.
+    // A click is no drag: nothing is recorded. A big file read as lines is one block, and its rows have their own ranges:
+    // asking for its blocks would parse the whole file, which big Markdown never is until it is shown rendered.
     if (domSel.rangeCount === 0 || domSel.isCollapsed) return;
     // Recorded again once the parse is in: until then it names the marked blocks alone.
     const here = coming();
     void here?.then(() => {
       if (state.selection.kind === 'text' && opts.store()?.snapshot() === snap) recordTextSelection();
     });
-    const blocks = here !== null || unparsedLines(article) ? [] : snap.ast.children.map((b) => b.src);
+    const lines = linesViewIn(article)?.lines;
+    const blocks = lines ? [{ file: snap.path, start: 0, end: lines.bytes.length }] : here !== null ? [] : snap.ast.children.map((b) => b.src);
     const drag = recordDrag(article, domSel, snap.buffer.path, blocks);
     if (!drag) return;
     state = select(state, { kind: 'text', ...drag, version: active.shownVersion ?? snap.version });
@@ -1031,7 +1054,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
   };
 
   /** `record`'s page was set again: re-resolve the selection on it if it is the focused one, and mark it. */
-  const afterRenderOf = (record: PaneRecord): void => {
+  const afterRenderOf = (record: PaneRecord, added?: readonly HTMLElement[]): void => {
     const { article } = record.target;
     const snap = record.target.store()?.snapshot();
     const focused = record === active;
@@ -1044,9 +1067,13 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       return;
     }
     record.shownVersion = snap.version;
-    // A drag names bytes of the page it was made on: a page set from other bytes drops it.
-    if (focused && state.selection.kind === 'text' && state.selection.version !== snap.version) {
+    // A drag names bytes of the page it was made on: a page set from other bytes drops it. Select all names none: while
+    // its highlight stands on the same file's page (a log that grew), it is still the reader's selection.
+    const drag = focused && state.selection.kind === 'text' ? state.selection : null;
+    if (drag && drag.version !== snap.version) {
       state = select(state, { kind: 'none' });
+      if (drag.all && record.shownPath === snap.path) recordTextSelection();
+      if (state.selection.kind === 'text' && !state.selection.all) state = select(state, { kind: 'none' });
     }
     // Another document: nothing selected in the last one names anything in this one.
     if (record.shownPath !== null && record.shownPath !== snap.path) {
@@ -1055,8 +1082,10 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     }
     record.shownPath = snap.path;
     if (focused) reresolve();
-    applyInvisibleMarkers(article);
-    applyLinkDestinations(article);
+    for (const root of added ?? [article]) {
+      applyInvisibleMarkers(root);
+      applyLinkDestinations(root);
+    }
     dressDepths(record.target);
   };
 
@@ -1106,8 +1135,12 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
   const REVEAL_FOOT = 64;
   const REVEAL_TOP = 8;
 
-  /** Scrolls `el` into the visible part of its pane only as far as it must: nothing when it is all in view already. */
-  const reveal = (el: Element): void => {
+  /**
+   * Scrolls `el` into the visible part of its pane only as far as it must: nothing when it is all in view already. `to`:
+   * the place in `el` that is gone to. A part taller than the room left is shown at that place, and left as it is
+   * when the place is in view already (Find has put its match there).
+   */
+  const reveal = (el: Element, to?: DrawnPlace): void => {
     const scroller = scrollerOf(active);
     const box = scrollBox(scroller);
     const slot = appHandle()?.panes().panes.find((pane) => pane.article === active.target.article)?.slot ?? 0;
@@ -1116,13 +1149,18 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     const bottom = Math.min(box.bottom, window.innerHeight) - REVEAL_FOOT;
     const at = standIn(el);
     const r = (at.closest('pre') ?? at).getBoundingClientRect();
+    if (to && r.height > bottom - top) {
+      const place = r.top + drawnShare(at.closest('pre') ?? at, to) * r.height;
+      if (place < top || place > bottom) scroller.scrollTop += place - (top + bottom) / 2;
+      return;
+    }
     // A part taller than the room left is shown from its top.
     const delta = r.top < top ? r.top - top : r.bottom > bottom ? Math.min(r.bottom - bottom, r.top - top) : 0;
     if (delta !== 0) scroller.scrollTop += delta;
   };
 
-  /** Puts the cursor on `block`; with `anchor`, the run from it to `block`. False when `block` is not on the page. */
-  const setCursor = (doc: Document, block: Block, anchor?: Block): boolean => {
+  /** Puts the cursor on `block`, for the place `to` in it when given; with `anchor`, the run from it to `block`. False when `block` is not on the page. */
+  const setCursor = (doc: Document, block: Block, anchor?: Block, to?: DrawnPlace): boolean => {
     const el = carrierOf(block);
     if (!el) return false;
     // A goto (the Line, Outline, Search) may land in a fold, only-this or a lens: open it first, as a fragment landing does.
@@ -1140,7 +1178,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       state = select(state, cursorSelection(doc, block, el));
       paint();
     }
-    reveal(el);
+    reveal(el, to);
     return true;
   };
 
@@ -1263,6 +1301,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       const doc = treeNow();
       if (doc) move(parentOf(doc, state.selection));
     },
+    land: (fragment) => landFragment(active, fragment),
     cursorReady() {
       if (!opts.store()) return false;
       const { article } = active.target;
@@ -1281,11 +1320,14 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
         });
         return controller.cursorReady();
       }
-      const doc = store?.snapshot().ast;
-      const block = doc ? (length === undefined ? null : blockSpanning(doc, byte, length)) ?? blockAt(doc, byte) : null;
-      if (!doc || !block || !controller.cursorReady()) return false;
+      const now = store?.snapshot();
+      const doc = now?.ast;
+      let block = doc ? (length === undefined ? null : blockSpanning(doc, byte, length)) ?? blockAt(doc, byte) : null;
+      if (!now || !doc || !block || !controller.cursorReady()) return false;
       active.target.mountThrough(block.src.start);
-      return setCursor(doc, block);
+      // A tight list's item is drawn without the paragraph the parser gives it: what holds the block takes the cursor for it.
+      while (block && !carrierOf(block)) block = parentBlock(doc, block);
+      return block !== null && setCursor(doc, block, undefined, byte > block.src.start ? drawnPlace(block, byte, now.buffer.bytes) : undefined);
     },
     onChange(cb) {
       changeListeners.add(cb);
@@ -1329,7 +1371,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       if (!snap) return;
       const carrier = blockCarrierAt(byte);
       if (carrier === null) return;
-      const resolved = resolve(carrier, snap.nodeMap);
+      const resolved = resolve(carrier, snap.nodeMap, true);
       if (!resolved || !isBlock(resolved.node)) return;
       active.lastClickTarget = carrier;
       state = select(state, { kind: 'node', node: resolved.node, el: carrier });
@@ -1342,8 +1384,8 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       // Only a change its `selectionchange` has not reached yet: a mouse drag was recorded at its pointer-up.
       if (keyedSinceChange || liveEnds().some((end, i) => end !== seenEnds[i])) onSelectionChange();
     },
-    afterRender() {
-      afterRenderOf(owner);
+    afterRender(added) {
+      afterRenderOf(owner, added);
     },
     attach(target) {
       if (records.has(target.article)) return () => {};
@@ -1372,7 +1414,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       record.facade ??= {
         ...controller,
         runtime: () => runtimeOf(record),
-        afterRender: () => afterRenderOf(record),
+        afterRender: (added) => afterRenderOf(record, added),
         clear() {
           if (record === active) controller.clear();
         },

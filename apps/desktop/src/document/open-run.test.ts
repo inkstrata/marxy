@@ -3,87 +3,14 @@
 // test/context-menus-files.test.mjs.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { OpenPathDeps } from './open.ts';
+import { openPane as pane } from '../../test/support/open-path.ts';
+import type { OpenPath } from './open.ts';
 import { openRun } from './open-run.ts';
-import type { DocumentStore } from './store.ts';
-
-// What the modules behind the open path ask of a page as they load, and all that this one's opens ask of it.
-Object.assign(globalThis, { requestAnimationFrame: () => 0, document: { documentElement: {}, title: '' } });
-const { createOpenPath } = await import('./open.ts');
-
-type Moment = 'markOpened' | 'readFile' | 'show' | 'typeset' | 'startUserTheme' | 'watch' | 'setTitle';
-
-/** One pane's open path. `at` hears each step of an open, with the file it is for; `shown` lists the files drawn, in order. */
-function pane(at: (moment: Moment, file: string) => void) {
-  const shown: string[] = [];
-  let store: DocumentStore | null = null;
-  let running = '';
-  const region = { children: [], replaceChildren: () => undefined };
-  const host = { querySelector: () => region, getAttribute: () => null, setAttribute: () => undefined, removeAttribute: () => undefined };
-  const article = { closest: () => host };
-  let chain: Promise<unknown> = Promise.resolve();
-  const view = {
-    host: { article },
-    mode: 'rendered',
-    serially: <T>(fn: () => Promise<T>): Promise<T> => {
-      const run = chain.then(fn, fn);
-      chain = run.catch(() => undefined);
-      return run;
-    },
-    beginOpen: () => () => undefined,
-    viewer: () => null,
-    coming: () => null,
-    document: () => store,
-    clear: () => void (store = null),
-    show: async (next: DocumentStore, o: { onMounted(): void }) => {
-      store = next;
-      running = next.snapshot().path;
-      shown.push(running);
-      o.onMounted();
-      at('show', running);
-    },
-    typeset: async () => at('typeset', running),
-    deferredWork: () => null,
-    showRenderedChrome: () => undefined,
-    warmSource: () => undefined,
-    sourceDoc: () => null,
-    sourceHasUnfoldedEdits: () => false,
-  };
-  const deps = {
-    shell: {
-      can: { ownFolder: false },
-      mark: async () => undefined,
-      markOpened: async (file: string) => at('markOpened', file),
-      stat: async () => ({ size: 4, mtimeMs: 1 }),
-      readFile: async (file: string) => {
-        at('readFile', file);
-        return new TextEncoder().encode('# A\n');
-      },
-      setTitle: async () => at('setTitle', running),
-    },
-    view,
-    viewsOver: () => [],
-    watches: {
-      watch: async () => {
-        at('watch', running);
-        return { live: () => true, catchUp: async () => undefined };
-      },
-      of: () => null,
-    },
-    persistence: { flushReading: async () => undefined, trackOpen: () => undefined, storedFor: () => null },
-    index: { ensureFor: async () => undefined, rootFor: () => null },
-    trust: {},
-    config: { applyOnce: async () => undefined, startUserTheme: async () => at('startUserTheme', running), offerThemeDocument: async () => undefined },
-    selection: () => null,
-    pieces: null,
-  } as unknown as OpenPathDeps;
-  return { path: createOpenPath(deps), shown };
-}
 
 const FILES = ['/r/b.md', '/r/c.md', '/r/a.md'];
 
 /** The run as Open all makes it: one open awaited before the next; `between` runs once the first has ended. */
-async function openAll(path: ReturnType<typeof createOpenPath>, between?: () => void): Promise<void> {
+async function openAll(path: OpenPath, between?: () => void): Promise<void> {
   const run = openRun();
   for (const file of FILES) {
     await path.open(file, { run });

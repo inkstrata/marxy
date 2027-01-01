@@ -4,7 +4,7 @@ import type { AppShell } from '../app-types.ts';
 import { fileEnvOf } from '../files/env-of.ts';
 import { dismiss, notify } from '../notices/index.ts';
 import { appHandle } from './app-handle.ts';
-import { notHere } from './not-here.ts';
+import { notHere } from '../notices/not-here.ts';
 
 /** An address in a notice: its start, for one longer than a line. */
 const shown = (href: string): string => (href.length > 80 ? `${href.slice(0, 79)}…` : href);

@@ -2,7 +2,7 @@
 // shell answers with (src-tauri/src/history) and the words for what it says. Nothing here runs git; the shell does, and
 // only with three fixed reads in an environment built from nothing (docs/desktop-shell.md, "History").
 import { textOfClosedBytes, type EncodingShell } from '../document/encoding.ts';
-import { notHere } from '../commands/not-here.ts';
+import { notHere } from '../notices/not-here.ts';
 import { whenWords, sizeWords } from '../left/versions-model.ts';
 
 export interface HistoryCommit {

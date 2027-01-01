@@ -3,7 +3,7 @@
 import type { AppHandle } from '../app-types.ts';
 import { notify } from '../notices/index.ts';
 import { appHandle } from './app-handle.ts';
-import { notHere } from './not-here.ts';
+import { notHere } from '../notices/not-here.ts';
 import type { Command } from './registry.ts';
 
 /** Opens config.toml in Source; says so when there is no file yet (changing a setting creates it). */

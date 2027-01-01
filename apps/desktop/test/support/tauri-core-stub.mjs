@@ -10,7 +10,7 @@ export const fs = new Map();
  * `invoked` records every other command's name and arguments; `search_content` answers with
  * `hooks.search(args)` (a promise, so a test can hold the scan open).
  */
-export const hooks = { readError: null, invoked: [], search: null, watchRoot: null, unwatchRoot: null, afterWrite: null, args: [], pendingOpens: null };
+export const hooks = { readError: null, invoked: [], search: null, watchRoot: null, unwatchRoot: null, afterWrite: null, args: [], pendingOpens: null, configPaths: null };
 export const convertFileSrc = (p) => p;
 /** The webview's fingerprint in hex: the length (8 bytes, big-endian) then the SHA-256. */
 const expectation = (bytes) => {
@@ -31,6 +31,7 @@ export const invoke = async (cmd, args, opts) => {
     return bytes.slice(0, args.maxBytes).buffer;
   }
   if (cmd === 'args') return hooks.args;
+  if (cmd === 'config_paths') return hooks.configPaths;
   if (cmd === 'listen_event') return listenEvent(args);
   if (cmd === 'unlisten_event') return unlistenEvent(args);
   // `hooks.pendingOpens()` answers the queue (a promise, so a test can hold the drain open); nothing queued otherwise.
@@ -65,8 +66,8 @@ export const invoke = async (cmd, args, opts) => {
   }
   if (cmd === 'watch_root' || cmd === 'unwatch_root') {
     hooks.invoked.push({ cmd, args });
-    // `watchRoot(args)` answers `{ key, id? }` and may emit on `fs-watch` before it does, as a thread would.
-    if (cmd === 'watch_root') return { id: 1, ...(hooks.watchRoot ? await hooks.watchRoot(args) : { key: args.root }) };
+    // `watchRoot(args)` answers `{ key, folder?, id? }` and may emit on `fs-watch` before it does, as a thread would.
+    if (cmd === 'watch_root') return { id: 1, folder: args.root, ...(hooks.watchRoot ? await hooks.watchRoot(args) : { key: args.root }) };
     // `hooks.unwatchRoot(args)` may reject, as the shell does for a watch it no longer holds.
     if (hooks.unwatchRoot) return hooks.unwatchRoot(args);
     return;

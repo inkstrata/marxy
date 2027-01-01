@@ -272,6 +272,7 @@ test('rename keeps history: an unsaved edit followed to the new name can still b
   await page.evaluate(async (text) => {
     const sh = window.__handle.shell;
     await sh.writeFileAtomic('/d/moved.md', new TextEncoder().encode(text));
+    sh.remove('/d/t.md');
     sh.emit([{ kind: 'renamed', path: '/d/t.md', to: '/d/moved.md' }]);
   }, ORIGINAL);
   await page.waitForFunction(() => window.__handle.currentPath() === '/d/moved.md');

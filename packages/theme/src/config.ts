@@ -203,8 +203,25 @@ export const VERSION_COPIES: readonly number[] = [5, 20, 100];
 export const CHROME_SIZE_MIN = 11;
 export const CHROME_SIZE_MAX = 26;
 
-function clamp(n: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, n));
+/** The text size's range in px, and the measure's in characters. */
+export const SIZE_MIN = 15;
+export const SIZE_MAX = 50;
+export const MEASURE_MIN = 45;
+export const MEASURE_MAX = 80;
+
+/** `n` held to its key's range, with a word when that changes it. */
+function inRange(key: string, n: number, min: number, max: number, unit: string, warnings: string[]): number {
+  const held = Math.min(max, Math.max(min, n));
+  if (held !== n) warnings.push(`${key} ${n} is outside ${min}–${max} ${unit}; using ${held}`);
+  return held;
+}
+
+/** The same for a key that takes whole numbers. */
+function whole(key: string, n: number, min: number, max: number, unit: string, warnings: string[]): number {
+  const held = inRange(key, n, min, max, unit, warnings);
+  const round = Math.round(held);
+  if (round !== held) warnings.push(`${key} ${n} is not a whole number; using ${round}`);
+  return round;
 }
 
 const UNPARSEABLE = 'config.toml could not be parsed; using defaults';
@@ -226,21 +243,19 @@ export function parseConfig(bytes: Uint8Array, ctx: { readonly home?: string } =
   const unknownKeys = Object.keys(raw).filter((k) => !KNOWN.has(k));
   let theme: string | null = DEFAULTS.theme;
   if (typeof raw.theme === 'string') theme = raw.theme;
+  else if (raw.theme !== undefined) warnings.push('theme was invalid; using ink');
 
   let variant: Config['variant'] = DEFAULTS.variant;
   if (raw.variant === 'light' || raw.variant === 'dark' || raw.variant === 'auto') variant = raw.variant;
   else if (raw.variant !== undefined) warnings.push('variant was invalid; using dark');
 
   let size = DEFAULTS.size;
-  if (typeof raw.size === 'number' && Number.isFinite(raw.size)) size = clamp(Math.round(raw.size), 15, 50);
+  if (typeof raw.size === 'number' && Number.isFinite(raw.size)) size = whole('size', raw.size, SIZE_MIN, SIZE_MAX, 'px', warnings);
   else if (raw.size !== undefined) warnings.push('size was invalid; using 20');
 
   let chromeSize: number | null = DEFAULTS.chromeSize;
   if (typeof raw.chrome_size === 'number' && Number.isFinite(raw.chrome_size)) {
-    chromeSize = clamp(raw.chrome_size, CHROME_SIZE_MIN, CHROME_SIZE_MAX);
-    if (chromeSize !== raw.chrome_size) {
-      warnings.push(`chrome_size ${raw.chrome_size} is outside ${CHROME_SIZE_MIN}–${CHROME_SIZE_MAX} px; using ${chromeSize}`);
-    }
+    chromeSize = inRange('chrome_size', raw.chrome_size, CHROME_SIZE_MIN, CHROME_SIZE_MAX, 'px', warnings);
   } else if (raw.chrome_size !== undefined) {
     warnings.push(`chrome_size ${String(raw.chrome_size)} was invalid; using the theme's chrome size`);
   }
@@ -256,7 +271,7 @@ export function parseConfig(bytes: Uint8Array, ctx: { readonly home?: string } =
   let measure = DEFAULTS.measure;
   let measureSet = false;
   if (typeof raw.measure === 'number' && Number.isFinite(raw.measure)) {
-    measure = clamp(Math.round(raw.measure), 45, 80);
+    measure = whole('measure', raw.measure, MEASURE_MIN, MEASURE_MAX, 'characters', warnings);
     measureSet = true;
   } else if (raw.measure !== undefined) warnings.push('measure was invalid; using 66');
 

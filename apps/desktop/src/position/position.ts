@@ -1,6 +1,6 @@
 // DOM reading position: current() and restore() over the block list.
 
-import type { ReadingPosition } from '@marxy/core';
+import { drawnPlace, type Buffer, type DrawnPlace, type Node, type ReadingPosition } from '@marxy/core';
 import {
   blockIndexAtReadingLine,
   blockPositionAtScroll,
@@ -79,4 +79,40 @@ export function restoreScrollToPosition(
   const top = scrollTopForPosition(blocks, position.byteOffset, position.fraction, scroller.clientHeight) + offset;
   // The line sat `lead` px above the block, in the margin before it: it goes back there.
   scroller.scrollTop = top - (position.lead ?? 0);
+}
+
+/**
+ * How far down `el`, 0 to 1, the line that shows `place` is. The page's text can hold a little more than its block's (a
+ * button, a drawn formula), so the word at the place is looked for on both sides of where its share comes to.
+ */
+export function drawnShare(el: Element, place: DrawnPlace): number {
+  const box = el.getBoundingClientRect();
+  const all = el.textContent ?? '';
+  let left = Math.min(all.length - 1, Math.floor(place.share * all.length));
+  if (place.word !== '') {
+    const back = all.lastIndexOf(place.word, left);
+    const on = all.indexOf(place.word, left);
+    if (back >= 0 || on >= 0) left = on < 0 || (back >= 0 && left - back < on - left) ? back : on;
+  }
+  const text = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let node = text.nextNode() as Text | null;
+  while (node && left >= node.length) {
+    left -= node.length;
+    node = text.nextNode() as Text | null;
+  }
+  if (!node || box.height === 0) return place.share;
+  const at = el.ownerDocument.createRange();
+  at.setStart(node, left);
+  at.setEnd(node, node.length);
+  const line = at.getClientRects()[0];
+  return line ? Math.min(1, Math.max(0, (line.top + line.height / 2 - box.top) / box.height)) : place.share;
+}
+
+/**
+ * How far down `el`, 0 to 1, an open at `byte` of its block `node` lands. A block that fits in `room` is landed on by its
+ * start; in a taller one that would leave the place out of view, so it is the line the place is drawn in.
+ */
+export function drawnDown(el: Element, node: Node | undefined, byte: number, buffer: Buffer | null, room: number): number {
+  if (!node || !buffer || byte <= node.src.start || byte >= node.src.end || el.getBoundingClientRect().height <= room) return 0;
+  return drawnShare(el, drawnPlace(node, byte, buffer.bytes));
 }

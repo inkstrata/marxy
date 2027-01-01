@@ -390,6 +390,12 @@ export function headEncoding(head: Uint8Array, cut: boolean): string | null {
   return at < 0 || (cut && at >= head.length - 3) ? 'utf-8' : '8-bit';
 }
 
+/** Whether a byte order mark says the text is UTF-16 or UTF-32, whose NULs would else call it binary. */
+export const isWideText = (head: Uint8Array): boolean => {
+  const bom = bomOf(head);
+  return bom !== null && bom.label !== 'utf-8';
+};
+
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
 
 /** `bytes` read as text with the reader's `chosen` label, else as `sniff` finds them: Rust's `decode`. */

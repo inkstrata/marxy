@@ -34,6 +34,23 @@ export const baseName = (path: string): string => {
 };
 
 /**
+ * The group of each checkout that holds one of `entries`, by its folder. An entry's root may be a folder held inside the
+ * checkout, and the checkout may have no other.
+ */
+export function checkoutGroups(
+  entries: Iterable<{ readonly path: string; readonly root: string }>,
+  checkoutOf: (path: string) => { readonly group: string; readonly checkout: string } | undefined,
+): Map<string, string> {
+  const groups = new Map<string, string>();
+  for (const entry of entries) {
+    if (groups.has(entry.root)) continue;
+    const at = checkoutOf(entry.path);
+    if (at !== undefined) groups.set(at.checkout, at.group);
+  }
+  return groups;
+}
+
+/**
  * The roots split into repositories (one row per group) and folders, each in the order the roots were given.
  * `groupOf(root)` is the group of the root's own checkout, or undefined when the root is not itself a checkout.
  */

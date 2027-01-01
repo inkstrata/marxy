@@ -97,7 +97,7 @@ test('"Read this file as" collapses to one row that opens its own list', () => {
 test('the Line shows no chord off a Mac that only a Mac has', () => {
   const next = commands().find((c) => c.id === 'tab.next')!;
   const comment = commands().find((c) => c.id === 'source.toggle-comment')!;
-  assert.equal(shownChord(next, false), undefined);
+  assert.equal(keyLabel(shownChord(next, false)!, false), 'g t', 'the page keys it also has');
   assert.equal(shownChord(comment, false), undefined);
   assert.equal(keyLabel(shownChord(next, true)!, true), '⌃⇥');
 });
@@ -157,6 +157,13 @@ test('chordMatches: on a Mac, Control with a letter is not the bare key and not 
   assert.equal(chordMatches(key('k', { meta: true, ctrl: true }), 'Mod+K', true), false, 'Control+Command+K is not Mod+K');
   assert.equal(chordMatches(key('[', { ctrl: true }), 'Ctrl+[', true), true, 'the literal Control chord still matches');
   assert.equal(chordMatches(key('+', { ctrl: true }), 'Plus', true), false, 'Control with + is not Plus');
+  // + is Shift+= on a US keyboard, a key of its own on others and on the number pad.
+  for (const shift of [true, false]) {
+    assert.equal(chordMatches(key('+', { ctrl: true, shift }), 'Mod+Plus', false), true);
+    assert.equal(chordMatches(key('+', { meta: true, shift }), 'Mod+Plus', true), true);
+    assert.equal(chordMatches(key('+', { shift }), 'Mod+Plus', false), false);
+    assert.equal(chordMatches(key('+', { ctrl: true, alt: true, shift }), 'Mod+Plus', false), false);
+  }
   // Off a Mac, Ctrl is Mod: unchanged.
   assert.equal(chordMatches(key('k', { ctrl: true }), 'Mod+K', false), true, 'Ctrl+K off a Mac');
   assert.equal(chordMatches(key('d', { ctrl: true }), 'd', false), false, 'Ctrl+D off a Mac is not d');
@@ -171,6 +178,10 @@ test('sequenceFor: the first key is a prefix while its command holds; the second
   assert.equal(sequenceFor(key('G', { shift: true }), [first], ctx, null, true), null, 'G is not g');
   assert.equal(sequenceFor(key('g'), [cmd('off', 'Off', 'selection', { key: 'g g', when: () => false })], ctx, null, true), null);
   assert.equal(keyLabel('g g', true), 'g g');
+  assert.deepEqual([keyLabel('g Shift+T', true), keyLabel('g Shift+T', false), keyLabel('g t', false), keyLabel('g ]', false)], ['g T', 'g T', 'g t', 'g ]']);
+  // Its last key alone is another key: `t` is not `g T`.
+  const last = cmd('last', 'The tab before', 'view', { key: 'g Shift+T' });
+  for (const k of ['t', 'T']) assert.equal(commandForKey(key(k, { shift: k === 'T' }), [last], ctx, { inEditable: false, mac: true, pageKeys: true }), undefined);
 });
 
 // ---- the two choices are commands, present only while a changed file waits for one ----

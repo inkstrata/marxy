@@ -3,14 +3,15 @@
 // Pure.
 import { compileQuery } from '../find/query.ts';
 
-/** `40` or `40-52` (spaces around the dash allowed); null for anything else. Lines are 1-based. */
+/** `40` or `40-52` (spaces around the dash allowed; written either way round); null for anything else. Lines are 1-based. */
 export function lineQuery(q: string): { readonly from: number; readonly to: number | null } | null {
   const m = /^(\d+)(?:\s*[-–]\s*(\d+))?$/.exec(q.trim());
   if (!m) return null;
-  const from = Number(m[1]);
-  const to = m[2] === undefined ? null : Number(m[2]);
+  const one = Number(m[1]);
+  const other = m[2] === undefined ? one : Number(m[2]);
+  const from = Math.min(one, other);
   if (from < 1) return null;
-  return { from, to: to !== null && to > from ? to : null };
+  return { from, to: other === one ? null : Math.max(one, other) };
 }
 
 /** A find query compiled: `/re/flags` as a regular expression, else literal text, exact case when it holds a capital. */

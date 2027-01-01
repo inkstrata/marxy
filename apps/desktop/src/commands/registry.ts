@@ -4,7 +4,7 @@ import type { Shell, ShellNeed } from '@marxy/shell-api';
 import type { Selection } from '../selection/selection.ts';
 import type { DocumentStore } from '../document/store.ts';
 import { attachDocumentEdits } from './edits.ts';
-import { notHere } from './not-here.ts';
+import { notHere } from '../notices/not-here.ts';
 import { apply } from '../selection/apply.ts';
 import type { NoticeKind } from '../notices/index.ts';
 

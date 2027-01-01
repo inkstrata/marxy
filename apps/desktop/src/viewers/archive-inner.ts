@@ -2,6 +2,7 @@
 // goes in, `h` comes out, and an inner part's address is the entry's with its own after it.
 import type { ArchiveNode } from '@marxy/core/src/viewer/archive.ts';
 import type { ArchiveEntry } from '@marxy/shell-api';
+import { unitAt } from '../line/go.ts';
 import type { PartUnit } from './types.ts';
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -17,6 +18,8 @@ export interface InnerSource {
 export interface InnerParts {
   /** The preview's parts as `owner`'s children (null: the top level, a lone gzip's one file). */
   spliced(owner: PartUnit | null, ownerId: string): readonly PartUnit[];
+  /** The innermost of the preview's parts that holds line `line` of `owner`'s file; null when none does. */
+  onLine(owner: PartUnit | null, ownerId: string, line: number): PartUnit | null;
   /** The entry's unit an inner part is held by, or the unit itself. */
   entryUnitOf(u: PartUnit): PartUnit | null;
   markInner(head: PartUnit | null, run: readonly PartUnit[]): void;
@@ -68,6 +71,13 @@ export function createInnerParts(src: InnerSource): InnerParts {
     return spliceFor.top;
   }
 
+  function onLine(owner: PartUnit | null, ownerId: string, line: number): PartUnit | null {
+    if (spliced(owner, ownerId).length === 0) return null;
+    // Looked for in the entry's own parts: their addresses are their lines, before the entry's path is put in front.
+    const own = unitAt({ top: () => src.shown()?.parts() ?? [] }, null, line);
+    return own === null ? null : (inner.get(`${ownerId}>${own.id}`) ?? null);
+  }
+
   function entryUnitOf(u: PartUnit): PartUnit | null {
     let at: PartUnit | null = u;
     while (at && inner.has(at.id)) at = innerUp.get(at.id) ?? null;
@@ -90,6 +100,7 @@ export function createInnerParts(src: InnerSource): InnerParts {
 
   return {
     spliced,
+    onLine,
     entryUnitOf,
     markInner,
     has: (id) => inner.has(id),

@@ -6,7 +6,7 @@ import { basename, dirname, relativePath } from '@marxy/core/src/index-model/pat
 import type { ShellCan, ShellNeed } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import type { AppContext, Command } from '../commands/registry.ts';
-import { notHere } from '../commands/not-here.ts';
+import { notHere } from '../notices/not-here.ts';
 import type { OpenRun } from '../document/open-run.ts';
 import type { NoticeKind } from '../notices/index.ts';
 

@@ -37,8 +37,11 @@ export interface CloseGuardHost {
 
 /** Stores with unsaved changes held outside the panes: the left section's staged files, which name themselves (left/held.ts). */
 let heldOutside: () => readonly DocumentStore[] = () => [];
-export function holdOutsidePanes(stores: () => readonly DocumentStore[]): void {
+/** Saves one of them, saying why when it does not; false when it is not saved. */
+let saveOutside: (store: DocumentStore) => Promise<boolean> = async () => false;
+export function holdOutsidePanes(stores: () => readonly DocumentStore[], save: (store: DocumentStore) => Promise<boolean>): void {
   heldOutside = stores;
+  saveOutside = save;
 }
 
 /** An unsaved document the guard asks about, and the pane its notice goes in. */
@@ -68,6 +71,8 @@ interface Prompt {
   readonly proceed: () => void | Promise<void>;
   /** Runs when the reader does not go on: Dismiss, a save that did not happen, or the notice going. */
   readonly stop?: () => void;
+  /** Something newer was asked for: typed in while the save ran, the document is not asked about again for this one. */
+  readonly passed?: () => boolean;
   /** Runs on the discard answer, before `proceed`. */
   readonly discarded?: () => void | Promise<void>;
 }
@@ -151,13 +156,8 @@ function unsavedOf(host: CloseGuardHost): DirtyDocument[] {
       let result: SaveResult = 'unchanged';
       for (const s of unseen) {
         if (!s.snapshot().dirty) continue;
-        const r = await s.save();
-        if (r.result === 'failed') {
-          // No pane shows it to say so: the reader is told why, and the window stays open (left/held.ts words it the same).
-          const why = r.error instanceof Error ? r.error.message : String(r.error);
-          notify({ kind: 'error', text: `${documentName(s.snapshot().path) || 'a document'} could not be saved · ${why}` });
-          return 'failed';
-        }
+        // Not saved, for a reason said or by the reader's own answer: the window stays open.
+        if (!(await saveOutside(s))) return 'failed';
         result = 'saved';
       }
       return result;
@@ -278,16 +278,17 @@ async function askNext(host: CloseGuardHost, current: Walk): Promise<void> {
  * changes. Returns true when it has taken over — a notice in that pane, naming its document, offers save,
  * discard or dismiss, and `proceed` runs only on save or discard — and false when nothing would be lost
  * (nothing unsaved, or another pane still shows the document) and the caller opens straight away. `stop`, when given,
- * runs if the reader dismisses the question, the save fails, or the notice goes unanswered; never after `proceed`.
+ * runs if the reader dismisses the question, the save fails, or the notice goes unanswered; never after `proceed`. `passed`
+ * says that the open is no longer the newest: its question is not put up again over the newer one's.
  */
-export function confirmLeaveDocument(view: object, proceed: () => void | Promise<void>, stop?: () => void): boolean {
+export function confirmLeaveDocument(view: object, proceed: () => void | Promise<void>, stop?: () => void, passed?: () => boolean): boolean {
   const host = installed;
   if (!host) return false;
   const panes = host.panes();
   const pane = panes.find((p) => p.view === view);
   const doc = pane ? lostByLeaving(pane, panes) : null;
   if (!doc) return false;
-  showPrompt({ kind: 'open', doc, saveLabel: 'Save and open', discardLabel: 'Open without saving', proceed, stop });
+  showPrompt({ kind: 'open', doc, saveLabel: 'Save and open', discardLabel: 'Open without saving', proceed, stop, passed });
   return true;
 }
 
@@ -414,9 +415,11 @@ function showPrompt(prompt: Prompt): void {
               return;
             }
             // The reader kept editing while the save ran: what they see is not what reached disk, and going on
-            // would drop it. Ask again.
-            if (doc.isDirty()) showPrompt(prompt);
-            else {
+            // would drop it. Ask again, but not for an open since asked past: the newer one has asked, or was answered.
+            if (doc.isDirty()) {
+              if (prompt.passed?.()) prompt.stop?.();
+              else showPrompt(prompt);
+            } else {
               // Local versions: the copies queued for this document finish (at most a moment) before the window goes on.
               await flushVersions();
               await prompt.proceed();

@@ -30,7 +30,7 @@ import {
   BLOCK_ELEMENTS, CLOBBERING_IDENTIFIER_NAMES, DEFAULT_POLICY, FOREIGN_ROOTS, RAW_TEXT_ELEMENTS, REMOTE_IMAGE_ATTR,
   RENDERER_CLASSES_WITHOUT_PROVENANCE, VOID_ELEMENTS, type AttributeRule, type ElementRule, type Policy, type ProvenanceNames,
 } from './policy.ts';
-import { sanitizeUrl } from './urls.ts';
+import { sanitizeHref, sanitizeUrl } from './urls.ts';
 import { own } from '../util/text.ts';
 import { budget } from '../util/budget.ts';
 
@@ -399,7 +399,7 @@ function attributeValue(
     case 'text':
       return ` ${key}="${escapeAttributeKeepingReferences(raw ?? '')}"`;
     case 'url': {
-      const decision = sanitizeUrl(raw ?? '', rule.context, policy);
+      const decision = element === 'a' && key === 'href' ? sanitizeHref(raw ?? '', policy) : sanitizeUrl(raw ?? '', rule.context, policy);
       if (decision.allowed) return ` ${key}="${escapeAttribute(decision.value)}"`;
       const parsed = decision.resolved ?? (decision.absolute ? decision.value : undefined);
       const url = parsed ?? decision.value;

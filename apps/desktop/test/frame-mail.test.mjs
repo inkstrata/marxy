@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test as nodeTest } from 'node:test';
 import { idle, skip, withApp } from './support/kit.mjs';
-import { cardText, cardsOf, rowOf, showCardPanel } from './support/frame.mjs';
+import { cardText, cardsOf, howText, rowOf, showCardPanel } from './support/frame.mjs';
 
 const test = (name, fn) => nodeTest(name, { skip, timeout: 120_000 }, fn);
 
@@ -246,12 +246,92 @@ test('attachments are file cards, and one opens into memory in a tab of its own:
   });
 });
 
+test('a text attachment opens in the charset its part names, not in one guessed from its bytes', async () => {
+  // "Прилив в девять" in KOI8-R, whose few bytes read as well in other encodings; a UTF-16 one with no byte order mark.
+  const koi = Buffer.from([0xf0, 0xd2, 0xc9, 0xcc, 0xc9, 0xd7, 0x20, 0xd7, 0x20, 0xc4, 0xc5, 0xd7, 0xd1, 0xd4, 0xd8, 0x0a]);
+  const part = (name, charset, body) => [
+    '--b', `Content-Type: text/plain; charset=${charset}; name="${name}"`, `Content-Disposition: attachment; filename="${name}"`, 'Content-Transfer-Encoding: base64', '', body.toString('base64'), '',
+  ].join('\r\n');
+  const LETTER = '/r/mail/charsets.eml';
+  const letter = ['From: a@harbour.example', 'To: b@harbour.example', 'Subject: Charsets', 'MIME-Version: 1.0', 'Content-Type: multipart/mixed; boundary=b', '', '--b', 'Content-Type: text/plain', '', 'See attached.', '', ''].join('\r\n')
+    + part('koi.txt', 'KOI8-R', koi) + part('bare.txt', 'utf-16le', Buffer.from('High water at nine.\n', 'utf16le')) 
+    + part('wrong.txt', 'iso-8859-1', Buffer.from('café — naïve\n')) + '--b--\r\n';
+  await withApp({ files: { ...FILES, [LETTER]: letter }, open: [LETTER] }, async (page) => {
+    for (const [name, words, enc] of [['koi.txt', 'Прилив в девять', 'KOI8-R'], ['bare.txt', 'High water at nine.', 'UTF-16 LE']]) {
+      await page.click(`.marxy-mail-card[data-marxy-attach="${name}"]`);
+      await page.waitForFunction((n) => (window.__marxyHandle.panes().panes[0].path() ?? '').endsWith(`/${n}`), name);
+      await page.waitForFunction((w) => document.querySelector('.marxy-article')?.textContent.includes(w), words);
+      assert.match(await howText(page), new RegExp(`${enc} · named by the message`));
+      await open(page, LETTER);
+      await page.waitForSelector('.marxy-mail-card');
+    }
+    // UTF-8 under a wrong name: its bytes say what it is.
+    await page.click('.marxy-mail-card[data-marxy-attach="wrong.txt"]');
+    await page.waitForFunction(() => document.querySelector('.marxy-article')?.textContent.includes('café — naïve'));
+  });
+});
+
 test('a message with no extension is found from its headers, and said as a guess', async () => {
   await withApp({ files: FILES, open: ['/r/mail/saved-message'] }, async (page) => {
     await page.waitForSelector('.marxy-mail-text');
     assert.equal(await page.textContent('.marxy-mail-subject'), 'Re: Gauge readings at Lock Gate');
     await page.waitForFunction(() => document.querySelector('[data-marxy-head="0"] .marxy-guess')?.textContent === 'mail · guessed');
     assert.match(await cardText(page, 'reading'), /guessed from its headers; the name did not say/);
+  });
+});
+
+test('a message that is not UTF-8: each part in the charset it names, the rest in the one Marxy finds; Source lands where a part lies, and Export gives the file\u2019s bytes', async () => {
+  // As a program that writes no encoded words sends it: Latin-1 in the headers and the body, KOI8-R in the HTML. Fewer
+  // than eight letters above ASCII, where the browser's stand-in for the detector would call accents Cyrillic.
+  const eml = Buffer.concat([
+    Buffer.from(
+      'From: Ren\u00e9e <renee@harbour.example> (Bureau)\r\nTo: lab@reader.example (Lab, reading)\r\nSubject: Caf\u00e9\r\nContent-Type: multipart/alternative; boundary=b\r\n\r\n' +
+        '--b\r\nContent-Type: text/plain; charset=iso-8859-1\r\nContent-Transfer-Encoding: 8bit\r\n\r\nLa r\u00e9union est \u00e0 midi.\r\n\r\n> Une ligne cit\u00e9e\r\n' +
+        '--b\r\nContent-Type: text/html\r\n\r\n<meta charset="koi8-r"><h1>',
+      'latin1',
+    ),
+    Buffer.from([0xc4, 0xc1]),
+    Buffer.from('</h1>\r\n--b--\r\n'),
+  ]);
+  const path = '/r/mail/latin.eml';
+  const wide = Buffer.from('\uFEFFSubject: Tide\r\nFrom: lab@reader.example\r\n\r\nHigh water at noon.\r\n', 'utf16le');
+  await withApp({ files: { ...FILES, [path]: eml, '/r/mail/words.eml': 'just words, not a message', '/r/mail/wide.eml': wide }, open: [path] }, async (page) => {
+    await frameReady(page);
+    assert.equal(await page.evaluate(() => document.querySelector('iframe.marxy-sandbox').contentDocument.querySelector('h1').textContent), 'да');
+    assert.equal(await page.textContent('.marxy-mail-subject'), 'Café');
+    assert.equal(await page.innerText('.marxy-mail-who'), 'From\nRenée renee@harbour.example\nTo\nLab, reading lab@reader.example');
+    await page.click('.marxy-mail-bar [role="radio"]:has-text("Text")');
+    await page.waitForSelector('.marxy-mail-text');
+    assert.deepEqual(await page.$$eval('.marxy-mail-line', (ps) => ps.map((p) => p.textContent.trim())), ['La réunion est à midi.', '', 'Une ligne citée']);
+    const seen = await page.evaluate(async () => {
+      const content = window.__marxyHandle.panes().focused.content;
+      const v = content.viewer();
+      const text = content.store().snapshot().buffer.bytes;
+      const from = (at) => new TextDecoder().decode(text.subarray(at, at + 40)).split('\r\n')[0];
+      const at = [];
+      const walk = (units) => {
+        for (const u of units) {
+          if (u.at !== undefined) at.push([u.label, from(u.at)]);
+          if (u.children) walk(u.children);
+        }
+      };
+      walk(v.parts('rendered').top());
+      return { at, whole: [...(await v.exports('rendered')[0].build()).bytes] };
+    });
+    assert.deepEqual(seen.at, [
+      ['headers', 'From: Renée <renee@harbour.example> (Bu'],
+      ['body text', 'Content-Type: text/plain; charset=iso-88'],
+      ['paragraph', 'La réunion est à midi.'],
+      ['quote', '> Une ligne citée'],
+    ]);
+    assert.deepEqual(seen.whole, [...eml], 'every byte');
+    // Text with no header at all is shown, not an empty letter.
+    await open(page, '/r/mail/words.eml');
+    await page.waitForFunction(() => document.querySelector('.marxy-mail-line')?.textContent === 'just words, not a message');
+    // One in UTF-16 is read from its text; what Export gives is still the file.
+    await open(page, '/r/mail/wide.eml');
+    await page.waitForFunction(() => document.querySelector('.marxy-mail-subject')?.textContent === 'Tide');
+    assert.deepEqual(await page.evaluate(async () => [...(await window.__marxyHandle.panes().focused.content.viewer().exports('rendered')[0].build()).bytes]), [...wide]);
   });
 });
 

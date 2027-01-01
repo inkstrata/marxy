@@ -3,7 +3,7 @@
 // file under the document's folder or repository; never another machine (`//host/share`, `\\host\share`, however it is
 // encoded), a drive, a scheme or a NUL. A share would be reached the moment its name is looked up, and Windows offers the
 // reader's credentials to it, so such a name is refused before anything is read.
-import { collapsePath, isInsideImageRoot, normalizePath } from '@marxy/core';
+import { collapsePath, isInsideImageRoot, normalizePath, opensWithScheme } from '@marxy/core';
 import { isUntitled } from '../document/untitled.ts';
 import { pathsForDocument } from '../render/images.ts';
 
@@ -11,11 +11,8 @@ export const LINK_ELSEWHERE = 'That link names another machine, a drive or a sch
 export const LINK_DEVICE = 'That link names a device of Windows, not a file · nothing was opened.';
 export const LINK_MALFORMED = 'That link is not a well-formed address · nothing was opened.';
 
-/** A bare file name with only a line after it (`plan.md:68`): it has a scheme's shape and is none. */
-const NAME_AND_LINE = /^[^:/\\]*\.[a-z0-9]{1,12}:\d{1,9}(?::\d{1,9})?(?:-\d{1,9})?$/i;
-
-/** Whether a link's address opens with a scheme (`mailto:`, `javascript:`): not a drive (`C:/a.md`), and not a file's name with a line. */
-export const hasScheme = (href: string): boolean => /^[a-z][a-z0-9+.-]*:/i.test(href) && !/^[a-z]:[\\/]/i.test(href) && !NAME_AND_LINE.test(href);
+/** Whether a link's address opens with a scheme (`mailto:`, `javascript:`), as core tells one: not a drive (`C:/a.md`), and not a file's name with a line. */
+export const hasScheme = (href: string): boolean => opensWithScheme(href) && !/^[a-z]:[\\/]/i.test(href);
 
 /** Why `pathPart`, decoded, may not be followed: another machine, a drive, a scheme or a NUL; null when it may. */
 function elsewhere(pathPart: string): string | null {
@@ -31,7 +28,7 @@ function elsewhere(pathPart: string): string | null {
 }
 
 /** A name Windows keeps for a device in every folder (`NUL`, `con.txt`, `COM1 .log`): opening one reaches the port or the console. */
-const DEVICE = /^(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[0-9\u00b9\u00b2\u00b3]) *(?:\.|$)/i;
+export const DEVICE = /^(?:con|prn|aux|nul|conin\$|conout\$|(?:com|lpt)[0-9\u00b9\u00b2\u00b3]) *(?:\.|$)/i;
 
 /**
  * Where an address written from the repository's top (`/docs/plan.md`) leads, read as an image's is: from that top, with
@@ -45,6 +42,9 @@ export function fromTheTop(path: string, href: string, imageRoot: string): LinkT
 
 /** A drive letter is one drive whatever its case: `c:/r` and `C:/r` name one folder. */
 const sameDrive = (p: string): string => p.replace(/^([a-z]):/, (_, d: string) => `${d.toUpperCase()}:`);
+
+/** A folder's path as the path of an address: what an address would read as an escape, a query, a fragment, a drive or a separator is escaped, so it reads as itself. */
+const asAddress = (path: string): string => path.replace(/[\x00-\x20%#?\\:|]/g, encodeURIComponent);
 
 /** Where a link leads, or why it is refused; `outside` when that is only for leading out of the folder or repository. */
 export type LinkTarget = { readonly target: string; readonly fragment: string | undefined } | { readonly refused: string; readonly outside?: true };
@@ -74,22 +74,28 @@ export function localLinkTarget(
   // back out without one. A share's path (`//server/share`) is a file URL's path as it is.
   const drive = /^[A-Za-z]:\//.test(base);
   const share = base.startsWith('//');
-  const url = new URL(pathPart, drive ? `file:///${base}` : `file://${base}`);
-  if (url.host !== '') return { refused: LINK_ELSEWHERE };
-  // The file's own name, decoded once (`my%20notes.md` is `my notes.md`), its `.` and `..` worked out.
+  let url: URL;
   let decoded: string;
+  // The path as the link spells it, without its query (`b.md?at=12:30`) and the breaks and tabs an address may hold.
+  let written: string;
   try {
+    // A space before a scheme (` http:`) is no path, and no address either.
+    url = new URL(pathPart, drive ? `file:///${base.slice(0, 2)}${asAddress(base.slice(2))}` : `file://${asAddress(base)}`);
+    // The file's own name, decoded once (`my%20notes.md` is `my notes.md`), its `.` and `..` worked out.
     decoded = decodeURIComponent(url.pathname);
+    written = decodeURIComponent(pathPart.split('?', 1)[0]!.replace(/[\t\n\r]/g, ''));
   } catch {
     return { refused: LINK_MALFORMED };
   }
+  if (url.host !== '') return { refused: LINK_ELSEWHERE };
   if (drive) decoded = decoded.replace(/^\/(?=[A-Za-z]:)/, '');
   if (decoded.includes('\0')) return { refused: LINK_ELSEWHERE };
   // On Windows a backslash is a separator: one decoded from `%5C` would climb where the checks below saw a name. A
   // POSIX name may hold one.
   if ((drive || share) && decoded.includes('\\')) return { refused: LINK_ELSEWHERE };
-  // A colon past the drive names another drive (`a/D:/x`) or a file's hidden stream (`x:y.md`).
-  if ((drive ? decoded.slice(2) : decoded).includes(':')) return { refused: LINK_ELSEWHERE };
+  // A colon in a link names another drive (`a/D:/x`) or a file's hidden stream (`x:y.md`), and an address reads `D|/x` as
+  // the drive too. The folder's own name may hold one, where names may.
+  if (written.includes(':') || /^\s*[/\\]*[A-Za-z]\|(?:[/\\]|$)/.test(written)) return { refused: LINK_ELSEWHERE };
   const target = collapsePath(normalizePath(decoded));
   if (target === null) return { refused: 'That link points outside this folder and was not opened.' };
   // `../..//host/x` resolves to a path that opens with two slashes: a share's name, unless the document is on a share.

@@ -23,7 +23,8 @@ const FILES = {
   '/r/fonts/TidemarkSans[wdth,wght].ttf': font('TidemarkSans[wdth,wght].ttf'),
   '/r/fonts/TidemarkSans[wdth,wght].woff2': font('TidemarkSans[wdth,wght].woff2'),
   '/r/fonts/Tidemark.ttc': font('Tidemark.ttc'),
-  // An sfnt head with nothing a font checker accepts after it.
+  // An sfnt head with no table after it, and one with nothing a font checker accepts.
+  '/r/fonts/stub.ttf': new Uint8Array([0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]),
   '/r/fonts/broken.ttf': new Uint8Array([0, 1, 0, 0, 0, 1, 0, 16, 0, 0, 0, 0, ...new Array(200).fill(7)]),
 };
 
@@ -211,7 +212,9 @@ test('a WOFF2 is drawn, and its names and axes come from the file itself, its ow
 test('a face the webview will not draw is its tables only, said in grey in the head as a tier', async () => {
   await withFrame({ files: FILES, open: ['/r/fonts/broken.ttf'] }, async (page) => {
     await page.waitForSelector('[data-marxy-viewer="font"] .marxy-font-note');
-    assert.match(await page.textContent('.marxy-font-note'), /^The webview would not draw this face: .+\. Metadata lists its tables, and Source has the bytes\.$/);
+    assert.match(await page.textContent('.marxy-font-note'), /^The webview would not draw this face\. Outline says why and lists its tables, and Source has the bytes\.$/);
+    // The webview's own words are Outline's, with no stop of theirs left on.
+    assert.match((await factsOf(page, 'contents'))['not drawn'], /[^.]$/);
     assert.equal(await page.$('.marxy-font-spec'), null);
     await page.waitForFunction(() => document.querySelector('[data-marxy-head="0"] .marxy-guess')?.textContent === 'Tables only · the webview will not draw it');
     assert.deepEqual(await headSay(page), { text: 'Tables only · the webview will not draw it', tier: true });
@@ -221,5 +224,18 @@ test('a face the webview will not draw is its tables only, said in grey in the h
     await page.click('.marxy-drawer button:text-is("Show the file card and the bytes instead")');
     await page.waitForSelector('.marxy-fcard');
     assert.equal(await page.textContent('.marxy-drawer .marxy-tiers li[data-marxy-here] b'), 'The bytes');
+  });
+});
+
+test('a font header with no table after it is not called a font of any format, and no empty list of tables is drawn', async () => {
+  await withFrame({ files: FILES, open: ['/r/fonts/stub.ttf'] }, async (page) => {
+    await page.waitForSelector('[data-marxy-viewer="font"] .marxy-font-note');
+    assert.equal(await page.textContent('.marxy-font-note'), 'The webview would not draw this face. Outline says why, and Source has the bytes.');
+    const text = await page.innerText('[data-marxy-viewer="font"]');
+    assert.match(text, /a font with no tables/i);
+    assert.doesNotMatch(text, /TrueType|Its tables/i);
+    await page.waitForFunction(() => document.querySelector('[data-marxy-head="0"] .marxy-guess')?.textContent === 'No tables · the webview will not draw it');
+    assert.match(await cardText(page, 'reading'), /Shown as a font with no tables/);
+    assert.match(await cardText(page, 'contents'), /no table after them/);
   });
 });

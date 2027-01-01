@@ -18,8 +18,8 @@ chord asks it. Three listeners hear the keys, in this order:
 Whether a key is the page's at all is asked of `keyOwner` (`apps/desktop/src/keys/owner.ts`): an open menu, the Line, a
 sheet or a modal has the keyboard while it is up. The pane chords, the command registry, Enter on a selection, the
 frame's two Escapes, the left section's keys and the archive filter's Escape ask it. Not every handler does yet: a log's
-level filter and the peek in Links hear Escape on the whole document without asking, and an app page, the viewers' keys
-and paging look at what is around the key's target instead.
+level filter and the peek in Links hear Escape on the whole document without asking, and the viewers' keys and paging
+look at what is around the key's target instead.
 
 The menu key and Shift+F10 are a command's like any other (`menu.open`): outside a field and under no dialog, they open
 the menu of what has the focus, asked of its surface by the right-click's owner (`apps/desktop/src/menu/context.ts`): a
@@ -29,7 +29,7 @@ and anywhere else the page's selection's; where nothing answers (no selection, a
 Single-character keys and two-key sequences (`g g`) are **page keys**: they act only when the page or
 nothing has focus, the `verbs` setting is on, and no field, editor, menu, dialog or list has focus. A
 sequence's second key must come within 900 ms. Inside a field or the Source editor only global chords
-act. A held key runs its command once, so `d` held removes one part; the same holds for the keys the pages and menus hear themselves (a tab's Delete, the column page's `.`, Fit's answers, the verb menu's Enter, the Line's chords, every verb of a row in the left section, `u` for undo there included), which ask `mayAct` in `apps/desktop/src/keys/event.ts` before they act. Only what is reversible or only moves repeats: the cursor (`j` `k` `h` `l`, `Shift+J` `Shift+K`, `[` `]`, `g g`, `Shift+G`), Alt+arrows (select, or move the part), undo and redo (`u`, `Shift+U`, Mod+Z), text size (`=` `+` `-`, Mod+= Mod+-) and tab cycling. Back and forward run once per press. A few Source chords are written with `Ctrl` and exist on macOS only; off a Mac the Line, menus and palette show no chord for them (`shownChord`). A held key that opens a file (Enter from the Line or the column page, `Shift+O` there), unfolds a fold in Source, or does anything in the left section that is not a move takes its hold with it: the repeats are swallowed wherever focus goes next, until the key is released (`carryHold` in `apps/desktop/src/keys/held.ts`), so they never type into the text that took focus.
+act. A held key runs its command once, so `d` held removes one part; the same holds for the keys the pages and menus hear themselves (a tab's Delete, the column page's `.`, Fit's answers, the verb menu's Enter, the Line's chords, every verb of a row in the left section, `u` for undo there included), which ask `mayAct` in `apps/desktop/src/keys/event.ts` before they act. Only what is reversible or only moves repeats: the cursor (`j` `k` `h` `l`, `Shift+J` `Shift+K`, `[` `]`, `g g`, `Shift+G`), Alt+arrows (select, or move the part), undo and redo (`u`, `Shift+U`, Mod+Z), text size (`=` `+` `-`, Mod+= Mod+-) and tab cycling. Back and forward run once per press. A few Source chords are written with `Ctrl` and exist on macOS only; off a Mac the Line, menus and palette show no chord for them (`shownChord`). A held key that opens a file (Enter from the Line or the column page, `Shift+O` there), unfolds a fold in Source, or does anything in the left section that is not a move takes its hold with it: the repeats are swallowed wherever focus goes next, until the key is released (`carryHold` in `apps/desktop/src/keys/held.ts`), so they never type into the text that took focus. `Shift+J` on the last row of a list there, and `Shift+K` on the first, hand their hold over the same way: with no row to move to, a repeat would untick the row just ticked. A match in Search has its file's tick: `Shift+J` there ticks the file once and goes on to the next file, over the matches in between.
 
 A key that belongs to an input method's composition (Japanese, Chinese, Korean and other IMEs) is the input method's,
 never Marxy's: the Enter that confirms a candidate and the Escape that cancels one do nothing else. A margin note being
@@ -124,11 +124,11 @@ find: show only what matches), Tab keeps the result in its panel, Mod+. pins a f
 | Mod+Shift+G | Go to folder (on the column page): the head's path becomes a field; Enter goes there (a name jumps in the cursor's column, a path opens the columns there), Tab completes, Esc gives the crumbs back; `/` in a column does the same |
 | Mod+Shift+O | Show in columns: the open file's folder with the cursor on the file (This computer from a page that is no file); a column tab already open moves there |
 | Mod+Alt+T / Mod+Alt+C / Mod+, | Look (again closes it) / Clip / Settings |
-| `g t` / `g T` (also Ctrl+Tab / Ctrl+Shift+Tab on macOS, the only place they are shown) | next / previous tab |
+| `g t` / `g T` (on macOS also Ctrl+Tab / Ctrl+Shift+Tab, which the Line shows there) | next / previous tab |
 | `g ]` / `g [`, Mod+Alt+] / Mod+Alt+[ | open the next / previous file in this file's folder, in the column page's order, in the same tab; none past either end (the chords are left to a Source editor, where Cmd+Alt+[ and ] fold on macOS) |
 | Alt+W | close the tab |
 | Mod+Shift+T | reopen the last tab closed |
-| Mod+= / Mod+- / Mod+0 | text larger / smaller / default |
+| Mod+= or Mod++ (the number pad's too) / Mod+- / Mod+0 | text larger / smaller / default, in the look on the page or, with none, in config.toml (a PDF in front zooms instead; a page with no text of that size, such as a picture or a sheet, leaves them) |
 | Mod+Alt+N | focus the newest notice |
 
 ## Looks
@@ -173,7 +173,8 @@ The block editor (`e`) opens with the caret at the end of the block's text, afte
 
 ## Panels
 
-Tab on the page hands the keys to the open panel; Tab or Esc gives them back. In a panel: `j` `k` and
+Tab on the page hands the keys to the open panel; Tab or Esc gives them back. A panel still loading
+has them from when it is asked for, and does not take them again once they are given back. In a panel: `j` `k` and
 the arrows move, `l` opens or descends, `h` folds or goes up, Enter opens the row's verb menu, `O` opens
 beside, Space ticks, `/` goes to the field, and each row's own single-letter verbs are shown in the
 panel's foot ([using-marxy.md](using-marxy.md#panels)). The menu key or Shift+F10 opens the cursor row's menu, the
@@ -191,7 +192,7 @@ opens the row's menu: these keys as rows, each with its key. Kits has no chord o
 | --- | --- |
 | Hex | arrows and PageUp/PageDown move the byte; Mod+Home / Mod+End first and last byte; Enter in Go to jumps to an offset |
 | Image | ← / → previous and next image in the folder; `+` `-` zoom; `0` fit; `1` 100%; Ctrl or Cmd with the wheel zooms |
-| PDF | `+` `-` zoom, `0` fit width, `1` 100%; Home / End first and last page; PageDown or → next, PageUp or ← previous |
+| PDF | `+` `-` zoom, `0` fit width (with Ctrl or Cmd too), `1` 100%; Home / End first and last page; PageDown or → next, PageUp or ← previous |
 | Sheet, database | ← → Home End step the sheets or tables; Esc lets go of a cell; Enter in Go to row jumps |
 | Font, archive | Esc lets go of the glyph, clears the archive's filter |
 | Table lens (CSV in Source) | arrows and PageUp/PageDown move the cell; Mod+C copies the value; Mod+Shift+C Copy as; Esc back to Source |
@@ -212,7 +213,7 @@ a panel row's letter as its foot shows it. A file's menu is the same wherever th
 open beside, `r` read as, `c` copy path, `e` export, `~` compare, `i` its metadata, `m` pin, `d` take off the list,
 Space tick) and on the columns page (`o` or Enter, `O`, `c`, `~`, Space glance), each the key the row already had.
 
-A link, and a name in the text that leads to a file here, takes the focus: Shift+Tab walks them (Tab alone hands the keys to
+A link, and a name in the text (a page's, a session's turn, a big file's line) that leads to a file here, takes the focus: Shift+Tab walks them (Tab alone hands the keys to
 the open panel), Enter follows the one with the focus, and the menu key or Shift+F10 opens a name's own menu.
 
 In a verb menu: ↑ ↓ Home End move (never onto its head), Enter or Space run, Esc or Tab close. In a second menu (one a

@@ -4,6 +4,7 @@
 
 import type { Frontmatter, Source } from '../contracts/ast.ts';
 import { utf8Length } from '../util/count.ts';
+import { isCalendarDay } from '../util/day.ts';
 import type { ProvenanceNames } from '../sanitize/policy.ts';
 import { escapeAttribute, escapeText } from '../sanitize/escape.ts';
 import { linesOf } from '../util/text.ts';
@@ -161,8 +162,6 @@ export function outerQuotes(value: string): { open: string; inner: string; close
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-const DAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-
 /** `2026-09-14` as `14 September 2026`; null for anything that is not a calendar day of year 1 or later written so. */
 export function bylineDate(value: string): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -170,8 +169,7 @@ export function bylineDate(value: string): string | null {
   const y = Number(m[1]);
   const mo = Number(m[2]);
   const d = Number(m[3]);
-  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
-  if (y < 1 || mo < 1 || mo > 12 || d < 1 || d > DAYS[mo - 1]! + (mo === 2 && leap ? 1 : 0)) return null;
+  if (!isCalendarDay(y, mo, d)) return null;
   return `${d} ${MONTHS[mo - 1]} ${y}`;
 }
 

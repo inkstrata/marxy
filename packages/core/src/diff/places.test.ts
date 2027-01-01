@@ -1,6 +1,7 @@
 // The places a file changed at, judged by the bytes each names in the new file.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { cpuMsPerRun } from '../testing/growth.ts';
 import { changedPlaces, type ChangedPlaces } from './places.ts';
 
 const bytes = (text: string): Uint8Array => new TextEncoder().encode(text);
@@ -95,4 +96,68 @@ test('random edits: every line the new file has and the old one has not is insid
     for (const p of found.places) assert.ok(p.start <= p.end && p.end <= after.length);
     assert.deepEqual([...found.places].sort((x, y) => x.start - y.start), found.places);
   }
+});
+
+test('a file with CR alone for its line ends is read where it changed, as one with LF is', () => {
+  // More lines than are ever compared: only what lies between the shared ends may count.
+  const lines = Array.from({ length: 250_000 }, (_, i) => `Line ${i}`);
+  const edited = [...lines];
+  edited[120_000] = 'Theirs.';
+  for (const end of ['\n', '\r', '\r\n']) assert.deepEqual(said(lines.join(end), edited.join(end)), ['changed Theirs.'], JSON.stringify(end));
+  // A CR that became a CRLF is not cut in two, and is no change.
+  assert.equal(at('One\rTwo\rThree', 'One\r\nTwo\rThree').spacing, true);
+  assert.deepEqual(said('One\rTwo\rThree', 'One\r\nTwo\rFour'), ['changed Four']);
+});
+
+test('a file that is all one line costs a few readings of its bytes', () => {
+  const rows = Array.from({ length: 160_000 }, (_, i) => `"item ${i} of the tide table"`);
+  const before = bytes(`[${rows.join(',')}]`);
+  rows[80_000] = '"theirs"';
+  const after = bytes(`[${rows.join(',')}]`);
+  let sum = 0;
+  let found: ChangedPlaces | null = null;
+  // Each timed over many ticks of the clock, and the best of three.
+  const times = Array.from({ length: 3 }, () => [
+    cpuMsPerRun(() => {
+      for (const side of [before, after]) for (let i = 0; i < side.length; i++) sum = Math.imul(sum ^ side[i]!, 0x01000193);
+    }),
+    cpuMsPerRun(() => (found = changedPlaces(before, after))),
+  ]);
+  const [reading, took] = [0, 1].map((k) => Math.min(...times.map((t) => t[k]!))) as [number, number];
+  const { places, exact } = found!;
+  assert.deepEqual([places.length, exact, new TextDecoder().decode(after.subarray(places[0]!.start, places[0]!.end))], [1, true, 'theirs']);
+  console.log(`# ${(before.length / 1e6).toFixed(1)} MB on one line: ${took.toFixed(1)} ms, both sides read once in ${reading.toFixed(1)} ms`);
+  assert.ok(took < reading * 8, `${took.toFixed(1)} ms against ${reading.toFixed(1)} ms to read both once`);
+});
+
+test('a last line put again after itself is the new one, whether or not it ends', () => {
+  const where = (before: string, after: string): readonly unknown[] => at(before, after).places.map((p) => [p.kind, p.start, p.end]);
+  for (const end of ['\n', '\r', '\r\n']) {
+    const twice = `a${end}b${end}b`;
+    for (const last of ['', end]) {
+      const once = `a${end}b${last}`;
+      assert.deepEqual(where(once, twice + last), [['added', twice.length - 1, twice.length]], JSON.stringify([once, 'put again']));
+      assert.deepEqual(where(twice + last, once), [['removed', once.length, once.length]], JSON.stringify([once, 'taken out']));
+    }
+  }
+  assert.deepEqual(said('a\nb', 'a\nb\nc\nb'), ['added c\nb']);
+});
+
+/** Two words for each place of a line that leave its sum (`LineNumbers`) as one another, so that every line made of them has the same. */
+const TWINS = [
+  'fsrmvwy zgeevmd', 'lwedyoe niphztn', 'ddqbfei dolmxkh', 'eaecsfc exsbppd', 'cwyeazp ocnvqvv', 'cbvfgks imeexsy',
+  'oppjtml hngxvtq', 'qzsalcf pkkiomi', 'tsbgtxx bknelmw', 'akenfdi hictgdg', 'wsmpivf bzsxwvh', 'rrcvihw siunxvr',
+].map((pair) => pair.split(' '));
+
+test('lines made to look the same are told apart, and past the limit all that may have changed is marked', () => {
+  const lines = TWINS.reduce((all, twins) => all.flatMap((line) => twins.map((word) => line + word)), ['']);
+  assert.equal(new Set(lines).size, 4096);
+  assert.equal(at(`${lines[0]}\n`, `${lines[1]}\n`).places.length, 1, 'one put for the other is a change');
+  const ends = (all: string[]): string => ['First', ...all.slice(1, -1), 'Last'].join('\n');
+  const few = lines.slice(0, 200);
+  assert.deepEqual(said(few.join('\n'), ends(few)), ['changed First', 'changed Last']);
+  // The clock stands still: it is the count that ends the looking.
+  const { places, exact } = changedPlaces(bytes(lines.join('\n')), bytes(ends(lines)), { now: () => 0 })!;
+  assert.equal(exact, false, 'it says that some of it may be as it was');
+  assert.deepEqual([places[0]!.start, places.at(-1)!.end], [0, ends(lines).length]);
 });

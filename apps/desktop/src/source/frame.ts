@@ -42,6 +42,7 @@ import { findNotes, notesLabel, pathCheckerFor } from './notes.ts';
 import { yieldToMain } from '../scheduler/index.ts';
 import { createRuler, type Ruler } from './ruler.ts';
 import { guideColumn } from './theme-bridge.ts';
+import { whenShown } from './when-shown.ts';
 
 /** How much of the text the indentation is read from: the first quarter megabyte is what a file's style is. */
 const INDENT_SAMPLE = 256 * 1024;
@@ -174,7 +175,7 @@ export function createSourceFrame(parent: HTMLElement, initial: Buffer, opts: So
     // Text in another encoding is said as read: its encoding, and whether a BOM or a guess or the reader said so.
     const found = heldEncoding(buffer.path)?.found;
     const encoding = found
-      ? { label: found.name, title: `Read as ${found.name}${found.how === 'bom' ? ', from its byte-order mark' : found.how === 'guess' ? ', guessed: no BOM, and not UTF-8' : ', your choice'}; offsets are the file's bytes` }
+      ? { label: found.name, title: `Read as ${found.name}${found.how === 'bom' ? ', from its byte-order mark' : found.how === 'guess' ? ', guessed: no BOM, and not UTF-8' : found.how === 'said' ? ', as the message names it' : ', your choice'}; offsets are the file's bytes` }
       : encodingFact(buffer);
     setText(encodingEl, encoding.label, encoding.title);
   };
@@ -436,11 +437,16 @@ export function createSourceFrame(parent: HTMLElement, initial: Buffer, opts: So
     });
   };
   let notesTimer: ReturnType<typeof setTimeout> | null = null;
+  let stopWaiting = (): void => {};
+  /** The editor kept behind Read follows every edit made there: its notes wait until Source shows, for they are a parse of the whole text. */
   const scheduleNotes = (delay: number): void => {
     if (notesTimer !== null) clearTimeout(notesTimer);
+    stopWaiting();
     notesTimer = setTimeout(() => {
       notesTimer = null;
-      if (!destroyed && view !== null) scanNotes(view.state);
+      stopWaiting = whenShown(root, () => {
+        if (!destroyed && view !== null) scanNotes(view.state);
+      });
     }, delay);
   };
 
@@ -567,6 +573,7 @@ export function createSourceFrame(parent: HTMLElement, initial: Buffer, opts: So
       scanToken++;
       if (frameId !== 0) cancelAnimationFrame(frameId);
       notesToken++;
+      stopWaiting();
       for (const timer of [indentTimer, marksTimer, invisibleTimer, notesTimer]) if (timer !== null) clearTimeout(timer);
       ruler?.destroy();
       root.remove();

@@ -274,6 +274,29 @@ test('a paragraph below the fold in the right pane is typeset once scrolled into
   });
 });
 
+test('a jump made just after the page was brought to its end stays where it went, in one pane and in two', async () => {
+  const TALL = `# Tall\n\n${Array.from({ length: 120 }, (_, i) => para(`Tall ${i + 1}`).trim()).join('\n\n')}\n`;
+  await withPage(async (page) => {
+    await bootTwoPanes(page, { files: { ...files, '/r/T.md': TALL }, open: ['/r/T.md'] });
+    for (const panes of [1, 2]) {
+      if (panes === 2) await page.evaluate(() => window.__marxyHandle.panes().openIn('/r/B.md', 'new', { focus: false }));
+      await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.contentComplete());
+      await settle(page);
+      // The end reached, then a place asked for that no key or click of this moment asks for: a list's row, a finding, a long search's match.
+      await page.evaluate(async (byte) => {
+        const { view } = window.__marxyHandle.panes().panes[0];
+        view.scroller.scrollTop = view.scroller.scrollHeight;
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        view.landOn(byte);
+      }, TALL.indexOf('Tall 40 runs'));
+      await scrollsSettled(page);
+      await settle(page);
+      const at = await page.evaluate(() => window.__marxyHandle.panes().panes[0].view.position().byteOffset);
+      assert.equal(at, TALL.indexOf('Tall 40 runs'), `${panes} open`);
+    }
+  });
+});
+
 test('one pane: the window scrolls and the view is on it, as before', async () => {
   await withPage(async (page) => {
     await bootTwoPanes(page, { files, open: ['/r/A.md'] });

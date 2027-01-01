@@ -2,7 +2,7 @@
 // sizes, the measure, and the theme (a bundled one, or a folder started again).
 import { parseConfig } from '@marxy/theme';
 import type { AppHandle } from '../app-types.ts';
-import { notHere } from '../commands/not-here.ts';
+import { notHere } from '../notices/not-here.ts';
 import { notify } from '../notices/index.ts';
 import { applyAppConfig } from './app-config.ts';
 import { themeMeant } from './bundled-themes.ts';
@@ -11,12 +11,7 @@ import { applyBundledTheme } from './user-theme.ts';
 
 export async function readConfigNow(handle: AppHandle): Promise<ReturnType<typeof parseConfig>['config'] | null> {
   if (!handle.shell.can.ownFolder) return null;
-  try {
-    const { config } = await handle.shell.configPaths();
-    return parseConfig(await (handle.shell.peekFile ?? handle.shell.readFile)(config)).config;
-  } catch {
-    return parseConfig(new Uint8Array()).config;
-  }
+  return parseConfig((await handle.configFile.look()).inForce).config;
 }
 
 /**

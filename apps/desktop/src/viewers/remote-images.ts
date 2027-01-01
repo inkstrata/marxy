@@ -4,7 +4,7 @@
 // app's only network code; nothing here reaches the network itself.
 import { hostOf, type CleanedPage } from '@marxy/core/src/page/clean.ts';
 import type { AppShell } from '../app-types.ts';
-import { notHere } from '../commands/not-here.ts';
+import { notHere } from '../notices/not-here.ts';
 import { el, plural } from '../frame/dom.ts';
 import { notify } from '../notices/index.ts';
 import type { TabState } from './tab-state.ts';

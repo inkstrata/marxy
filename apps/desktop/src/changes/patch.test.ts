@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { changesOf, changesWords, NO_CHANGES } from './patch.ts';
+import { changesOf, changesWords, NO_CHANGES, discardedWords } from './patch.ts';
 
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
 
@@ -80,4 +80,10 @@ test('a document never written compares against nothing', () => {
   const c = changesOf('untitled', null, enc('new\n'))!;
   assert.deepEqual([c.places, c.added, c.removed], [1, 1, 0]);
   assert.deepEqual(c.lines, [0]);
+});
+
+test('Discard names the disk for a file only, and `u` only while there is something to undo in', () => {
+  assert.equal(discardedWords(false, false), 'Back to what is on disk · u undoes that too');
+  assert.equal(discardedWords(false, true), 'Back to what is on disk');
+  assert.equal(discardedWords(true, true), 'Discarded');
 });

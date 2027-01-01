@@ -9,6 +9,7 @@ import { referenceNotice, referenceRows } from '../line/go-rows.ts';
 import { rememberImageRoot } from '../render/images.ts';
 import { followLinkFrom, followNameFrom, readLink, type Answer, type Names } from './follow.ts';
 import { createNames } from './here.ts';
+import { entryNamed } from './in-archive.ts';
 import { hasScheme } from './link-target.ts';
 import { LEADS_OUT, NOT_THERE } from './there.ts';
 
@@ -108,7 +109,17 @@ test('a bare file name with a line is a file to a link, and what only looks like
   for (const href of ['example.com:8080/x', 'mailto:a@b.c', 'javascript:1', 'localhost:3000', 'plan.md:x', 'data:text/html,1']) assert.equal(hasScheme(href), true, href);
   const places = (url: string) => placeLinks({ docPath: DOC, links: [{ url, line: 1 }], written: [], here: n.here(), root: '/r', places: ['/r'] })[0]!;
   assert.deepEqual([places('plan.md:68').place, places('plan.md:68').at], ['file', 68]);
+  // The first number is the line; a column after it, or the last line of a range, is not. A whole address the same.
+  for (const url of ['plan.md:068', 'plan.md:68:3', './plan.md:68:3', 'plan.md:68-70', '../guide/plan.md:68:3', 'file:///r/docs/guide/plan.md:68:3']) assert.deepEqual([places(url).place, places(url).at], ['file', 68], url);
   assert.equal(places('example.com:8080/x').place, 'web');
+});
+
+test('a link in an archive’s entry names another entry, at the line it cites, and nothing outside the archive', () => {
+  const from = (href: string) => entryNamed('pack/docs/README.md', href);
+  for (const href of ['plan.md:68', './plan.md:68', 'plan.md:68:3', 'plan.md:68-70', 'plan.md:068', 'plan.md#L68', './plan.md#L68-L70', 'plan.md?plain=1#L68']) assert.deepEqual(from(href), { name: 'pack/docs/plan.md', line: 68 }, href);
+  for (const href of ['../src/my%20app.ts#part', '../src/my%20app.ts#L0', '../src/my%20app.ts#']) assert.deepEqual(from(href), { name: 'pack/src/my app.ts' }, href);
+  assert.deepEqual(from('sub/'), { name: 'pack/docs/sub' });
+  for (const href of ['', '#part', '/x.md', '\\x.md', '../../../x.md', 'https://x.invalid', 'javascript:1', 'C:/x.md', 'mailto:1', 'com.example.app:open', 'b%E0%A4%A.md']) assert.equal(from(href), null, href);
 });
 
 test('a name in the text lands on its line, is looked for once on the disk, and says when it is nowhere', async () => {
@@ -129,6 +140,25 @@ test('a name in the text lands on its line, is looked for once on the disk, and 
   assert.deepEqual(n.looked, [], 'another machine, a drive or a folder outside is never looked at');
   const away = names(FILES, [...FILES, '/else/app.ts'], { '/r/src/app.ts': '/else/app.ts' });
   assert.equal(await at(away, 'src/app.ts'), LEADS_OUT, 'nor does a symlink take a name out of the repository');
+});
+
+test('a name is read from the folder its writer says, when that is in a place of the reader’s, and gains no more by it', async () => {
+  const PAGE = '/logs/p/s.jsonl';
+  const on = async (n: Names, name: string, cwd: string | null) => pathsOf(await followNameFrom(n, PAGE, name, cwd));
+  // Each folder of `/r` is in its repository; the page is in none.
+  const over = (n: Names & { looked: string[] }) => ({ ...n, rootSoon: async (doc: string) => (doc.startsWith('/r/') ? '/r' : '/logs/p'), root: (doc: string) => (doc.startsWith('/r/') ? '/r' : '/logs/p') });
+  const disk = [...FILES, '/r/dist/app.js', '/etc/x.md', '/logs/p/near.md'];
+  const n = over(names([...FILES, '/r/a/src/app.ts', '/etc/x.md'], disk.concat('/r/a/src/app.ts')));
+  assert.deepEqual(await on(n, 'src/app.ts:3', '/r'), ['/r/src/app.ts']);
+  assert.deepEqual(await on(n, 'src/app.ts:3', '/r/a/'), ['/r/a/src/app.ts'], 'the folder it was in then');
+  assert.deepEqual(await on(n, 'deep/only.ts', '/r/docs'), ['/r/core/src/deep/only.ts'], 'and its repository');
+  assert.deepEqual(await on(n, 'near.md', null), ['/logs/p/near.md'], 'with none said, beside the page');
+  n.looked.length = 0;
+  for (const cwd of ['/etc', '/', '/r/../etc', '/r/../../etc', 'etc', '', '//host/share']) assert.deepEqual(await on(n, 'x.md', cwd), [], `${cwd} is no place`);
+  assert.deepEqual(n.looked.filter((p) => !p.startsWith('/logs/p')), [], 'and is never looked in');
+  assert.deepEqual(await on(n, 'dist/app.js', '/r'), [], 'what the index leaves out is the page’s own repository’s to open');
+  assert.deepEqual(n.looked.filter((p) => p.startsWith('/r')), []);
+  assert.deepEqual(pathsOf(await followNameFrom({ ...n, rootSoon: async () => '/r' }, '/r/docs/s.jsonl', 'dist/app.js', '/r')), ['/r/dist/app.js'], 'a session kept in it may');
 });
 
 test('the disk is asked before the index, and a symlink out of the repository stays refused', async () => {
