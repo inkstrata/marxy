@@ -414,7 +414,7 @@ test('code, bold and a picture outside a link keep their own menus, and selected
     await page.waitForFunction(() => [...document.querySelectorAll('article#doc img')].every((img) => img.naturalWidth > 0));
     for (const [selector, type] of [['p > code', 'code'], ['p > strong', 'strong'], ['p > img', 'image']]) {
       const rows = await menuAt(page, selector);
-      assert.deepEqual(rows, ['Edit', 'Copy as…', 'Copy as written', 'Copy with source', 'Jump to source', 'Collect', 'Write a note', 'X-ray'], selector);
+      assert.deepEqual(rows, ['Edit', 'Copy as…', 'Copy as written', 'Copy with source', 'Print…', 'Jump to source', 'Collect', 'Write a note', 'X-ray'], selector);
       assert.equal((await selected(page)).type, type);
       await closeMenu(page);
     }
