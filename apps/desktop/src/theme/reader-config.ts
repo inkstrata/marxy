@@ -54,7 +54,10 @@ export function peekConfigRead(): { readonly path: string; readonly bytes: Uint8
 /** Of a parse's warnings, those of a key whose value is not taken. */
 export const keyWarnings = (warnings: readonly string[]): readonly string[] => warnings.filter((w) => isReaderKey(/^(\w+) /.exec(w)?.[1] ?? ''));
 
-const notReadable = (what: string): string => `config.toml ${what} · every setting is at its default · fix the file and Marxy reads it again`;
+const AT_DEFAULTS = 'every setting is at its default';
+/** A notice of a config.toml that cannot be read, where Lockdown is on because of it: the one setting not at its default. */
+export const saysLockdown = (text: string): string => text.replace(AT_DEFAULTS, `${AT_DEFAULTS}, but for Lockdown, which is on`);
+const notReadable = (what: string): string => `config.toml ${what} · ${AT_DEFAULTS} · fix the file and Marxy reads it again`;
 const firstLine = (text: string): string => text.split('\n', 1)[0]!.trim().replace(/\.$/, '');
 
 /** A read failure without the path the shell prefixes it with or the OS error number. */
@@ -301,7 +304,7 @@ let writes: Promise<void> = Promise.resolve();
  */
 export const READER_KEYS = [
   'variant', 'size', 'line_numbers', 'show_whitespace', 'column_guide', 'chrome_size', 'theme', 'contrast', 'reduce_transparency',
-  'measure', 'column', 'typeset', 'external_editor', 'copy_format', 'versions', 'keep_unsaved', 'verbs', 'review_changes', 'proposals', 'version_copies', 'rail',
+  'measure', 'column', 'typeset', 'external_editor', 'copy_format', 'versions', 'keep_unsaved', 'lockdown', 'verbs', 'review_changes', 'proposals', 'version_copies', 'rail',
 ] as const;
 export type ReaderKey = (typeof READER_KEYS)[number];
 

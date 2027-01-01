@@ -9,7 +9,7 @@ import type { AppShell } from '../app-types.ts';
 import { appHandle } from '../commands/app-handle.ts';
 import { el, factRow } from '../frame/dom.ts';
 import { notify } from '../notices/index.ts';
-import { FILE_COMMANDS, handOver as handTo, osOf, revealWords } from '../files/commands.ts';
+import { canHandOver, FILE_COMMANDS, handOver as handTo, osOf, revealWords } from '../files/commands.ts';
 import { fileEnvOf } from '../files/env-of.ts';
 import { entryLine, heldEntry, isArchiveEntry } from '../document/entries.ts';
 import { byteCard, factsCard, readingCard } from './cards.ts';
@@ -94,7 +94,7 @@ function chosenLine(readsAs: string | null): string {
 
 /**
  * The ways out of a page that cannot show the file as the reader may want it: Open (the system's default app), Reveal
- * (its folder) and Copy path, in that order, short words with the whole action as the tooltip. One bar for every card,
+ * (its folder) and Copy path, in that order, short words with the whole action as the tooltip; what the shell cannot do is left out. One bar for every card,
  * so the buttons are in the same place on each.
  */
 export function fileActions(
@@ -122,7 +122,9 @@ export function fileActions(
     const handle = appHandle();
     if (handle) FILE_COMMANDS.copyPath.run({ path }, fileEnvOf(handle));
   });
-  acts.append(open, reveal, copy);
+  if (canHandOver(shell, 'open')) acts.append(open);
+  if (canHandOver(shell, 'reveal')) acts.append(reveal);
+  acts.append(copy);
   return acts;
 }
 

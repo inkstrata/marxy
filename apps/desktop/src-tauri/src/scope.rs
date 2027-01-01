@@ -32,6 +32,7 @@ use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::RwLock;
 
+use crate::commands::lockdown::{Lockdown, Reach};
 use crate::error::ShellError;
 
 pub mod served;
@@ -493,6 +494,21 @@ pub(crate) fn names_a_share(path: &Path) -> bool {
     )
 }
 
+/// Whether `raw` lies on a share named by its server from which nothing has been opened yet. By spelling alone, so no
+/// server is asked. A document's link can name any server, and looking its name up signs in to it as the reader, so under
+/// Lockdown the page may not be the first to name one: the launch, a drop and the system's picker still may.
+pub(crate) fn on_a_new_share(set: &RwLock<OpenedSet>, raw: &str) -> bool {
+    let path = Path::new(raw);
+    if !names_a_share(path) {
+        return false;
+    }
+    let opened_from = spelling(path).is_some_and(|key| {
+        let share = key.ancestors().last().unwrap_or(&key);
+        held(set, |s| s.spelled.above(share))
+    });
+    !opened_from
+}
+
 /// Where `file`, opened from the canonical path `path`, is open, asked of the handle: on Windows the handle names its
 /// own path; on Unix the path is resolved again and must be the file the handle is open on, by device and inode. None
 /// when the handle cannot say. Every handle judgement starts here.
@@ -777,11 +793,15 @@ pub fn open_app_folder(set: &RwLock<OpenedSet>, path: &Path) {
 /// answer is the path it resolved to, each name as the disk spells it: the page files what it keeps under one spelling.
 #[tauri::command]
 pub async fn mark_opened(
+    lockdown: tauri::State<'_, Lockdown>,
     path: String,
     root: Option<bool>,
     indexed: Option<bool>,
 ) -> Result<Option<String>, ShellError> {
     crate::commands::fs::absolute(&path)?;
+    if on_a_new_share(opened(), &path) {
+        lockdown.check(Reach::Share)?;
+    }
     let shown = path.clone();
     crate::commands::fs::off_main(move || {
         if indexed.unwrap_or(false) {

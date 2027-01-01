@@ -8,7 +8,7 @@ import { parseQuery } from '@marxy/core/src/index-model/query.ts';
 import { staleWriteError } from '@marxy/core/src/position/stale-write.ts';
 import { failureText, readOrMissing } from '@marxy/core/src/util/read-or-missing.ts';
 import type { OwnFolderShell } from '../app-types.ts';
-import type { WatchEvent } from '@marxy/shell-api';
+import type { ShellCan, WatchEvent } from '@marxy/shell-api';
 import { isUntitled } from '../document/untitled.ts';
 import { isArchiveEntry } from '../document/entries.ts';
 import type { IndexService } from '../index/service.ts';
@@ -24,8 +24,13 @@ const WARNINGS_SHOWN = 3;
 
 export interface CollectionShell extends OwnFolderShell {
   readFile(path: string): Promise<Uint8Array>;
-  watch?(root: string, onEvents: (events: readonly WatchEvent[]) => void): Promise<{ close(): void }>;
   mark(name: string, t: number, data?: string): Promise<void>;
+}
+
+/** One whose `collection.toml` can be followed, where it hears of changes. */
+export interface FollowedShell extends CollectionShell {
+  readonly can: Pick<ShellCan, 'ownFolder' | 'watch'>;
+  watch(root: string, onEvents: (events: readonly WatchEvent[]) => void): Promise<{ close(): void }>;
 }
 
 export type Notify = (input: NoticeInput) => unknown;
@@ -94,9 +99,9 @@ export async function loadCollection(
  * the config directory, not the file, so a file created after launch is heard too. Resolves to the
  * watch's close, or to a no-op when the shell cannot watch there.
  */
-export async function watchCollection(shell: CollectionShell, onChange: () => void): Promise<() => void> {
+export async function watchCollection(shell: FollowedShell, onChange: () => void): Promise<() => void> {
   const file = await collectionFile(shell);
-  if (file === undefined || !shell.watch) return () => {};
+  if (file === undefined || !shell.can.watch) return () => {};
   try {
     const handle = await shell.watch(dirname(file), (events) => {
       if (events.some((e) => e.path === file || e.to === file)) onChange();
@@ -109,7 +114,7 @@ export async function watchCollection(shell: CollectionShell, onChange: () => vo
 }
 
 export interface CollectionDeps {
-  readonly shell: CollectionShell;
+  readonly shell: FollowedShell;
   readonly index: Pick<IndexService, 'rootFor' | 'ensureRoot' | 'dropRoot' | 'undeclare' | 'roots' | 'setDeny'>;
   readonly feed: Pick<IndexFeed, 'setDeclared' | 'setCurrent' | 'entries'>;
   /** The document on screen, or null. */

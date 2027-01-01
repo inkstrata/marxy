@@ -4,6 +4,7 @@
 // looked at once more before it counts: an editor may be in the middle of its save. The settings last read stand until then,
 // and for as long as the file is not TOML.
 import { parseConfig, type Config } from '@marxy/theme';
+import { heedLockdown } from '../lockdown-heed.ts';
 import { notify, type NoticeInput } from '../notices/index.ts';
 import type { RenderedView } from '../view/rendered-view.ts';
 import { setColumnGuideChoice, setShowWhitespaceChoice } from '../source/view-aids.ts';
@@ -78,6 +79,8 @@ export function createConfigFile(deps: ConfigFileDeps): ConfigFile & {
     now = { path, bytes, exists, trouble: null, inForce: bytes };
     config = parsed.config;
     warnings = parsed.warnings;
+    // Every way the file arrives comes through here: the launch's read, Marxy's own write and an edit by anyone else.
+    heedLockdown(shell, config);
     return true;
   }
 

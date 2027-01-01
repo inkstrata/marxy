@@ -4,12 +4,21 @@
 use serde::Serialize;
 use std::path::Path;
 use std::process::{Command, Stdio};
-use tauri::Url;
+use tauri::{Runtime, State, Url};
+
+use crate::commands::lockdown::{Lockdown, Locked, Reach};
 
 #[derive(Debug, Serialize)]
 pub struct ShellError {
     pub code: String,
     pub message: String,
+}
+
+impl From<Locked> for ShellError {
+    fn from(locked: Locked) -> Self {
+        let crate::error::ShellError { code, message, .. } = locked.into();
+        ShellError { code, message }
+    }
 }
 
 /// Refuses anything but a well-formed http, https or mailto URL (shell-api contract). The opener
@@ -169,7 +178,8 @@ fn open_url_with<'u>(
 }
 
 #[tauri::command]
-pub fn open_external(url: String) -> Result<(), ShellError> {
+pub fn open_external(lockdown: State<'_, Lockdown>, url: String) -> Result<(), ShellError> {
+    lockdown.check(Reach::Link)?;
     open_url_with(&url, run_launch)
 }
 
@@ -304,11 +314,13 @@ fn edit_with_notepad(path: &str) -> Result<(), ShellError> {
 /// Opens `path` in the reader's editor at `line`. The template is read from `config.toml` on every
 /// call, in Rust: the webview never names the program. Nothing about the document is read or written here.
 #[tauri::command]
-pub async fn reveal_in_editor(
-    app: tauri::AppHandle,
+pub async fn reveal_in_editor<R: Runtime>(
+    app: tauri::AppHandle<R>,
+    lockdown: State<'_, Lockdown>,
     path: String,
     line: Option<u32>,
 ) -> Result<(), ShellError> {
+    lockdown.check(Reach::Editor)?;
     // Off the main thread: the file test and config.toml's read can stall on a share.
     crate::commands::fs::off_main(move || reveal_blocking(&app, &path, line))
         .await
@@ -318,8 +330,8 @@ pub async fn reveal_in_editor(
         })?
 }
 
-fn reveal_blocking(
-    app: &tauri::AppHandle,
+fn reveal_blocking<R: Runtime>(
+    app: &tauri::AppHandle<R>,
     path: &str,
     line: Option<u32>,
 ) -> Result<(), ShellError> {
@@ -542,9 +554,17 @@ fn explorer_select(_file: &str) -> Result<(), String> {
 
 /// Hands a file the page opened to the system (the file card): `reveal` false opens it in the program the system uses
 /// for its kind, true shows it selected in the file manager. Only a regular file in the opened set (`file_scheme`), and
-/// never a program: "Open in default app" on a program would run it.
+/// never a program: "Open in default app" on a program would run it. Under Lockdown a file is still shown in its folder,
+/// which opens nothing of it.
 #[tauri::command]
-pub async fn open_with_system(path: String, reveal: bool) -> Result<(), ShellError> {
+pub async fn open_with_system(
+    lockdown: State<'_, Lockdown>,
+    path: String,
+    reveal: bool,
+) -> Result<(), ShellError> {
+    if !reveal {
+        lockdown.check(Reach::OtherApp)?;
+    }
     crate::commands::fs::off_main(move || {
         let refuse = |message: &str| ShellError {
             code: "refused".into(),

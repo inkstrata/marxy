@@ -43,7 +43,7 @@ const zoomShown = (page) => page.textContent('.marxy-imgbar-zoom');
 const imageReady = (page) => page.waitForFunction(() => document.querySelector('.marxy-imgpic')?.complete && document.querySelector('.marxy-imgpic').naturalWidth > 0 && document.querySelector('.marxy-imgbar-zoom')?.textContent);
 
 test('a file with no reading: the card of facts with the bytes beside it, a quiet head, a byte named in the panel', async () => {
-  await withFrame({ files: FILES, open: ['/r/cache/index.tmk'] }, async (page) => {
+  await withFrame({ files: FILES, open: ['/r/cache/index.tmk'], can: { openFiles: true, reveal: true } }, async (page) => {
     await page.waitForSelector('.marxy-fcard');
     assert.equal(await page.textContent('.marxy-fcard-kicker'), 'No reading');
     assert.equal(await page.textContent('.marxy-fcard-name'), 'index.tmk');

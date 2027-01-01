@@ -17,7 +17,8 @@ did not change.
 - **It follows the file.** When a program rewrites what you are reading, the page updates and holds your
   place, and the version it replaced is kept.
 - **It stays here.** No account and no telemetry. Nothing is sent anywhere. A remote image loads only when
-  you allow it. Marxy calls no AI model.
+  you allow it. Marxy calls no AI model. One setting, Lockdown, opens no link, fetches nothing and starts no
+  other program.
 
 It is not a file manager, a notes app or an IDE. Where it stops, and what comes next, is in
 [Where Marxy is going](docs/direction.md).

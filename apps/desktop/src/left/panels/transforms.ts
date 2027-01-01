@@ -8,7 +8,7 @@ import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { ReaderCommand } from '@marxy/theme';
 import type { AppHandle } from '../../app-types.ts';
 import { changesOf } from '../../changes/patch.ts';
-import { COMMANDS_APP_ONLY, openReaderCommand } from '../../commands/transform.ts';
+import { openReaderCommand } from '../../commands/transform.ts';
 import { isArchiveEntry } from '../../document/entries.ts';
 import type { ParsedText } from '@marxy/core';
 import type { DocumentStore } from '../../document/store.ts';
@@ -463,17 +463,15 @@ const panel: PanelDef<TransformsState> = {
     if (pending.length > 0) workOut(ctx, doc, sel, pending);
 
     const cmds = (st.commands ?? []).filter((c) => fits(c.name, c.run.join(' '), 'Your commands'));
-    if (words.length === 0 || cmds.length > 0) {
+    if (handle.shell.can.runPrograms && (words.length === 0 || cmds.length > 0)) {
       body.append(sec('Your commands', 'config.toml', first));
       first = false;
-      const canStart = handle.shell.runCommand !== undefined;
       for (const c of cmds)
         body.append(
           row({
             k: `c:${c.name}`,
             nm: mono(c.name),
             as: c.prints ? 'prints' : 'rewrites',
-            cls: canStart ? '' : 'dim',
             title: c.run.join(' '),
             what: c.name,
             go: c.prints ? 'print' : 'run',
@@ -483,7 +481,6 @@ const panel: PanelDef<TransformsState> = {
           }),
         );
       if (st.commands !== null && st.commands.length === 0) body.append(hint('None yet. A [[command]] in config.toml names one: name, then run = ["fold", "-s", "-w", "72"].'));
-      if (!canStart) body.append(hint(COMMANDS_APP_ONLY));
     }
     if (first) body.append(empty('No transform is called that.'));
     // Read with encoding… stays here, where the Reading card's link leads.

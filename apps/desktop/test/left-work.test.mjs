@@ -432,7 +432,7 @@ test("Search: This file counts what the page's find counts", async () => {
 });
 
 test('Transforms: the vendor notes say 4 lines for Trim trailing spaces, nothing for Renumber', async () => {
-  await withFrame({ files: FILES, open: [VEND] }, async (page) => {
+  await withFrame({ files: FILES, open: [VEND], can: { runPrograms: true } }, async (page) => {
     await transforms(page);
     assert.deepEqual(await asOf(page, 't:trim-trailing'), { as: '4 lines', dim: false });
     assert.deepEqual(await asOf(page, 't:renumber-list'), { as: 'nothing to change', dim: true });
@@ -591,7 +591,7 @@ test('Transforms: resting on a row marks on the page and the spine the lines it 
 
 test('Transforms: p peeks the patch and stages nothing; Your commands lists config.toml\'s', async () => {
   const config = '[[command]]\nname = "Wrap at 72"\nrun = ["fold", "-s", "-w", "72"]\n';
-  await withFrame({ files: FILES, open: [VEND], config }, async (page) => {
+  await withFrame({ files: FILES, open: [VEND], config, can: { runPrograms: true } }, async (page) => {
     await transforms(page);
     await goRow(page, 't:trim-trailing');
     await page.keyboard.press('p');

@@ -4,7 +4,7 @@
 // reaches for nothing. The command context is given (`env-of.ts` builds it), since the commands' own list imports this.
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { AppHandle } from '../app-types.ts';
-import type { AppContext, Command } from '../commands/registry.ts';
+import { answers, type AppContext, type Command } from '../commands/registry.ts';
 import { palette } from '../commands/app-handle.ts';
 import { compareTwoFiles } from '../commands/compare.ts';
 import { showInColumns } from '../commands/columns.ts';
@@ -17,17 +17,17 @@ import { saveHeld, unseenHeld } from '../left/held.ts';
 import { notify } from '../notices/index.ts';
 import { proposalOn } from '../proposals/state.ts';
 import { isProgram } from '../viewers/file.ts';
-import { handOver, osOf, type FileEnv } from './commands.ts';
+import { canHandOver, handOver, osOf, type FileEnv } from './commands.ts';
 
 /** A tab that is no file: a scratch document or a page of the app's own. */
 const scratch = (path: string): boolean => isUntitled(path) || isAppPage(path);
 
 export function fileEnvIn(handle: AppHandle, context: () => AppContext): FileEnv {
-  /** Runs the registered command `id` in the focused pane's context, when it may run now. */
+  /** Runs the registered command `id` in the focused pane's context, when it may run now or says why it cannot. */
   const run = (id: string): Promise<void> | undefined => {
     const command = (handle.commands() as readonly Command[]).find((c) => c.id === id);
     const ctx = context();
-    return command?.when(ctx) ? command.run(ctx) : undefined;
+    return command && answers(command, ctx) ? command.run(ctx) : undefined;
   };
   const front = (): string | null => {
     const path = handle.currentPath();
@@ -43,7 +43,7 @@ export function fileEnvIn(handle: AppHandle, context: () => AppContext): FileEnv
     os: osOf(typeof navigator === 'undefined' ? '' : navigator.platform),
     front,
     twoPanes: () => handle.panes().panes.length > 1,
-    canHandOver: () => typeof handle.shell.openInSystem === 'function',
+    canHandOver: (how) => canHandOver(handle.shell, how),
     scratch,
     isProgram,
     isPinned: (path) => palette()?.session.pinned.includes(path) ?? false,
