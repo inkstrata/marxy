@@ -1865,7 +1865,7 @@ mod tests {
             (None, "Untitled.md".to_string())
         );
         // A folder that is not absolute is there (this crate's own) and is nobody's place.
-        assert!(Path::new("src").is_dir());
+        assert!(std::path::Path::new("src").is_dir());
         assert_eq!(
             save_dialog_start("src/Untitled.md", false),
             (None, "Untitled.md".to_string())
@@ -1897,7 +1897,7 @@ mod tests {
 
     #[test]
     fn a_watch_let_go_of_by_a_path_that_is_not_absolute_is_not_looked_up() {
-        assert!(Path::new("src").is_dir());
+        assert!(std::path::Path::new("src").is_dir());
         assert_eq!(resolve_watch_key(&HashMap::new(), "src"), "src");
     }
 
