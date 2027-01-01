@@ -1,10 +1,10 @@
 # Marxy dashboard
-Updated Dec 31, 20:30 PT. Week of 2026-12-25.
+Updated Dec 31, 20:36 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261231-0030: 0 opened, 0 repaired, stopped: nothing buildable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-night.md))
 - day: day-20261230-0849: 0 opened, 0 repaired, stopped: nothing startable (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-30-day.md))
-- now: now-20261224-1322: 36 opened, 4 repaired, stopped: the owner reboots the PC, and a new session goes on (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-24-now.md))
+- now: now-20261231-1754: 2 opened, 3 repaired, stopped: the run's three-hour cap (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (13d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
 - plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (14d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
 - cloud: cloud-20261224-2355: 75 opened, 75 merged by the gate, stopped: the owner's time was up (6d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-cloud.md))
@@ -123,7 +123,6 @@ none
 - #1143 docs(todo): a held Shift+J at a list's end, a gate that looks at the merged tree, and what Run must close first
 - #1142 fix(main): the view is back under its recorded size, and a moved file's folder is there
 - #1141 feat(drafts): new documents, files no pane shows and files changed on disk outlive a crash too
-- #1134 feat(frame): a session goes by its own title in its tab, the Line, Places and the columns
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -132,7 +131,7 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: in_progress, 29m ago
+- main CI: success, 35m ago
 - windows: ok, verify failed, 15h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
 - macos: ok, 26h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
