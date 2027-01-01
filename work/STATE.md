@@ -40,7 +40,7 @@ looks for 121 calls itself (Q12).
 | Platform | Last checked by a machine | Last used by a person |
 | --- | --- | --- |
 | Windows | the nightly every morning; 1 January at `474a18ea`: 18 of 19 steps, `unit-desktop` red (B351); the installer installed and started | an earlier build |
-| macOS | an install check on 30 December at `8e7b307c`: installed, launch skipped (no frames); `ci`'s Mac job runs only by hand since 24 December (#1113) | 27 November |
+| macOS | a check on 30 December at `8e7b307c`: the installer built and not installed, launch skipped (no frames); `ci`'s Mac job runs only by hand since 24 December (#1113) | 27 November |
 | Linux | `ci` on every push; the window check runs there since #1181 | never |
 
 `browser-nightly` on GitHub was red on every night from 25 to 31 December (`lifetimes`, B284; its mend waits in #1150).
