@@ -134,6 +134,8 @@ jobs:
           workspaces: apps/desktop/src-tauri
           cache-on-failure: true
       - run: pnpm install --frozen-lockfile
+      - name: temporary, say which promise is broken
+        run: cd apps/desktop/src-tauri && cargo test shell_suite -- --nocapture
       - name: Verify
         env:
           TIER: ${{ inputs.tier || (github.event_name == 'pull_request' && 'changed' || 'full') }}
