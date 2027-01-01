@@ -9,6 +9,7 @@ import {
   recordCount,
   RECORD_ROW,
   RECORD_UNREADABLE,
+  type TableScan,
 } from '@marxy/core/src/data/delimited.ts';
 import type { ColumnType } from '@marxy/core/src/data/table-view.ts';
 import { invisibleSegments } from '@marxy/core/src/render/index.ts';
@@ -43,6 +44,24 @@ export function appendText(parent: HTMLElement, value: string, replaced = false)
       if (piece !== '') appendInvisibleSegments(parent, invisibleSegments(piece, { inCode: true, sourceStart: 1 }));
     });
   }
+}
+
+/** An unreadable record, or the pending one: its own bytes, raw, in the code face, and what they are. */
+export function unreadCell(scan: TableScan, r: number): HTMLTableCellElement {
+  const td = el('td');
+  const fault = scan.faults.get(r);
+  const label = el(
+    'span',
+    'marxy-table-lens-label',
+    scan.records.kind.data[r] === RECORD_UNREADABLE ? (fault?.reason === 'unclosed-quote' ? 'Unreadable · a quote is never closed' : 'Unreadable · bytes after a closing quote') : 'Unfinished last record',
+  );
+  const code = el('code');
+  appendText(code, rawText(scan, scan.records.start.data[r]!, scan.records.end.data[r]!));
+  td.append(label, code);
+  // The lines after it that its quote reached into are drawn as rows of their own below, and may have been part of
+  // this record (commitment 4): the row says how many, so none of them reads as certain.
+  if (fault && fault.swallowed > 0) td.append(el('span', 'marxy-table-lens-swallowed', swallowedNote(fault.swallowed, fault.reason)));
+  return td;
 }
 
 /**
@@ -221,25 +240,9 @@ export function installDraw(m: Core): void {
     rn.scope = 'row';
     tr.append(rn);
     if (kind !== RECORD_ROW) {
-      // An unreadable record and the pending one show their own bytes, raw, in the code face, and say what they are.
       tr.className = kind === RECORD_UNREADABLE ? 'marxy-table-lens-unreadable' : 'marxy-table-lens-pending';
-      const td = el('td');
+      const td = unreadCell(scan, r);
       td.colSpan = Math.max(1, tableSpan(w));
-      const fault = scan.faults.get(r);
-      const label = el(
-        'span',
-        'marxy-table-lens-label',
-        kind === RECORD_UNREADABLE ? (fault?.reason === 'unclosed-quote' ? 'Unreadable · a quote is never closed' : 'Unreadable · bytes after a closing quote') : 'Unfinished last record',
-      );
-      const code = el('code');
-      appendText(code, rawText(scan, scan.records.start.data[r]!, scan.records.end.data[r]!));
-      td.append(label, code);
-      // The lines after it that its quote reached into are drawn as rows of their own below, and may have been part of
-      // this record (commitment 4): the row says how many, so none of them reads as certain.
-      if (fault && fault.swallowed > 0) {
-        const note = el('span', 'marxy-table-lens-swallowed', swallowedNote(fault.swallowed, fault.reason));
-        td.append(note);
-      }
       tr.append(td);
       return tr;
     }

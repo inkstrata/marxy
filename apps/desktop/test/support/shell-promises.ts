@@ -776,6 +776,34 @@ export const PROMISES: readonly Promised[] = [
     },
   },
   {
+    name: 'a folder watched through a link names its files as it was asked for, beside a watch that asked by its own name',
+    async run({ shell, folder, elsewhere }) {
+      await elsewhere.write(`${folder}/real/a.md`, bytes('x'));
+      if (!(await elsewhere.link(`${folder}/linked`, `${folder}/real`))) return NO_LINKS;
+      await shell.markOpened(folder, 'root');
+      const [flat, tree, own] = [hearing(), hearing(), hearing()];
+      const watches = [
+        await shell.watch(`${folder}/real`, own.on),
+        await shell.watch(`${folder}/linked`, flat.on),
+        await shell.watch(`${folder}/linked`, tree.on, { recursive: true }),
+      ];
+      try {
+        // An editor's save: written beside the file, then renamed over it.
+        await elsewhere.write(`${folder}/real/a.md.tmp`, bytes('longer than it was'));
+        for (const [ear, at] of [[flat, 'linked'], [tree, 'linked'], [own, 'real']] as const) {
+          await ear.until(`the file beside it, in ${at}`, (e) => e.kind === 'created' && e.path === `${folder}/${at}/a.md.tmp`);
+        }
+        await elsewhere.rename(`${folder}/real/a.md.tmp`, `${folder}/real/a.md`);
+        for (const [ear, at] of [[flat, 'linked'], [tree, 'linked'], [own, 'real']] as const) {
+          await ear.until(`the save, in ${at}`, (e) => names(e, `${folder}/${at}/a.md`));
+          same(ear.heard.filter((e) => ![e.path, e.to ?? e.path].every((p) => p.startsWith(`${folder}/${at}/`))), [], `what ${at} was called besides`);
+        }
+      } finally {
+        for (const watch of watches) watch.close();
+      }
+    },
+  },
+  {
     name: 'a watched folder says nothing of a folder in it or of one beside it',
     async run({ shell, folder, elsewhere }) {
       for (const at of ['here/a.md', 'here/below/b.md', 'beside/c.md', 'here2/d.md']) await elsewhere.write(`${folder}/${at}`, bytes('x'));

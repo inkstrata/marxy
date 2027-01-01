@@ -682,6 +682,54 @@ mod tests {
         );
         running.stop();
     }
+
+    /// What this platform's own watch reports for a move between folders, with a write just before it so that some of the
+    /// batches close between the two names: each move is said with both of them, and the folder moved whole says it of its file.
+    #[test]
+    fn a_move_between_folders_is_renamed_from_to_whenever_the_batch_closes() {
+        let (dir, _open) = scratch("tree-move");
+        let (a, b) = (dir.join("a"), dir.join("b"));
+        for folder in [&a, &b] {
+            fs::create_dir_all(folder).expect("folder");
+        }
+        let (mut from, mut to) = (a.join("one.md"), b.join("two.md"));
+        fs::write(&from, b"one").expect("seed");
+        let (tx, rx) = mpsc::channel();
+        let mut running = spawn_tree_thread(
+            dir.clone(),
+            move |events| {
+                let _ = tx.send(events);
+            },
+            |reason| panic!("refused: {reason}"),
+        )
+        .expect("spawn");
+        let said = |from: &Path, to: &Path| {
+            let until = Instant::now() + Duration::from_secs(5);
+            let mut seen = Vec::new();
+            while let Ok(events) = rx.recv_timeout(until.saturating_duration_since(Instant::now()))
+            {
+                seen.extend(events);
+                if seen.iter().any(|e: &WatchEvent| {
+                    e.kind == WatchKind::Renamed && e.path == from && e.to.as_deref() == Some(to)
+                }) {
+                    return;
+                }
+            }
+            panic!("{} to {}: {seen:?}", from.display(), to.display());
+        };
+        for i in 0..40u64 {
+            fs::write(dir.join("noise.txt"), i.to_string()).expect("noise");
+            thread::sleep(TREE_GATHER - Duration::from_millis(4) + Duration::from_micros(i * 200));
+            fs::rename(&from, &to).expect("move");
+            said(&from, &to);
+            std::mem::swap(&mut from, &mut to);
+        }
+        fs::rename(&a, b.join("a")).expect("move the folder");
+        said(&from, &b.join("a/one.md"));
+        running.stop();
+        cleanup(&dir);
+    }
+
     /// A running tree watch told to leave a folder out reports nothing from it; told to stop leaving it out, it reads the
     /// folder and reports its files created.
     #[test]

@@ -81,6 +81,7 @@ export function createBoot(c: OpenCtx) {
     // styled and laid out in the frame first text is waiting for.
     const chunks = gate();
     const endOpen = view.beginOpen();
+    s.pageIn = endOpen;
     try {
       return await bootDocument(file, after, chunks);
     } finally {

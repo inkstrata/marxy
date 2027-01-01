@@ -3,11 +3,12 @@
 //
 // What the two sides share at their start and their end is walked over as bytes and never split, so a small change in a big
 // file costs one comparison of its bytes and a diff of a few lines. Lines are compared without their endings: a file
-// whose line endings changed reads the same, and says so (`spacing`) instead of naming every line. Bytes are read one
-// character each (`latin1Text`), so a line's length is its length in bytes whatever the file's encoding, broken UTF-8 included.
+// whose line endings changed reads the same, and says so (`spacing`) instead of naming every line. No text is made of the
+// bytes: each line is known by a number, so a file that is all one line costs no more than one of many, whatever its
+// encoding, broken UTF-8 included.
 
-import { latin1Text } from '../buffer/latin1.ts';
-import { diffLinesDetailed, type DiffLinesOptions } from './lines.ts';
+import { budget } from '../util/budget.ts';
+import { lineUp, type LineUpOptions } from './lines.ts';
 
 export interface ChangedPlace {
   /** The bytes of the new file the place stands at; for lines taken out, the point they stood at (`start === end`). */
@@ -34,6 +35,8 @@ export interface ChangedPlaces {
 
 /** More lines than a compared page takes (`DEFAULT_MAX_LINES`): nothing is drawn from them, and their shared ends are gone already. */
 const MAX_LINES = 200_000;
+/** What looking past lines that only seem to be the same may cost, in places looked at and bytes compared. */
+const MAX_LOOKS = 4_000_000;
 const MAX_MS = 400;
 
 const LF = 10;
@@ -49,6 +52,10 @@ const WHOLE_KEPT = 10;
 /** A byte inside a UTF-8 character, not its first. */
 const continues = (b: number | undefined): boolean => b !== undefined && (b & 0xc0) === 0x80;
 const blankByte = (b: number | undefined): boolean => b === LF || b === CR || b === SPACE || b === TAB;
+/** A byte that leaves its line blank: the ones above, and the vertical tab, form feed and Latin-1's no-break space. */
+const emptyByte = (b: number | undefined): boolean => blankByte(b) || b === 0x0b || b === 0x0c || b === 0xa0;
+/** Whether a line starts at `i`: after LF, or after a CR that is not the first half of a CRLF. */
+const lineStart = (bytes: Uint8Array, i: number): boolean => i === 0 || bytes[i - 1] === LF || (bytes[i - 1] === CR && bytes[i] !== LF);
 
 /** How many bytes the two share at the start. */
 function sharedStart(a: Uint8Array, b: Uint8Array): number {
@@ -63,93 +70,142 @@ function sharedEnd(a: Uint8Array, b: Uint8Array, from: number): number {
   const limit = Math.min(a.length, b.length) - from;
   let n = 0;
   while (n < limit && a[a.length - 1 - n] === b[b.length - 1 - n]) n++;
-  const cuts = (bytes: Uint8Array): boolean => bytes.length - n === from || bytes[bytes.length - n - 1] === LF;
-  while (n > 0 && !(cuts(a) && cuts(b))) n--;
+  while (n > 0 && !(lineStart(a, a.length - n) && lineStart(b, b.length - n))) n--;
   return n;
 }
 
 interface Lines {
-  /** The lines without their endings, one after another between LFs. */
-  readonly text: string;
   /** The byte of the file each line starts at, and the end of the last. */
   readonly starts: number[];
-  readonly blank: boolean[];
+  /** Each line's number: the same one for lines alike but for their endings, on either side. */
+  readonly ids: Int32Array;
 }
 
-function linesOf(bytes: Uint8Array, from: number, to: number): Lines {
-  const raw = latin1Text(bytes, from, to);
-  const keys: string[] = [];
-  const starts: number[] = [];
-  const blank: boolean[] = [];
-  let at = 0;
-  const put = (end: number, next: number): void => {
-    const key = raw.slice(at, end);
-    keys.push(key);
-    starts.push(from + at);
-    blank.push(key.trim() === '');
-    at = next;
-  };
-  for (let i = 0; i < raw.length; i++) {
-    const c = raw.charCodeAt(i);
-    if (c === LF) put(i, i + 1);
-    else if (c === CR) {
-      const next = raw.charCodeAt(i + 1) === LF ? i + 2 : i + 1;
-      put(i, next);
-      i = next - 1;
-    }
+/** Numbers the lines of both sides as they are read, by their bytes. */
+class LineNumbers {
+  /** By a line's number: where its bytes stand first, and whether there is nothing on it. */
+  private readonly first: { readonly bytes: Uint8Array; readonly from: number; readonly to: number; readonly sum: number }[] = [];
+  readonly blank: boolean[] = [];
+  /** By where a line's sum puts it, or the next free place: its number and one, 0 for none. Never more than half full. */
+  private readonly table: Int32Array;
+  /** A file can be made so that its lines all look the same by their sums; past this each is given a number of its own. */
+  readonly looks = budget(MAX_LOOKS);
+
+  /** The number given last. */
+  private latest = -1;
+
+  /** `most`: how many bytes the lines of both sides have, and so how many lines there can be. */
+  constructor(most: number) {
+    this.table = new Int32Array(2 ** Math.ceil(Math.log2(2 * Math.min(most, 2 * MAX_LINES) + 1)));
   }
-  if (at < raw.length) put(raw.length, raw.length);
-  starts.push(to);
-  return { text: keys.length === 0 ? '' : `${keys.join('\n')}\n`, starts, blank };
+
+  /** The lines of `bytes[from, to)`, or null when there are more than MAX_LINES. */
+  read(bytes: Uint8Array, from: number, to: number): Lines | null {
+    const starts: number[] = [];
+    const ids: number[] = [];
+    let i = from;
+    while (i < to) {
+      if (starts.length === MAX_LINES) return null;
+      const start = i;
+      let sum = 0;
+      let c = 0;
+      while (i < to && (c = bytes[i]!) !== LF && c !== CR) {
+        sum = Math.imul(sum ^ c, 0x01000193);
+        i++;
+      }
+      starts.push(start);
+      ids.push(this.numberOf(bytes, start, i, sum));
+      if (i < to) i += c === CR && bytes[i + 1] === LF ? 2 : 1;
+    }
+    starts.push(to);
+    return { starts, ids: Int32Array.from(ids) };
+  }
+
+  private numberOf(bytes: Uint8Array, from: number, to: number, sum: number): number {
+    // The line after one both sides have is mostly the next one of both, and is found without a look elsewhere.
+    const next = this.latest + 1;
+    if (next < this.first.length && this.alike(next, bytes, from, to, sum) < 0) return (this.latest = next);
+    const last = this.table.length - 1;
+    let at = (sum ^ (sum >>> 15)) & last;
+    for (let known: number; (known = this.table[at]! - 1) >= 0; at = (at + 1) & last) {
+      const same = this.alike(known, bytes, from, to, sum);
+      if (same < 0) return (this.latest = known);
+      if (!this.looks.take(1 + same)) break;
+    }
+    let ink = from;
+    while (ink < to && emptyByte(bytes[ink])) ink++;
+    this.first.push({ bytes, from, to, sum });
+    this.blank.push(ink === to);
+    this.latest = this.first.length - 1;
+    if (this.table[at] === 0) this.table[at] = this.first.length;
+    return this.latest;
+  }
+
+  /** -1 when line `known` is `bytes[from, to)`, else how many bytes were compared to tell. */
+  private alike(known: number, bytes: Uint8Array, from: number, to: number, sum: number): number {
+    const line = this.first[known]!;
+    if (line.sum !== sum || line.to - line.from !== to - from) return 0;
+    const by = line.from - from;
+    let i = from;
+    while (i < to && bytes[i] === line.bytes[i + by]) i++;
+    return i === to ? -1 : i - from;
+  }
 }
 
 /** Whether fewer than one line in `WHOLE_KEPT` of either is in the other, wherever it stands; short files are not asked. */
-function replaced(a: readonly string[], b: readonly string[]): boolean {
-  const had = new Map<string, number>();
+function replaced(a: Int32Array, b: Int32Array, blank: readonly boolean[]): boolean {
+  const had = new Int32Array(blank.length);
   let old = 0;
-  for (const line of a) {
-    if (line.trim() === '') continue;
+  for (const id of a) {
+    if (blank[id]) continue;
     old++;
-    had.set(line, (had.get(line) ?? 0) + 1);
+    had[id]!++;
   }
   let now = 0;
   let kept = 0;
-  for (const line of b) {
-    if (line.trim() === '') continue;
+  for (const id of b) {
+    if (blank[id]) continue;
     now++;
-    const n = had.get(line) ?? 0;
-    if (n === 0) continue;
+    if (had[id] === 0) continue;
     kept++;
-    had.set(line, n - 1);
+    had[id]!--;
   }
   return now > 0 && old > 0 && Math.max(old, now) >= WHOLE_FROM && kept * WHOLE_KEPT < Math.max(old, now);
 }
 
 /**
- * The places where `after` differs from `before`, or null when they are too large to compare (`diffLinesDetailed`'s limits).
+ * The places where `after` differs from `before`, or null when what lies between their shared ends is over MAX_LINES.
  * Equal bytes give no places.
  */
-export function changedPlaces(before: Uint8Array, after: Uint8Array, opts: DiffLinesOptions = {}): ChangedPlaces | null {
+export function changedPlaces(before: Uint8Array, after: Uint8Array, opts: LineUpOptions = {}): ChangedPlaces | null {
+  const now = opts.now ?? Date.now;
+  const until = now() + (opts.maxMs ?? MAX_MS);
   const alike = sharedStart(before, after);
   let head = alike;
-  while (head > 0 && after[head - 1] !== LF) head--;
-  const tail = sharedEnd(before, after, head);
-  const a = linesOf(before, head, before.length - tail);
-  const b = linesOf(after, head, after.length - tail);
-  const diff = diffLinesDetailed(a.text, b.text, 'lf', { maxLines: MAX_LINES, maxMs: MAX_MS, ...opts });
-  if (diff === null) return null;
+  while (head > 0 && !(lineStart(before, head) && lineStart(after, head))) head--;
+  // One file is the start of the other: what is past it was put at the end or cut from it, though a last line that has no
+  // ending may stand at the end of both.
+  const longer = before.length !== after.length && alike === Math.min(before.length, after.length);
+  const tail = longer ? 0 : sharedEnd(before, after, head);
+  const numbers = new LineNumbers(before.length + after.length - 2 * (head + tail));
+  const a = numbers.read(before, head, before.length - tail);
+  const b = a && numbers.read(after, head, after.length - tail);
+  if (!a || !b) return null;
+  const { blank } = numbers;
+  const diff = lineUp(a.ids, b.ids, blank.length, { ...opts, maxMs: until - now() });
 
-  const count = (blank: readonly boolean[], from: number, to: number): number => {
+  /** How many of the lines have something on them. */
+  const count = (ids: Int32Array, from: number, to: number): number => {
     let n = 0;
-    for (let i = from; i < to; i++) if (!blank[i]) n++;
+    for (let i = from; i < to; i++) if (!blank[ids[i]!]) n++;
     return n;
   };
   /** Runs of changed lines, as line ranges on both sides. */
   const runs: { a0: number; a1: number; b0: number; b1: number }[] = [];
   let lastKept = Number.POSITIVE_INFINITY;
-  for (const op of diff.ops) {
+  for (const op of diff.runs) {
     if (op.kind === 'equal') {
-      lastKept = count(b.blank, op.bStart, op.bEnd);
+      lastKept = count(b.ids, op.bStart, op.bEnd);
       continue;
     }
     const run = runs[runs.length - 1];
@@ -162,8 +218,8 @@ export function changedPlaces(before: Uint8Array, after: Uint8Array, opts: DiffL
 
   const places: ChangedPlace[] = [];
   for (const run of runs) {
-    const gone = count(a.blank, run.a0, run.a1);
-    const come = count(b.blank, run.b0, run.b1);
+    const gone = count(a.ids, run.a0, run.a1);
+    const come = count(b.ids, run.b0, run.b1);
     if (gone === 0 && come === 0) continue;
     let start = b.starts[run.b0]!;
     let end = b.starts[run.b1]!;
@@ -209,12 +265,12 @@ export function changedPlaces(before: Uint8Array, after: Uint8Array, opts: DiffL
   const differ = before.length !== after.length || alike < after.length;
   const long = Math.max(before.length, after.length);
   // The shared ends are weighed as bytes first, so a file with most of itself left has its lines counted no further.
-  const whole = places.length > 0 && (head + tail) * WHOLE_KEPT < long && replaced(diff.aLines, diff.bLines);
+  const whole = places.length > 0 && (head + tail) * WHOLE_KEPT < long && replaced(a.ids, b.ids, blank);
   return {
     places,
     whole,
     spacing: differ && places.length === 0,
-    exact: diff.exact,
+    exact: diff.exact && !numbers.looks.hit,
     grew: before.length > 0 && alike === before.length && after.length > before.length,
   };
 }

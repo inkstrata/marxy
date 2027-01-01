@@ -2,7 +2,7 @@
 // text and changed by command, and the Source line-number choice. Applied here: `variant`, `size`, `chrome_size`,
 // `line_numbers`, `show_whitespace`, `column_guide`, `contrast` and `reduce_transparency`, and `measure`.
 // Written here: those and `theme`, and, for the Settings page, every key it changes (`READER_KEYS`).
-import { applyVariant, parseConfig, removeTopLevelKey, resolveVariantPreference, setTopLevelKey } from '@marxy/theme';
+import { SIZE_MAX, SIZE_MIN, applyVariant, parseConfig, removeTopLevelKey, resolveVariantPreference, setTopLevelKey } from '@marxy/theme';
 import type { Config } from '@marxy/theme';
 import type { AppShell } from '../app.ts';
 import type { OwnFolderShell } from '../app-types.ts';
@@ -18,8 +18,8 @@ export const DEFAULT_SIZE = 20;
 export const MEASURE_PROPERTY = '--marxy-measure-chars';
 /** What a configured measure also sets: a kind's own `--marxy-measure-chars` (theme.css) cannot override it, because the kind scope prefers this one (base.css). */
 export const MEASURE_USER_PROPERTY = '--marxy-measure-user';
-export const MIN_SIZE = 15;
-export const MAX_SIZE = 50;
+export const MIN_SIZE = SIZE_MIN;
+export const MAX_SIZE = SIZE_MAX;
 
 const DEFAULTS: Pick<Config, 'variant' | 'size'> = { variant: 'dark', size: DEFAULT_SIZE }
 
@@ -36,7 +36,7 @@ export function takeConfigRead(): { readonly path: string; readonly bytes: Uint8
   return read;
 }
 
-/** What the config read has to tell the reader (a refused `chrome_size`, `size`, `variant` or `measure`, a file that cannot be read), held until a document is on the page, since opening one clears notices. */
+/** What the config read has to tell the reader (a value a key does not take, a file that cannot be read), held until a document is on the page, since opening one clears notices. */
 let pendingNotices: string[] = [];
 
 /** Takes the config notices; the second caller gets none. */
@@ -51,7 +51,10 @@ export function peekConfigRead(): { readonly path: string; readonly bytes: Uint8
   return lastRead;
 }
 
-const notReadable = (what: string): string => `config.toml ${what} · every setting is at its default · fix the file, then reopen Marxy`;
+/** Of a parse's warnings, those of a key whose value is not taken. */
+export const keyWarnings = (warnings: readonly string[]): readonly string[] => warnings.filter((w) => isReaderKey(/^(\w+) /.exec(w)?.[1] ?? ''));
+
+const notReadable = (what: string): string => `config.toml ${what} · every setting is at its default · fix the file and Marxy reads it again`;
 const firstLine = (text: string): string => text.split('\n', 1)[0]!.trim().replace(/\.$/, '');
 
 /** A read failure without the path the shell prefixes it with or the OS error number. */
@@ -86,7 +89,8 @@ export async function readReaderConfig(
     const bytes = await shell.readFile(path);
     lastRead = { path, bytes };
     const parsed = parseConfig(bytes);
-    pendingNotices = parsed.warnings.filter((w) => /^(chrome_size|variant|size|measure) /.test(w));
+    // Each key whose value is not taken. A name inside a list or a table (`rail`, `proposals`) is left out alone, and Settings lists it.
+    pendingNotices = [...keyWarnings(parsed.warnings)];
     if (parsed.parseError !== undefined) pendingNotices.push(notReadable(`is not valid TOML (${firstLine(parsed.parseError)})`));
     return parsed.config;
   } catch (e) {
@@ -224,6 +228,9 @@ export function onReaderConfigApplied(cb: () => void): () => void {
   return () => appliedListeners.delete(cb);
 }
 
+/** The measure config.toml sets over every kind's own, or null. */
+export const currentMeasure = (): number | null => (applied.measureSet === true && applied.typeset !== false ? (applied.measure ?? null) : null);
+
 /** The variant (`auto` following the system again), sizes and measure as config.toml last said them, on `root` again. */
 export function reapplyReaderConfig(root: HTMLElement): void {
   const { variant, size, measure, measureSet, typeset } = applied;
@@ -231,15 +238,15 @@ export function reapplyReaderConfig(root: HTMLElement): void {
 }
 
 /**
- * Applies variant and size to `root`. `auto` follows the system until the next call; the returned
- * function stops that following.
+ * Applies variant and size to `root`. A call that names one of the two leaves the other as it was, so `auto` goes on
+ * following the system through a change of size, until a variant is chosen; the returned function stops that following.
  */
 export function applyReaderConfig(root: HTMLElement, cfg: ReaderConfig): () => void {
   applied = { ...applied, ...cfg };
   stopAuto?.();
   stopAuto = null;
-  const variant = cfg.variant ?? DEFAULTS.variant;
-  const size = cfg.size ?? DEFAULTS.size;
+  const variant = applied.variant ?? DEFAULTS.variant;
+  const size = applied.size ?? DEFAULTS.size;
   // Only a key the reader wrote speaks for the gutter; absent, the per-path default stands.
   if (cfg.lineNumbers !== undefined) setLineNumbersChoice(cfg.lineNumbers);
   // The same for the two Source aids: absent, whitespace is off and the guide follows the kind of file.
@@ -321,9 +328,18 @@ export interface WriteOptions {
    * function is asked when the write runs, not when it was queued, so a change made right behind another is over what the first left.
    */
   readonly expected?: Uint8Array | (() => Uint8Array);
+  /** The write puts back what one before it changed. */
+  readonly undone?: boolean;
 }
 
 const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.length && a.every((v, i) => v === b[i]);
+
+/** Runs `run` in its turn among the writes of config.toml, so none is under way while it reads the file. */
+export function inConfigTurn<T>(run: () => Promise<T>): Promise<T> {
+  const next = writes.then(run, run);
+  writes = next.then(() => {}, () => {});
+  return next;
+}
 
 /**
  * Reads config.toml (a missing file is empty), hands the bytes to `edit`, writes what it returns. A missing file is created; a file that
@@ -332,7 +348,7 @@ const sameBytes = (a: Uint8Array, b: Uint8Array): boolean => a.length === b.leng
  * Every write to config.toml goes through here, whatever the caller: the queue is what keeps two edits from losing one.
  */
 export function editConfig(shell: WriteShell, edit: (bytes: Uint8Array) => Uint8Array, opts: WriteOptions): Promise<Uint8Array | null> {
-  const run = async (): Promise<Uint8Array | null> => {
+  return inConfigTurn(async () => {
     if (!shell.can.ownFolder) return null;
     const { config } = await shell.configPaths();
     let bytes: Uint8Array;
@@ -348,12 +364,9 @@ export function editConfig(shell: WriteShell, edit: (bytes: Uint8Array) => Uint8
     // Nothing to change (a reset of a key the file does not have): no write, and the file is not touched.
     if (next === bytes) return bytes;
     await shell.writeFileAtomic(config, next);
-    noteWritten(config, bytes, next);
+    noteWritten(config, bytes, next, opts.undone);
     return next;
-  };
-  const next = writes.then(run, run);
-  writes = next.then(() => {}, () => {});
-  return next;
+  });
 }
 
 /**
@@ -374,5 +387,5 @@ export async function resetReaderKey(shell: WriteShell, key: ReaderKey, opts: Wr
  * file is not `expected`, the bytes the reset left, so an edit made since is never overwritten.
  */
 export async function restoreReaderConfig(shell: WriteShell, bytes: Uint8Array, opts: WriteOptions): Promise<Uint8Array | null> {
-  return editConfig(shell, () => bytes.slice(), opts);
+  return editConfig(shell, () => bytes.slice(), { ...opts, undone: true });
 }

@@ -93,8 +93,8 @@ findings, and the marker the gate reads. A person's review goes on the pull requ
 - Pieces that only make sense together are merged on one branch first (`pnpm work start wave-06 --from origin/main`,
   then each `agent/<name>`), checked whole with `pnpm verify --tier full`, and land as one pull request. What breaks
   there is what two pieces both count or list: goldens, `scripts/verify-map.json`, `scripts/registry.json`.
-- `check:tauri`, `shots --exe` and tier `full` drive a real window, and one machine can run one at a time. They wait for a
-  lock ([testing.md](testing.md#one-checktauri-at-a-time)).
+- `check:tauri`, `shots --exe`, tier `full` and, on Linux, tier `changed` for a change that check covers drive a real
+  window, and one machine can run one at a time. They wait for a lock ([testing.md](testing.md#one-checktauri-at-a-time)).
 
 ### Land
 

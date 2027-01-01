@@ -68,13 +68,11 @@ async function withApp(bytes, fn) {
         await page.keyboard.press(`${mod}+e`);
         await page.waitForFunction(() => document.body.dataset.marxyMode !== 'source');
       },
-      /**
-       * Mod+S, and waits until nothing is unsaved: a save that is refused never gets there. Not for a write, since Marxy
-       * writes files of its own under /data before the reader's, and a save with nothing to write makes none.
-       */
+      /** Mod+S, and waits for the write it makes: the file's own, not the draft kept of what was typed, which comes in its own time. */
       save: async () => {
+        const before = await t.writesTo(PATH);
         await page.keyboard.press(`${mod}+s`);
-        await page.waitForFunction(() => !window.__marxyHandle.panes().panes[0].content.hasUnsavedChanges());
+        await page.waitForFunction(([p, n]) => window.__marxyHandle.shell.calls.filter((c) => c.method === 'writeFileAtomic' && c.args[0] === p).length > n, [PATH, before]);
       },
       /** The writes to `path` (the index and the layout are written too). */
       writesTo: (path) =>
@@ -124,7 +122,11 @@ test('Source: a save that makes a mixed-ending file uniform, then Mod+Z, writes 
     await t.page.keyboard.press(`${t.mod}+z`);
     const afterUndo = hex(await t.doc());
     assert.ok([hex(orig), hex(saved)].includes(afterUndo), `Mod+Z named bytes the reader never had: ${afterUndo}`);
-    await t.save();
+    // Where it left the text as saved there is nothing for a save to write.
+    if (afterUndo === hex(saved)) {
+      await t.page.keyboard.press(`${t.mod}+s`);
+      await idle(t.page);
+    } else await t.save();
     assert.ok([hex(orig), hex(saved)].includes(hex(await t.disk())), 'and a save after it writes the same');
     // Rendered's undo (the store's) puts the original back, byte for byte.
     await t.toRendered();

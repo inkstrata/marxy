@@ -13,10 +13,6 @@ export const POLICY = {
   // Friday 14:00 to 20:00: whatever is left of the week's usage is lost at the reset, so it is spent. The owner's
   // window and the 14:00 block rule are off; the 5-hour cap (their lockout protection) is stricter in its place.
   finalSweep: { weekday: 5, from: 14, until: 20, fiveHour: { soft: 75, hard: 90 }, weeklyReserve: 2 },
-  // The owner's boost, 23 and 24 Dec 2026 in Los Angeles: every Marxy job runs on the final sweep's rules at any hour,
-  // with no owner window, a flat 2% weekly reserve, the whole headroom as the allowance, its own 5-hour lines and
-  // `maxHours` a run. research-now keeps its own rules. Delete this entry, and what reads it, once it has ended.
-  boost: { starts: '2026-12-23T08:00:00Z', ends: '2026-12-25T08:00:00Z', fiveHour: { soft: 80, hard: 90 }, weeklyReserve: 2, maxHours: 5 },
   slots: [{ id: 'night', hour: 0, minute: 20 }, { id: 'day', hour: 8, minute: 45 }],
   blind: { maxBuilders: 2, maxHours: 3 },
   // Job profiles other than the default night/day/research-night rules. research-now serves research the owner
@@ -27,58 +23,59 @@ export const POLICY = {
 };
 
 const HOUR = 3600e3;
-const fmtCache = new Map();
+const WALL_CLOCK = new Intl.DateTimeFormat('en-US', {
+  timeZone: POLICY.tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
+  hour: 'numeric', minute: 'numeric', second: 'numeric',
+});
+const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: POLICY.tz, year: 'numeric', month: '2-digit', day: '2-digit' });
 
-function formatter(tz) {
-  if (!fmtCache.has(tz)) {
-    fmtCache.set(tz, new Intl.DateTimeFormat('en-US', {
-      timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric',
-      hour: 'numeric', minute: 'numeric', second: 'numeric',
-    }));
-  }
-  return fmtCache.get(tz);
-}
+/** The owner's calendar date (YYYY-MM-DD) at an instant, whatever zone the machine runs in. */
+export const pacificDate = (d = new Date()) => DAY.format(new Date(d));
 
 // Wall-clock parts of an instant in the zone; weekday 0 = Sunday.
-export function localParts(date, tz = POLICY.tz) {
+export function localParts(date) {
   const p = {};
-  for (const { type, value } of formatter(tz).formatToParts(date)) p[type] = Number(value);
+  for (const { type, value } of WALL_CLOCK.formatToParts(date)) p[type] = Number(value);
   const weekday = new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay();
   return { year: p.year, month: p.month, day: p.day, hour: p.hour, minute: p.minute, second: p.second, weekday };
 }
 
 // The instant at which the zone's clock shows this wall time. Day overflow is allowed (day 32 is
 // next month), which keeps calendar stepping simple. Two passes settle the offset across DST.
-export function zonedTime(year, month, day, hour = 0, minute = 0, tz = POLICY.tz) {
+export function zonedTime(year, month, day, hour = 0, minute = 0) {
   const want = Date.UTC(year, month - 1, day, hour, minute);
   let t = want;
   for (let i = 0; i < 2; i++) {
-    const p = localParts(new Date(t), tz);
+    const p = localParts(new Date(t));
     const shown = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
     t += want - shown;
   }
   return new Date(t);
 }
 
+// The most recent weekly reset (Friday 20:00 local) at or before now.
+export function lastReset(now, policy = POLICY) {
+  const l = localParts(now);
+  const back = (l.weekday - policy.reset.weekday + 7) % 7;
+  const t = zonedTime(l.year, l.month, l.day - back, policy.reset.hour);
+  return t <= now ? t : zonedTime(l.year, l.month, l.day - back - 7, policy.reset.hour);
+}
+
 // Friday 14:00 before the next weekly reset: the point the week's budget has to last until.
 function weekEnd(now, policy) {
-  const l = localParts(now, policy.tz);
-  const ahead = (policy.reset.weekday - l.weekday + 7) % 7;
-  let reset = zonedTime(l.year, l.month, l.day + ahead, policy.reset.hour, 0, policy.tz);
-  if (reset <= now) reset = zonedTime(l.year, l.month, l.day + ahead + 7, policy.reset.hour, 0, policy.tz);
-  const r = localParts(reset, policy.tz);
-  return zonedTime(r.year, r.month, r.day, policy.lastBlockEnd, 0, policy.tz);
+  const r = localParts(lastReset(now, policy));
+  return zonedTime(r.year, r.month, r.day + 7, policy.lastBlockEnd);
 }
 
 export function slotsUntilReset(now, policy = POLICY) {
   const end = weekEnd(now, policy);
   // A slot that began up to three hours ago is still being worked, so it still needs a share.
   const from = new Date(now.getTime() - 3 * HOUR);
-  const l = localParts(from, policy.tz);
+  const l = localParts(from);
   let count = 0;
   for (let d = 0; d <= 8; d++) {
     for (const s of policy.slots) {
-      const t = zonedTime(l.year, l.month, l.day + d, s.hour, s.minute, policy.tz);
+      const t = zonedTime(l.year, l.month, l.day + d, s.hour, s.minute);
       if (t >= from && t < end) count++;
     }
   }
@@ -100,23 +97,20 @@ export function fromGetUsage(plan) {
 const round1 = (n) => Math.round(n * 10) / 10;
 
 // The final sweep ignores profiles: research-now gets the same caps, because the window it would have used is gone.
-// A boost uses the same rules with its own lines, and stops `maxHours` from now or at its end, whichever is sooner.
-// An always profile (`now`) is refused by neither: with no reading it runs blind, and past the hard line or the reserve
-// it only carries over.
-function decideFinal({ now, l, usage, policy, out, refuse, boost, always }) {
-  const f = boost ?? policy.finalSweep;
+function decideFinal({ now, l, usage, policy, out, refuse }) {
+  const f = policy.finalSweep;
   // Stop five minutes before the reset so builders have time to push their drafts.
-  const stopAt = boost ? new Date(Math.min(now.getTime() + f.maxHours * HOUR, Date.parse(f.ends))) : zonedTime(l.year, l.month, l.day, f.until - 1, 55, policy.tz);
-  out = { ...out, stopAt: stopAt.toISOString(), finalSweep: true, boost: Boolean(boost) };
+  const stopAt = zonedTime(l.year, l.month, l.day, f.until - 1, 55);
+  out = { ...out, stopAt: stopAt.toISOString(), finalSweep: true };
   // Past the stop nothing new starts: a job asking at 19:57 would get a stop time already gone.
   if (now >= stopAt) return refuse('final sweep has ended', out);
-  if (!usage) return always ? { ...out, allowed: true, reason: 'boost: usage unreadable' } : refuse(`${boost ? 'boost' : 'final sweep'} needs a usage reading`, out);
-  if (usage.fiveHour.pct >= f.fiveHour.hard && !always) return refuse('5-hour hard stop', out);
+  if (!usage) return refuse('final sweep needs a usage reading', out);
+  if (usage.fiveHour.pct >= f.fiveHour.hard) return refuse('5-hour hard stop', out);
   const headroom = 100 - f.weeklyReserve - usage.weekly.pct;
-  out.noNewAgents = usage.fiveHour.pct >= f.fiveHour.soft || headroom <= 0;
+  out.noNewAgents = usage.fiveHour.pct >= f.fiveHour.soft;
   out.reservePct = f.weeklyReserve; out.headroomPct = round1(headroom);
-  if (headroom <= 0 && !always) return refuse('weekly reserve', out);
-  return { ...out, allowancePct: headroom <= 0 ? null : round1(headroom), allowed: true, reason: headroom <= 0 ? 'weekly reserve: carry-over and reading only' : out.noNewAgents ? '5-hour soft limit: no new agents' : boost ? 'boost: spend the headroom on Marxy' : 'final sweep: spend what is left before the 20:00 reset' };
+  if (headroom <= 0) return refuse('weekly reserve', out);
+  return { ...out, allowancePct: round1(headroom), allowed: true, reason: out.noNewAgents ? '5-hour soft limit: no new agents' : 'final sweep: spend what is left before the 20:00 reset' };
 }
 
 export function decide({ now, usage, ownerUsedPct = null, policy = POLICY, profile = 'night' }) {
@@ -127,13 +121,12 @@ export function decide({ now, usage, ownerUsedPct = null, policy = POLICY, profi
     sweep: false, blind: usage == null, reservePct: null, headroomPct: null,
   };
   const refuse = (reason, base = out) => ({ ...base, allowed: false, reason });
-  const l = localParts(now, policy.tz);
-  const fsw = prof?.always ? null : policy.finalSweep, b = policy.boost, boost = b && profile !== 'research-now' && now >= new Date(b.starts) && now < new Date(b.ends) ? b : null;
-  if (boost || (fsw && l.weekday === fsw.weekday && l.hour >= fsw.from && l.hour < fsw.until)) return decideFinal({ now, l, usage, policy, out, refuse, boost, always: prof?.always });
+  const l = localParts(now), sweep = policy.finalSweep;
+  if (!prof?.always && l.weekday === sweep.weekday && l.hour >= sweep.from && l.hour < sweep.until) return decideFinal({ now, l, usage, policy, out, refuse });
   if (!prof?.ignoreWindow && l.hour >= policy.ownerWindow.start && l.hour < policy.ownerWindow.end) return refuse('owner window');
 
   // The owner's day starts at 14:00, and a 5-hour block running into it would eat their budget.
-  const cutoff = zonedTime(l.year, l.month, l.day, policy.lastBlockEnd, 0, policy.tz);
+  const cutoff = zonedTime(l.year, l.month, l.day, policy.lastBlockEnd);
   const fh = usage?.fiveHour;
   const resets = fh?.resetsAt ? new Date(fh.resetsAt) : null;
   const active = Boolean(resets && resets > now && fh.pct > 0);

@@ -3,9 +3,11 @@
 // comes from the shell's `readArchiveHeads`; before it arrives an entry reads by its name.
 import { detectKind } from '../kind/detect.ts';
 import { contentTypeFor, fileTypeForExtension, nameTypeOf, type FileTypeRow } from '../kind/registry.ts';
+import { isWideText } from '../encoding/decode.ts';
 import { magicOf, textTest } from './bytes.ts';
 import { extensionOf } from '../index-model/paths.ts';
 import { NO_READING, rowNoun } from '../kind/words.ts';
+import { startsAsRtf } from '../office/rtf-head.ts';
 
 /** How much of an entry is asked for to read it. */
 export const READING_HEAD_BYTES = 4096;
@@ -135,7 +137,11 @@ export function readingOfHead(path: string, head: Uint8Array): EntryReading {
   if (head.length === 0) return of(named, ext, { label: 'empty', fromBytes: true });
   const magic = magicOf(head);
   const t = textTest(head.subarray(0, 8192));
-  const binary = magic !== null || t.nul > 0;
+  // RTF is text whatever its name, raw bytes after `\\bin` or not.
+  const rtf = startsAsRtf(head);
+  // UTF-16 and UTF-32 are half NULs, and text all the same when a byte order mark says so.
+  const wide = isWideText(head);
+  const binary = !rtf && !wide && (magic !== null || t.nul > 0);
   if (binary) {
     const fext = magic ? FORMAT_EXT[magic.format] : undefined;
     const byFormat = fext ? (fileTypeForExtension(fext) ?? null) : null;
@@ -155,7 +161,7 @@ export function readingOfHead(path: string, head: Uint8Array): EntryReading {
   }
   // Text: a binary name over text bytes is text no row names (`contentTypeFor`), and says so.
   const shebang = /^#!\s*(?:\/usr\/bin\/env\s+)?(?:\S*\/)?(\S+)/.exec(new TextDecoder().decode(head.subarray(0, 128)))?.[1];
-  const row = contentTypeFor(path, { class: 'text', ...(shebang ? { shebang } : {}) });
+  const row = contentTypeFor(path, { class: 'text', ...(shebang ? { shebang } : {}), ...(rtf ? { lang: 'rtf' } : {}) });
   if (row) return of(row, ext, { fromBytes: row !== named, disagrees: named?.kind === 'binary' });
   const kind = detectKind({ path, head }).kind;
   return of(null, ext, { label: kind === 'log' ? 'a log' : 'plain text', group: kind === 'log' ? 'Logs' : 'Prose', fromBytes: true, disagrees: named?.kind === 'binary' });

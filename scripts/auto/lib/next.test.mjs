@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { nextSteps, unstartedPieces, readyRows, huntFacts, huntDates, runCounts, needsBuilder, resumable, bugRows, HUNT_BACKLOG } from './next.mjs';
+import { nextSteps, unstartedPieces, readyRows, openIds, huntFacts, huntDates, runCounts, needsBuilder, resumable, bugRows, HUNT_BACKLOG } from './next.mjs';
 
 const base = { huntToday: false, prsNeedingBuilder: [], queueUnstarted: [], readyRows: [], daysSinceHunt: 1, huntsThisWeek: 0, topUpsThisRun: 0, smallHuntsThisRun: 0, weekday: 1, sweep: false, finalSweep: false };
 const names = (f) => nextSteps({ ...base, ...f }).map((s) => s.step);
@@ -61,7 +61,7 @@ test('readyRows takes empty-branch rows from the three sections and skips waitin
     '## Next', '', '| # | What | Why | Size | Branch |', '| --- | --- | --- | --- | --- |',
     '| A1 | plain | why | S | |', '| A2 | taken | why | S | `x` |', '| A3 | waits for A1 | why | S | |', '',
     '## Later', '| # | What | Why | Size | Branch |', '| --- | --- | --- | --- | --- |', '| Z1 | later | w | S | |', '',
-    '## Big files', '| # | What | Why | Size | Branch |', '| --- | --- | --- | --- | --- |', '| L1 | after L9 lands | w | S | |', '| L2 | fine | w | M | |',
+    '## Big files', '| # | What | Why | Size | Branch |', '| --- | --- | --- | --- | --- |', '| L1 | after L9 lands | w | S | |', '| L2 | fine | w | M | |', '| L9 | the first cut | w | M | `cut` |',
   ].join('\n');
   assert.deepEqual(readyRows(md).map((r) => r.id), ['A1', 'L2']);
 });
@@ -114,7 +114,8 @@ test('only a named row makes a row wait', () => {
   const row = (id, what) => `| ${id} | ${what} | S2 | S | |`;
   const md = ['## Structure', '| # | What | Why | Size | Branch |', '| --- | --- | --- | --- | --- |',
     row('Q7', 'With E22 the windowed rows move'), row('Q8', 'Fix the drawer after the page opens'), row('Q9', 'waits for L21'),
-    row('Q1', 'the parked panel and a held key'), row('Q2', 'after 2 and with the rest')].join('\n');
+    row('Q1', 'the parked panel and a held key'), row('Q2', 'after 2 and with the rest'),
+    '## Big files', '| # | What | Why | Size | Branch |', '| --- | --- | --- | --- | --- |', '| E22 | the table | S2 | L | `table` |', '| L21 | the record | S2 | S | `record` |'].join('\n');
   assert.deepEqual(readyRows(md).map((r) => r.id), ['Q8', 'Q1', 'Q2']);
 });
 
@@ -161,4 +162,38 @@ test('no hunt of either kind while the bug backlog is over its limit', () => {
 
 test('bugRows counts the rows numbered B, not mentions of them', () => {
   assert.equal(bugRows('| B12 | a | after B13 | |\n| R4 | b | B12 | |\n|B7| c | | |\nB9 in prose'), 2);
+});
+
+// The tracker's own shape: five columns, the wait at the end of the Why cell, sections in the file's order.
+const HEAD = ['| # | What | Why | Size | Branch |', '| --- | --- | --- | --- | --- |'];
+const tracker = ({ next = [], parked = [], later = [] }) => ['# Marxy todo', '', 'Open work. Rows T1 to T9 came from a pass.', '',
+  '## Next', '', ...HEAD, ...next, '', '## Parked', '', ...HEAD, ...parked, '', '## Later', '', ...HEAD, ...later, ''].join('\n');
+const LAMP = '| T2 | The lamp page shows every lamp in one list, and a lamp that is off reads as off | `reports/2026-01-02-lamps/README.md` section 4, `lamp-page`; after T1 | M | |';
+const ready = (parts) => readyRows(tracker(parts)).map((r) => r.id);
+
+test('a row that names another waits while that row is in the tracker, in any section, and is ready once it has left', () => {
+  const t1 = '| T1 | The lamp record | section 3, `lamp-record` | S | `lamp-record` |';
+  assert.deepEqual(ready({ next: [t1, LAMP] }), []);
+  assert.deepEqual(ready({ next: [LAMP], parked: [t1] }), []);
+  assert.deepEqual(ready({ next: [LAMP], later: [t1] }), []);
+  assert.deepEqual(ready({ next: [LAMP] }), ['T2']);
+});
+
+test('a row that names several waits for the last of them, wherever it stands in the list', () => {
+  const row = '| T9 | Remove the old lamp tree | Two trees for one list (LMP-01, LMP-12). After T1, T3 and T4 | L | |';
+  const other = (id) => `| ${id} | A lamp row | S2 | S | \`lamp-${id.toLowerCase()}\` |`;
+  for (const id of ['T1', 'T3', 'T4']) assert.deepEqual(ready({ next: [row, other(id)] }), [], id);
+  assert.deepEqual(ready({ next: [row, other('T5')] }), ['T9']);
+  assert.deepEqual(ready({ next: ['| T9 | Lamps | after T1; the shade goes with T3 | S | |', other('T3')] }), []);
+});
+
+test('openIds reads the first cell of every row, not ids in prose', () => {
+  assert.deepEqual([...openIds(tracker({ next: [LAMP], later: ['| B12 | Bulbs, see T7 | S3 | S | |'] }))], ['T2', 'B12']);
+});
+
+test('a queue piece whose rows have all left the tracker has landed, whatever its branch was called', () => {
+  const q = [['1', 'T1', 'The lamp record', 'S', '`lamp-record`'], ['2', 'T2, T3', 'The lamp page', 'M', '`lamp-page`'], ['3', 'T4, T5', 'Shades', 'S', '`shades`'], ['4', '', 'The release notes', 'S', '`notes`']];
+  const left = (md) => unstartedPieces(q, [], [{ headRefName: 'agent/record-of-lamps' }], [], openIds(md)).map((p) => p.n);
+  assert.deepEqual(left(tracker({ next: [LAMP] })), ['2', '4']);
+  assert.deepEqual(left(''), ['1', '2', '3', '4']);
 });

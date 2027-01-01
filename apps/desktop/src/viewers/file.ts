@@ -7,7 +7,7 @@ import { imageFormatOf } from '@marxy/core/src/viewer/image-facts.ts';
 import type { ImageFacts } from '@marxy/shell-api';
 import type { AppShell } from '../app-types.ts';
 import { languageName } from '../frame/model/facts.ts';
-import { readingOfHead, rowNoun, rowVerdict, sizeWords } from '@marxy/core';
+import { readingOfHead, rowNoun, rowVerdict, sizeWords, startsAsRtf } from '@marxy/core';
 
 /** How much of the head is read for the card: the text test's window and any magic past the first sector. */
 export const VIEW_HEAD_BYTES = 4096;
@@ -28,6 +28,8 @@ export interface ViewedFile {
   /** The reading was found from the bytes when the name said nothing. */
   readonly guessed: boolean;
   readonly magic: Magic | null;
+  /** What reading its parts found when the name says another format: "Word document (.docx)" for a `.doc` that is one. */
+  readonly bytesSay?: string;
 }
 
 /** The file at `path`, from its stat and its head; `bytes` when the page already holds them (a text file's store). */
@@ -46,7 +48,8 @@ export async function gatherFile(shell: AppShell, path: string, signals: Content
     row: fileTypeFor(path),
     named: nameTypeOf(path),
     guessed: guessedFromBytes(path),
-    magic: magicOf(head),
+    // RTF is text with a signature: `magicOf` names only what is not text.
+    magic: magicOf(head) ?? (startsAsRtf(head) ? { name: 'an RTF header, {\\rtf', len: 5, format: 'an RTF document' } : null),
   };
 }
 
@@ -67,6 +70,7 @@ const OWN_CARDS: ReadonlySet<string> = new Set(['program', 'shortcut']);
 
 /** What the first bytes are, bare: "PNG", "WebP", "zip archive", "WebAssembly". Null when they name nothing. */
 function bytesNoun(file: ViewedFile): string | null {
+  if (file.bytesSay) return file.bytesSay;
   const image = imageFormatOf(file.head);
   if (image) return formatName(image);
   if (!file.magic) return null;
@@ -82,6 +86,7 @@ function bytesVerdict(file: ViewedFile): string {
 
 /** The name says one kind and the first bytes another: core's reading of the head says which (an entry in an archive is judged the same way). */
 export function nameDisagrees(file: ViewedFile): boolean {
+  if (file.bytesSay) return true;
   return !!file.named && !file.guessed && !!file.magic && (() => {
     const r = readingOfHead(file.path, file.head);
     return r.disagrees || r.formatDiffers;
@@ -99,8 +104,7 @@ function bytesDecide(file: ViewedFile): boolean {
 export function verdictWords(file: ViewedFile, facts: ImageFacts | null): string {
   if (file.magic && bytesDecide(file)) return bytesVerdict(file);
   if (facts) return `${formatName(facts.format)} image`;
-  if (file.row.id === 'binary' || file.row.kind !== 'binary') return file.magic ? bytesVerdict(file) : 'Unknown kind';
-  return rowVerdict(file.row.id) ?? (file.magic ? bytesVerdict(file) : 'Unknown kind');
+  return rowVerdict(file.row.id) ?? bytesVerdict(file);
 }
 
 /**
@@ -111,6 +115,11 @@ export function sourceWords(file: ViewedFile, on: 'card' | 'reading' = 'reading'
   if (file.guessed) return 'from its first bytes (its name did not say)';
   if (nameDisagrees(file)) return `its name says .${extensionOf(file.path)}, its bytes say ${bytesNoun(file)}`;
   if (file.magic && bytesDecide(file)) return 'from its first bytes';
+  // The name says a text kind, and the bytes are not text: neither names the file.
+  if (file.named && file.row.id === 'binary' && !file.magic) {
+    const ext = extensionOf(file.path);
+    return `${ext ? `its name says .${ext}, ` : ''}its bytes are not text`;
+  }
   if (file.named) return 'from its name';
   if (file.magic) return 'from its first bytes';
   return on === 'card' ? 'not text, and nothing in its name or first bytes says more' : 'not text, and no format Marxy knows';
@@ -142,6 +151,7 @@ export function whyLines(file: ViewedFile, facts: ImageFacts | null): string[] {
   const disagrees = nameDisagrees(file);
   const agrees = !disagrees && !file.guessed && !!ext && file.named?.kind === 'binary' && (file.named.viewer === 'image' || file.named.id === file.row.id);
   if (file.magic?.format === 'a GPT disk') lines.push('Its first sectors mark it as a GPT disk, a whole disk saved as one file.');
+  else if (file.bytesSay) lines.push(`Its parts say what it is: ${file.bytesSay}.`);
   else if (file.magic && file.magic.len > 0) lines.push(`Its first bytes are ${file.magic.name}${agrees ? ', and the name agrees' : ''}.`);
   else lines.push('Its first bytes match no format Marxy knows.');
   if (file.guessed) lines.push('The name has no extension, so the bytes decide.');
@@ -153,7 +163,7 @@ export function whyLines(file: ViewedFile, facts: ImageFacts | null): string[] {
   if (!facts && (!file.magic || file.magic.len === 0) && file.magic?.format !== 'a GPT disk') {
     const t = textTest(file.head);
     if (t.nul > 0) lines.push(`It is not text: its first ${sizeWords(t.n)} hold bytes that text never does.`);
-    else lines.push(`It is not text: ${Math.round(t.odd * 100)} % of its first ${sizeWords(t.n)} is not printable.`);
+    else if (Math.round(t.odd * 100) > 0) lines.push(`It is not text: ${Math.round(t.odd * 100)} % of its first ${sizeWords(t.n)} is not printable.`);
   }
   if (facts?.show === 'none' && facts.why) lines.push(facts.why);
   return lines;

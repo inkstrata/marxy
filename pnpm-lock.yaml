@@ -5,7 +5,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  micromark@4.0.2: 00f9fcf058c3c706fb8401d0b640341375d343a363bbb08e6d902526f01b63e3
+  micromark@4.0.2: b772065f948520fd7c095d9cb6157d31bac342520e6575d75bf9dc5cd6e15144
 
 importers:
 
@@ -1848,7 +1848,7 @@ snapshots:
       decode-named-character-reference: 1.3.0
       devlop: 1.1.0
       mdast-util-to-string: 4.0.0
-      micromark: 4.0.2(patch_hash=00f9fcf058c3c706fb8401d0b640341375d343a363bbb08e6d902526f01b63e3)
+      micromark: 4.0.2(patch_hash=b772065f948520fd7c095d9cb6157d31bac342520e6575d75bf9dc5cd6e15144)
       micromark-util-decode-numeric-character-reference: 2.0.2
       micromark-util-decode-string: 2.0.1
       micromark-util-normalize-identifier: 2.0.1
@@ -2159,7 +2159,7 @@ snapshots:
 
   micromark-util-types@2.0.2: {}
 
-  micromark@4.0.2(patch_hash=00f9fcf058c3c706fb8401d0b640341375d343a363bbb08e6d902526f01b63e3):
+  micromark@4.0.2(patch_hash=b772065f948520fd7c095d9cb6157d31bac342520e6575d75bf9dc5cd6e15144):
     dependencies:
       '@types/debug': 4.1.13
       debug: 4.4.3

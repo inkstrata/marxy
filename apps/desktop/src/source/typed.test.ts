@@ -3,10 +3,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ChangeSet, EditorState } from '@codemirror/state';
-import { createBuffer } from '@marxy/core';
+import { createBuffer, utf16ToByte } from '@marxy/core';
 import { NOTHING, over, thenAll } from '../drafts/patch.ts';
 import { cmDocText, leaveSourceMode, lineSeparatorFor } from './buffer-commit.ts';
-import { splicesIn } from './typed.ts';
+import { cmPosToUtf16 } from './cm-position.ts';
+import { placeIn, posIn, splicesIn } from './typed.ts';
 
 function rng(seed: number): (n: number) => number {
   let a = seed >>> 0;
@@ -62,6 +63,21 @@ test('random typing: the places over the buffer are what a fold writes, at every
       const typed = over(thenAll(NOTHING, buffer.bytes, splicesIn({ over: buffer, doc: first.doc, changes })), buffer.bytes);
       const fold = leaveSourceMode(buffer, state.sliceDoc(0, state.doc.length)).buffer.bytes;
       assert.deepEqual(typed, fold, `seed ${seed}, key ${key}, ${buffer.eol}`);
+      // Every place of the text, in the bytes a fold writes, and back from the bytes it was typed over.
+      const now = createBuffer('/x.md', typed);
+      // Two stray bytes typed together can read as one character: the text is then not the one the bytes give.
+      if (cmDocText(now) !== state.sliceDoc(0, state.doc.length) || lineSeparatorFor(now) !== state.lineBreak) continue;
+      const typing = { over: buffer, doc: first.doc, changes };
+      for (let pos = 0; pos <= state.doc.length; pos++) {
+        if (whole(pos) !== pos || /[\udc00-\udfff]/.test(state.sliceDoc(pos, pos + 1))) continue;
+        const place = placeIn(typing, pos);
+        assert.equal(place.typed, utf16ToByte(now, cmPosToUtf16(now, state, pos)), `seed ${seed}, key ${key}, position ${pos}, ${buffer.eol}`);
+        // A place no typing touched is the same one either way.
+        if (changes.mapPos(changes.invertedDesc.mapPos(pos, -1), 1) === pos && changes.touchesRange(changes.invertedDesc.mapPos(pos, -1)) === false) {
+          assert.equal(place.over, utf16ToByte(buffer, cmPosToUtf16(buffer, first, changes.invertedDesc.mapPos(pos, -1))));
+          assert.equal(posIn(typing, place.over), pos);
+        }
+      }
     }
   }
 });
@@ -71,4 +87,15 @@ test('a CRLF file gains no lone LF, and two words far apart are two places', () 
   const tr = state.update({ changes: [{ from: 0, insert: 'x\r\ny' }, { from: 8, to: 13, insert: '3' }] });
   const splices = splicesIn({ over: buffer, doc: state.doc, changes: tr.changes });
   assert.deepEqual(splices.map((s) => [s.start, s.end, Buffer.from(s.text).toString()]), [[3, 3, 'x\r\ny'], [13, 18, '3']]);
+});
+
+test('a place in typed text is where that text goes in, and the way back is past it', () => {
+  const { buffer, state } = startOf(enc.encode('one\ntwo\n'));
+  const changes = state.update({ changes: { from: 4, insert: 'typed é\n' } }).changes;
+  const typing = { over: buffer, doc: state.doc, changes };
+  assert.deepEqual(placeIn(typing, 2), { over: 2, typed: 2 });
+  assert.deepEqual(placeIn(typing, 11), { over: 4, typed: 12 });
+  assert.deepEqual(placeIn(typing, 12), { over: 4, typed: 13 });
+  assert.equal(posIn(typing, 4), 12);
+  assert.equal(posIn(typing, 3), 3);
 });

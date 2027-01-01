@@ -20,6 +20,7 @@ import {
   rowHolds,
   rowRange,
   rowsHolding,
+  rowHtml,
   rowsHtml,
   rowsSettled,
   sortByKeys,
@@ -35,6 +36,9 @@ import {
 import type { Pace } from '@marxy/core/src/data/table-view.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import type { ViewerFind } from '../viewers/types.ts';
+import type { EveryRow } from './every-row.ts';
+import type { NearNames } from '../names/marks.ts';
+import { tellNames } from '../names/written.ts';
 
 /** A slice of reading, sorting or finding holds the main thread about this long. */
 const SLICE_MS = 8;
@@ -64,8 +68,8 @@ const yieldNow = (): Promise<void> => yieldToMain('input');
 export interface RowsView {
   /** Whether only the rows near the screen are on the page. */
   windowed(): boolean;
-  /** Every row of the view (sorted, filtered) as the table draws them, made in `doc`, for a copy of the whole table. */
-  allRowsIn(doc: Document): DocumentFragment;
+  /** Every row of the view (sorted, filtered) as it is now; null when they are all on the page. */
+  every(): EveryRow | null;
   /** The row holding `byte` drawn where the table's scale puts it, so the page can be scrolled to it. */
   ensureThrough(byte: number): void;
   /** Sorts by column `col` one way, then the other, then back to the file's order. */
@@ -78,8 +82,10 @@ export interface RowsView {
   countHolding(q: string, counted: () => void): { readonly shown: number; readonly total: number } | null;
   /** Find over every row, for a table drawn in part. */
   readonly find: ViewerFind;
-  /** Resolves when every row is indexed (and, for records, parsed). */
+  /** Resolves when every row is indexed (and, for records, parsed), or the page is gone. */
   settled(): Promise<void>;
+  /** Resolves when, besides, no sort or filter is under way: the rows are the ones the reader asked for. */
+  still(): Promise<void>;
   destroy(): void;
 }
 
@@ -100,10 +106,14 @@ export interface RowsOptions {
   readonly table: HTMLTableElement;
   /** The element the page scrolls in now (it changes when panes are split). */
   readonly scroller: () => HTMLElement;
+  /** Whether the page is laid out for paper, where the window's rows are not drawn or measured: `work` is done after (paper-place.ts). */
+  readonly onPaper: (work: () => void) => boolean;
   /** After rows were drawn again: the page's block list is made again from them. */
   readonly onDrawn: () => void;
   /** Scrolls the page to `top` as the reader's own move: whatever the page was holding (the end, a place) lets go. */
   readonly scrollTo: (top: number) => void;
+  /** Has the names in the rows marked, as `near` gives the rows on the page (names/marks.ts). */
+  readonly names?: (table: HTMLElement, near: () => readonly Element[]) => NearNames | undefined;
 }
 
 export function mountRows(o: RowsOptions): RowsView {
@@ -196,6 +206,8 @@ export function mountRows(o: RowsOptions): RowsView {
 
   function put(first: number, last: number, topPx: number, bottomPx: number): void {
     template.innerHTML = rowsHtml(rows, order, first, last);
+    // Rows are made again whenever they come back, so their names are told, and marked, with them.
+    tellNames(template.content);
     const span = String(table.tHead?.rows[0]?.cells.length ?? 1);
     for (const g of [top, bottom]) g.cells[0]!.colSpan = Number(span);
     top.cells[0]!.style.height = `${topPx}px`;
@@ -233,14 +245,18 @@ export function mountRows(o: RowsOptions): RowsView {
     return { first, last, topPx, bottomPx: Math.max(0, height - topPx - (last - first) * rowPx) };
   }
 
+  const drawAgain = (): void => draw();
+  const drawAllAgain = (): void => draw(true);
+
   /** The rows on the page made right for the scroll now (or as if at `y`). `force` draws them again whatever. */
   function draw(force = false, at?: number): void {
-    if (destroyed || !table.isConnected) return;
+    if (destroyed || !table.isConnected || o.onPaper(force ? drawAllAgain : drawAgain)) return;
     if (!windowed()) {
-      if (force) {
-        put(0, viewCount(), 0, 0);
-        o.onDrawn();
-      }
+      const refocus = force ? names?.focus() : undefined;
+      if (force) put(0, viewCount(), 0, 0);
+      names?.look();
+      refocus?.();
+      if (force) o.onDrawn();
       return;
     }
     if (rowPx === 0) {
@@ -263,14 +279,38 @@ export function mountRows(o: RowsOptions): RowsView {
         return;
       }
     }
+    const refocus = names?.focus();
     put(want.first, want.last, want.topPx, want.bottomPx);
     holdWidths();
+    names?.look();
+    refocus?.();
     o.onDrawn();
   }
 
   function windowed(): boolean {
     return !whole();
   }
+
+  /**
+   * The rows whose names are asked about: the head's, and those drawn, or of a table drawn whole those within a screen of
+   * the window, found by halving.
+   */
+  function nearRows(): readonly Element[] {
+    const head = [...(table.tHead?.rows ?? [])];
+    if (windowed()) return [...head, ...tbody.rows];
+    const all = tbody.rows;
+    const vh = window.innerHeight;
+    let lo = 0;
+    for (let hi = all.length; lo < hi; ) {
+      const mid = (lo + hi) >> 1;
+      if (all[mid]!.getBoundingClientRect().bottom < -vh) lo = mid + 1; // scale: a dozen reads, no write between them
+      else hi = mid;
+    }
+    const near: Element[] = head;
+    for (let i = lo; i < all.length && all[i]!.getBoundingClientRect().top <= 2 * vh; i++) near.push(all[i]!); // scale: three screens of rows, reads only
+    return near;
+  }
+  const names = o.names?.(table, nearRows);
 
   const onScroll = (event: Event): void => {
     const target = event.target;
@@ -287,7 +327,9 @@ export function mountRows(o: RowsOptions): RowsView {
   // notifications" error (how often depends on how slowly the machine paints).
   let seen = '';
   let resizeFrame = 0;
-  const resize = new ResizeObserver(() => {
+  const resize = new ResizeObserver(resized);
+  function resized(): void {
+    if (o.onPaper(resized)) return;
     const sc = o.scroller();
     const now = `${root.clientWidth}x${sc.clientHeight}`;
     if (now === seen) return;
@@ -298,7 +340,7 @@ export function mountRows(o: RowsOptions): RowsView {
       rowPx = 0;
       draw(true);
     });
-  });
+  }
   resize.observe(root);
   window.addEventListener('resize', onResize);
   function onResize(): void {
@@ -309,10 +351,9 @@ export function mountRows(o: RowsOptions): RowsView {
   // ---- reading every row, in the background ----------------------------------------------------------------------
 
   const head = root.querySelector<HTMLElement>('[data-marxy-rows-head]');
-  let settledDone: Promise<void>;
+  let resolve!: () => void;
+  const settledDone = new Promise<void>((r) => (resolve = r));
   {
-    let resolve!: () => void;
-    settledDone = new Promise((r) => (resolve = r));
     const columnsAt = rows.columns.length;
     const finish = (): void => {
       if (head) head.textContent = recordsHeadText(rows);
@@ -382,7 +423,15 @@ export function mountRows(o: RowsOptions): RowsView {
 
   const sortNote = (): HTMLElement | null => root.querySelector<HTMLElement>('[data-marxy-sort-note]');
 
-  async function sortBy(col: number): Promise<void> {
+  const passes = new Set<Promise<unknown>>();
+  /** `pass`, waited for by `still`. */
+  function underWay<T>(pass: Promise<T>): Promise<T> {
+    passes.add(pass);
+    void pass.finally(() => passes.delete(pass)).catch(() => {});
+    return pass;
+  }
+
+  async function sort(col: number): Promise<void> {
     const th = table.tHead?.rows[0]?.cells[col];
     if (!th) return;
     const gen = ++generation;
@@ -451,7 +500,7 @@ export function mountRows(o: RowsOptions): RowsView {
     return mask;
   }
 
-  async function filter(q: string): Promise<{ readonly shown: number; readonly total: number } | null> {
+  async function keepHolding(q: string): Promise<{ readonly shown: number; readonly total: number } | null> {
     const gen = ++generation;
     table.setAttribute('data-marxy-row-filter', q);
     const mask = await holding(q, gen, true);
@@ -643,24 +692,32 @@ export function mountRows(o: RowsOptions): RowsView {
     draw(true, yFor(r, vh));
   }
 
+  function every(): EveryRow | null {
+    if (!windowed()) return null;
+    const now = order;
+    return { unit: 'row', stand: tbody, count: viewCount(), html: (k) => rowHtml(rows, now ? now[k]! : k) };
+  }
+
   const view: RowsView = {
     windowed,
-    // scale: once per copy of a select all, not per key or scroll
-    allRowsIn: (doc) => {
-      const t = doc.createElement('template');
-      t.innerHTML = rowsHtml(rows, order, 0, viewCount());
-      return t.content;
-    },
+    every,
     ensureThrough,
-    sortBy,
-    filter,
+    sortBy: (col) => underWay(sort(col)),
+    filter: (q) => underWay(keepHolding(q)),
     clearFilter,
     filterOn: () => keep?.q ?? null,
     countHolding,
     find,
     settled,
+    still: async () => {
+      await settled();
+      while (passes.size > 0) await Promise.allSettled(passes);
+    },
     destroy() {
       destroyed = true;
+      // Whoever waits for the rows is let go, and finds the page gone.
+      resolve();
+      names?.stop();
       generation++;
       findGen++;
       document.removeEventListener('scroll', onScroll, { capture: true });
@@ -672,6 +729,6 @@ export function mountRows(o: RowsOptions): RowsView {
     },
   };
   views.set(table, view);
-  if (windowed()) draw(true);
+  draw(windowed());
   return view;
 }

@@ -17,6 +17,7 @@ mod iso;
 mod rar;
 mod sevenz;
 mod sevenz_header;
+mod streams;
 mod tar;
 #[cfg(test)]
 pub mod testkit;
@@ -544,14 +545,15 @@ fn unpacked<'a>(
     let mut buffered = BufReader::new(Read::take(f, span.len));
     Ok(match comp {
         None => Box::new(buffered),
-        Some(Comp::Gz) => Box::new(flate2::bufread::MultiGzDecoder::new(buffered)),
+        Some(Comp::Gz) => Box::new(streams::GzMembers::new(buffered)),
         Some(Comp::Bz2) => Box::new(bzip2_rs::DecoderReader::new(buffered)),
         Some(Comp::Xz) => Box::new(lzma_rust2::XzReader::new_mem_limit(
             buffered, true, XZ_MEM_KB,
         )),
         Some(Comp::Zst) => {
-            let cap = zip::zstd_window(zstd_content_size(buffered.fill_buf()?).unwrap_or(0));
-            match ruzstd::decoding::StreamingDecoder::new_with_max_window_size(buffered, cap) {
+            let declared = zstd_content_size(buffered.fill_buf()?);
+            let cap = zip::zstd_window(declared.unwrap_or(0));
+            match streams::ZstdFrame::new(buffered, cap, declared) {
                 Ok(d) => Box::new(d),
                 Err(ruzstd::decoding::errors::FrameDecoderError::WindowSizeTooBig {
                     requested,
@@ -633,6 +635,46 @@ fn detect(file: &File, size: u64) -> Result<Option<Format>, Fault> {
     Ok(zip::open(file, size).ok().map(|_| Format::Zip))
 }
 
+/// A compressed file whose first bytes will not unpack says nothing of what it holds, and only its name says it is a tar
+/// (`.tar.xz`, `.txz`): cut or damaged there, it is said to be one that cannot be read, not a lone file.
+fn is_broken_tar(file: &File, comp: Comp, file_name: &str) -> bool {
+    let path = Path::new(file_name);
+    let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase());
+    let named = match ext.as_deref() {
+        Some("tgz" | "tbz" | "tbz2" | "txz" | "tzst") => true,
+        _ => path
+            .file_stem()
+            .and_then(|s| Path::new(s).extension())
+            .is_some_and(|e| e.eq_ignore_ascii_case("tar")),
+    };
+    if !named {
+        return false;
+    }
+    match decoder(file, comp) {
+        Ok(r) => read_up_to(r, &mut [0u8; 512]).is_err(),
+        // A window past what the app holds is no damage: the read says so.
+        Err(e) => matches!(e, Fault::Invalid(_)),
+    }
+}
+
+/// The longest file looked through for being an empty tar: tar pads one to a record, far under this.
+const EMPTY_TAR_MAX: u64 = 1 << 20;
+
+/// An empty tar is nothing but zero blocks, two at least, so no byte of it says what it is: only a file named `.tar` is
+/// taken for one, and a file of zeros under any other name stays what it was.
+fn is_empty_tar(file: &File, size: u64, file_name: &str) -> io::Result<bool> {
+    let named = std::path::Path::new(file_name)
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("tar"));
+    if !named || !size.is_multiple_of(512) || !(1024..=EMPTY_TAR_MAX).contains(&size) {
+        return Ok(false);
+    }
+    let mut f = file;
+    f.seek(SeekFrom::Start(0))?;
+    let all = slurp(f, EMPTY_TAR_MAX)?;
+    Ok(all.len() as u64 == size && all.iter().all(|&b| b == 0))
+}
+
 // ---- a lone compressed file -----------------------------------------------------------------------------------------
 
 /// A gzip header's FNAME and MTIME; `None` for each when the header does not say.
@@ -698,7 +740,9 @@ fn zstd_declared(file: &File) -> Option<u64> {
     zstd_content_size(&head[..n])
 }
 
-fn single_entry(file: &File, file_name: &str, comp: Comp, size: u64) -> ArchiveEntry {
+/// A gzip ends in a length, but only of its last member, modulo 4 GB, and only when nothing follows and nothing is cut
+/// off: no size is said from it.
+fn single_entry(file: &File, file_name: &str, comp: Comp) -> ArchiveEntry {
     let (fname, mtime) = if comp == Comp::Gz {
         gzip_header(file)
     } else {
@@ -712,14 +756,7 @@ fn single_entry(file: &File, file_name: &str, comp: Comp, size: u64) -> ArchiveE
         Some((raw, path)) => (raw, path),
         None => (None, stem_of(file_name)),
     };
-    let declared = if comp == Comp::Gz && size >= 18 {
-        let mut f = file;
-        let mut tail = [0u8; 4];
-        f.seek(SeekFrom::End(-4))
-            .and_then(|_| f.read_exact(&mut tail))
-            .ok()
-            .map(|_| u64::from(u32::from_le_bytes(tail)))
-    } else if comp == Comp::Zst {
+    let declared = if comp == Comp::Zst {
         zstd_declared(file)
     } else {
         None
@@ -749,11 +786,10 @@ fn single_stream<'a>(
     file: &'a File,
     file_name: &str,
     comp: Comp,
-    size: u64,
     index: u32,
     name: &str,
 ) -> Result<Box<dyn Read + 'a>, Fault> {
-    let entry = single_entry(file, file_name, comp, size);
+    let entry = single_entry(file, file_name, comp);
     if index != 0 || entry.path != name {
         return Err(changed());
     }
@@ -764,15 +800,14 @@ fn read_single(
     file: &File,
     file_name: &str,
     comp: Comp,
-    size: u64,
     index: u32,
     name: &str,
     limits: &Limits,
 ) -> Result<Vec<u8>, Fault> {
-    let reader = single_stream(file, file_name, comp, size, index, name)?;
+    let reader = single_stream(file, file_name, comp, index, name)?;
     let out = slurp(reader, limits.entry).map_err(|_| damaged(name))?;
     if out.len() as u64 > limits.entry {
-        // A gzip ISIZE wraps at 4 GB and a bz2 or xz stream declares nothing: no declared size is quoted.
+        // Nothing a lone file says of its size is sure enough to quote.
         return Err(too_big_actual(name, None));
     }
     Ok(out)
@@ -906,8 +941,13 @@ pub fn list(
     cache: Option<&Cache>,
 ) -> Result<Option<ArchiveListing>, Fault> {
     let size = file.metadata()?.len();
-    let Some(format) = detect(file, size)? else {
-        return Ok(None);
+    let format = match detect(file, size)? {
+        Some(Format::Single(comp)) if is_broken_tar(file, comp, file_name) => {
+            Format::Tar(Some(comp))
+        }
+        Some(format) => format,
+        None if is_empty_tar(file, size, file_name)? => Format::Tar(None),
+        None => return Ok(None),
     };
     let (listing, slots) = match format {
         Format::Zip => {
@@ -932,7 +972,7 @@ pub fn list(
         Format::Single(comp) => (
             ArchiveListing {
                 format: format.name().into(),
-                entries: vec![single_entry(file, file_name, comp, size)],
+                entries: vec![single_entry(file, file_name, comp)],
                 comment: None,
                 truncated: None,
                 skipped: 0,
@@ -980,7 +1020,7 @@ pub fn read(
         (Format::Zip, Slots::Zip(slots)) => zip::read_slot(file, size, slots, index, name, limits),
         (Format::Tar(None), Slots::Tar(slots)) => tar::read_plain(file, slots, index, name, limits),
         (Format::Tar(comp), _) => tar::read(file, comp, index, name, limits),
-        (Format::Single(comp), _) => read_single(file, file_name, comp, size, index, name, limits),
+        (Format::Single(comp), _) => read_single(file, file_name, comp, index, name, limits),
         (Format::Zip, _) => zip::read(file, size, index, name, limits),
         (Format::SevenZ, Slots::SevenZ(a)) => sevenz::read(file, a, index, name, limits),
         (Format::SevenZ, _) => sevenz::read(file, &sevenz::open(file)?, index, name, limits),
@@ -1023,7 +1063,7 @@ pub fn heads(
         (Format::Single(comp), _) => wants
             .iter()
             .map(|w| {
-                let got = single_stream(file, file_name, comp, size, w.index, &w.name)
+                let got = single_stream(file, file_name, comp, w.index, &w.name)
                     .and_then(|r| head_of(r, max_each).map_err(|_| damaged(&w.name)));
                 Head::of(w.index, got)
             })
@@ -1407,6 +1447,68 @@ mod tests {
     }
 
     #[test]
+    fn a_lone_gz_says_no_size_whatever_its_last_bytes_read_as() {
+        let gz = testkit::gzip(b"a lone file");
+        let mut over_4_gb = gz.clone();
+        let at = over_4_gb.len() - 4;
+        over_4_gb[at..].copy_from_slice(&1_073_741_831u32.to_le_bytes());
+        let mut joined = gz.clone();
+        joined.extend(testkit::gzip(b"five."));
+        let mut padded = gz.clone();
+        padded.extend([0u8; 64]);
+        let cut = gz[..gz.len() - 10].to_vec();
+        let mut junk = gz[..10].to_vec();
+        junk.extend([9u8; 60]);
+        for (what, bytes) in [
+            ("whole", gz),
+            ("over 4 GB", over_4_gb),
+            ("joined", joined),
+            ("padded", padded),
+            ("cut", cut),
+            ("junk", junk),
+        ] {
+            let (dir, file) = temp_file("said.txt.gz", &bytes);
+            let l = list(&file, "said.txt.gz", &Limits::DEFAULT, None)
+                .unwrap()
+                .unwrap();
+            assert_eq!((l.format.as_str(), l.entries.len()), ("gz", 1), "{what}");
+            assert_eq!(l.entries[0].size, None, "{what}");
+            drop(file);
+            let _ = std::fs::remove_dir_all(dir);
+        }
+    }
+
+    #[test]
+    fn an_empty_tar_is_listed_as_empty_and_other_files_of_zeros_are_no_archive() {
+        for (name, len, taken) in [
+            ("empty.tar", 10_240, true),
+            ("EMPTY.TAR", 1_024, true),
+            ("short.tar", 512, false),
+            ("odd.tar", 1_500, false),
+            ("disk.img", 10_240, false),
+            ("tar", 10_240, false),
+        ] {
+            let (dir, file) = temp_file(name, &vec![0u8; len]);
+            let l = list(&file, name, &Limits::DEFAULT, None).unwrap();
+            assert_eq!(l.is_some(), taken, "{name}");
+            if let Some(l) = l {
+                assert_eq!((l.format.as_str(), l.entries.len()), ("tar", 0), "{name}");
+                assert_eq!((l.truncated, l.skipped), (None, 0), "{name}");
+            }
+            drop(file);
+            let _ = std::fs::remove_dir_all(dir);
+        }
+        let mut last = vec![0u8; 10_240];
+        last[10_239] = 1;
+        let (dir, file) = temp_file("last.tar", &last);
+        assert!(list(&file, "last.tar", &Limits::DEFAULT, None)
+            .unwrap()
+            .is_none());
+        drop(file);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn heads_of_a_lone_gz_and_a_file_that_is_no_archive() {
         let body = b"a lone file, longer than eight bytes".to_vec();
         let (dir, file) = temp_file("lone.txt.gz", &testkit::gzip(&body));
@@ -1596,6 +1698,42 @@ mod tests {
             None,
             "cut short"
         );
+    }
+
+    /// Cut inside its first block, nothing of a packed tar unpacks: its name says it is a tar, and it is one that cannot
+    /// be read, never a lone file of the size its header declares. A file not named as one stays a lone file.
+    #[test]
+    fn a_packed_tar_cut_before_its_first_block_is_one_that_cannot_be_read() {
+        let body: Vec<u8> = (0..60_000u32)
+            .map(|i| (i.wrapping_mul(2_654_435_761) >> 24) as u8)
+            .collect();
+        let tar = testkit::tar(&[(b"a.bin", testkit::T::File, &body)]);
+        let mut w =
+            lzma_rust2::XzWriter::new(Vec::new(), lzma_rust2::XzOptions::with_preset(1)).unwrap();
+        io::Write::write_all(&mut w, &tar).unwrap();
+        let xz = w.finish().unwrap();
+        for (name, bytes) in [
+            ("n.tar.zst", zst(&tar)),
+            ("n.tzst", zst(&tar)),
+            ("n.tar.xz", xz.clone()),
+            ("n.txz", xz),
+        ] {
+            let (dir, file) = temp_file(name, &bytes[..bytes.len() / 4]);
+            match list(&file, name, &Limits::DEFAULT, None) {
+                Err(Fault::Invalid(m)) => assert_eq!(
+                    m,
+                    "The listing could not be read: the archive ends before its last entry does.",
+                    "{name}"
+                ),
+                other => panic!("{name}: {:?}", other.map(|l| l.map(|l| l.format))),
+            }
+            let lone = list(&file, "n.bin.packed", &Limits::DEFAULT, None)
+                .unwrap()
+                .unwrap();
+            assert_eq!(lone.entries.len(), 1, "{name}");
+            drop(file);
+            let _ = std::fs::remove_dir_all(dir);
+        }
     }
 
     #[test]

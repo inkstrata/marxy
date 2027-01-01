@@ -15,6 +15,9 @@
 // store, so coming back to it reads and parses nothing. Only the open path reaches a warm store, through
 // `claim`; `held` and `acquire` never see one, so a store made by anything else for the same path replaces it.
 // What bounds them: `limit` stores, the oldest evicted first, and `keeps` (clean, an ordinary file, not huge).
+//
+// A file moved onto the path of another open document (a rename, a Save as) is that path's document: from the moment its
+// store takes the name no one is handed the one that was there, which is told to give way (`onDisplaced`, displaced.ts).
 
 import { sameFilePath } from '@marxy/core/src/index-model/paths.ts';
 import type { DocumentStore } from './store.ts';
@@ -22,7 +25,7 @@ import type { DocumentStore } from './store.ts';
 export interface StoreRegistry {
   /** The store open for `path` (whatever the case of a Windows path), else the one `open` makes; either way one more view holds it. A warm store for `path` is closed first. */
   acquire(path: string, open: () => DocumentStore): DocumentStore;
-  /** The store a view holds for `path`, without holding it; null when none is (a warm store is not held). */
+  /** The one store a view holds for `path`, without holding it; null when none is (a warm store is not held, one that lost its name is not found). */
   held(path: string): DocumentStore | null;
   /**
    * One view lets `store` go; the last one closes it, or, with `keep`, leaves it warm when it qualifies. True when it closed.
@@ -62,9 +65,11 @@ export interface WarmPolicy {
  * `onClosed`: a store closed, under the path it had then (the shell's stale-write record for it goes). What it hands back
  * runs once a save the store had under way is done: that save is still checked against the record.
  * `onSaved`: a store wrote its file, shown by a pane or not: what was on disk before, and what is now.
+ * `onDisplaced`: another store has taken the name `store` is held under, which is found under it no more, and has it only
+ * until it is closed or renamed.
  * `warm`: unset keeps nothing, and a released store closes as it always did.
  */
-export function createStoreRegistry(opts: { readonly onClosed?: (path: string) => (() => void) | void; readonly onSaved?: (path: string, was: Uint8Array | null, now: Uint8Array) => void; readonly warm?: WarmPolicy } = {}): StoreRegistry {
+export function createStoreRegistry(opts: { readonly onClosed?: (path: string) => (() => void) | void; readonly onSaved?: (path: string, was: Uint8Array | null, now: Uint8Array) => void; readonly onDisplaced?: (store: DocumentStore) => void; readonly warm?: WarmPolicy } = {}): StoreRegistry {
   /** Each open store and the number of views holding it. */
   const holders = new Map<DocumentStore, number>();
   /** Stores kept with no view, oldest first. Each is still open: its watch and its history stay. */
@@ -73,16 +78,19 @@ export function createStoreRegistry(opts: { readonly onClosed?: (path: string) =
   const unseen = new Set<DocumentStore>();
   /** Stores being closed by the registry to make way for another of the same path: that path's read record is the next store's. */
   const replaced = new Set<DocumentStore>();
+  /** Stores held under a name that is another store's now. */
+  const displaced = new Set<DocumentStore>();
 
   const forget = (store: DocumentStore): void => {
     holders.delete(store);
     unseen.delete(store);
+    displaced.delete(store);
     const at = warm.indexOf(store);
     if (at >= 0) warm.splice(at, 1);
   };
 
   const held = (path: string): DocumentStore | null => {
-    for (const store of holders.keys()) if (sameFilePath(store.snapshot().path, path)) return store;
+    for (const store of holders.keys()) if (!displaced.has(store) && sameFilePath(store.snapshot().path, path)) return store;
     return null;
   };
 
@@ -117,14 +125,21 @@ export function createStoreRegistry(opts: { readonly onClosed?: (path: string) =
         disk = change.kind === 'close' ? null : snap.disk;
         if (change.kind === 'save' && snap.disk) opts.onSaved?.(snap.path, was, snap.disk);
         if (change.kind === 'rename' || (change.kind === 'save' && change.renamedFrom !== undefined)) {
-          // This store now answers to a path a warm store was kept for: two stores for one file would each save it.
+          // This store now answers to a path another was open for: two stores for one file would each save it.
           const clash = warmAt(snap.path);
           if (clash && clash !== store) evict(clash, true);
+          displaced.delete(store);
+          for (const other of [...holders.keys()]) {
+            if (other === store || displaced.has(other) || !sameFilePath(other.snapshot().path, snap.path)) continue;
+            displaced.add(other);
+            opts.onDisplaced?.(other);
+          }
         }
         if (change.kind !== 'close') return;
         const quiet = replaced.delete(store);
         forget(store);
-        if (quiet) return;
+        // The path has another store: what is known of the file is that one's.
+        if (quiet || held(store.snapshot().path)) return;
         const after = opts.onClosed?.(store.snapshot().path);
         if (after) store.whenSettled(after);
       });
@@ -137,8 +152,9 @@ export function createStoreRegistry(opts: { readonly onClosed?: (path: string) =
         holders.set(store, count - 1);
         return false;
       }
+      const kept = o?.keep === true && !displaced.has(store);
       forget(store);
-      if (o?.keep === true && count === 1 && opts.warm && opts.warm.limit > 0 && opts.warm.keeps(store)) {
+      if (kept && count === 1 && opts.warm && opts.warm.limit > 0 && opts.warm.keeps(store)) {
         warm.push(store);
         trim();
         return false;

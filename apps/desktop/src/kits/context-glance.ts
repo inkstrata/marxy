@@ -10,6 +10,7 @@ import { GLANCE_MAX } from '../document/open-glance.ts';
 import { glancePageOf } from '../document/page-address.ts';
 import { intend } from '../frame/intent.ts';
 import { notify } from '../notices/index.ts';
+import { glanceAsks } from './glance-asks.ts';
 import { sideOwnerOf } from './side.ts';
 import { splitRefusal } from '../pane/fit.ts';
 import type { AppPanes } from '../pane/index.ts';
@@ -28,7 +29,8 @@ export interface GlanceAbout {
 export interface KitGlance {
   /**
    * Shows `path` in the Side without moving the focus; the Side's own tab is remembered the first time. False when the window
-   * has no room beside (nothing was opened, and the reader is told).
+   * has no room beside (nothing was opened, and the reader is told). The last file asked for is the one that stays: a file
+   * asked for while another opens waits for it, and is passed over when a later one, or a close, is asked for meanwhile.
    */
   show(path: string, about: GlanceAbout): Promise<boolean>;
   /** Gives the Side back as it was, and the focus to the pane that glanced. Nothing when no glance is up. */
@@ -61,15 +63,8 @@ export function glanceOf(handle: AppHandle): KitGlance {
   /** The window had no room for a Side: the glance is a sheet the page draws, and no pane is touched. */
   let sheet = false;
   const owner = sideOwnerOf(handle);
-  /** The file last asked for and what the explorer said of it: set before its page is opened, which reads it as it draws. */
-  let asked: { readonly path: string; readonly about: GlanceAbout } | null = null;
-  /** Shows and closes run one after the other: a rest that follows a rest must see the Side the first one left. */
-  let queue: Promise<unknown> = Promise.resolve();
-  const after = <T>(work: () => Promise<T>): Promise<T> => {
-    const run = queue.then(work);
-    queue = run.catch(() => undefined);
-    return run;
-  };
+  /** The file last begun, the address it is opened at and what the explorer said of it: set before its page is opened, which reads it as it draws. */
+  let asked: { readonly path: string; readonly about: GlanceAbout; readonly address: string } | null = null;
 
   /** What the Side may be showing as the glance: the file asked for last, and the one before it while a replacing open is under way. */
   let shownAs: readonly string[] = [];
@@ -82,7 +77,14 @@ export function glanceOf(handle: AppHandle): KitGlance {
     return up;
   };
 
-  const close = (): Promise<void> => after(async () => {
+  /** Shows and closes run one after the other: a rest that follows a rest must see the Side the first one left. */
+  const asks = glanceAsks((path) => {
+    if (asked?.path !== path) return false;
+    const u = current();
+    return sheet || (u !== null && sideOf(u)?.path() === asked.address);
+  });
+
+  const close = (): Promise<void> => asks.close(async () => {
     const u = current();
     up = null;
     sheet = false;
@@ -114,13 +116,13 @@ export function glanceOf(handle: AppHandle): KitGlance {
   const holder = { id: 'glance', give: close };
 
   return Object.freeze({
-    show: (path: string, about: GlanceAbout) => after(async () => {
+    show: (path: string, about: GlanceAbout) => asks.show(path, async () => {
       const panes = handle.panes();
       let u = current();
       if (u === null && (sheet || splitRefusal(panes) !== null)) {
         // One pane in a window too narrow for two: the glance is a sheet, drawn by the page that asked.
         sheet = true;
-        asked = { path, about };
+        asked = { path, about, address: path };
         return true;
       }
       const fresh = u === null;
@@ -143,7 +145,7 @@ export function glanceOf(handle: AppHandle): KitGlance {
       // the file itself, opened read-only on rest, so it is drawn as Read draws it.
       const plain = about.onlineOnly || fileTypeFor(path).kind === 'binary';
       const address = plain ? glancePageOf(path) : path;
-      asked = { path, about };
+      asked = { path, about, address };
       shownAs = [...shownAs, address];
       const opened = await panes.openIn(slot, address, {
         glance: plain ? undefined : { max: GLANCE_MAX, size: about.size },

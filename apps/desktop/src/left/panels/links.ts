@@ -1,10 +1,12 @@
 // Links (the fourth panel): every link and written path in the open file, resolved against the files here. To
 // files here (grouped by file, each place a row), Lead nowhere, Within this file, Outside (never fetched), and Pointing
 // here: the other files here that name this one, looked for when the panel is shown and kept only by the window's `rev`.
+// A page's links are looked for on the disk as a click looks (names/looked.ts), so many at a time, and a row looks for more.
 // The cursor walks the places and the page follows; `o` goes where a link leads, `p` peeks at it without going.
 import { basename } from '@marxy/core/src/index-model/paths.ts';
-import { headingForFragment, headingStartsById } from '@marxy/core/src/render/heading-ids.ts';
+import { fragmentLanding, headingForFragment, headingStartsById } from '@marxy/core/src/render/heading-ids.ts';
 import type { PlacedLink } from '../doc-model.ts';
+import { lookAhead, lookedFrom, notLooked, type Asked } from '../../names/looked.ts';
 import { linksOfPane, pointingHere, type Inbound } from '../doc-links.ts';
 import { NOT_READ_FOR_LINKS } from '../../kits/applies.ts';
 import { byteOfLine, copyText, emptyFor, goByte, lineStarts, subjectOf } from '../doc-shared.ts';
@@ -28,9 +30,20 @@ export interface LinksState {
   readonly allFiles: Set<string>;
   peek?: HTMLElement | null;
   /** The links that lead nowhere, as the panel last worked them out: the rail's badge reads it, and works nothing out. */
-  dead?: { readonly path: string; readonly version: number; readonly n: number };
+  dead?: { readonly path: string; readonly version: number; readonly n: number; /** Those the disk has not been asked for: some of them may be more. */ readonly unlooked: number };
   /** Takes the wait for a large page's links off: set while the panel says it is finding them. */
   offFound?: () => void;
+  /** How many of a file's links are looked for on the disk, when the reader asked for more than the first. */
+  readonly room: Map<string, number>;
+  /** The group that is open because it was first, so that another coming before it later does not shut it. */
+  led?: { readonly path: string; readonly to: string };
+  /** What the last draw would have looked for, until it is taken up, and whether a look is under way. */
+  wants?: { readonly path: string; readonly asks: readonly Asked[] } | undefined;
+  /** What the panel was last drawn in. */
+  body?: HTMLElement;
+  looking?: boolean;
+  /** The file whose repository has been asked for: what a link may lead to depends on where that begins. */
+  rooted?: string;
   /** Takes the peek's Escape listener off. */
   offPeek?: () => void;
 }
@@ -105,6 +118,87 @@ async function peekAt(ctx: Ctx, rowEl: HTMLElement, path: string, line: number |
   ctx.st.offPeek = stop;
 }
 
+/** How many addresses are looked for on the disk unasked, and how many more each time the reader asks. A page may hold 20,000. */
+const LOOKS = 200;
+const LOOKS_MORE = 2000;
+
+/** The first `room` addresses of `xs`, each once, and by the key of each what it asks. */
+function firstAsks(xs: readonly PlacedLink[], room: number, into: Map<string, Asked>): void {
+  const most = into.size + room;
+  for (const { ask } of xs) {
+    if (into.size >= most) return;
+    if (ask) into.set(askKey(ask), ask);
+  }
+}
+const askKey = (a: Asked): string => `${a.by}:${a.written}`;
+
+/** Whether the panel is still the one shown in `body`, which every panel is drawn in: not when another is, or the drawer is shut. */
+const shownIn = (body: HTMLElement): boolean => body.dataset.marxyLeft === 'links' && getComputedStyle(body).visibility !== 'hidden';
+
+/** Looks for what the last draw wants, one look at a time, and draws again when that changed what is known. It ends when the panel is left. */
+async function lookFor(ctx: Ctx, body: HTMLElement): Promise<void> {
+  const { st, handle } = ctx;
+  if (st.looking) return;
+  st.looking = true;
+  try {
+    while (st.wants) {
+      const { path } = st.wants;
+      // A look before this one may have heard of some since they were wanted.
+      const asks = notLooked(handle.names, path, st.wants.asks);
+      st.wants = undefined;
+      const { turn } = lookedFrom(handle.names, path);
+      const root = handle.names.root(path);
+      const rooted = await handle.names.rootSoon(path);
+      await lookAhead(handle.names, path, asks, () => !shownIn(body) || (st.wants !== undefined && st.wants.path !== path));
+      if (shownIn(body) && (lookedFrom(handle.names, path).turn !== turn || rooted !== root) && ctx.pane()?.path() === path) redrawInPlace(ctx, body);
+    }
+  } finally {
+    st.looking = false;
+  }
+}
+
+/**
+ * Copies where each link that leads nowhere is written. Those the disk has not been asked for are looked for first: a list
+ * that left some out would not say so once it is pasted.
+ */
+async function copyDead(ctx: Ctx, pane: PaneView, path: string): Promise<void> {
+  const { handle } = ctx;
+  const placed = (place: PlacedLink['place']): PlacedLink[] => (linksOfPane(handle, pane, path)?.all ?? []).filter((x) => x.place === place);
+  const version = pane.content.store()?.snapshot().version;
+  const left = (): boolean => pane.path() !== path || pane.content.store()?.snapshot().version !== version;
+  const asks = new Map<string, Asked>();
+  firstAsks(placed('unlooked'), Number.POSITIVE_INFINITY, asks);
+  if (asks.size > LOOKS) notify({ kind: 'info', fades: true, text: `Looking for ${nf(asks.size)} files on the disk before copying…` });
+  await lookAhead(handle.names, path, [...asks.values()], left);
+  if (left()) {
+    notify({ kind: 'refused', fades: true, text: 'The page changed while its links were looked for: nothing was copied.' });
+    return;
+  }
+  const ds = placed('dead').map((x) => `${path}:${x.line}  ${x.w}`);
+  copyText(handle, ds.join('\n'), `Copied ${nf(ds.length)} ${ds.length === 1 ? 'link' : 'links'}`);
+  if (asks.size > 0 && ctx.st.body && shownIn(ctx.st.body)) redrawInPlace(ctx, ctx.st.body);
+}
+
+/** A redraw the reader did not ask for: what they are looking at stays where it is, and so does a peek. */
+function redrawInPlace(ctx: Ctx, body: HTMLElement): void {
+  const rowsNow = (): HTMLElement[] => [...body.querySelectorAll<HTMLElement>('[data-marxy-left-row]')];
+  const topOf = (el: HTMLElement): number => el.getBoundingClientRect().top;
+  const peek = ctx.st.peek?.isConnected ? ctx.st.peek : null;
+  const under = (peek?.previousElementSibling as HTMLElement | null | undefined)?.dataset.marxyLeftRow;
+  const edge = topOf(body);
+  // At its top the list grows below what is read there.
+  const inView = body.scrollTop === 0 ? [] : rowsNow().map((el) => ({ key: el.dataset.marxyLeftRow!, top: topOf(el) })).filter((r) => r.top >= edge); // scale: the rows drawn, a hundred or so of each sort
+  ctx.redraw();
+  const drawn = new Map(rowsNow().map((el) => [el.dataset.marxyLeftRow!, el]));
+  const at = under === undefined ? undefined : drawn.get(under);
+  if (peek && at) {
+    at.after(peek);
+    ctx.st.peek = peek;
+  }
+  const kept = inView.find((r) => drawn.has(r.key));
+  if (kept) body.scrollTop += topOf(drawn.get(kept.key)!) - kept.top;
+}
+
 /** The page follows the cursor: the line a place is written on is scrolled into view. */
 function pageTo(ctx: Ctx, pane: PaneView, line: number): void {
   const store = pane.content.store();
@@ -119,7 +213,7 @@ const panel: PanelDef<LinksState> = {
   id: 'links',
   field: true,
   rest: 'Tab comes here. J K walk the places, and the page follows; O goes to what a link names.',
-  init: () => ({ q: '', open: new Map(), more: new Set(), allFiles: new Set() }),
+  init: () => ({ q: '', open: new Map(), more: new Set(), allFiles: new Set(), room: new Map() }),
   take(ctx, arg) {
     const q = (arg as { q?: string } | null)?.q;
     if (typeof q === 'string') ctx.st.q = q;
@@ -129,7 +223,8 @@ const panel: PanelDef<LinksState> = {
     const d = ctx.st.dead;
     const pane = ctx.pane();
     if (!d || d.n === 0 || !pane || pane.path() !== d.path || (pane.content.store()?.snapshot().version ?? -1) !== d.version) return null;
-    return { text: String(d.n), tone: 'warn', say: `${d.n} ${d.n === 1 ? 'link leads' : 'links lead'} nowhere` };
+    const more = d.unlooked === 0 ? '' : `, and ${nf(d.unlooked)} more ${d.unlooked === 1 ? 'is' : 'are'} not looked for yet`;
+    return { text: `${d.n}${more && '+'}`, tone: 'warn', say: `${nf(d.n)} ${d.n === 1 ? 'link leads' : 'links lead'} nowhere${more}` };
   },
   menu(ctx) {
     const pane = ctx.pane();
@@ -143,10 +238,7 @@ const panel: PanelDef<LinksState> = {
           const ps = [...new Set(all().filter((x) => x.place === 'file').map((x) => x.path!))];
           copyText(ctx.handle, ps.join('\n'), `Copied ${ps.length} ${ps.length === 1 ? 'path' : 'paths'}`);
         } },
-        { title: 'Copy the links that lead nowhere', group: 'copy', run: () => {
-          const ds = all().filter((x) => x.place === 'dead').map((x) => `${path}:${x.line}  ${x.w}`);
-          copyText(ctx.handle, ds.join('\n'), `Copied ${ds.length} ${ds.length === 1 ? 'link' : 'links'}`);
-        } },
+        { title: 'Copy the links that lead nowhere', group: 'copy', run: () => void copyDead(ctx, pane, path) },
       ],
     };
   },
@@ -160,6 +252,7 @@ const panel: PanelDef<LinksState> = {
   render(ctx, body, top) {
     const { handle, st } = ctx;
     st.peek = null;
+    st.body = body;
     const pane = ctx.pane();
     const path = pane?.path() ?? null;
     if (!pane || path === null) {
@@ -208,20 +301,47 @@ const panel: PanelDef<LinksState> = {
     const qs = words(st.q);
     const matches = (...t: (string | undefined)[]): boolean => qs.length === 0 || qs.every((w) => t.some((x) => (x ?? '').toLowerCase().includes(w)));
     const all = found.all;
-    st.dead = { path, version: pane.content.store()?.snapshot().version ?? -1, n: all.filter((x) => x.place === 'dead').length };
+    st.dead = { path, version: pane.content.store()?.snapshot().version ?? -1, n: all.filter((x) => x.place === 'dead').length, unlooked: all.filter((x) => x.place === 'unlooked').length };
     const several = all.filter((x) => x.place === 'several' && matches(x.w));
     const file = all.filter((x) => x.place === 'file' && matches(x.w, x.path));
     const dead = all.filter((x) => x.place === 'dead' && matches(x.w));
     const self = all.filter((x) => x.place === 'self' && matches(x.w));
+    const unlooked = all.filter((x) => x.place === 'unlooked' && matches(x.w));
     const web = all.filter((x) => x.place === 'web' && matches(x.w));
     const looked = pointingHere(handle, path, ctx.rev(), () => ctx.redraw());
     const inbound = looked === 'failed' ? [] : looked;
     const inShown = (inbound ?? []).filter((x) => matches(x.from, x.w));
-    const shown = file.length + several.length + dead.length + self.length + web.length;
+    const shown = file.length + several.length + dead.length + unlooked.length + self.length + web.length;
     top.append(fld({ name: 'links-q', placeholder: found.markdown ? 'Filter links' : 'Filter written paths', value: st.q, right: h('span', 'marxy-l-v', qs.length ? `${shown} of ${all.length}` : `${nf(all.length)} in all`), oninput: (v) => {
       st.q = v;
       ctx.redraw();
     } }));
+    // Those the index does not hold come first: a click may find what it leaves out. Of the rest a click may find less.
+    const room = st.room.get(path) ?? LOOKS;
+    const asked = new Map<string, Asked>();
+    const hits = all.filter((x) => x.ask && matches(x.w, x.path));
+    firstAsks(hits.filter((x) => !x.listed), room, asked);
+    firstAsks(hits.filter((x) => x.listed), room, asked);
+    const asks = notLooked(handle.names, path, [...asked.values()]);
+    if (asks.length > 0 || st.rooted !== path) {
+      st.rooted = path;
+      st.wants = { path, asks };
+      // After this draw: the first look may be over before it is.
+      setTimeout(() => void lookFor(ctx, body), 0);
+    }
+    const isAsked = (x: PlacedLink): boolean => x.ask !== undefined && asked.has(askKey(x.ask));
+    const lookMore = (k: string, text: string): HTMLElement => hit('', text, { k, what: text, go: 'look for them', run: () => {
+      st.room.set(path, room + LOOKS_MORE);
+      ctx.redraw();
+    } });
+    // A row's key stands when another before it is found and leaves the list.
+    const twins = new Map<string, number>();
+    const keyOf = (kind: string, x: PlacedLink): string => {
+      const key = `${kind}:${x.line}:${x.w}`;
+      const n = twins.get(key) ?? 0;
+      twins.set(key, n + 1);
+      return `${key}:${n}`;
+    };
     const mk = (t: string): HTMLElement => mark(t, qs);
     // A long page can hold thousands of one kind: the first hundred are drawn, and a row draws the rest when asked.
     const drawCapped = (kind: string, xs: PlacedLink[], draw: (x: PlacedLink, i: number) => HTMLElement): void => {
@@ -255,14 +375,21 @@ const panel: PanelDef<LinksState> = {
 
     // To files here, grouped by the file each leads to.
     const groups = new Map<string, PlacedLink[]>();
-    for (const x of file) groups.set(x.path!, [...(groups.get(x.path!) ?? []), x]);
+    for (const x of file) {
+      const xs = groups.get(x.path!);
+      if (xs) xs.push(x);
+      else groups.set(x.path!, [x]);
+    }
     const glist = [...groups].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
-    body.append(sec(`To files here · ${file.length}`, 'each one checked'));
+    const unseen = file.filter((x) => x.ask && !x.looked);
+    const beyond = unseen.filter((x) => !isAsked(x)).length;
+    body.append(sec(`To files here · ${file.length}`, unseen.length === 0 ? 'each one checked' : beyond === 0 ? 'checking each…' : `${nf(file.length - unseen.length)} checked`));
     if (glist.length === 0) body.append(row({ nm: qs.length ? 'None of these has those words' : found.markdown ? 'No link or written path here names a file here' : 'No written path here names a file here', cls: 'dim' }));
+    if (st.led?.path !== path || !groups.has(st.led.to)) st.led = glist[0] ? { path, to: glist[0][0] } : undefined;
     const allFiles = qs.length > 0 || st.allFiles.has(path) || glist.length <= 8;
-    glist.slice(0, allFiles ? glist.length : 7).forEach(([to, xs], gi) => {
+    glist.slice(0, allFiles ? glist.length : 7).forEach(([to, xs]) => {
       const key = `${path}>${to}`;
-      const open = qs.length ? true : (st.open.get(key) ?? gi === 0);
+      const open = qs.length ? true : (st.open.get(key) ?? to === st.led?.to);
       const name = basename(to);
       const nm = h('span', '', mk(name));
       const dir = dirOf(to);
@@ -286,11 +413,13 @@ const panel: PanelDef<LinksState> = {
         ctx.redraw();
       } }));
 
+    if (beyond > 0) body.append(lookMore('look:file', `${nf(beyond)} not checked yet`));
+
     // Could be several: a choice, never a guess.
     if (several.length > 0) {
       body.append(sec(`Could be several files · ${several.length}`, 'choose which'));
-      drawCapped('several', several, (x, i) => {
-        const el: HTMLElement = placeRow(x, `s:${x.line}:${i}`, { go: 'choose', run: (e) => {
+      drawCapped('several', several, (x) => {
+        const el: HTMLElement = placeRow(x, keyOf('s', x), { go: 'choose', run: (e) => {
           const beside = !!e?.beside;
           void import('../../names/choose.ts').then(({ chooseLead }) =>
             chooseLead(el, x.w, x.among!, handle.names.root(path), (lead) => openAt(ctx, lead.folder ? filesPageOf(lead.path) : lead.path, lead.folder ? undefined : x.at, beside, lead.folder ? undefined : x.anchor)));
@@ -300,9 +429,13 @@ const panel: PanelDef<LinksState> = {
     }
 
     // Lead nowhere.
-    body.append(sec(`Lead nowhere · ${dead.length}`, 'no such file'));
-    if (dead.length === 0) body.append(row({ nm: all.some((x) => x.place === 'dead') ? 'None of these has those words' : found.markdown ? 'Every link here leads to a file.' : 'Nothing written here that looks like a link.', cls: 'dim' }));
-    drawCapped('dead', dead, (x, i) => placeRow(x, `d:${x.line}:${i}`, { red: true, noGo: true, go: 'where it is written', run: () => void goByte(handle, path, byteOfLine(lineStarts(pane.content.store()!.snapshot().buffer), x.line)) }));
+    const later = unlooked.filter((x) => !isAsked(x)).length;
+    const now = unlooked.length - later;
+    body.append(sec(`Lead nowhere · ${dead.length === 0 && unlooked.length > 0 ? '…' : dead.length}`, 'no such file'));
+    if (dead.length === 0 && unlooked.length === 0) body.append(row({ nm: all.some((x) => x.place === 'dead') ? 'None of these has those words' : found.markdown ? 'Every link here leads to a file.' : 'Nothing written here that looks like a link.', cls: 'dim' }));
+    drawCapped('dead', dead, (x) => placeRow(x, keyOf('d', x), { red: true, noGo: true, go: 'where it is written', run: () => void goByte(handle, path, byteOfLine(lineStarts(pane.content.store()!.snapshot().buffer), x.line)) }));
+    if (now > 0) body.append(row({ nm: `Looking for ${nf(now)} more on the disk…`, cls: 'dim' }));
+    if (later > 0) body.append(lookMore('look:dead', `${nf(later)} more, in no list of the files here`));
 
     if (found.markdown) {
       // Within this file: each anchor once, said in red when no heading has it.
@@ -315,7 +448,7 @@ const panel: PanelDef<LinksState> = {
       body.append(sec(`Within this file · ${self.length}`, ''));
       if (anchors.size === 0) body.append(row({ nm: all.some((x) => x.place === 'self') ? 'None of these has those words' : 'No links to headings in this file.', cls: 'dim' }));
       for (const [w, xs] of anchors) {
-        const at = headingForFragment(starts, xs[0]!.anchor ?? '')?.start;
+        const at = fragmentLanding(starts, xs[0]!.anchor ?? '', (line) => byteOfLine(lineStarts(snap.buffer), line))?.start;
         const ok = at !== undefined;
         body.append(row({ k: `a:${w}`, nm: h('span', 'marxy-l-mono', mk(w)), as: ok ? '' : 'no such heading', red: !ok, n: xs.length, title: ok ? 'Goes to its heading' : 'No heading in this file has that name', what: w, go: 'go', run: () => {
           if (!ok) {

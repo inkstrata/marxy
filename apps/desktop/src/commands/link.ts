@@ -28,7 +28,7 @@ async function follow(ctx: AppContext): Promise<void> {
   if (at) await appHandle()?.selection.selectAt(at, { link: 'go' });
 }
 
-const canOpenExternal = (): boolean => typeof appHandle()?.selection.runtime()?.shell.openExternal === 'function';
+export const canOpenExternal = (): boolean => typeof appHandle()?.selection.runtime()?.shell.openExternal === 'function';
 
 export function linkCommands(): readonly Command[] {
   return [

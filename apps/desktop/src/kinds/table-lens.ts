@@ -22,15 +22,17 @@ import type { ContextMenus } from '../menu/context.ts';
 import type { AppPane } from '../pane/index.ts';
 import type { Pane } from '../pane/pane-set.ts';
 import { closeVerbMenu } from '../selection/verb-menu.ts';
+import type { KeptRows } from '../view/every-row.ts';
 import { installActions } from './table-lens/actions.ts';
 import { installDraw } from './table-lens/draw.ts';
 import { installEvents } from './table-lens/events.ts';
+import { everyRowOf } from './table-lens/every.ts';
 import { installInfo } from './table-lens/info.ts';
 import { el, LENS_ATTRIBUTE, recordAt, scale, types, viewLength, type Core, type Fns } from './table-lens/model.ts';
 import { installWork } from './table-lens/work.ts';
 
 /** What a test, the commands and the strip may ask of an open lens. */
-export interface TableLens {
+export interface TableLens extends KeptRows {
   readonly pane: Pane<AppPane>;
   /** Back to Source at the selected row (else the first row on screen), the lens gone. */
   close(opts?: { readonly toSource?: boolean }): Promise<void>;
@@ -229,6 +231,8 @@ function createLens(pane: Pane<AppPane>, store: DocumentStore, menus: ContextMen
 
   const lens: TableLens = {
     pane,
+    every: () => everyRowOf(m),
+    still: () => lens.settled(),
     async close(opts = {}) {
       if (m.closed) return;
       // The row the reader is on: the selected one, else the first on screen. Its first byte is a file offset.

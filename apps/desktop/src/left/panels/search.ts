@@ -8,6 +8,7 @@ import { basename, dirname } from '@marxy/core/src/index-model/paths.ts';
 import type { AppHandle } from '../../app-types.ts';
 import { changesOf } from '../../changes/patch.ts';
 import { beginSaveQuery, collectionOf, saveQuery } from '../../collection/load.ts';
+import { matchLost, matchNow } from '../../document/match-now.ts';
 import { isUntitled } from '../../document/untitled.ts';
 import { isArchiveEntry } from '../../document/entries.ts';
 import { fileEnvOf } from '../../files/env-of.ts';
@@ -15,9 +16,9 @@ import { fileMenu } from '../../files/menu.ts';
 import type { DocumentStore } from '../../document/store.ts';
 import { activeFind } from '../../find/view.ts';
 import { commandChordText } from '../../frame/branch-info.ts';
-import { runCommand } from '../../frame/branches/run.ts';
 import { plural } from '../../frame/dom.ts';
 import { anchorBelow, openMenu, type MenuItem } from '../../frame/menu.ts';
+import { lineOfByte } from '../../line/refs.ts';
 import { notify } from '../../notices/index.ts';
 import { collect, collectMany } from '../../tray/tray.ts';
 import { heldStores, onHeld, settle, storeToStage } from '../held.ts';
@@ -45,11 +46,13 @@ import {
   type ScopeId,
 } from '../search-model.ts';
 import { runBudgeted } from '../budgeted-worker.ts';
+import { pageClaim, type Claim } from '../page-claim.ts';
 import type { SearchDone, SearchJob } from '../search.worker.ts';
 import type { PanelContext, PanelDef, RowEvent, Verb } from '../types.ts';
 import { btns, ck, empty, fld, h, hint, hit, lab, row, sec, sg, stack, tool } from '../ui.ts';
 import { isAppPage } from '../../document/page-address.ts';
 import { foldWholeStore, undoDocumentEdit } from '../../commands/edits.ts';
+import { findInPane } from '../../commands/find.ts';
 
 interface Group {
   readonly path: string;
@@ -96,6 +99,13 @@ export interface SearchState {
   readonly tick: Map<string, boolean>;
   readonly shut: Set<string>;
   readonly more: Set<string>;
+  /**
+   * The match the Line handed over (Tab), until the search is changed: 1-based line, byte in its file. The Line reads files
+   * this panel leaves out (a dot folder's, one over MAX_BYTES): its file is searched too when it is not too long, and the match has
+   * a row of its own, under `key`, until the list has shown it, or its file's text (`version` of its store) has changed: then it
+   * is `done`. `at` is null where an unsaved change went through the match, and nobody can say where it is.
+   */
+  kept: { readonly path: string; readonly key: string; readonly line: number; readonly at: number | null; readonly version: number; done?: true } | null;
   /** How many files the list draws: a common word in a large place finds thousands, and each is rows. */
   files: number;
   peek: boolean;
@@ -144,7 +154,7 @@ function scopeOf(ctx: PanelContext<SearchState>): Scope {
     return { id: 'dir', name: `${basename(dir)}/`, where: dir, paths };
   }
   const roots = handle.index.roots();
-  const paths = entries.filter((e) => !inDot(e.path, e.root) && searchable(e.path, e.kind)).map((e) => e.path);
+  const paths = entries.filter((e) => (!inDot(e.path, e.root) || e.path === st.kept?.path) && searchable(e.path, e.kind)).map((e) => e.path);
   for (const p of open) if (!paths.includes(p) && (isUntitled(p) || searchable(p, 'text'))) paths.push(p);
   return { id: 'ws', name: roots.length === 1 ? basename(roots[0]!) : 'every place', where: roots.join('\u0002'), paths };
 }
@@ -336,43 +346,45 @@ function current(st: SearchState): (Result & { readonly re: RegExp }) | null {
 const byteOfHit = (g: Group, x: LineHit): number => byteAt(g.text, g.starts[x.l]! + (x.ms[0]?.[0] ?? 0));
 
 /** In-page find shows the panel's text, where it can say the same thing: plain text, any case, not words alone. */
-async function lightFind(ctx: PanelContext<SearchState>): Promise<void> {
+function lightFind(ctx: PanelContext<SearchState>): void {
   const { handle, st } = ctx;
   if (st.regex || st.case || st.word) return;
   const pane = handle.panes().focused;
   if (pane.view.mode !== 'rendered') return;
   const f = activeFind();
   if (f?.pane === pane && f.isOpen() && f.state().query === st.q) return;
-  const back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-  await runCommand(handle, 'view.find');
-  const input = pane.host.querySelector<HTMLInputElement>('.marxy-find-input');
-  if (input) {
-    input.value = st.q;
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-  back?.focus({ preventScroll: true });
+  // The reader is typing in Find: its words are theirs.
+  if (document.activeElement?.closest('.marxy-find')) return;
+  findInPane(st.q, null, { focus: false });
 }
 
-/** The page's cursor on the hit, once the find has had its frame. */
+/** The page's cursor on the hit, once the find has had its frame; not when another file is up or asked for by then. */
 function land(handle: AppHandle, byte: number): void {
+  const stands = pageClaim(handle);
+  const path = handle.panes().focused.path();
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
+      if (!stands() || handle.panes().focused.path() !== path) return;
       if (handle.panes().focused.view.mode !== 'rendered') return;
       handle.mountThrough(byte);
-      handle.selection.cursorAt(byte);
+      // A page of lines or of data holds no such cursor, and is brought to the hit all the same.
+      if (!handle.selection.cursorAt(byte)) handle.panes().focused.view.landOn(byte);
     }),
   );
 }
 
-/** J K resting on a hit: the page shows it, and the keys stay in the panel. */
-function follow(ctx: PanelContext<SearchState>, g: Group, x: LineHit): void {
+/** The hit on the page that is up: Find's marks, and the page's cursor. */
+function showHit(ctx: PanelContext<SearchState>, byte: number): void {
+  lightFind(ctx);
+  land(ctx.handle, byte);
+}
+
+/** J K resting on a hit: the page shows it, and the keys stay in the panel. Its file may be long in reading: Find and the cursor follow only if `stands`. */
+function follow(ctx: PanelContext<SearchState>, g: Group, x: LineHit, stands: Claim): void {
   const { handle } = ctx;
   const byte = byteOfHit(g, x);
-  if (handle.panes().focused.path() === g.path) {
-    void lightFind(ctx).then(() => land(handle, byte));
-    return;
-  }
-  void handle.open(g.path, { at: byte, focus: 'stay', onLanded: () => void lightFind(ctx).then(() => land(handle, byte)) });
+  if (handle.panes().focused.path() === g.path) showHit(ctx, byte);
+  else void handle.open(g.path, { at: byte, focus: 'stay', onLanded: () => stands() && showHit(ctx, byte) });
 }
 
 function openHit(ctx: PanelContext<SearchState>, g: Group, x: LineHit, e?: RowEvent): void {
@@ -382,10 +394,61 @@ function openHit(ctx: PanelContext<SearchState>, g: Group, x: LineHit, e?: RowEv
     void handle.open(g.path, { at: byte, target: 'other' });
     return;
   }
-  void handle.open(g.path, { at: byte, onLanded: () => void lightFind(ctx).then(() => land(handle, byte)) });
+  void handle.open(g.path, { at: byte, onLanded: () => showHit(ctx, byte) });
 }
 
 const saveChord = (handle: AppHandle): string => commandChordText(handle.keymap(), 'document.save');
+
+/** What to keep of a match from the Line: `text` at byte `at` of line `line` on the disk, at the place the list has it at (`matchNow`). */
+function keptOf(handle: AppHandle, path: string, line: number, at: number, text: string): NonNullable<SearchState['kept']> {
+  // unfolded: the list's texts are read the same way, and the match is looked for among them.
+  const now = storeAt(handle, path)?.snapshot();
+  const version = now?.version ?? 0;
+  const moved = matchNow(now, at, text);
+  if (!now?.dirty || !now.disk) return { path, key: `h:${path}:${line - 1}`, line, at: moved, version };
+  if (moved === null) return { path, key: `lost:${path}`, line, at: null, version };
+  const to = lineOfByte(now.buffer.bytes, moved);
+  return { path, key: `h:${path}:${to - 1}`, line: to, at: moved, version };
+}
+
+/**
+ * The match the Line handed over, where the list has no row for it: a row of its own, under the key a hit has, so the
+ * cursor Tab put on it stands, and the page still goes to it.
+ */
+function keptRow(ctx: PanelContext<SearchState>, res: Result): HTMLElement | null {
+  const { handle, st } = ctx;
+  const kept = st.kept;
+  if (kept === null || kept.done) return null;
+  const { path, key, line, at, version } = kept;
+  // Shown once, or its text changed since (replaced, edited): what the list says of the file now is all there is to say.
+  if (res.groups.some((g) => g.path === path && g.hits.some((x) => `h:${path}:${x.l}` === key)) || (storeAt(handle, path)?.snapshot().version ?? version) !== version) {
+    kept.done = true;
+    return null;
+  }
+  const big = (handle.index.entries().find((e) => e.path === path)?.size ?? 0) > MAX_BYTES;
+  if (at === null) {
+    return row({
+      k: key,
+      nm: basename(path),
+      small: matchLost(line),
+      title: path,
+      what: basename(path),
+      go: 'open',
+      run: (e) => void handle.open(path, e?.beside ? { target: 'other' } : {}),
+      at: () => void handle.open(path, { focus: 'stay' }),
+    });
+  }
+  return row({
+    k: key,
+    nm: `${basename(path)}:${line}`,
+    small: big ? 'over 4 MB: not searched' : 'found by the Line, not by this search',
+    title: path,
+    what: `line ${line} of ${basename(path)}`,
+    go: 'go',
+    run: (e) => void handle.open(path, { at, ...(e?.beside ? { target: 'other' as const } : {}), onLanded: () => land(handle, at) }),
+    at: (stands) => void handle.open(path, { at, focus: 'stay', onLanded: () => stands() && land(handle, at) }),
+  });
+}
 
 /** One staged splice into `store`: true when the store took it. */
 async function stageInto(store: DocumentStore, before: string, after: string, label: string, version: number): Promise<boolean> {
@@ -528,6 +591,7 @@ function menu(ctx: PanelContext<SearchState>): { readonly label: string; readonl
   const res = st.res;
   const ok = (res?.groups.length ?? 0) > 0;
   const redo = (): void => {
+    st.kept = null;
     st.more.clear();
     st.files = FILE_STEP;
     st.shut.clear();
@@ -582,7 +646,7 @@ const panel: PanelDef<SearchState> = {
   id: 'search',
   field: true,
   rest: 'Tab comes here. J K walk the matches and the page follows; Space ticks a file.',
-  init: () => ({ q: '', r: '', case: false, regex: false, word: false, scope: 'ws', dir: null, tick: new Map(), shut: new Set(), more: new Set(), files: FILE_STEP, peek: false, res: null, key: '', qkey: '', run: 0, pending: false, first: null, indexRev: 0 }),
+  init: () => ({ q: '', r: '', case: false, regex: false, word: false, scope: 'ws', dir: null, tick: new Map(), shut: new Set(), more: new Set(), kept: null, files: FILE_STEP, peek: false, res: null, key: '', qkey: '', run: 0, pending: false, first: null, indexRev: 0 }),
   subject: (ctx) => scopeOf(ctx).name,
   menu,
   buttons: (ctx) => [{ label: '⋯', icon: 'more', title: 'Collect, saved searches, clear', run: (e) => {
@@ -596,9 +660,10 @@ const panel: PanelDef<SearchState> = {
   },
   take(ctx, arg) {
     const st = ctx.st;
-    // The Line's `#` keeps `{ q, scope: 'grep', path?, line? }` (line 1-based, the hit under its cursor); `/` keeps `{ q, scope: 'find' }`.
-    const a = typeof arg === 'string' ? { q: arg } : ((arg ?? {}) as { q?: unknown; scope?: unknown; dir?: unknown; path?: unknown; line?: unknown });
-    if (typeof a.path === 'string' && typeof a.line === 'number') ctx.cursorTo(`h:${a.path}:${a.line - 1}`);
+    // The Line's `#` keeps `{ q, scope: 'grep', path?, line?, at?, text? }` (line 1-based, its byte and its words, the hit under its cursor); `/` keeps `{ q, scope: 'find' }`.
+    const a = typeof arg === 'string' ? { q: arg } : ((arg ?? {}) as { q?: unknown; scope?: unknown; dir?: unknown; path?: unknown; line?: unknown; at?: unknown; text?: unknown });
+    st.kept = typeof a.path === 'string' && typeof a.line === 'number' ? keptOf(ctx.handle, a.path, a.line, typeof a.at === 'number' ? a.at : 0, typeof a.text === 'string' ? a.text : '') : null;
+    if (st.kept) ctx.cursorTo(st.kept.key);
     if (typeof a.q === 'string' && a.q !== '') {
       let q = a.q;
       // A place's "find in this place" names it: in:<place> narrows to that folder.
@@ -621,7 +686,7 @@ const panel: PanelDef<SearchState> = {
     st.files = FILE_STEP;
     st.peek = false;
     // The kept hit is drawn even past its file's first few.
-    if (typeof a.path === 'string' && typeof a.line === 'number') st.more.add(a.path);
+    if (st.kept) st.more.add(st.kept.path);
   },
   render(ctx, body, top) {
     const { handle, st } = ctx;
@@ -630,6 +695,7 @@ const panel: PanelDef<SearchState> = {
     st.offIndex ??= handle.index.subscribe(() => st.indexRev++);
     const sc = scopeOf(ctx);
     const changed = (): void => {
+      st.kept = null;
       st.more.clear();
       st.files = FILE_STEP;
       st.peek = false;
@@ -695,6 +761,9 @@ const panel: PanelDef<SearchState> = {
       body.append(empty(st.q.length < 2 ? emptyNote(sc) : `Reading ${plural(sc.paths.length, 'file')}…`));
       return;
     }
+    // Not beside the list of the search before this one, which said nothing of it yet.
+    const lost = st.pending && res.qkey !== st.qkey ? null : keptRow(ctx, res);
+    if (lost) body.append(lost);
     if (res.short) {
       body.append(empty(st.q ? 'Two characters at least.' : emptyNote(sc)));
       return;
@@ -722,6 +791,8 @@ const panel: PanelDef<SearchState> = {
         st.tick.set(g.path, !ticked(st, g.path));
         ctx.redraw();
       };
+      // The file's one tick, its row's and each of its hits'.
+      const ofFile = { tick: flip, tickOf: `g:${g.path}` };
       const store = storeAt(handle, g.path);
       const name = basename(g.path);
       const kept = leftAloneWhy(g.path);
@@ -775,10 +846,11 @@ const panel: PanelDef<SearchState> = {
         body.append(
           hit(String(x.l + 1), text, {
             k: `h:${g.path}:${x.l}`,
+            ...ofFile,
             what: `line ${x.l + 1}`,
             go: 'go',
             run: (e) => openHit(ctx, g, x, e),
-            at: () => follow(ctx, g, x),
+            at: (stands) => follow(ctx, g, x, stands),
             ...(replace ? { enter: replace } : {}),
             verbs: (): (Verb | null)[] => [
               replace ? ['r', 'replace on this line', replace] : null,
@@ -797,6 +869,7 @@ const panel: PanelDef<SearchState> = {
         body.append(
           hit('', h('span', 'marxy-l-ui', `${more} more`), {
             k: `m:${g.path}`,
+            ...ofFile,
             what: `${more} more in ${name}`,
             go: 'show them',
             run: () => {

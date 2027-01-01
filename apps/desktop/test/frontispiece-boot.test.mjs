@@ -178,8 +178,8 @@ test('a launch with no document shows a piece, emits no_document and never first
     }
     // The frame reads its own state from the data folder (frame.json, and history.json on an empty launch); the look
     // reads look.toml, a setting beside config.toml.
-    const reads = await page.evaluate(() => window.__handle.shell.calls.filter((c) => (c.method === 'readFile' && c.args[0] !== '/config' && c.args[0] !== '/look.toml' && !c.args[0].startsWith('/data/')) || c.method === 'watch').map((c) => `${c.method} ${c.args[0]}`));
-    assert.deepEqual(reads, [], 'the piece is not a file: nothing may be read or watched for it (config.toml, look.toml and the data folder aside)');
+    const reads = await page.evaluate(() => window.__handle.shell.calls.filter((c) => (c.method === 'readFile' && c.args[0] !== '/config' && c.args[0] !== '/look.toml' && !c.args[0].startsWith('/data/')) || (c.method === 'watch' && !['/', '/looks'].includes(c.args[0]))).map((c) => `${c.method} ${c.args[0]}`));
+    assert.deepEqual(reads, [], 'the piece is not a file: nothing may be read or watched for it (the settings folder and the data folder aside)');
     const configReads = await page.evaluate(() => window.__handle.shell.calls.filter((c) => c.method === 'readFile' && c.args[0] === '/config').length);
     assert.equal(configReads, 1, 'config.toml is read exactly once on a launch with no document');
     // Cmd+E has no buffer to show in Source mode.

@@ -31,7 +31,7 @@ const TURN_ROWS = TURN_GROUPS.flat();
 const CELL_GROUPS = [['Copy', 'Copy as…', 'Copy source field'], ['Jump to source'], ['Open in Source', 'Column stats', 'Sort by…']];
 const CELL_ROWS = CELL_GROUPS.flat();
 /** A paragraph's verbs, the bar's among them, in the menu's groups: Do, Copy, Find, Change, This view. */
-const PARAGRAPH_GROUPS = [['Edit'], ['Copy rich', 'Copy plain', 'Copy source', 'Copy as…', 'Copy with source'], ['Jump to source'], ['Collect', 'Write a note'], ['X-ray']];
+const PARAGRAPH_GROUPS = [['Edit'], ['Copy rich', 'Copy plain', 'Copy source', 'Copy as…', 'Copy with source', 'Print…'], ['Jump to source'], ['Collect', 'Write a note'], ['X-ray']];
 
 /**
  * The open menu: what it is for, its head, its rows' titles, the same rows in the groups its rules divide, and where its

@@ -12,7 +12,7 @@ import { updateTabWidthResolver } from '../source/tab-width.ts';
 import { appHandle } from './app-handle.ts';
 import { basename } from '@marxy/core/src/index-model/paths.ts';
 import type { ShellError } from '@marxy/shell-api';
-import { CONFLICT_COPY_FAILED, CONFLICT_COPY_NOT_IN_ENCODING, CONFLICT_DISCARDED, conflictCopySaved } from '../notices/config-copy.ts';
+import { CONFLICT_COPY_FAILED, CONFLICT_COPY_NOT_IN_ENCODING, CONFLICT_DISCARDED, conflictCopySaved, conflictHeldSaved } from '../notices/config-copy.ts';
 import { clearDiskChangedChooseNotices } from '../notices/disk.ts';
 import { SOURCE_HELD_APART } from '../notices/index.ts';
 import { forkOpenDocument, newFile, newFileHere, openFilePath } from '../document/new-file.ts';
@@ -108,7 +108,7 @@ async function resolveDiskConflict(ctx: AppContext, choice: 'mine' | 'theirs'): 
   }
   if (outcome.result === 'none') return;
   clearDiskChangedChooseNotices();
-  const done = outcome.copy !== undefined ? conflictCopySaved(basename(outcome.copy), store.snapshot().dirty) : CONFLICT_DISCARDED;
+  const done = outcome.heldCopy !== undefined ? conflictHeldSaved(basename(outcome.heldCopy), outcome.copy === undefined ? undefined : basename(outcome.copy)) : outcome.copy !== undefined ? conflictCopySaved(basename(outcome.copy), store.snapshot().dirty) : CONFLICT_DISCARDED;
   ctx.showNotice(done.text, { kind: done.kind });
 }
 

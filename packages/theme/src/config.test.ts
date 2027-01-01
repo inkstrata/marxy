@@ -224,6 +224,32 @@ test('chrome_size: a non-number or non-finite value is refused (null) with a war
   }
 });
 
+test('size and measure: a whole number in range is kept without a word; one outside is held to the range, and a fraction rounded, with a warning naming both', () => {
+  const read = (toml: string) => parseConfig(new TextEncoder().encode(toml));
+  for (const toml of ['size = 15\nmeasure = 45\n', 'size = 50\nmeasure = 80\n', 'size = 22.0\n']) assert.deepEqual(read(toml).warnings, [], toml);
+  const cases = [
+    ['size = 12', 'size', 15, 'size 12 is outside 15–50 px; using 15'],
+    ['size = 99', 'size', 50, 'size 99 is outside 15–50 px; using 50'],
+    ['size = 50.4', 'size', 50, 'size 50.4 is outside 15–50 px; using 50'],
+    ['size = 20.5', 'size', 21, 'size 20.5 is not a whole number; using 21'],
+    ['measure = 20', 'measure', 45, 'measure 20 is outside 45–80 characters; using 45'],
+    ['measure = 200', 'measure', 80, 'measure 200 is outside 45–80 characters; using 80'],
+  ] as const;
+  for (const [toml, key, value, said] of cases) {
+    const r = read(toml);
+    assert.equal(r.config[key], value, toml);
+    assert.deepEqual(r.warnings, [said], toml);
+  }
+});
+
+test('theme: a name is kept; anything but a name is refused with a warning naming the default', () => {
+  const read = (toml: string) => parseConfig(new TextEncoder().encode(toml));
+  assert.deepEqual([read('theme = "fjord"\n').config.theme, read('theme = "fjord"\n').warnings], ['fjord', []]);
+  for (const toml of ['theme = 5', 'theme = true', 'theme = ["ink"]']) {
+    assert.deepEqual([read(toml).config.theme, read(toml).warnings], [null, ['theme was invalid; using ink']], toml);
+  }
+});
+
 test('chrome_size is written with setTopLevelKey like the other reader keys', () => {
   const out = new TextDecoder().decode(setTopLevelKey(new TextEncoder().encode('size = 20 # body\n'), 'chrome_size', '16'));
   assert.equal(out, 'size = 20 # body\nchrome_size = 16\n');

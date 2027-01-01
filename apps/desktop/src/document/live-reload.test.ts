@@ -33,6 +33,8 @@ function fakeShell(disk: Map<string, Uint8Array>): FakeShell {
       return bytes;
     },
     peekFile: (path) => shell.readFile(path),
+    stat: async (path) => (disk.has(path) ? { path, size: disk.get(path)!.length, mtimeMs: 1, isDir: false } : null),
+    realPath: async (path) => path,
     markOpened: async () => null,
     async mark(name) {
       marks.push(name);
@@ -557,6 +559,7 @@ async function behind(over: { readonly kept: boolean; readonly typed?: string })
     },
   });
   await watchDocument(store, () => [], d);
+  fake.disk.delete('/d/b.md');
   fake.watches[0]!.emit([{ kind: 'renamed', path: '/d/b.md', to: '/e/c.md' }]);
   await d.queue;
   return { fake, store, said };
@@ -576,6 +579,41 @@ test('a file renamed while a staged edit holds it and no view shows it: the stor
   assert.equal(store.snapshot().dirty, true);
   assert.equal(new TextDecoder().decode(store.snapshot().buffer.bytes), '# mine\n');
   assert.deepEqual(fake.watches.map((w) => [w.root, w.closed]), [['/d', true], ['/e', false]]);
+});
+
+test('a file renamed while a staged edit holds it stays under its name when that has a file again, or the new one has none', async () => {
+  for (const disk of [['/d/b.md', '/e/c.md'], []]) {
+    const fake = fakeShell(new Map([['/d/b.md', enc.encode('# B\n')]]));
+    const store = storeFor(fake, '/d/b.md');
+    await store.apply({ range: { file: '/d/b.md', start: 2, end: 3 }, replacement: 'mine', label: 'edit' });
+    fake.disk.clear();
+    for (const path of disk) fake.disk.set(path, enc.encode('# B\n'));
+    const said: string[] = [];
+    const watch = await watchDocument(store, () => [], Object.assign(deps(fake.shell), {
+      pathMoved: async (from: string, to: string) => void said.push(`${from}>${to}`),
+      adrift: () => void said.push('adrift'),
+    }));
+    assert.equal(await watch.renamed('/d/b.md', '/e/c.md'), disk.length > 0 ? 'stays' : 'lost');
+    assert.deepEqual(said, ['adrift'], 'read when it is next shown, and nothing kept for it moves');
+    assert.deepEqual([store.snapshot().path, store.snapshot().dirty], ['/d/b.md', true]);
+  }
+});
+
+test('a file moved onto the path of another open document: the store takes the name, and no view opens what is there', async () => {
+  const fake = fakeShell(new Map([['/d/a.md', enc.encode('# A\n')]]));
+  const store = storeFor(fake, '/d/a.md');
+  const view = fakeView(store, { byteOffset: 0, fraction: 0, mode: 'rendered' });
+  const opened: string[] = [];
+  const d = Object.assign(deps(fake.shell), { open: async (path: string) => void opened.push(path), taken: (path: string) => path === '/d/b.md' });
+  await watchDocument(store, () => [view], d);
+  fake.disk.delete('/d/a.md');
+  fake.disk.set('/d/b.md', enc.encode('# A\n'));
+  fake.watches[0]!.emit([{ kind: 'renamed', path: '/d/a.md', to: '/d/b.md' }]);
+  await d.queue;
+  assert.deepEqual([store.snapshot().path, opened], ['/d/b.md', []]);
+  // One that loses its name to it has no file, and is watched no more.
+  await store.rename('untitled');
+  assert.deepEqual(fake.watches.map((w) => w.closed), fake.watches.map(() => true));
 });
 
 test('every batch the folder hears is passed on, one that names only another file too', async () => {

@@ -1,8 +1,9 @@
 // KaTeX on first use: dynamic import, bundled OFL fonts, grid snap after render.
 /// <reference types="vite/client" />
 import { adoptRuntimeSheet } from '@marxy/theme/src/loader.ts';
-import { snapToGrid } from '@marxy/typeset';
+import { snapBlocks, snapToGrid } from '@marxy/typeset';
 import { peekFormula, rememberFormula } from './block-cache.ts';
+import { within } from './within.ts';
 
 let cssInjected = false;
 
@@ -76,12 +77,14 @@ function setFormula(katex: typeof import('katex').default, src: string, target: 
 /**
  * When the article has math placeholders, load KaTeX once, render every block and inline span, and
  * snap block heights back onto the grid. Skips entirely when there is no math — no chunk fetch.
+ * With `only`, over those blocks of the article alone.
  */
-export async function applyMath(article: HTMLElement): Promise<void> {
+export async function applyMath(article: HTMLElement, only?: readonly HTMLElement[]): Promise<void> {
   // Formulas already set stay as they are: a reload that kept blocks runs this again over a page
   // whose old blocks hold KaTeX's output, whose text is no longer the formula.
-  const blocks = [...article.querySelectorAll<HTMLElement>('pre.marxy-math-block:not([data-marxy-done="math"])')];
-  const inlines = [...article.querySelectorAll<HTMLElement>('code.marxy-math:not([data-marxy-done="math"])')];
+  const roots = only ?? [article];
+  const blocks = within(roots, 'pre.marxy-math-block:not([data-marxy-done="math"])');
+  const inlines = within(roots, 'code.marxy-math:not([data-marxy-done="math"])');
   if (blocks.length === 0 && inlines.length === 0) return;
 
   const lineBox = parseFloat(getComputedStyle(article).lineHeight);
@@ -111,5 +114,8 @@ export async function applyMath(article: HTMLElement): Promise<void> {
     el.dataset.marxyDone = 'math';
   }
 
-  if (lineBox > 0) snapToGrid(article, lineBox);
+  if (lineBox > 0) {
+    if (only) snapBlocks(article, lineBox, [...blocks, ...inlines]);
+    else snapToGrid(article, lineBox);
+  }
 }

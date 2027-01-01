@@ -21,9 +21,7 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - uses: jdx/mise-action@v2
-        with:
-          cache: true
+      - uses: ./.github/actions/mise
       - name: Tauri's Linux packages, and what the AppImage bundler needs
         run: |
           sudo apt-get update

@@ -13,6 +13,17 @@ function setUp(files: string[], known: string[], opts: { caseTells?: boolean; li
     for (const [from, to] of Object.entries(opts.links ?? {})) if (loose(at).startsWith(`${loose(from)}/`)) at = to + at.slice(from.length);
     return files.find((f) => loose(f) === loose(at)) ?? null;
   };
+  /** The folder at `path`: the head of a file under it. */
+  const folder = (path: string): string | null => {
+    const link = Object.entries(opts.links ?? {}).find(([from]) => loose(path) === loose(from) || loose(path).startsWith(`${loose(from)}/`));
+    const at = link ? link[1] + path.slice(link[0].length) : path;
+    return files.find((f) => loose(f).startsWith(`${loose(at)}/`))?.slice(0, at.length) ?? null;
+  };
+  const mark = async (path: string): Promise<string> => {
+    const at = folder(path);
+    if (at === null) throw Object.assign(new Error('gone'), { code: 'not-found' });
+    return at;
+  };
   const spelling = createSpelling({
     shell: {
       markOpened: async (path) => real(path),
@@ -30,7 +41,7 @@ function setUp(files: string[], known: string[], opts: { caseTells?: boolean; li
       kept.add(to);
     },
   });
-  return { spelling, moves, kept };
+  return { spelling, mark, moves, kept };
 }
 
 test('a file asked for in another case opens under the name the disk has, and what was kept under every other spelling joins it', async () => {
@@ -95,4 +106,30 @@ test('an open with nothing kept under another spelling asks the disk nothing mor
   await spelling.opened('C:/r/a.md');
   await spelling.join('C:/r/a.md');
   assert.deepEqual(asked, []);
+});
+
+test('a column page is on its folder as the disk spells it, the name picked kept, and nothing kept under a path moves', async () => {
+  const { spelling, moves, mark } = setUp(['C:/Users/ada/Notes/a.md'], ['C:/users/ADA/notes']);
+  assert.equal(await spelling.address('marxy:files:C:/USERS/Ada/notes#pick=A%20b.md', mark), 'marxy:files:C:/Users/ada/Notes#pick=A%20b.md');
+  assert.equal(await spelling.address('marxy:files:C:/Users/ada', mark), 'marxy:files:C:/Users/ada');
+  assert.deepEqual(moves, []);
+  const linked = setUp(['C:/real/Sub/a.md'], [], { links: { 'C:/link': 'C:/real' } });
+  assert.equal(await linked.spelling.address('marxy:files:C:/link/SUB', linked.mark), 'marxy:files:C:/link/Sub', 'by the way the reader took');
+});
+
+test('a column page on a folder that is not there, or that only differs in case where case tells, stays as asked; so does any other page', async () => {
+  const { spelling, mark } = setUp(['/r/Notes/a.md'], [], { caseTells: true });
+  for (const address of ['marxy:files:/r/notes', 'marxy:files:/r/Gone#pick=a.md', 'marxy:files', 'marxy:reply:/r/NOTES/a.md', 'marxy:tray']) {
+    assert.equal(await spelling.address(address, mark), address);
+  }
+});
+
+test('a folder the column page refuses is not told to the shell', async () => {
+  const { spelling } = setUp(['/r/Notes/a.md'], []);
+  const told: string[] = [];
+  const mark = async (path: string): Promise<string> => (told.push(path), path);
+  for (const folder of ['rel/a', '//server/share/x', '\\\\server\\share\\x', '/r/../r']) await spelling.address(`marxy:files:${folder}`, mark);
+  assert.deepEqual(told, []);
+  await spelling.address('marxy:files:/r/Notes', mark);
+  assert.deepEqual(told, ['/r/Notes']);
 });

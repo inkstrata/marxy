@@ -13,7 +13,7 @@ import { byteScale, codeLanguageOf, createBuffer, lfParseOf, parseCode, parseMar
 import { buildNodeMap, type NodeMap } from '../render/post.ts';
 import { leaveSourceMode } from '../source/buffer-commit.ts';
 import { writeBeside } from './fork.ts';
-import { isUntitled } from './untitled.ts';
+import { isUntitled, readAsPath } from './untitled.ts';
 
 /** The privileged effects a store needs. `apps/desktop/src/shell` implements them; tests fake them. */
 export interface StoreIo {
@@ -56,8 +56,8 @@ export interface StoreIo {
 /** How a changed-on-disk conflict ended. 'none': there was nothing pending; nothing was done. */
 export type ConflictResolution =
   | { readonly result: 'none' }
-  /** The disk's bytes are now the buffer; with `copy`, the reader's buffer is at that new path first. */
-  | { readonly result: 'resolved'; readonly copy?: string }
+  /** The disk's bytes are now the buffer; with `copy`, the reader's buffer is at that new path first. With `heldCopy` the file was removed: the bytes another program had written are at that path, and the buffer is kept. */
+  | { readonly result: 'resolved'; readonly copy?: string; readonly heldCopy?: string }
   /** Nothing changed, the conflict is still pending. */
   | { readonly result: 'failed'; readonly error: unknown };
 
@@ -206,15 +206,19 @@ export interface DocumentStore {
    * existing path is never written over) and then, like 'theirs', adopts what is on disk now: it becomes
    * the buffer and `disk`, history is cleared as a reload does, and the guard is armed on it. 'theirs'
    * discards the unsaved edits: the caller folds unfolded Source text in first, so they count. A failed
-   * copy leaves the buffer and the pending conflict as they were.
+   * copy leaves the buffer and the pending conflict as they were. A file that is no longer there has no
+   * version to take: either choice writes the held bytes to `name (theirs).ext` (`heldCopy`), 'mine' also the buffer,
+   * and the buffer stays. A file that is there but cannot be read fails and leaves the choice open.
    */
   resolveConflict(choice: 'mine' | 'theirs'): Promise<ConflictResolution>;
   save(opts?: { to?: string }): Promise<{ result: 'saved' | 'unchanged' | 'failed'; error?: unknown }>;
   /**
    * The file now answers to `to`. History is kept; its entries keep the `range.file` they were made
-   * under, and undo/redo splice the current path regardless.
+   * under, and undo/redo splice the current path regardless. `opts.if` is asked at the rename's own turn, once a save under
+   * way has ended and before one asked for later begins, so what it learns of the disk is true of what the store has written:
+   * false, and nothing changes.
    */
-  rename(to: string): Promise<void>;
+  rename(to: string, opts?: { readonly if?: () => Promise<boolean> }): Promise<boolean>;
   /**
    * The kind the file is read as is now `chosen`: one the reader chose (Show as, a rule), or a log, a session or a patch
    * found from a plain-text file's shape. Show as is the file's, not a pane's: a store shared by two panes is parsed again
@@ -315,14 +319,14 @@ function lazyTree(make: () => { readonly ast: Document; readonly nodeMap: NodeMa
   };
 }
 
-/** `notes.md` as `notes (mine).md`, `notes (mine 2).md`...; a name with no extension, or a dotfile, takes the tag last. */
-export function conflictCopyPath(path: string, n: number): string {
+/** `notes.md` as `notes (mine).md` (or `(theirs)`, the other program's held bytes), `notes (mine 2).md`...; a name with no extension, or a dotfile, takes the tag last. */
+export function conflictCopyPath(path: string, n: number, tag: 'mine' | 'theirs' = 'mine'): string {
   const slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
   const dir = path.slice(0, slash + 1);
   const name = path.slice(slash + 1);
   const dot = name.lastIndexOf('.');
   const [stem, ext] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
-  return `${dir}${stem} (${n === 1 ? 'mine' : `mine ${n}`})${ext}`;
+  return `${dir}${stem} (${n === 1 ? tag : `${tag} ${n}`})${ext}`;
 }
 
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
@@ -332,9 +336,9 @@ function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
   return true;
 }
 
-/** How `path` is parsed (the registry); `chosen` is the kind it is read as (`DocumentStore.rechoose`). A scratch document is Markdown. */
+/** How `path` is parsed (the registry); `chosen` is the kind it is read as (`DocumentStore.rechoose`). A scratch document is Markdown, or what it is a version of. */
 export function parserOfPath(path: string, chosen?: Kind): FileParser {
-  return isUntitled(path) ? 'markdown' : parserOf(path, chosen);
+  return parserOf(readAsPath(path), chosen);
 }
 
 /** How `path` is parsed as `chosen`, and in what language: a `.txt` read as a log and as a session are both code, in two. */
@@ -455,6 +459,11 @@ function scaleKeeper(): (state: State) => ScaleRecord {
   };
 }
 
+const madeFrom = new WeakMap<Document, Buffer>();
+
+/** The buffer a store's parse was made from: a page hidden behind Source keeps its parse after the bytes have moved on. */
+export const bufferOfParse = (ast: Document): Buffer | undefined => madeFrom.get(ast);
+
 function freezeSnapshot(state: State, scaleOf: (state: State) => ScaleRecord): DocumentSnapshot {
   const { tree } = state;
   let scale: ScaleRecord | null = null;
@@ -464,7 +473,9 @@ function freezeSnapshot(state: State, scaleOf: (state: State) => ScaleRecord): D
     buffer: state.buffer,
     // Read through the state's parse, which a store opened lazily makes the first time it is asked for.
     get ast() {
-      return tree.get().ast;
+      const { ast } = tree.get();
+      if (!madeFrom.has(ast)) madeFrom.set(ast, state.buffer);
+      return ast;
     },
     get nodeMap() {
       return tree.get().nodeMap;
@@ -730,30 +741,37 @@ export function openDocumentStore(
       return transition(async (): Promise<ConflictResolution> => {
         if (pending === null) return { result: 'none' };
         // What is on disk now, if it can be read: the choice is about the file as it is, not as it was when
-        // the conflict was noticed. A file that cannot be read is taken as the bytes that were refused.
+        // the conflict was noticed. A file that cannot be read for another reason stays a failure and the choice
+        // stays open, to be tried again; only a file that is not there is treated as removed.
         let theirs = pending;
         let gone = false;
         if (io.peekFile) {
           try {
             theirs = await io.peekFile(state.path);
-          } catch {
-            // Gone or unreadable: the held bytes are stale, never "theirs". Nothing is adopted.
+          } catch (error) {
+            if ((error as { code?: unknown } | null)?.code !== 'not-found') return { result: 'failed', error };
             gone = true;
           }
         }
         if (gone) {
-          if (choice === 'theirs') {
-            return { result: 'failed', error: new Error('The file is no longer on disk, so there is no version to take.') };
+          // The held bytes are the other program's last words and only Marxy still has them: they go to a copy of
+          // their own, `name (theirs).ext`, before the choice ends, whichever way it was made. They are never
+          // adopted as the buffer, since no file holds them. "Mine" also copies the buffer; the buffer stays, and
+          // saving it would recreate the file.
+          const held = await writeCopy(pending, 'theirs');
+          if (typeof held !== 'string') return held;
+          let copy: string | undefined;
+          if (choice === 'mine') {
+            const made = await writeCopy(state.buffer.bytes, 'mine');
+            if (typeof made !== 'string') return made;
+            copy = made;
           }
-          // A copy of the buffer is still safe to make; the buffer stays, and saving it would recreate the file.
-          const copy = await writeCopy();
-          if (typeof copy !== 'string') return copy;
           pending = null;
-          return { result: 'resolved', copy };
+          return copy === undefined ? { result: 'resolved', heldCopy: held } : { result: 'resolved', copy, heldCopy: held };
         }
         let copy: string | undefined;
         if (choice === 'mine' && !sameBytes(state.buffer.bytes, theirs)) {
-          const made = await writeCopy();
+          const made = await writeCopy(state.buffer.bytes, 'mine');
           if (typeof made !== 'string') return made;
           copy = made;
         }
@@ -818,9 +836,11 @@ export function openDocumentStore(
       });
     },
 
-    rename(to) {
-      return transition(() => {
+    rename(to, opts) {
+      return transition(async () => {
+        if (opts?.if && !(await opts.if())) return false;
         renameNow(to);
+        return true;
       });
     },
 
@@ -847,12 +867,12 @@ export function openDocumentStore(
     whenSettled,
   };
 
-  /** The buffer, byte for byte, at the first free `(mine)` name beside the file: its path, or the failure. Never over anything: each name is a create-only write. */
-  async function writeCopy(): Promise<string | { readonly result: 'failed'; readonly error: unknown }> {
+  /** `bytes`, byte for byte, at the first free `(mine)` or `(theirs)` name beside the file: its path, or the failure. Never over anything: each name is a create-only write. */
+  async function writeCopy(bytes: Uint8Array, tag: 'mine' | 'theirs'): Promise<string | { readonly result: 'failed'; readonly error: unknown }> {
     const writeFileNew = io.writeFileNew;
     if (!writeFileNew) return { result: 'failed', error: new Error('cannot write a copy without a create-only write, which could replace a file') };
     const from = state.path;
-    const made = await writeBeside({ writeFileNew }, (n) => conflictCopyPath(from, n), state.buffer.bytes, { max: 999, what: 'copy names' });
+    const made = await writeBeside({ writeFileNew }, (n) => conflictCopyPath(from, n, tag), bytes, { max: 999, what: 'copy names' });
     return made.result === 'written' ? made.path : { result: 'failed', error: made.error };
   }
 
@@ -894,6 +914,8 @@ export function openDocumentStore(
     const from = state.path;
     if (from === to) return;
     if (state.disk !== null) io.recordRead?.(to, state.disk);
+    // With no file any more (displaced.ts), it has none that could have changed.
+    if (isUntitled(to)) pending = null;
     commit({ ...state, path: to, ...parse(to, renamed(state.buffer, to)) }, { kind: 'rename', from, to });
   }
 

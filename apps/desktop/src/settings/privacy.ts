@@ -89,7 +89,7 @@ export interface FileKind {
 export const STORED_FILES: readonly FileKind[] = [
   { id: 'config', name: 'config.toml', folder: 'config', holds: 'Your settings. The one file this page writes, one line at a time.', matches: (n) => n === 'config.toml' },
   { id: 'collection', name: 'collection.toml', folder: 'config', holds: 'The folders Marxy searches besides the one you are in, and your saved queries.', matches: (n) => n === 'collection.toml' },
-  { id: 'positions', name: 'positions.json', folder: 'data', holds: 'Where you stopped reading each file, by path. Up to 5,000 paths.', matches: (n) => n === 'positions.json' },
+  { id: 'positions', name: 'positions.json', folder: 'data', holds: 'Where you stopped reading each file, by path, with short hashes of the lines there, not their text. Up to 5,000 paths.', matches: (n) => n === 'positions.json' },
   { id: 'history', name: 'history.json', folder: 'data', holds: 'Files you opened, what you pinned and the folders you used recently, by path. Up to 500 opens.', matches: (n) => n === 'history.json' },
   { id: 'trust', name: 'trust.json', folder: 'data', holds: 'What you allowed for a file: its HTML, and the hosts of its images. Up to 2,000 paths.', matches: (n) => n === 'trust.json' },
   { id: 'workspace', name: 'workspace.json', folder: 'data', holds: 'Which panels are docked and which sidebar sections are folded.', matches: (n) => n === 'workspace.json' },
@@ -123,7 +123,7 @@ export const STORED_FILES: readonly FileKind[] = [
     id: 'drafts',
     name: 'draft-01 to draft-99',
     folder: 'data',
-    holds: 'What you typed and have not saved, so that a crash does not take it: the changed places of a file, a few words around each and the file’s path; the whole text of a new document, or of a file another program changed meanwhile. Emptied when you save, undo the changes, close without saving or throw them away, and all of them when you turn off Keep unsaved changes here. Never sent anywhere.',
+    holds: 'What you typed and have not saved, so that a crash does not take it: the changed places of a file, a few words around each and the file’s path; the whole text of a new document, or of a file another program changed meanwhile. Emptied when you save, undo the changes, close without saving or throw them away, and all of them when you turn off Keep unsaved changes here. With keep_unsaved = false set by hand, nothing is written, and what you put back from an earlier start is not emptied by an undo. Never sent anywhere.',
     matches: (n) => /^draft-(?!00)\d\d$/.test(n),
     // The files are used again and never deleted: one with nothing in it keeps nothing.
     family: { item: (_, size) => size > 0, say: (n) => (n === 0 ? 'nothing kept now' : `${n} ${n === 1 ? 'file holds' : 'files hold'} something`) },

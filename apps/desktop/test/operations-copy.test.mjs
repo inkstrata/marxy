@@ -602,14 +602,22 @@ test('a drag over the hostile fixture copies html the sanitiser would not change
   const browser = await openBrowser();
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 900 } });
-    // The grammar chunks the page has finished loading, from before it boots.
+    // What the page has asked for and what of it has ended (a test font may be missing), from before it boots.
+    let open = 0;
     const loaded = [];
-    page.on('requestfinished', (req) => loaded.push(req.url()));
+    page.on('request', () => open++);
+    page.on('requestfailed', () => open--);
+    page.on('requestfinished', (req) => {
+      open--;
+      loaded.push(req.url());
+    });
     await bootPalette(page, { [docPath]: b64(join(corpusDir, file)) }, [docPath]);
     // The idle highlighter loads the html fence's grammars (html, javascript, css) as chunks, after the blocks are marked
-    // done; that is not the copy's doing. Wait until the blocks are done, both embedded grammars are in, and the page is quiet.
+    // done, and the left section loads its panels; that is not the copy's doing. Wait until the blocks are done, both
+    // embedded grammars and every panel are in with what they ask for, and the page is quiet.
     await until(page, () => [...document.querySelectorAll('#doc pre code')].every((c) => c.dataset.marxyDone !== undefined));
-    while (!['/assets/javascript-', '/assets/css-'].every((name) => loaded.some((url) => url.includes(name)))) await frames(page, 2);
+    const late = ['javascript', 'css', 'metadata', 'outline', 'links', 'search', 'transforms', 'export', 'versions', 'notes'];
+    while (!late.every((name) => loaded.some((url) => url.includes(`/assets/${name}-`))) || open > 0) await frames(page, 2);
     await quiet(page, { root: '#doc' });
     await page.evaluate(() => {
       const r = document.createRange();

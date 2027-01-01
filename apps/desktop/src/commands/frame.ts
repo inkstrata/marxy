@@ -156,6 +156,7 @@ export function frameCommands(): readonly Command[] {
       id: 'tab.next',
       title: 'Next tab',
       key: 'Ctrl+Tab',
+      keys: ['g t'],
       repeats: true,
       global: true,
       group: 'view',
@@ -168,6 +169,7 @@ export function frameCommands(): readonly Command[] {
       id: 'tab.previous',
       title: 'Previous tab',
       key: 'Ctrl+Shift+Tab',
+      keys: ['g Shift+T'],
       repeats: true,
       global: true,
       group: 'view',
@@ -197,27 +199,6 @@ export function frameCommands(): readonly Command[] {
       when: () => row()?.model.canReopen === true,
       async run() {
         await row()?.reopen();
-      },
-    },
-    // The same steps as page keys, beside the chords.
-    {
-      id: 'tab.next-page',
-      title: 'Next tab',
-      key: 'g t',
-      group: 'view',
-      when: () => (row()?.model.tabs.length ?? 0) > 1,
-      async run() {
-        await row()?.cycle(1);
-      },
-    },
-    {
-      id: 'tab.previous-page',
-      title: 'Previous tab',
-      key: 'g Shift+T',
-      group: 'view',
-      when: () => (row()?.model.tabs.length ?? 0) > 1,
-      async run() {
-        await row()?.cycle(-1);
       },
     },
   ];

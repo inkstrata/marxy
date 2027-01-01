@@ -130,7 +130,8 @@ export function walkText(article: HTMLElement): Walked {
 
 /**
  * Whether the text at `offset` of the walk is in the page now, not in a block still to be appended. A walk kept from
- * before more was appended still answers: an appended node is adopted into the page's document.
+ * before more was appended still answers: an appended node is adopted into the page's document. One that held a name is
+ * replaced as its block goes in (names/written.ts), and then `byteAt` has no byte to mount through, nor needs one.
  */
 export function inPage(walked: Walked, offset: number): boolean {
   return walked.at(offset, false)?.inPage ?? false;

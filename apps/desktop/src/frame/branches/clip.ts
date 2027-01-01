@@ -8,11 +8,12 @@ import { asTyped } from '../../commands/edits.ts';
 import type { DocumentSnapshot } from '../../document/store.ts';
 import { isUntitled } from '../../document/untitled.ts';
 import { buildAppContext } from '../../selection/bind.ts';
-import { headingAgain, headingGone } from '../address.ts';
 import { chordText, commandChordText } from '../branch-info.ts';
 import { el, plural, section } from '../dom.ts';
+import { headingAgain, headingGone } from '../heading-again.ts';
 import type { BranchContext } from '../../left/host-branch.ts';
 import { currentRow, outlineModelFor, type HeadingRow } from '../model/outline.ts';
+import { sectionHere } from '../section-here.ts';
 import { countWords } from '../model/facts.ts';
 import { runCommand } from './run.ts';
 
@@ -38,16 +39,20 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
     snap.buffer.text.slice(byteToUtf16(snap.buffer, heading.start), byteToUtf16(snap.buffer, heading.end));
 
   /** The section the reading line is in, as a byte range of the file. */
-  const sectionHere = (snap: DocumentSnapshot): { heading: HeadingRow; text: string } | null => {
+  const hereIn = (snap: DocumentSnapshot): { heading: HeadingRow; text: string } | null => {
     const rows = headingsOf(snap);
-    const heading = rows[currentRow(rows, handle.panes().focused.view.position().byteOffset)];
+    const heading = rows[currentRow(rows, sectionHere(handle.panes().focused).start)];
     return heading ? { heading, text: textOf(snap, heading) } : null;
   };
 
   /** The section a row names, in the document as it is at the press: scrolled or typed in since the draw. */
   const sectionNamed = (was: DocumentSnapshot, named: HeadingRow, now: DocumentSnapshot): { heading: HeadingRow; text: string } | null => {
     const before = headingsOf(was);
-    const heading = headingAgain(before, before.findIndex((r) => r.start === named.start), headingsOf(now));
+    const heading = headingAgain(
+      { rows: before, buffer: was.buffer },
+      before.findIndex((r) => r.start === named.start),
+      { rows: headingsOf(now), buffer: now.buffer },
+    );
     return heading ? { heading, text: textOf(now, heading) } : null;
   };
 
@@ -79,7 +84,7 @@ export function mount(body: HTMLElement, ctx: BranchContext): () => void {
         void writeCopy(buildAppContext(handle), { text: got.text }, got.said);
       });
     const drawn = store.snapshot();
-    const here = store.parsed() ? sectionHere(drawn) : null;
+    const here = store.parsed() ? hereIn(drawn) : null;
     if (here) {
       /** A copy of the section these rows name, or a word that it cannot be found for sure. */
       const copyNamed = (from: (text: string) => { readonly text: string; readonly said: string }) => (): void =>

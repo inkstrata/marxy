@@ -112,15 +112,15 @@ async function sourceReplace(pane: Pane): Promise<void> {
   if (view) await openReplacePanel(view);
 }
 
-/** The Line's `/`: the focused pane's Rendered find opened on `text`, matched by `re`. */
-export function findInPane(text: string, re: RegExp | null): boolean {
+/** The Line's `/`: the focused pane's Rendered find opened on `text`, matched by `re`. With `focus: false` (Search's hit) the keys stay where they are. */
+export function findInPane(text: string, re: RegExp | null, opts?: { readonly focus?: boolean }): boolean {
   const panes = appHandle()?.panes();
   if (!panes || panes.focused.path() === null || panes.focused.view.mode === 'source') return false;
   follow(panes);
   const pane = panes.focused;
   away = null;
   origins.set(pane, focusOrigin(panes));
-  findIn(pane).seek(text, re);
+  findIn(pane).seek(text, re, opts);
   return true;
 }
 

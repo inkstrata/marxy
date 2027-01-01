@@ -119,6 +119,8 @@ export interface RecordedDrag {
   readonly range: Range;
   /** The bytes of the top-level blocks it touches, in the buffer the page was set from; null when none. */
   readonly src: Source | null;
+  /** Select all: `text` is then what was drawn, and the copy verbs take the whole document. */
+  readonly all: boolean;
 }
 
 /** The drag the DOM selection now holds on `article`, or null when it holds nothing there. */
@@ -135,8 +137,9 @@ export function recordDrag(
   if (text.trim().length === 0) return null;
   // Select all is the document, not the blocks drawn when it was made: a long page still mounting has more to come, and
   // the bytes of the whole parse are what Copy as markdown and the transforms read.
-  const src = selectsAll(range, article) && blocks.length > 0
+  const all = selectsAll(range, article);
+  const src = all && blocks.length > 0
     ? { file, start: blocks[0]!.start, end: blocks[blocks.length - 1]!.end }
     : blockRangeOf(article, range, file, blocks);
-  return { text, range, src };
+  return { text, range, src, all };
 }

@@ -5,18 +5,20 @@
 // with `shell.stat` only. A file that opens in Source and has not been parsed (`store.parsed()` false) is never parsed for
 // this: the link list says why it is absent. Backlinks are not here.
 import { dirname } from '@marxy/core/src/index-model/paths.ts';
-import type { Document, Inline, Link, Node } from '@marxy/core/src/contracts/ast.ts';
+import type { Document, Inline } from '@marxy/core/src/contracts/ast.ts';
 import { linkHostMismatchLabel } from '@marxy/core/src/render/link-host.ts';
-import { walk } from '@marxy/core/src/transforms/prose.ts';
+import { linksIn } from '@marxy/core/src/transforms/addresses.ts';
 import type { DocumentStore } from '../../document/store.ts';
 import { linksFound } from './links-found.ts';
 
-/** One link of the document: the text as written, the real target, and where it starts (a byte offset). */
+/** One link of the document: the text as written (none for a link of the page's own HTML), the real target, and where it starts (a byte offset). */
 export interface LinkEntry {
   readonly text: string;
   readonly url: string;
   readonly start: number;
   readonly end: number;
+  /** The lines below `start` it is written on, for a link in a block of HTML, which starts where the block does. */
+  readonly below: number;
   /** The host the destination really has, when the text names a different one (commitment 4). */
   readonly mismatch: string | null;
 }
@@ -31,16 +33,12 @@ const textOf = (nodes: readonly Inline[]): string =>
     })
     .join('');
 
-/** The links of `ast` in document order. No DOM; a link inside a table cell or a list item is found like any other. */
+/** The links of `ast` in document order, those of its own HTML among them. No DOM; a link inside a table cell or a list item is found like any other. */
 export function linksOf(ast: Document): LinkEntry[] {
-  const out: LinkEntry[] = [];
-  walk(ast, (node: Node) => {
-    if (node.type !== 'link') return;
-    const link = node as Link;
-    const text = textOf(link.children).trim();
-    out.push({ text, url: link.url, start: link.src.start, end: link.src.end, mismatch: linkHostMismatchLabel(text, link.url)?.text ?? null });
+  return linksIn(ast).map(({ url, node, below }) => {
+    const text = node.type === 'link' ? textOf(node.children).trim() : '';
+    return { text, url, start: node.src.start, end: node.src.end, below, mismatch: linkHostMismatchLabel(text, url)?.text ?? null };
   });
-  return out;
 }
 
 export type Mentioned = 'found' | 'not-found' | 'not-checked';

@@ -11,11 +11,11 @@
 // that is gone was swept; then closes the window as its X does, launches again, checks the drawer's panel and the place
 // came back, and drags a tab by the mouse. Prints PASS or FAIL for each, and exits with the number of
 // failures. The app runs on a data folder of its own (MARXY_DATA_DIR, a new temporary folder each run, removed after), so the
-// reader's history, layout, Versions and WebView2 profile are never read or written. WKWebView (macOS) has no such port:
-// Windows only.
+// reader's history, layout, Versions and WebView2 profile are never read or written. WebKit has no such port: on Linux and
+// macOS the same command runs the ten cases of window-check.mjs instead.
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, realpathSync, renameSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { crc32, deflateRawSync } from 'node:zlib';
 import { basename, dirname, join } from 'node:path';
@@ -30,17 +30,20 @@ import { longPdf } from './pdf-fixture.mjs';
 import { describeDifference, embeddedSignature, largeLog, launchVerdict, minimalPe, treeMemory, utf16LeWithBom, utf8WithBom } from './real-window-fixtures.mjs';
 import { takeLock } from '../../../scripts/lib/machine-lock.mjs';
 
-if (process.platform !== 'win32') {
-  console.log('tauri-check: drives WebView2, so Windows only; on macOS use the smoke check (pnpm verify:cli)');
-  process.exit(0);
-}
-
 // One run per machine: port 9333 and the single-instance lock are shared by every checkout. MARXY_LOCK_WAIT_SEC waits for a running one.
 try {
   await takeLock('check-tauri', { waitMs: Number(process.env.MARXY_LOCK_WAIT_SEC ?? 0) * 1000, log: (m) => console.log(`tauri-check: ${m}`) });
 } catch (e) {
   console.error(`tauri-check: ${e.message}`);
   process.exit(1);
+}
+// WebView2 is Windows' own: elsewhere the window is driven another way, through fewer cases.
+if (process.platform !== 'win32') {
+  const { main } = await import('./window-check.mjs');
+  process.exit(await main(process.argv.slice(2)).catch((error) => {
+    console.error(`tauri-check: ${error.message}`);
+    return 1;
+  }));
 }
 
 const desktop = fileURLToPath(new URL('..', import.meta.url));
@@ -1495,11 +1498,11 @@ try {
     for (let t = 0; t < ms && !ok(read()); t += 250) await wait(250);
     return read();
   };
-  const openReal = async (file) => {
+  const openReal = async (file, name = basename(file)) => {
     const run = spawn(exe, [file], { env, stdio: 'ignore' });
     await new Promise((r) => run.on('exit', r));
-    const opened = await page.waitForFunction((name) => document.title.startsWith(name), basename(file), { timeout: 20000 }).then(() => true, () => false);
-    if (!opened) throw new Error(`${basename(file)} did not open; the title is "${await ev(() => document.title)}"`);
+    const opened = await page.waitForFunction((name) => document.title.startsWith(name), name, { timeout: 20000 }).then(() => true, () => false);
+    if (!opened) throw new Error(`${name} did not open; the title is "${await ev(() => document.title)}"`);
     await wait(600);
   };
   const inSource = async () => {
@@ -1603,6 +1606,35 @@ try {
     const expected = Buffer.from(`${base}EDIT`);
     const got = await settle(() => tryRead(f), (b) => b !== null);
     check('a file deleted from outside is written again by Save, with the buffer\'s bytes', got?.equals(expected) === true, `notice ${said}; ${describeDifference(got, expected)}`);
+  });
+
+  // Another program says a file by another case than the disk's: it is the same file here, and Show in columns finds every
+  // folder on the way to it, though each column is matched by the name in the one before.
+  await caseOf('opened by another case', async () => {
+    const dir = join(realpathSync.native(realDir), 'Case', 'Notes');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'readme.md'), '# Another case\n');
+    writeFileSync(join(dir, 'z.md'), '# Z\n');
+    const other = join(dir, 'README.md');
+    await openReal(other[0].toLowerCase() + other.slice(1).toUpperCase().replace(/MD$/, 'md'), 'readme.md');
+    await page.keyboard.press('Control+Shift+O');
+    const at = () =>
+      ev(() =>
+        [...document.querySelectorAll('[data-marxy-ex-col]')]
+          .filter((c) => c.getClientRects().length > 0 && c.getAttribute('data-marxy-ex-col') !== '')
+          .map((c) => ({ dir: c.getAttribute('data-marxy-ex-col'), rows: c.querySelectorAll('.marxy-ex-row').length, cursor: c.querySelector('.marxy-l-cur .marxy-l-nm')?.textContent ?? null })),
+      );
+    const names = [...dir.replaceAll('\\', '/').split('/'), 'readme.md'];
+    // Each folder on the way, by the disk's name, and in it the cursor on the next: `C:/` on `Users`, and so on to the file.
+    const want = names.slice(1).map((cursor, i) => ({ dir: i === 0 ? `${names[0]}/` : names.slice(0, i + 1).join('/'), cursor }));
+    const right = (cols) => cols.length === want.length && want.every((w, i) => cols[i].dir === w.dir && cols[i].cursor === w.cursor && cols[i].rows > 0);
+    let cols = [];
+    for (let t = 0; t < 10000 && !right(cols); t += 250) {
+      await wait(250);
+      cols = await at();
+    }
+    check('a file opened by another case, shown in columns: every folder on the way is listed and the cursor is on each', right(cols), JSON.stringify(cols));
+    await page.keyboard.press('Control+w');
   });
 
   // What the shell answers for: the open file, its unopened neighbour, the folders above, an index root, a rename.
