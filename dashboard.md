@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 09:00 PT. Week of 2026-12-25.
+Updated Jan 1, 09:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -73,9 +73,6 @@ none
 - #1199 fix(export): a print has every column on the sheet, and lines at the paper's width
 - #1181 ci(window): check Marxy's own window on Linux and macOS
 - #1192 fix(mail): letters, addresses and headerless text of a message read as they were sent
-- #1188 fix(links): Links lists the links in a page's own HTML, and says of each what a click does
-- #1185 fix(shell): a hand edit in a linked settings folder is taken, and config.toml is titled by its name on Windows
-- #1190 test(browser): browser files wait for the state they read, and the kits run the explorer's two pages
 
 ## Waiting for you
 - Decisions to tick in the plan: #1230
@@ -87,8 +84,8 @@ none
 
 ## Health
 - main CI: success, 13h ago
-- windows: ok, verify failed, 3h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
-- macos: ok, 38h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: ok, verify failed, 4h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
+- macos: ok, 39h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 12d ago
 - last cleanup macos: 4d ago
