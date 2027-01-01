@@ -128,5 +128,7 @@ came to be and bind nobody.
   record of both. The owner approves what touches the trust boundary, the automation or the direction page.
 - A rule worth having is a check. Where the code already breaks it, the check holds a count that may only
   shrink.
+- A new idea is shown to the owner as a working demo before it is built, and only the owner approves one. Five wait at most; one
+  nobody answers goes on waiting, and a denied one is not shown again. They are not questions, and do not count as such. (1 Jan 2027)
 - A question goes to the owner only when [direction.md](direction.md#how-things-get-decided) says it must.
 - The automation's code stays under 1,500 lines. One of about 10,000 was built and torn out in September 2026.
