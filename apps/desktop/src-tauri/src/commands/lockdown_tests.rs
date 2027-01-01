@@ -57,11 +57,13 @@ const LEFT_ALONE: &[&str] = &[
     "config_paths",
     "lockdown_state",
     "lock_down",
-    // The system's own pickers: the reader chooses, and what they choose is theirs.
+    // The system's own pickers: the reader chooses, and what they choose is theirs. `save_dialog` does not start in a
+    // folder on a server the page is the first to name.
     "save_dialog",
     "open_dialog",
     // Files the reader opened, and the folders they chose. `mark_opened` and `allow_asset_scope` refuse a server's name
-    // the page is the first to say (`a_share_is_the_reader_s_to_name_and_not_a_link_s`); `mark_browsed` refuses any.
+    // the page is the first to say (`a_share_is_the_reader_s_to_name_and_not_a_link_s`); `mark_browsed` refuses any. The
+    // rest judge a path by its spelling before they look it up, and `forget_root` never looks one up.
     "read_file",
     "write_file_atomic",
     "write_file_new",
@@ -109,7 +111,8 @@ const LEFT_ALONE: &[&str] = &[
     "pasteboard_types",
     "pasteboard_read",
     "pasteboard_write",
-    // Windows' Recent list is told the name of a file the reader opened. Nothing is started and nothing is sent.
+    // Windows' Recent list is told the name of a file the reader opened, and a path they did not is not looked up. Nothing
+    // is started and nothing is sent.
     "note_recent",
 ];
 
@@ -251,6 +254,13 @@ fn a_share_is_the_reader_s_to_name_and_not_a_link_s() {
         r"\\marxy-lockdown.invalid\share\a.md",
         "//marxy-lockdown.invalid/share/a.md",
         r"\\?\UNC\marxy-lockdown.invalid\share\a.md",
+        // The same share by the names the system also takes.
+        r"\\?\unc\marxy-lockdown.invalid\share\a.md",
+        "//?/unc/marxy-lockdown.invalid/share/a.md",
+        r"\\.\UNC\marxy-lockdown.invalid\share\a.md",
+        "//./UNC/marxy-lockdown.invalid/share/a.md",
+        r"\\?\GLOBALROOT\Device\Mup\marxy-lockdown.invalid\share\a.md",
+        r"\\.\GLOBALROOT\Device\Mup\marxy-lockdown.invalid\share\a.md",
     ] {
         for how in [
             json!({ "path": path }),
@@ -260,6 +270,12 @@ fn a_share_is_the_reader_s_to_name_and_not_a_link_s() {
             let answer = ask(&held, "mark_opened", how);
             assert!(is_locked(&answer), "{path}: {answer:?}");
         }
+        // Where a save dialog starts.
+        assert!(
+            Lockdown::starting(Some(Why::Set)).keeps_from(path),
+            "{path}"
+        );
+        assert!(!Lockdown::off().keeps_from(path), "{path}, with it off");
         let answer = ask(&held, "allow_asset_scope", json!({ "dir": path }));
         assert!(is_locked(&answer), "{path}, for its images: {answer:?}");
     }
@@ -274,7 +290,17 @@ fn a_share_is_the_reader_s_to_name_and_not_a_link_s() {
     assert!(!new(r"\\Marxy-Lockdown.invalid\share\notes\b.md"));
     assert!(new(r"\\marxy-lockdown.invalid\other\b.md"));
     assert!(new(r"\\another.invalid\share\a.md"));
-    assert!(!new(r"C:\notes\a.md"));
+    assert!(!new(r"\\?\UNC\marxy-lockdown.invalid\share\notes\b.md"));
+    // A name `spelling` has no answer for is never one already opened from.
+    assert!(new(r"\\.\UNC\marxy-lockdown.invalid\share\notes\b.md"));
+    for here in [
+        r"C:\notes\a.md",
+        "C:/notes/a.md",
+        r"\\?\C:\notes\a.md",
+        r"C:\notes\..\a.md",
+    ] {
+        assert!(!new(here), "{here}");
+    }
     let here = std::env::temp_dir().join("marxy-lockdown-local.md");
     assert!(ask(&held, "mark_opened", json!({ "path": here })).is_ok());
 }

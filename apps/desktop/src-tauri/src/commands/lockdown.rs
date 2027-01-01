@@ -50,6 +50,7 @@ pub enum Reach {
     History,
     /// `mark_opened` and `allow_asset_scope`, for a file or folder on another computer (`\\server\share`) from which
     /// nothing has been opened: looking the name up signs in to that server as the reader (`scope::on_a_new_share`).
+    /// `save_dialog` asks the same and is not refused: it starts with the file's name alone.
     Share,
 }
 
@@ -127,6 +128,12 @@ impl Lockdown {
 
     pub fn on(&self) -> bool {
         self.why().is_some()
+    }
+
+    /// Whether it is on and `raw` is on a server the page is the first to name: for a command that goes on without the
+    /// path, where `check` with `Reach::Share` refuses.
+    pub fn keeps_from(&self, raw: &str) -> bool {
+        self.on() && crate::scope::on_a_new_share(crate::scope::opened(), raw)
     }
 
     /// On from now until the process ends.

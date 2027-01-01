@@ -39,6 +39,8 @@ pub mod served;
 mod set;
 
 use set::held;
+#[cfg(test)]
+pub(crate) use set::LOOKUPS;
 pub(crate) use set::{canonical, plain, push_folder, spelling, Folder};
 pub use set::{opened, OpenedSet, Refusal};
 
@@ -497,16 +499,24 @@ pub(crate) fn names_a_share(path: &Path) -> bool {
 /// Whether `raw` lies on a share named by its server from which nothing has been opened yet. By spelling alone, so no
 /// server is asked. A document's link can name any server, and looking its name up signs in to it as the reader, so under
 /// Lockdown the page may not be the first to name one: the launch, a drop and the system's picker still may.
+///
+/// A share has more names than `\\server\share`: `\\.\UNC\...`, `\\?\unc\...` and `\\?\GLOBALROOT\Device\Mup\...` reach one
+/// too, and the list is the system's, not ours. So a path is known to be this computer's only by a drive letter, and a
+/// prefix `spelling` has no answer for counts as a new share.
 pub(crate) fn on_a_new_share(set: &RwLock<OpenedSet>, raw: &str) -> bool {
+    use std::path::{Component, Prefix};
     let path = Path::new(raw);
-    if !names_a_share(path) {
+    let Some(key) = spelling(path) else {
+        return matches!(
+            path.components().next(),
+            Some(Component::Prefix(p)) if !matches!(p.kind(), Prefix::Disk(_) | Prefix::VerbatimDisk(_))
+        );
+    };
+    if !names_a_share(&key) {
         return false;
     }
-    let opened_from = spelling(path).is_some_and(|key| {
-        let share = key.ancestors().last().unwrap_or(&key);
-        held(set, |s| s.spelled.above(share))
-    });
-    !opened_from
+    let share = key.ancestors().last().unwrap_or(&key);
+    !held(set, |s| s.spelled.above(share))
 }
 
 /// Where `file`, opened from the canonical path `path`, is open, asked of the handle: on Windows the handle names its
@@ -752,21 +762,18 @@ pub fn open_index_root(set: &RwLock<OpenedSet>, raw: &str) -> Result<PathBuf, Sh
 }
 
 /// The index let go of a folder it held as a root: the path commands stop answering for it. A folder the reader also
-/// opened, picked or scoped for a document stays in scope by those records.
+/// opened, picked or scoped for a document stays in scope by those records. By spelling alone (each root keeps the name it
+/// was given and its canonical one): the disk has nothing to say about what the set holds, and a path it does not hold may
+/// be on a server nobody opened anything from.
 pub fn drop_root(set: &RwLock<OpenedSet>, raw: &str) {
-    let canonical = place(raw).ok();
-    let spelled = spelling(Path::new(raw));
+    let Some(spelled) = spelling(Path::new(raw)) else {
+        return;
+    };
     if let Ok(mut set) = set.write() {
-        if canonical
-            .as_ref()
-            .is_some_and(|c| set.roots_kept.contains(c))
-        {
-            return;
-        }
-        set.roots.retain(|f| {
-            Some(&f.canonical) != canonical.as_ref()
-                && !spelled.as_ref().is_some_and(|s| f.spellings.contains(s))
-        });
+        let OpenedSet {
+            roots, roots_kept, ..
+        } = &mut *set;
+        roots.retain(|f| roots_kept.contains(&f.canonical) || !f.spellings.contains(&spelled));
         set.reindex_places();
     }
 }

@@ -88,6 +88,17 @@ fn prepare_roots(roots: &[String]) -> Vec<Root> {
         .collect()
 }
 
+/// `prepare_roots`, but for a root on a server nothing was opened from: no file there may be read, and looking its name up
+/// signs in to it.
+fn reachable_roots(set: &RwLock<OpenedSet>, roots: &[String]) -> Vec<Root> {
+    let reachable: Vec<String> = roots
+        .iter()
+        .filter(|root| !scope::on_a_new_share(set, root))
+        .cloned()
+        .collect();
+    prepare_roots(&reachable)
+}
+
 /// A folder the deny list names, in any case, as `read_dir` and the tree watch judge one.
 fn denied_segment(name: &std::ffi::OsStr) -> bool {
     name.to_str().is_some_and(crate::commands::fs::denied_name)
@@ -739,7 +750,7 @@ fn search_chunked(
         set,
         settled: &stop,
     };
-    let roots = prepare_roots(roots);
+    let roots = reachable_roots(set, roots);
     let mut seen = HashSet::new();
     let unique: Vec<&str> = paths
         .iter()
@@ -2050,6 +2061,17 @@ mod tests {
             .output()
             .expect("cmd");
         assert!(done.status.success(), "mklink /J failed");
+    }
+
+    /// This computer's own share, which is there to be looked up.
+    #[cfg(windows)]
+    #[test]
+    fn a_root_on_a_server_nothing_was_opened_from_is_not_looked_up() {
+        let root = r"\\localhost\C$\Windows".to_string();
+        let set = RwLock::new(OpenedSet::default());
+        assert!(reachable_roots(&set, &[root]).is_empty());
+        let here = std::env::temp_dir().to_string_lossy().into_owned();
+        assert_eq!(reachable_roots(&set, &[here]).len(), 1);
     }
 
     #[cfg(windows)]

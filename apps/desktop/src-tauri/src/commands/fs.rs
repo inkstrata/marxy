@@ -332,6 +332,7 @@ pub async fn allow_asset_scope(
     lockdown: tauri::State<'_, Lockdown>,
     dir: String,
 ) -> Result<(), ShellError> {
+    absolute(&dir)?;
     if scope::on_a_new_share(scope::opened(), &dir) {
         lockdown.check(Reach::Share)?;
     }

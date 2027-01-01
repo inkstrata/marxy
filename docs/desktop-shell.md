@@ -638,7 +638,7 @@ when the page itself turns it on. There is one window; one made later in the sam
 | `reveal_in_editor` | the external editor, or the system's own |
 | `run_command` | a `[[command]]` program |
 | `history_log`, `history_read` | git. A log being read when Lockdown comes on is stopped |
-| `mark_opened`, `allow_asset_scope`, on Windows | a file on a server (`\\server\share`) from which nothing has been opened: a link can name any server, and looking it up signs in to it as you. A file opened from outside the page (Explorer, a drop, the picker) brings its share with it. `mark_browsed` refuses a server's name always |
+| `mark_opened`, `allow_asset_scope`, on Windows | a file on a server (`\\server\share`) from which nothing has been opened: a link can name any server, and looking it up signs in to it as you. A file opened from outside the page (Explorer, a drop, the picker) brings its share with it. A device name (`\\.\...`, `\\?\GLOBALROOT\...`) can lead to a server too and is refused with it. `mark_browsed` refuses a server's name always |
 | the login shell asked for its `PATH` at launch, on macOS | no program will be started, so none is looked for |
 
 - **It is read once, before there is a window** (a plugin's setup, which Tauri runs first), and held until the process ends.
@@ -648,8 +648,12 @@ when the page itself turns it on. There is one window; one made later in the sam
 - **What is left alone:** Marxy's own readers, the files you open and the folders you choose, its own data folder, the
   clipboard, the system's pickers and, on Windows, the name given to the Recent list. A `[[command]]` already running
   is left to its 10 s limit, and an image already fetched stays on its page until the tab closes: drawing it sends nothing.
+  These take a path from the page too, and look none up on a server nothing was opened from: a path is judged by its spelling
+  first, `forget_root` compares spellings only, and `save_dialog` starts with the file's name and not in its folder.
 - **What it is not:** a sandbox. Marxy does not choose to reach out; a flaw in one of its readers that let a file run code
-  would still run it with your rights. On macOS the Services menu is the system's, and hands what you selected to the
+  would still run it with your rights. A link or a junction on your own disk that leads to a server is followed: only the
+  name a path is given is judged. On Linux, a sound or film file goes to the system's player (GStreamer), which reads it by
+  content, and whether one that names another address is followed there has not been tried. On macOS the Services menu is the system's, and hands what you selected to the
   program you pick there.
 - A command added to the app is refused under Lockdown or listed as left alone (`lockdown_tests.rs`), and a program started
   or a connection opened anywhere new fails `scripts/shell-boundary.test.mjs`.
