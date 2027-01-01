@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 31, 15:30 PT. Week of 2026-12-25.
+Updated Dec 31, 16:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261231-0030: 0 opened, 0 repaired, stopped: nothing buildable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-night.md))
@@ -138,7 +138,6 @@ none
 - #1122 feat(links): a link in a page opens whatever file or folder it names
 - #1129 fix(scripts): the hanging check lets a brace hang by exactly its share
 - #1127 fix(theme): a theme's own rules for lists and code win over the base sheet again
-- #1119 feat(kinds): a page in the shape of a report opens as one
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
