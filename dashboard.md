@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 31, 19:01 PT. Week of 2026-12-25.
+Updated Dec 31, 20:01 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261231-0030: 0 opened, 0 repaired, stopped: nothing buildable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-night.md))
@@ -16,7 +16,7 @@ none
 - 1 Carry-over, #1144: a path, a `path:line` or a file's name in a page l... (M): merged #1144
 - 2 Carry-over, #1128: a 1 MB page's first screen within a second, and no... (M): merged #1128
 - 3 Carry-over, #1132: the columns follow the disk (M): merged #1132
-- 4 What Lockdown needs of the shell's record of what it can do: links, *... (M): PR #1147 open (no approval of the current head; ci has not passed)
+- 4 What Lockdown needs of the shell's record of what it can do: links, *... (M): PR #1147 open (failed checks: browser; labelled hold)
 - 5 Carry-over, built on its branch: what Marxy keeps of unsaved text is... (S): merged #1146
 - 6 A report's findings as they are drawn (`reports/2026-12-24-report-pag... (M): merged #1145
 - 7 Lockdown: one setting that holds every page at Read and refuses, in R... (M): PR #1148 open (draft; no approval of the current head)
@@ -28,6 +28,7 @@ none
 
 ## Changelog
 **2026-12-31**
+- #1229 test(view): a page's menu has Print in the link-any-file case
 - #1228 test(window): the window check's Search word and columns case hold on Windows
 **2026-12-27**
 - #1112 plan(week): 2026-12-25
@@ -126,27 +127,22 @@ none
 - #1124 feat(drafts): what you typed and did not save is offered back after a crash
 - #1137 feat(report): tables set to be looked up, and names in their cells stay whole
 - #1140 fix: the small ends the day's reviews left
-- #1138 fix(left): a held key runs a row's verb once
-- #1136 feat(look): the specimen and Fit as pages of the app's own
-- #1131 feat(names): a written name leads to the same place from the Line, the Links panel and every page
-- #1118 fix(shell): answer a command only for the app's own page
-- #1130 docs(work): how a report is set, a design with its pictures
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
-- PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; labe...
+- PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths .github/workflows/ci.yml, apps/desktop/src-tauri/ca...
 - PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: labelled hold
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
 - main CI: in_progress, 0m ago
-- windows: ok, verify failed, 13h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
-- macos: ok, 24h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: ok, verify failed, 14h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
+- macos: ok, 25h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 12d ago
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 42m ago
+- last usage reading: 43m ago
 - automation this week: 12% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
