@@ -1,9 +1,9 @@
 # Marxy dashboard
-Updated Jan 1, 08:39 PT. Week of 2026-12-25.
+Updated Jan 1, 08:50 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
-- day: day-20261230-0849: 0 opened, 0 repaired, stopped: nothing startable (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-30-day.md))
+- day: day-20270101-0849: 0 opened, 0 repaired, stopped: nothing startable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-day.md))
 - now: now-20261231-1754: 2 opened, 3 repaired, stopped: the run's three-hour cap (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (14d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
 - plan: plan-20270101-0819: 1 opened, 0 repaired, stopped: plan written and approved (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-plan.md))
@@ -94,6 +94,6 @@ none
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 13h ago
+- last usage reading: 14h ago
 - automation this week: 58% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
