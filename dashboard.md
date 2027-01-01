@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 02:30 PT. Week of 2026-12-25.
+Updated Jan 1, 03:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -98,9 +98,6 @@ none
 - #1168 fix(glance): coming back to a file while it is still opening keeps it in the Side
 - #1172 docs(todo): thirteen rows landed; what the reviews found since, and the next rows being built
 - #1157 fix(export): a link to a line of a file beside the page puts the file in the bundle
-- #1167 test(page-states): "Reading…" ends when the page is made, not when the open answers
-- #1163 fix(clip): Copy section copies the section it names, or says it cannot tell
-- #1166 fix(search): the page stays on the file the reader opened, however late the Search panel finds its hit
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -109,7 +106,7 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 6h ago
+- main CI: success, 7h ago
 - windows: ok, verify failed, 21h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
 - macos: ok, 32h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -117,6 +114,6 @@ none
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 7h ago
+- last usage reading: 8h ago
 - automation this week: 58% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
