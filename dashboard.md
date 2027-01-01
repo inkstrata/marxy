@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 06:30 PT. Week of 2026-12-25.
+Updated Jan 1, 07:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -81,7 +81,6 @@ none
 - #1191 fix(theme): a removed word in a patch is readable on its tint in every look
 - #1179 fix(left): a panel that comes late shows itself, and leaves the page, the keys and Find to what was asked since
 - #1177 fix(export): a bundle takes the files a click on the page's links would open, however they are written
-- #1180 fix(since): mark text taken out of a quote or before a note where it stood, and a long diff further
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -90,14 +89,14 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 10h ago
-- windows: ok, verify failed, 35m ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
+- main CI: success, 11h ago
+- windows: ok, verify failed, 1h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
 - macos: ok, 36h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 12d ago
 - last cleanup macos: 4d ago
 
 ## Budget
-- last usage reading: 11h ago
+- last usage reading: 12h ago
 - automation this week: 58% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
