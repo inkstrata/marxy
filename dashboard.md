@@ -1,12 +1,12 @@
 # Marxy dashboard
-Updated Jan 1, 08:30 PT. Week of 2026-12-25.
+Updated Jan 1, 08:39 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
 - day: day-20261230-0849: 0 opened, 0 repaired, stopped: nothing startable (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-30-day.md))
 - now: now-20261231-1754: 2 opened, 3 repaired, stopped: the run's three-hour cap (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-now.md))
 - friday: friday-20261218-1409: queue 3 stale rows dropped, ready rows built 3, hunt yield none, stopped: soft stop (5-hour line) (14d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-18-friday.md))
-- plan: plan-20261217-1845: week of 2026-12-18 planned early (#1033, approved at 577c6654): 19 pieces (presence and the nightly, B123 again, the wr... (15d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-17-plan.md))
+- plan: plan-20270101-0819: 1 opened, 0 repaired, stopped: plan written and approved (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-plan.md))
 - cloud: cloud-20261224-2355: 75 opened, 75 merged by the gate, stopped: the owner's time was up (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-cloud.md))
 
 ## Asks
@@ -76,17 +76,17 @@ none
 - #1188 fix(links): Links lists the links in a page's own HTML, and says of each what a click does
 - #1185 fix(shell): a hand edit in a linked settings folder is taken, and config.toml is titled by its name on Windows
 - #1190 test(browser): browser files wait for the state they read, and the kits run the explorer's two pages
-- #1186 fix(index): a file in two folders, one inside the other, is listed and counted once
-- #1187 fix(source): the address, the Outline's mark and Clip name the section on the reading line after typing
 
 ## Waiting for you
+- Decisions to tick in the plan: #1230
+- PR #1230 plan(week): 2027-01-01: plan has no intake
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
 - PR #1148 feat(shell): Lockdown keeps Marxy to the file it shows: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json; labe...
 - PR #1147 feat(shell): what this copy of Marxy cannot do is not offer...: labelled hold
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 12h ago
+- main CI: success, 13h ago
 - windows: ok, verify failed, 3h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
 - macos: ok, 38h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
