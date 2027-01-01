@@ -45,6 +45,7 @@ came to be and bind nobody.
 - A kind is told from a file's shape, never from who or what wrote it.
 - A report is told by three of six signs, no word among them. An essay that shows code and a page of links stay
   articles; the reader's choice, a name and front matter come first. (24 Dec 2026)
+- A report marks how bad a finding is in words and weight, never in colour. (1 Jan 2027)
 - HTML is held to the same standard as Markdown. (17 Dec 2026)
 - A written name leads to one place, a list, or nothing, and never to a guess. A page looks for it in its own repository;
   only the Line looks in every place. A link's own address comes first, with its refusals. (24 Dec 2026)
@@ -129,4 +130,6 @@ came to be and bind nobody.
 - A rule worth having is a check. Where the code already breaks it, the check holds a count that may only
   shrink.
 - A question goes to the owner only when [direction.md](direction.md#how-things-get-decided) says it must.
+- Work planned after a change that waits for the owner is built on that change's branch once it is approved, and
+  lands after it. (1 Jan 2027)
 - The automation's code stays under 1,500 lines. One of about 10,000 was built and torn out in September 2026.

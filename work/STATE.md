@@ -1,64 +1,63 @@
 # Marxy: where `main` stands
 
-As of the evening of Thursday 24 December 2026 (`main` at `63f51c34`). The weekly plan rewrites this page; what each week
+As of the morning of Friday 1 January 2027 (`main` at `474a18ea`). The weekly plan rewrites this page; what each week
 landed is in `weeks/` and `ledger.md`. Paths are relative to `work/` unless they start with a top-level folder.
 
 ## Bottom line
 
 v0.2.0 went out on 23 December as a pre-release for macOS on Apple silicon, Windows and Linux. **No person has used the
-installed 0.2.0 on any system** (R38). 0.3 is three bets (`docs/direction.md`). On the evening of 24 December the owner had
-the first week of them built at once and 27 pull requests landed: the first bet has moved a long way, the second has its
-wall, the third is in review. **Nothing that landed that evening has been tried in the installed app or on a Mac.**
+installed 0.2.0 on any system** (R38). 0.3 is three bets (`docs/direction.md`). The owner's sessions of 24 and 25 December
+landed about 110 pull requests, and then the week stood still: what was left of its queue waited on pull requests held
+for the owner. **Nothing that landed since 24 December has been tried in the installed app by a person, or on a Mac.**
 
-## New since 18 December
+## New since 24 December
 
-- Text typed while a file opens, or through an input method, is kept. A held key acts once.
-- One menu for a file wherever it is shown. A file that another program renames while you read it keeps its place, its pin
-  and its line in Recent.
-- Cards lead with a verdict and its source, archives show what fills them, and one table names every kind of file.
-- The look is changed beside the page: looks in the Drawer, dials in the Side, and no Studio.
-- What you typed and did not save is offered back after a crash. A page that another program changed says so and marks where.
-- A report opens as a report, with its tables set to be looked up. A session opens on its conversation, under its own title.
-  A link opens whatever file or folder it names.
-- Every part of the window has its right-click menu.
-- One tag builds and publishes all three systems. Marxy is offered for data files, notebooks and mail, never made their
-  default.
+- A path, a `path:line` or a file's name written in a page leads to its file, in a page, a session's turn and a big file's
+  lines.
+- A big page draws its first screen from its first 64 KB, and an edit, its undo and a reload work over the blocks they touch.
+- The columns and the table follow the disk. One file keeps one tab, one pin and its notes however its path is spelled.
+- *What changed* marks what another program changed, all of it and nothing else, with words typed around it.
+- What is kept of unsaved text is seen, counted and thrown away in Settings.
+- A report's finding ids hang in the margin. Print… prints the page in front, every row and every column of it.
+- Export's bundle says what it gives away and which of its links will not work.
+- Mail, sheets, archives and cards say only what they know, and a file opens as what its bytes say.
+- Sound and film play on Linux. A settings file edited by hand is followed on Windows.
+- The gate checks the tree a merge would make before it makes it.
 
 ## The bets of 0.3
 
 | Bet | Today | Its test |
 | --- | --- | --- |
-| Reports read as reports | 462 of this repository's 531 working pages do (87%), and their tables are set; findings, the list form and the outline are drawn and not built; links open what they name; a path written as text is still dead (#1144 is open); a session shows its tool calls | four in five; paths open what they name; tool calls shown |
-| Pages that run | nothing runs. The sealed frame was proved on Windows and macOS by a spike, and commands are now answered only for the app's own page; WebRTC leaves that frame in Chromium and has to be closed first (F71) | one press, offline, sealed; Lockdown turns it off |
-| Big pages open at once | on `main` 1 MB shows its first line in 1.5 s in Edge and 4.8 s in WebKit; #1128 shows it three to seven times sooner and has changes to answer | first screen within 1 s |
+| Reports read as reports | 462 of 531 working pages on 24 December (87%), not counted since; paths and `path:line` open what they name; a session shows its tool calls; commit ids are dead text (the owner's question); findings are not yet a list and the outline is an essay's (F121); a session shows its tool's words as the reader's (F120) | four in five; paths open what they name; tool calls shown |
+| Pages that run | nothing runs. Lockdown (#1148) has four review changes to make and an owner's merge; the shell's record it switches off is in (#1139) and its next part is held (#1147); Run (F71) starts by closing WebRTC | one press, offline, sealed; Lockdown turns it off |
+| Big pages open at once | the first screen comes from the first 64 KB (#1128: three to seven times sooner on its branch; not measured on `main`); the whole page is set only after 2.5 s in Edge and 6.8 s in WebKit at 1 MB, and a click on a block waits for it (L24) | first screen within 1 s, and keys answered from then |
 
-The figures of the start are in `reports/2026-12-24-after-0-2/`. Of the groundwork beside the bets, one suite for every shell
-is in, and the first part of a shell that says what it can do is approved (Q12, #1139).
+Of the groundwork beside the bets, one suite for every shell is in, and a shell says what it can do (#1139); the app still
+looks for 121 calls itself (Q12).
 
 ## Platforms
 
 | Platform | Last checked by a machine | Last used by a person |
 | --- | --- | --- |
-| Windows | 24 December, `b49c2aa3`: 19 of 19 steps, the real window and the installer among them | an earlier build |
-| macOS | not since 24 December, when the owner had `ci`'s Mac job run by hand only (#1113); until then on every push, without a real window; an installer built on 20 December whose launch drew no frames and was skipped | 27 November |
-| Linux | `ci` on every push; an installed build driven without a person on 19 December | never |
+| Windows | the nightly every morning; 1 January at `474a18ea`: 18 of 19 steps, `unit-desktop` red (B351); the installer installed and started | an earlier build |
+| macOS | an install check on 30 December at `8e7b307c`: installed, launch skipped (no frames); `ci`'s Mac job runs only by hand since 24 December (#1113) | 27 November |
+| Linux | `ci` on every push; the window check runs there since #1181 | never |
 
-`browser-nightly` passed on 23 and 24 December, before the evening's landings; a run over them was started that night (run
-51727916021). On a Mac 14 browser test files still fail (M4).
+`browser-nightly` on GitHub was red on every night from 25 to 31 December (`lifetimes`, B284; its mend waits in #1150).
 
 ## Known to be broken
 
-- A folder's list in the columns does not change when the disk does (B204; #1132 is open).
-- One file opened under two spellings of its path is two tabs, two pins and two lines in Recent (B225; #1133 is approved).
-- With words typed both above and below another program's change, *What changed* says nothing changed (B258). *Open all* with
-  unsaved text in front opens one file (B226).
-- 104 bug rows are open, so the hunts are paused.
+- On Windows `unit-desktop` fails on an unchanged `main` (B351), so a Windows verify is red whatever a change does.
+- A closed document is still held in memory by the records of *what changed* (B284).
+- Export's PDF probably does nothing on macOS (B280, not seen: needs a Mac).
+- A file not in UTF-8 is still read as UTF-8 by some paths (B112); Select all on an HTML mail leaves its body out (B117).
+- 129 bug rows are open, so the hunts stay paused.
 
 ## The automation
 
-Runs, budget, merge gate and owner's override: `scripts/auto/README.md`. It landed 3 of this week's 38 pull requests by
-itself; sessions the owner started did the rest. The gate and the builds run on one PC, and nothing merges while it is
-off. Two pull requests that are green alone can turn `main` red together, as on the evening of 24 December (A4).
+Runs, budget, merge gate and owner's override: `scripts/auto/README.md`. In the week of 25 December the scheduled runs
+landed three pull requests; nine of eleven found nothing they could start. The gate and the builds run on one PC, and
+nothing merges while it is off. Open and held for the owner: #1147, #1148, #1150, and the file-verbs design #1067.
 
 ## Only on one disk
 
