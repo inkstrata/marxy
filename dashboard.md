@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 13:00 PT. Week of 2026-12-25.
+Updated Jan 1, 13:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -55,8 +55,6 @@ none
 - #1209 fix(archives): a size is a total only when every part of it is said
 - #1197 feat(names): a path in a session's turn or a big file's line opens what it names
 - #1211 fix(view): a jump made just after the page reached its end is not taken back to the end
-- #1193 fix(media): sound and film play on Linux
-- #1212 refactor(frame): the page laid over the window goes, which nothing opens
 
 ## Waiting for you
 - Decisions to tick in the plan: #1230
@@ -68,8 +66,8 @@ none
 
 ## Health
 - main CI: success, 17h ago
-- windows: ok, verify failed, 7h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
-- macos: ok, 42h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: ok, verify failed, 8h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
+- macos: ok, 43h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 12d ago
 - last cleanup macos: 5d ago
