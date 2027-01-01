@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 11:30 PT. Week of 2026-12-25.
+Updated Jan 1, 12:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -63,8 +63,6 @@ none
 - #1205 fix(mail): a mark before the headers loses none of them, and Export gives a UTF-16 message as the file it is
 - #1207 fix: a PDF zooms with the keys in a field, and three small ends the reviews left
 - #1208 fix(viewers): a file's card says no length, date or kind the app does not know
-- #1200 fix(kinds): RTF under a Word or OpenDocument name opens as the document it is
-- #1171 fix(files): a file in front moved to another folder of the project is followed there
 
 ## Waiting for you
 - Decisions to tick in the plan: #1230
@@ -75,7 +73,7 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 15h ago
+- main CI: success, 16h ago
 - windows: ok, verify failed, 6h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
 - macos: ok, 41h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -83,6 +81,6 @@ none
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 16h ago
+- last usage reading: 17h ago
 - automation this week: 58% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
