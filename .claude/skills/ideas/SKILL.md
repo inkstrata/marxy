@@ -5,28 +5,33 @@ description: Use when the daily ideas task fires for Marxy, or when the owner as
 
 # Ideas
 
-The owner decides what Marxy gets by trying it. Each idea is one working demo on a private page, with *Approve*, *Deny* and a
-note. This skill keeps that page filled and carries the answers on. The task's prompt names the page.
+The owner decides what Marxy gets by trying it. Each idea is a working demo on a private page, with *Approve*, *Deny* and a
+note. The task's prompt names the page; with none named, ask for it and never make a second.
 
-The page's files: `ideas.json` (every idea ever shown, as the run writes it), `demos/<id>.html`, and `index.html`, which a run
-leaves alone. Its database holds one document per decision, `decisions/<id>` (`verdict`, `note`, `at`), written by the owner's
-press alone. Never write a decision, and never read silence as one.
+Its files are `ideas.json` (every idea ever shown), `demos/<id>.html`, and `index.html`, which a run leaves alone. Its
+database holds `decisions/<id>` (`verdict`, `note`, `at`), written by the owner's press alone. Never write a decision, and
+never read silence as one.
 
 ## 1. Carry the answers on
 
-Read `ideas.json` and the decisions. For each idea still `waiting` that has one:
+For each idea still `waiting` that has a decision:
 
-- **Approved:** file it with the `ask` skill, without `--hold`. The body says what a reader will notice, why, the owner's note
-  as written, and what the demo leaves open. Put the demo's whole HTML in a comment on the issue, in a fenced block: the
-  builder cannot open the page. First look for an `ask` issue that ends with `<!-- marxy-idea <id> -->`, which the body carries
-  as its last line, so that a run cut short files nothing twice. Then set `status` to `filed` and `issue` to its link.
+- **Approved:** it always ends as one issue of its own, filed as the `ask` skill files them, also when a tracker row covers it
+  (name the row).
+  1. Search issues by `inkstrata`, open and closed, for `<!-- marxy-idea <id> -->` anywhere in the body. Found: use that one.
+  2. Else file it: what a reader will notice, why, the owner's note, what the demo leaves open, and that marker. An idea that
+     serves no bet of the release in hand gets `hold` too.
+  3. Unless a comment there has it, add the demo's HTML, in a fence longer than any run of backticks in it: the builder
+     cannot open the page.
+  4. Set `status` to `filed` and `issue` to its link.
 - **Denied:** set `status` to `denied`. Its reason counts against every later idea like it.
 
-Issues are public. Leave out names, private paths and anything a note says about the owner.
+Issues are public. Quote the note less anything private: people, money, health, paths, plans not yet public. Strip any tool
+footer. **Publish `ideas.json` now,** before looking further, or the page goes on offering *Undo* for what is filed.
 
 ## 2. Look, if there is room
 
-Five ideas may wait at once. At five, stop here. Otherwise add two at most, and none on a day when nothing is good enough.
+Five may wait at once. At five, go to 4. Otherwise add two at most, and none on a day when nothing is good enough.
 
 | Look at | For |
 | --- | --- |
@@ -38,13 +43,13 @@ Five ideas may wait at once. At five, stop here. Otherwise add two at most, and 
 An idea is kept when all of this is true:
 
 - It is inside `docs/direction.md` and passes its question. One that serves a bet of the release in hand comes first.
-- It is not in the app, not being built, and not a denied idea in other words.
+- It is not in the app, not being built, and not in `ideas.json` in any words.
 - A reader would notice it in the first minute, and one or two pull requests could build it.
 - It says where it came from, with a link or a file.
 
 ## 3. Draw it
 
-One HTML file under 50 KB: its own CSS and script, no library, no network, nothing stored. It works by touch at 360 px and by
+One HTML file under 50 KB: its own CSS and script, no library, nothing stored or fetched but fonts. It works by touch at 360 px and by
 keys on a wide screen, in light and dark (`data-theme` on the root first, then the system's). It looks like Marxy: the colours
 and faces of `packages/theme/src/tokens.css`, and no part of the window that the idea does not need. It opens with the idea
 already showing, on believable text from `fixtures/demo` or made up. What is pretended is said in one line at its foot.
@@ -52,7 +57,8 @@ already showing, on believable text from `fixtures/demo` or made up. What is pre
 Open it in a browser at 360 and 1200 px, press everything once, and look at the pictures.
 
 Add to `ideas.json`: `id` (a letter and five random letters or digits), `title` (what it does, in five words or so), `line`
-(what a reader will notice), `why` (why now, with the evidence), `size` (S or M), `from` (`text`, and `url` when public),
+(what a reader will notice), `why` (why now, with the evidence), `size` (S or M), `next` (what approving does: built next, or held until
+the release in hand is out), `from` (`text`, and `url` when public),
 `made` (the date), `demo`, and `status` `waiting`. Publish `ideas.json` and the new demos together, over the version just read.
 
 ## 4. Say so
