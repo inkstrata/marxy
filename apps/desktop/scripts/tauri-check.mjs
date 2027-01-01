@@ -1303,8 +1303,8 @@ try {
   // A replace staged by Search in a file no pane then shows (close-joins.test.mjs case 5): the tab row marks it
   // unsaved, nothing is written, and the quit below asks about it by name.
   const heldFile = join(dir, 'held.md');
-  // Built here, never spelled whole: this script sits in an open place, and Search reads every file there.
-  const heldWord = ['quill', 'wort'].join('');
+  // Made for this run: an open place can hold this checkout, and Search reads every file there.
+  const heldWord = `quill${Date.now().toString(36)}`;
   const heldText = `# Held\n\nThe word ${heldWord} is here once.\n`;
   writeFileSync(heldFile, heldText);
   const heldRun = spawn(exe, [heldFile], { env, stdio: 'ignore' });
@@ -1617,6 +1617,9 @@ try {
     writeFileSync(join(dir, 'z.md'), '# Z\n');
     const other = join(dir, 'README.md');
     await openReal(other[0].toLowerCase() + other.slice(1).toUpperCase().replace(/MD$/, 'md'), 'readme.md');
+    // The window as the script has it is too narrow for a Side, where one column shows at a time: widened for this look.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1600, height: 900, deviceScaleFactor: 0, mobile: false });
     await page.keyboard.press('Control+Shift+O');
     const at = () =>
       ev(() =>
@@ -1635,6 +1638,8 @@ try {
     }
     check('a file opened by another case, shown in columns: every folder on the way is listed and the cursor is on each', right(cols), JSON.stringify(cols));
     await page.keyboard.press('Control+w');
+    await cdp.send('Emulation.clearDeviceMetricsOverride');
+    await cdp.detach();
   });
 
   // What the shell answers for: the open file, its unopened neighbour, the folders above, an index root, a rename.
