@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Dec 31, 23:00 PT. Week of 2026-12-25.
+Updated Dec 31, 23:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20261231-0030: 0 opened, 0 repaired, stopped: nothing buildable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-night.md))
@@ -113,7 +113,6 @@ none
 - #1151 docs(todo): the rows being built name their branches
 **2026-12-24**
 - #1149 docs(todo): three small ends the last reviews left
-- #1145 feat(report): a finding's id hangs in the margin, and no id or date is cut in two
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -123,8 +122,8 @@ none
 
 ## Health
 - main CI: success, 3h ago
-- windows: ok, verify failed, 17h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
-- macos: ok, 28h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: ok, verify failed, 18h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
+- macos: ok, 29h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 12d ago
 - last cleanup macos: 4d ago
