@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 03:00 PT. Week of 2026-12-25.
+Updated Jan 1, 03:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -94,10 +94,6 @@ none
 - #1169 fix(links): a link to a line of the file beside the page opens it at that line
 - #1170 fix(export): a dark page printed in its look has its ground to the sheet's edges
 - #1164 perf(names): tell a page's names as its blocks go on the page
-- #1156 fix(since): mark text taken out before undrawn text, and words far apart in a paragraph
-- #1168 fix(glance): coming back to a file while it is still opening keeps it in the Side
-- #1172 docs(todo): thirteen rows landed; what the reviews found since, and the next rows being built
-- #1157 fix(export): a link to a line of a file beside the page puts the file in the bundle
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -107,8 +103,8 @@ none
 
 ## Health
 - main CI: success, 7h ago
-- windows: ok, verify failed, 21h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
-- macos: ok, 32h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: ok, verify failed, 22h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
+- macos: ok, 33h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 12d ago
 - last cleanup macos: 4d ago
