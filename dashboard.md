@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 05:00 PT. Week of 2026-12-25.
+Updated Jan 1, 05:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -85,9 +85,6 @@ none
 - #1184 docs(guide): which links a right-click selects whole, and where a line cited in an archive is reached
 - #1183 fix(drafts): documents the reader closed are not counted among those Marxy closed on
 - #1176 fix(explorer): what changes in a folder of a FAT or exFAT disk shows by itself
-- #1175 fix(settings): follow a hand edit to config.toml on Windows
-- #1174 fix(diff): a change in a file of one long line, or in shuffled lines, no longer holds the window
-- #1182 docs(work): rows that have landed leave the tracker, and today's new ones come in
 
 ## Waiting for you
 - PR #1150 fix(since): a document no pane shows any more is let go, an...: labelled hold
@@ -97,8 +94,8 @@ none
 
 ## Health
 - main CI: success, 9h ago
-- windows: ok, verify failed, 23h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
-- macos: ok, 34h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- windows: ok, verify failed, 24h ago, installer exit 0; kept D:\Dev\marxy\builds\20261231-0555-8e7b307c\Mar...
+- macos: ok, 35h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 12d ago
 - last cleanup macos: 4d ago
