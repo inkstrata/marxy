@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 2, 00:00 PT. Week of 2026-12-25.
+Updated Jan 2, 00:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -20,13 +20,15 @@ none
 - 5 Carry-over, built on its branch: what Marxy keeps of unsaved text is... (S): merged #1146
 - 6 A report's findings as they are drawn (`reports/2026-12-24-report-pag... (M): merged #1145
 - 7 Lockdown: one setting that holds every page at Read and refuses, in R... (M): merged #1148
-- 8 Run: one HTML file's scripts under a grant for that file, asked once... (M): PR #1233 open (waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json, apps...)
+- 8 Run: one HTML file's scripts under a grant for that file, asked once... (M): merged #1233
 - 9 A running page's console: its errors, what it logs and what it was re... (S): not started
 - 10 *What changed* marks what the other program changed, all of it and no... (M): not started
 - 11 *Open all* waits for the answer about each unsaved file, and a right-... (S): not started
 - 12 The gate runs the quick checks over the tree a merge would make, and... (S): merged #1155
 
 ## Changelog
+**2027-01-02**
+- #1233 feat(app): an HTML page runs its scripts after one press, sealed and offline
 **2027-01-01**
 - #1235 perf(selection): a big page's first part answers a click, the verbs and a link to a heading
 - #1232 feat(auto): new ideas come to the owner as demos to approve or deny
@@ -44,16 +46,14 @@ none
 
 ## Waiting for you
 - Decisions to tick in the plan: #1230
-- PR #1233 feat(app): an HTML page runs its scripts after one press, s...: waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.json, apps...
 - PR #1230 plan(week): 2027-01-01: plan has no intake
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 4h ago
-- windows: ok, verify failed, 18h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
+- main CI: in_progress, 28m ago
+- windows: ok, verify failed, 19h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
 - macos: ok, 2d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
-- last cleanup windows: 13d ago
 - last cleanup macos: 5d ago
 
 ## Budget
