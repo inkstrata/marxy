@@ -488,6 +488,7 @@ export function blockEditCommands(): readonly Command[] {
       title: 'Edit block in place',
       key: 'Mod+Enter',
       group: 'selection',
+      readsParse: true,
       when: selectionNamesABlock,
       run: open,
     },

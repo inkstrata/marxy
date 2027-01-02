@@ -94,6 +94,7 @@ export function depthCommands(): readonly Command[] {
       title: 'Fold the section, or unfold it',
       key: 'z',
       group: 'selection',
+      readsParse: true,
       when: hasPart,
       async run(ctx) {
         const handle = appHandle();

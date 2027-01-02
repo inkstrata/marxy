@@ -25,6 +25,16 @@ export interface AppContext {
    * An operation runs on the first it accepts. Absent in a context with no selection runtime.
    */
   operationInputs?(): readonly OperationInput[];
+  /**
+   * Set while the page shows only its first part and the whole parse is being made elsewhere: this context with the
+   * selection's inputs read from the part. It says what may run (`offeredWhere` asks it); what runs reads the whole.
+   */
+  readonly asked?: AppContext;
+  /**
+   * With `asked`: this context once the whole parse is in, its selection as that parse has it; null when the reader has left
+   * the page meanwhile. What a command that reads the parse is run with.
+   */
+  readonly rest?: Promise<AppContext | null>;
   /** The page the selection was made on and the bytes it was rendered from: a drag's copies read it. */
   renderedPage?(): { readonly article: HTMLElement; readonly buffer: Buffer; readonly version: number } | null;
   closePalette(): void;
@@ -57,6 +67,11 @@ export interface Command {
    */
   readonly heardBy?: 'line';
   readonly group: 'document' | 'selection' | 'view' | 'app' | 'transform';
+  /**
+   * Its run reads the document's parse. On a page that shows only its first part, the run waits for the whole parse, made
+   * elsewhere, where asking for it would make it on this thread (`offeredWhere`); without it a run has the bytes alone.
+   */
+  readonly readsParse?: true;
   /** `false`: a door with a row of its own elsewhere (the toolbar's Transform button), so the palette does not list it. */
   readonly listed?: false;
   /**
@@ -87,9 +102,20 @@ export const answers = (cmd: Command, ctx: AppContext): boolean => cmd.when(ctx)
 
 /**
  * `cmd` as every caller has it: with nothing the shell cannot do among what it says it can run now, nor a reason for it. Run
- * all the same (a row drawn while the shell could), it says so and asks the shell nothing.
+ * all the same (a row drawn while the shell could), it says so and asks the shell nothing. On a page that shows its first
+ * part, what it may do is asked of that part, and a run that reads the parse waits for the whole.
  */
-export function offeredWhere(cmd: Command): Command {
+export function offeredWhere(command: Command): Command {
+  const { detail } = command;
+  const cmd: Command = {
+    ...command,
+    when: (ctx) => command.when(ctx.asked ?? ctx),
+    ...(detail === undefined ? {} : { detail: (ctx: AppContext) => detail(ctx.asked ?? ctx) }),
+    run: async (ctx) => {
+      const now = command.readsParse && ctx.rest !== undefined ? await ctx.rest : ctx;
+      if (now !== null) await command.run(now);
+    },
+  };
   if (cmd.needs === undefined) return cmd;
   const able = (ctx: AppContext): boolean => unmet(cmd, ctx) === undefined;
   return {
@@ -118,6 +144,7 @@ export function fromOperation(op: Operation): Command {
     id: `op.${op.id}`,
     title: op.title,
     group: 'selection',
+    readsParse: true,
     when(ctx) {
       return inputFor(op, ctx) !== null;
     },
