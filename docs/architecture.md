@@ -98,8 +98,10 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
    (`drawn()` in `selection/view.ts`), never by making the whole on the page's thread: a cursor key, a click, the verb bar
    and the menu of a part, and a link to a heading of the part that nothing below can change (`headingInPart`). A command is
    offered by what the part says (`AppContext.asked`); one whose run reads the parse (`readsParse` in
-   `commands/registry.ts`) runs when the whole is in, on what was selected when it was asked for. What leads past the part
-   (a key off its end, a link to a heading further down, a landing) waits and is made in order when it comes. The panels
+   `commands/registry.ts`) runs when the whole is in, on what was selected when it was asked for, and not at
+   all when the document has changed meanwhile. What leads past the part
+   (a key off its end, a link to a heading further down, a landing) waits and is made in order when it comes; of the links followed,
+   the last alone. The panels
    say Reading, find counts so far, a copy of the whole page is refused in words, export and the file watch start after it.
    A file with a place to land on past its middle, and one with no safe cut, is shown whole.
 7. **Mount.** `apps/desktop/src/view/rendered-view.ts` puts the page into the pane: two screens from the

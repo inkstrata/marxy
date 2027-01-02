@@ -32,7 +32,7 @@ export interface AppContext {
   readonly asked?: AppContext;
   /**
    * With `asked`: this context once the whole parse is in, its selection as that parse has it; null when the reader has left
-   * the page meanwhile. What a command that reads the parse is run with.
+   * the page meanwhile, or its bytes have changed. What a command that reads the parse is run with.
    */
   readonly rest?: Promise<AppContext | null>;
   /** The page the selection was made on and the bytes it was rendered from: a drag's copies read it. */

@@ -132,6 +132,7 @@ export function depthCommands(): readonly Command[] {
       title: 'Fold every section to the second level, or open them all',
       key: 'Shift+Z',
       group: 'view',
+      readsParse: true,
       when: ready,
       async run() {
         const target = focusedTarget();

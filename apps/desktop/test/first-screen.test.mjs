@@ -320,6 +320,39 @@ test('before the rest is in: every kind of part has its menu, with no parse made
   });
 });
 
+test('before the rest is in: a change that waits is let go when the document changes under it', async () => {
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    await page.mouse.click(...(await middleOf(page, 'Paragraph 5 ')));
+    await until(page, () => /^Paragraph 5 /.test(document.querySelector('#doc .marxy-selected')?.textContent ?? ''));
+    await page.keyboard.press('d');
+    await app.frames(3);
+    // A paragraph of the same length above it: what has the old range now is another paragraph.
+    const put = `${para(5).replace('Paragraph 5', 'Paragraph X')}\n\n`;
+    const at = BIG.indexOf(para(5));
+    await page.evaluate(([at, put]) => window.__marxyHandle.document().apply({ range: { start: at, end: at }, replacement: put, label: 'type' }), [at, put]);
+    await letRest(page);
+    await app.contentComplete();
+    await app.frames(10);
+    const now = await page.evaluate(() => new TextDecoder().decode(window.__marxyHandle.document().snapshot().buffer.bytes));
+    assert.ok(now === BIG.slice(0, at) + put + BIG.slice(at), 'nothing was removed');
+  });
+});
+
+test('before the rest is in: the link followed last is where the page stays', async () => {
+  const big = BIG.replace('# Big\n\n', '# Big\n\n[far](#the-far-heading), [near](#the-next-one)\n\n');
+  await withApp({ files: { ...FILES, '/r/big.md': big }, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    await page.click('#doc a[href="#the-far-heading"]');
+    await page.click('#doc a[href="#the-next-one"]');
+    await letRest(page);
+    await app.contentComplete();
+    await app.typesetIdle();
+    const top = await page.evaluate(() => [...document.querySelectorAll('#doc h2')].find((h) => h.textContent === 'The next one').getBoundingClientRect().top);
+    assert.ok(top >= 0 && top < 900, `the heading is at ${top}`);
+  });
+});
+
 test('before the rest is in: a link to a heading of the first part goes there, and one that what follows could change waits', async () => {
   const inView = (page, heading) =>
     page.evaluate((heading) => {
