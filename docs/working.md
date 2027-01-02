@@ -45,6 +45,7 @@ branch has landed.
 
 | Step | What happens | Tool |
 | --- | --- | --- |
+| Find | new ideas, each a working demo on a private page that the owner approves or denies; an approved one becomes an [ask](../scripts/auto/README.md#what-a-run-does-next) | the `ideas` skill, daily |
 | Pick | rows from the tracker, grouped into pieces small enough to read as one change | `pnpm work`, `pnpm work todo` |
 | Start | a branch and a worktree from a fresh `main` | `git fetch`, `pnpm work start <name> --from origin/main` |
 | Build | the change, its test and its documents, on the branch | [development.md](development.md) |
