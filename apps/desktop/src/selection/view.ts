@@ -29,6 +29,7 @@ import { readLink, type Names } from '../names/follow.ts';
 import { goToLink, goToName, type Opening } from '../names/go.ts';
 import { hasScheme } from '../names/link-target.ts';
 import { LEADS } from '../names/marks.ts';
+import { canUnfold, CITED, fold, unfold } from '../names/unfold.ts';
 import { NAME, nameIn } from '../names/written.ts';
 import type { NodeMap } from '../render/post.ts';
 import {
@@ -214,8 +215,8 @@ export interface RenderedSelection {
   onChange(cb: () => void): () => void;
   /**
    * Select what a click on `target` selects, without following a link when `link` is `'select'` (the verb
-   * menu's right-click). Synchronous for `'select'`. `'go'` is the reader asking outright (Enter on it, the menu's Go): a
-   * name in the text that is not marked is followed too, and says that it leads nowhere.
+   * menu's right-click). Synchronous for `'select'`. `'go'` is the reader asking outright (the menu's Go): a name in the
+   * text opens its file even where a click shows the lines it cites, and one that is not marked says that it leads nowhere.
    */
   selectAt(target: Element, opts: { readonly link: 'select' | 'follow' | 'go' }): Promise<void>;
   /**
@@ -556,15 +557,23 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
 
   /**
    * A name written in the text, followed: what it leads to opens beside the page, at its line, so the page that names it
-   * stays in sight; in this pane, with Back to it, where two columns do not fit.
+   * stays in sight; in this pane, with Back to it, where two columns do not fit. Pressed (`press`), one that cites a line
+   * unfolds it below its paragraph instead, and folds it again.
    */
-  const followName = async (el: Element): Promise<void> => {
+  const followName = async (el: Element, press: boolean): Promise<void> => {
     const record = active;
     const path = record.target.currentPath();
     const panes = panesNow();
     if (!path) return;
+    const here = press && canUnfold(el);
+    if (here && fold(el)) return;
     const beside = panes !== undefined && splitRefusal(panes) === null;
-    await goToName(opts.names, path, nameIn(el), { at: el, open: (to) => openLink(record, to, beside && to.open !== record.target.currentPath()) });
+    await goToName(opts.names, path, nameIn(el), {
+      at: el,
+      async open(to) {
+        if (!here || !(await unfold(opts.shell, el, to))) await openLink(record, to, beside && to.open !== record.target.currentPath());
+      },
+    });
   };
 
   /** What a followed link came to, opened from `record`'s page: here, with Back to it, or beside. */
@@ -793,7 +802,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     const { article } = record.target;
     // A session's turns and a big file's lines are no nodes of the page, and a name in one needs none to be followed.
     const inRow = how.link === 'select' || !article.contains(raw) ? null : raw.closest(how.link === 'go' ? `[${NAME}]` : LEADS);
-    if (inRow !== null && inRow.closest(`${DERIVED}, [data-marxy-lines]`) !== null) return followName(inRow);
+    if (inRow !== null && inRow.closest(`${DERIVED}, [data-marxy-lines]`) !== null) return followName(inRow, false);
     // Its rows are lines, not nodes, and resolving one would parse the whole file.
     if (unparsedLines(article)) {
       selectNone();
@@ -805,7 +814,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       const { bytes } = snap.buffer;
       return inTurn(() => (opts.store()?.snapshot().buffer.bytes === bytes && raw.isConnected ? selectAt(raw, how, ev) : undefined), null);
     }
-    if (raw === article || !article.contains(raw)) {
+    if (raw === article || !article.contains(raw) || raw.closest(`.${CITED}`) !== null) {
       selectNone();
       return Promise.resolve();
     }
@@ -819,7 +828,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     const link = raw.closest('a[href]');
     if (link instanceof HTMLAnchorElement && how.link !== 'select') return followLink(link, ev);
     const name = how.link === 'select' ? null : raw.closest(how.link === 'go' ? `[${NAME}]` : LEADS);
-    if (name !== null) return followName(name);
+    if (name !== null) return followName(name, how.link === 'follow' && !opensBeside(ev));
 
     // Inside a fenced part read as data, the part is what a click selects: its rows name bytes of the fence, not nodes.
     // Inside a link the link is, whole: words set as code, bold or a picture are how it looks, not a part of their own.
@@ -901,6 +910,12 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     // A click is no drag: nothing is recorded. A big file read as lines is one block, and its rows have their own ranges:
     // asking for its blocks would parse the whole file, which big Markdown never is until it is shown rendered.
     if (domSel.rangeCount === 0 || domSel.isCollapsed) return;
+    // Words of another file, in a box on this page: the browser copies them, and no byte of this file is selected.
+    const around = domSel.getRangeAt(0).commonAncestorContainer;
+    if ((around instanceof Element ? around : around.parentElement)?.closest(`.${CITED}`)) {
+      if (state.selection.kind !== 'none') selectNone();
+      return;
+    }
     // Recorded again once the parse is in: until then it names the marked blocks alone.
     const here = coming();
     void here?.then(() => {

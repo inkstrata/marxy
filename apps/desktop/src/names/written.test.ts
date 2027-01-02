@@ -37,11 +37,11 @@ test('only a name that leads to another file, or to a line, is marked, and its t
     const name = readName(written)!;
     return markOf(name, leadsTo(name.path, { doc: '/r/docs/a.md', root: '/r', places: [] }, here), '/r/docs/a.md', '/r');
   };
-  assert.deepEqual(mark('app.ts:12-18'), { how: 'one', says: 'src/app.ts · lines 12–18' });
-  assert.deepEqual(mark('plan.md:3'), { how: 'one', says: 'docs/plan.md · line 3' });
-  assert.deepEqual(mark('src/'), { how: 'one', says: 'r/src/' }, 'from the repository’s own folder, as a list of them says it');
-  assert.deepEqual(mark('index.ts'), { how: 'several', says: 'Could be any of 2 here' });
-  assert.deepEqual(mark('a.md:4'), { how: 'one', says: 'docs/a.md · line 4' });
+  assert.deepEqual(mark('app.ts:12-18'), { how: 'one', says: 'src/app.ts · lines 12–18', cites: true });
+  assert.deepEqual(mark('plan.md:3'), { how: 'one', says: 'docs/plan.md · line 3', cites: true });
+  assert.deepEqual(mark('src/'), { how: 'one', says: 'r/src/', cites: false }, 'from the repository’s own folder, as a list of them says it');
+  assert.deepEqual(mark('index.ts'), { how: 'several', says: 'Could be any of 2 here', cites: false });
+  assert.deepEqual(mark('a.md:4'), { how: 'one', says: 'docs/a.md · line 4', cites: true });
   for (const none of ['a.md', 'gone.ts', '.github', 'example.com']) assert.equal(mark(none), null, none);
 });
 

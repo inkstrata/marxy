@@ -23,6 +23,7 @@ import { installPaneKeys, isAltGraphText, isMacOptionText } from '../pane/keys.t
 import type { AppHandle } from '../app.ts';
 import { isMac } from '../platform.ts';
 import { LEADS } from '../names/marks.ts';
+import { NAME } from '../names/written.ts';
 
 export type PaletteCloser = () => void;
 
@@ -195,14 +196,16 @@ function installEnterOpener(signal: AbortSignal): void {
   document.addEventListener('keydown', (event) => {
     if (event.defaultPrevented) return;
     if (composing(event)) return;
-    if (event.key !== 'Enter' || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    if ((event.key !== 'Enter' && event.key !== ' ') || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     if (inEditable(event) || keyOwner() !== 'page') return;
-    if (activatesOnEnter(event.target)) return;
-    // A name in the text that leads somewhere takes the focus as a link does, and Enter follows it.
-    const name = event.target instanceof Element ? event.target.closest(LEADS) : null;
+    // A name in the text that leads somewhere takes the focus as a link does, and Enter does what a click does; so does
+    // Space on one that is a button, which shows the lines it cites.
+    const name = event.target instanceof Element ? event.target.closest(event.key === ' ' ? `[${NAME}][role="button"]` : LEADS) : null;
+    if (event.key === ' ' && name === null) return;
+    if (name === null && activatesOnEnter(event.target)) return;
     if (name !== null) {
       event.preventDefault();
-      if (!event.repeat) void keysFor?.selection.selectAt(name, { link: 'go' });
+      if (!event.repeat) void keysFor?.selection.selectAt(name, { link: 'follow' });
       return;
     }
     const ctx = buildAppContext(keysFor);

@@ -13,6 +13,7 @@ import { whenIdle } from '../startup/idle-work.ts';
 import { fromSoon, type Names } from './follow.ts';
 import { leadsTo, readName, whereOf, type FilesHere, type From, type Lead, type WrittenName } from './leads-to.ts';
 import type { LateNames } from './late.ts';
+import { canUnfold } from './unfold.ts';
 import { NAME, nameIn } from './written.ts';
 
 /** A name that is known to lead somewhere. */
@@ -89,14 +90,14 @@ const pageOf = (page: Pick<Page, 'file' | 'namesOf' | 'again' | 'off'>): Page =>
 const keyOf = (cwd: string | null, text: string): string => (cwd === null ? text : `${cwd}\0${text}`);
 
 /** Where a name leads, as its tooltip says it; null for one that is not marked. */
-export function markOf(name: WrittenName, leads: readonly Lead[], doc: string, root: string | null): { readonly how: 'one' | 'several'; readonly says: string } | null {
+export function markOf(name: WrittenName, leads: readonly Lead[], doc: string, root: string | null): { readonly how: 'one' | 'several'; readonly says: string; readonly cites: boolean } | null {
   // A bare word is a file's name or it is a word: `.github` is not marked for the folder, `.github/` is.
   const to = /[\\/]/.test(name.path) ? leads : leads.filter((l) => !l.folder);
-  if (to.length > 1) return { how: 'several', says: `Could be any of ${to.length} here` };
+  if (to.length > 1) return { how: 'several', says: `Could be any of ${to.length} here`, cites: name.line !== undefined };
   const lead = to[0];
   if (lead === undefined || (lead.path === doc && name.line === undefined && name.anchor === undefined)) return null;
   const line = name.line === undefined || lead.folder ? '' : name.to === undefined ? ` · line ${name.line}` : ` · lines ${name.line}–${name.to}`;
-  return { how: 'one', says: `${whereOf(lead, root)}/${basename(lead.path)}${lead.folder ? '/' : ''}${line}` };
+  return { how: 'one', says: `${whereOf(lead, root)}/${basename(lead.path)}${lead.folder ? '/' : ''}${line}`, cites: line !== '' };
 }
 
 export function createNameMarks(deps: NameMarksDeps): NameMarks {
@@ -285,11 +286,15 @@ export function createNameMarks(deps: NameMarksDeps): NameMarks {
 /** Writes what a name leads to on its element, only where that changed. */
 function put(el: HTMLElement, mark: ReturnType<typeof markOf>): void {
   const how = mark?.how ?? '';
+  // Its lines are on the page: it still folds them, whatever became of the file.
+  if (how === '' && el.getAttribute('aria-expanded') === 'true') return;
   if (el.getAttribute(NAME) !== how) {
     el.setAttribute(NAME, how);
-    if (how === '') for (const name of ['role', 'tabindex', 'title']) el.removeAttribute(name);
+    if (how === '') for (const name of ['role', 'tabindex', 'title', 'aria-expanded']) el.removeAttribute(name);
     else {
-      el.setAttribute('role', 'link');
+      const unfolds = mark!.cites && canUnfold(el);
+      el.setAttribute('role', unfolds ? 'button' : 'link');
+      if (unfolds && !el.hasAttribute('aria-expanded')) el.setAttribute('aria-expanded', 'false');
       el.tabIndex = 0;
     }
   }

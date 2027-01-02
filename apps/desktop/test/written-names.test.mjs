@@ -73,10 +73,10 @@ test('the names that lead somewhere are marked, the rest is text, and nothing on
     bare.forEach((b, i) => b.forEach((n, side) => assert.ok(Math.abs(n - now[i][side]) < 1, `element ${i}: ${b} without the spans, ${now[i]} with them`)));
   }));
 
-test('a click opens it beside at its line, and the page keeps its place and the keyboard', () =>
+test('a click, a Mod+click on one with a line, opens it beside at its place, and the page keeps its place and the keyboard', () =>
   withApp({ files, open: [DOC] }, async (page, app) => {
     await marked(app);
-    await name(page, 'src/app.ts:212').click();
+    await name(page, 'src/app.ts:212').click({ modifiers: ['ControlOrMeta'] });
     await opened(app, [DOC, '/r/src/app.ts']);
     await app.until(() => window.__marxyHandle.panes().panes[1].view.scroller.scrollTop > 1000);
     await app.scrollSettled();
@@ -113,7 +113,7 @@ test('one that could be several is a list, and the one picked opens', () =>
 test('it takes the focus as a link does, and Enter follows it, once however long the key is held', () =>
   withApp({ files, open: [DOC] }, async (page, app) => {
     await marked(app);
-    await name(page, 'src/app.ts:212').focus();
+    await name(page, 'plan.md#rollback').focus();
     await page.evaluate(() => {
       const { selection } = window.__marxyHandle;
       const { selectAt } = selection;
@@ -123,15 +123,15 @@ test('it takes the focus as a link does, and Enter follows it, once however long
     await page.keyboard.down('Enter');
     await page.keyboard.down('Enter');
     await page.keyboard.up('Enter');
-    await opened(app, [DOC, '/r/src/app.ts']);
-    await app.until(() => window.__marxyHandle.panes().panes[1].view.scroller.scrollTop > 1000);
+    await opened(app, [DOC, '/r/docs/plan.md']);
+    await app.until(() => window.__marxyHandle.panes().panes[1].view.scroller.scrollTop > 100);
     await app.scrollSettled();
     assert.equal(await page.evaluate(() => window.__asked), 1, 'followed once');
     assert.equal(await page.evaluate(() => document.querySelector('.marxy-verb-menu')), null, 'and opens no menu');
-    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'src/app.ts:212', 'the keyboard is where it was');
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'plan.md#rollback', 'the keyboard is where it was');
     await page.keyboard.press('Shift+F10');
     await app.present('.marxy-verb-menu');
-    assert.equal((await menu(page)).head, 'src/app.ts');
+    assert.equal((await menu(page)).head, 'plan.md');
     await page.keyboard.press('Escape');
     await app.absent('.marxy-verb-menu');
     // Tab alone hands the keys to the open panel, from a link too: Shift+Tab walks the page's links and names.
@@ -254,7 +254,7 @@ for (const path of ['/r/long.md', '/r/long.txt']) {
       await page.evaluate((s) => { window.__holdMount = false; [...document.querySelectorAll(s)].at(-1).scrollIntoView({ block: 'center' }); }, NAMES);
       const last = page.locator(NAMES).nth(whole.drawn.length - 2);
       await until(page, (s) => [...document.querySelectorAll(s)].at(-2).getAttribute('data-marxy-name') === 'one', NAMES);
-      await last.click();
+      await last.click({ modifiers: ['ControlOrMeta'] });
       await until(page, () => window.__marxyHandle.panes().panes[1]?.path() === '/r/src/app.ts');
     }));
 }
@@ -348,7 +348,7 @@ test('a page opened far down has the names near that place at once, and any othe
     await until(page, () => document.querySelectorAll('#doc p')[1000].querySelectorAll('[data-marxy-name]').length === 3);
     await page.evaluate(() => { window.__holdMount = false; });
     await until(page, () => document.querySelectorAll('#doc p')[1001].querySelectorAll('[data-marxy-name="one"]').length === 2);
-    await page.locator('#doc p').nth(1001).locator('[data-marxy-name="one"]').last().click();
+    await page.locator('#doc p').nth(1001).locator('[data-marxy-name="one"]').last().click({ modifiers: ['ControlOrMeta'] });
     await until(page, () => window.__marxyHandle.panes().panes[1]?.path() === '/r/src/app.ts');
     const { told, wrong } = await toldIn(page, 'p');
     assert.deepEqual(wrong, [], 'no name is told in part, or twice');

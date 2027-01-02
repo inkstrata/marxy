@@ -21,6 +21,8 @@ const DROP_CLASSES: readonly string[] = [
   'marxy-verse-no',
   'marxy-written-no',
   'marxy-lines-no',
+  // The lines a name cites, unfolded below it: another file's.
+  'marxy-cited',
 ];
 
 /** Folded or set-aside blocks: dropped from a copy, kept when an export opens the folds. */

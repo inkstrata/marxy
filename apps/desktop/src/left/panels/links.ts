@@ -15,7 +15,7 @@ import { onLinksFound } from '../../frame/model/links-found.ts';
 import { filesPageOf } from '../../document/page-address.ts';
 import { notify } from '../../notices/index.ts';
 import { mayRead } from '../painted.ts';
-import { textThroughLine } from '../peek-read.ts';
+import { textThroughLine } from '../../names/peek-read.ts';
 import type { PanelContext, PanelDef, PaneView, RowEvent, Verb } from '../types.ts';
 import { empty, fld, h, hit, mark, row, sec } from '../ui.ts';
 import { composing } from '../../keys/event.ts';

@@ -182,7 +182,10 @@ an app's address can be spelled that way too.
 **Names in the text.** A path, a path with a line or a file's name does not have to be a link to be followed. When one written
 in a sentence, in a code span or in a table leads to a file here, a row of dots stands under it, and pointing at it says where it
 leads. A click, or Enter when it has the focus, opens it in the other pane at its line, so the page that names it stays in
-sight; where two columns do not fit it opens in this pane, with Back to the page. One that could be several files gives the list. A name that
+sight; where two columns do not fit it opens in this pane, with Back to the page. In a paragraph, a list or a heading, one that cites a
+line (`src/app.ts:40`, `src/app.ts:40-52`) shows that line instead, in a box right below with the lines around it, and a second
+click, Enter or Space folds it away. The box says so when the file ends before that line, and a long range shows its first 40
+lines. *Go* in the name's menu, or Mod+click, opens the file. One that could be several files gives the list. A name that
 leads nowhere has no dots and is text like any other: *Go* in its menu looks once more, on the disk as well, and says so
 when nothing is there. A right-click gives the file's menu; Alt+click selects a code span without following it. The names inside a
 block of code are left alone, and so is a word that is neither a path nor a file's name (`docs`).
