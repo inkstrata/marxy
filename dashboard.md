@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 2, 10:00 PT. Week of 2026-12-25.
+Updated Jan 2, 10:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270102-0829: 1 opened (draft), 1 repaired, stopped: queue piece needs a decision (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-02-night.md))
@@ -10,7 +10,7 @@ Updated Jan 2, 10:00 PT. Week of 2026-12-25.
 - cloud: cloud-20261224-2355: 75 opened, 75 merged by the gate, stopped: the owner's time was up (8d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-cloud.md))
 
 ## Asks
-- #1237 Unfold the lines a report cites, in place: PR #1243 open (no approval of the current head; ci has not passed)
+- #1237 Unfold the lines a report cites, in place: PR #1243 open (no approval of the current head; labelled hold)
 - #1238 Answer a report's questions where it asks them: held (label hold)
 - #1239 Show the files an agent's session touched: held (label hold)
 - #1240 Mark the names in a report whose files changed since: held (label hold)
@@ -55,10 +55,11 @@ Updated Jan 2, 10:00 PT. Week of 2026-12-25.
 
 ## Health
 - main CI: success, 10h ago
-- windows: ok, verify failed, 4h ago, installer exit 0; kept D:\Dev\marxy\builds\20270102-0556-ecfccaea\Mar...
+- windows: ok, verify failed, 5h ago, installer exit 0; kept D:\Dev\marxy\builds\20270102-0556-ecfccaea\Mar...
 - macos: ok, 3d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 13d ago
+- last cleanup macos: 6d ago
 
 ## Budget
 - last usage reading: 19h ago
