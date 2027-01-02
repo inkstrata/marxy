@@ -223,6 +223,8 @@ export const CASES = [
       try {
         await m.ev(probe.listen);
         await m.hand(file);
+        // The page of the case before has a line of its own, with the same button.
+        need(await until(() => m.ev(() => document.title), (t) => t.startsWith('runs.html')).then((t) => t.startsWith('runs.html')), 'runs.html never came to the front');
         const bar = () => m.ev(() => document.querySelector('.marxy-run-bar')?.textContent ?? '');
         const press = (words) => m.ev((w) => {
           const button = [...document.querySelectorAll('.marxy-run-bar button')].find((b) => b.textContent === w);
