@@ -20,7 +20,7 @@ import { LOCKDOWN_STOPS } from '../../src/lockdown.ts';
  */
 type RecordCalls = Partial<
   Pick<Shell, 'configPaths' | 'openDialog' | 'openExternal' | 'revealInExternalEditor' | 'fetchRemoteImage' | 'computer'> &
-    Pick<AppShell, 'openInSystem' | 'runCommand' | 'historyLog' | 'historyRead'>
+    Pick<AppShell, 'openInSystem' | 'runCommand' | 'runPage' | 'historyLog' | 'historyRead'>
 >;
 
 /** The calls the cases make: each a `Shell` member that a file on disk can answer, and what the app adds around them. */
@@ -155,7 +155,7 @@ function zipped(name: string, data: Uint8Array): Uint8Array {
 
 /**
  * What each yes or no of the record speaks for: the calls that are refused where it says no. An answer added to `ShellCan`
- * is given its calls here, or this does not compile; `menuBar`, `drawHtml` and `runPages` have none of their own.
+ * is given its calls here, or this does not compile; `menuBar` and `drawHtml` have none of their own.
  */
 const SPOKEN_FOR: Readonly<Record<ShellNeed, (shell: SuiteShell, file: string, folder: string) => readonly (Promise<unknown> | undefined)[]>> = {
   ownFolder: (shell) => [shell.configPaths?.()],
@@ -168,7 +168,7 @@ const SPOKEN_FOR: Readonly<Record<ShellNeed, (shell: SuiteShell, file: string, f
   readHistory: (shell, file) => [shell.historyLog?.(file), shell.historyRead?.(file, 'HEAD')],
   fetchImages: (shell) => [shell.fetchRemoteImage?.('https://example.org/a.png')],
   drawHtml: () => [],
-  runPages: () => [],
+  runPages: (shell, file) => [shell.runPage?.(file, new Uint8Array())],
   menuBar: () => [],
 };
 

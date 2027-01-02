@@ -331,7 +331,7 @@ Files whose row names a viewer open on an app page instead of a text page (`apps
 | Mail | eml, msg | headers, parts, the text body; the HTML part sandboxed, remote images held back; an Outlook message as the message it would be as it travels (below) |
 | Office | docx, pptx, odt, odp, rtf, doc, ppt | the document as text, set as the Markdown page is (see below) |
 | Book | epub | the chapters as one page in the spine's order, set as the Markdown page is, the contents as the Outline (see below) |
-| HTML page | `.html .htm .xhtml` | the document in the sandbox a message's HTML part uses (`viewers/sandbox.ts`), cleaned by the one sanitiser: scripts, handlers and frames left out, a form shown and never sent, links shown and not followed; remote images held back with mail's offer to load them for this file, until its tab closes; How this is shown names what was left out. With an HTML grant in `trust.json`, Read draws the file's HTML in the page itself, sanitised, which is what the grant allows; a *show as* kind is drawn as that kind |
+| HTML page | `.html .htm .xhtml` | the document in the sandbox a message's HTML part uses (`viewers/sandbox.ts`), cleaned by the one sanitiser: scripts, handlers and frames left out, a form shown and never sent, links shown and not followed; remote images held back with mail's offer to load them for this file, until its tab closes; How this is shown names what was left out. With an HTML grant in `trust.json`, Read draws the file's HTML in the page itself, sanitised, which is what the grant allows; a *show as* kind is drawn as that kind. A page with scripts has a line above it that offers *Run this page* (`viewers/run-page.ts`, [the sealed page](desktop-shell.md#pages-that-run)) |
 
 ### Names in a session
 

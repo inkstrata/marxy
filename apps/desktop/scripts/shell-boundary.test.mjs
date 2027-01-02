@@ -129,7 +129,7 @@ function handlerCommandNames(mainText) {
   const names = [];
   for (const part of block.split(',')) {
     const token = part.trim().replace(/\s+/g, ' ');
-    const scoped = /(?:commands::[a-z_]+|events|pasteboard|detect|remote|scope|encoding::commands|outlook::commands|legacy_office)::(\w+)/.exec(token);
+    const scoped = /(?:commands::[a-z_]+|events|pasteboard|detect|remote|scope|encoding::commands|outlook::commands|legacy_office|run_page)::(\w+)/.exec(token);
     if (scoped) names.push(scoped[1]);
     else if (/^[a-z][a-z0-9_]*$/.test(token)) names.push(token);
   }
@@ -219,6 +219,11 @@ test('the CSP has no eval and loads nothing from off the machine', () => {
         assert.equal(directive, 'style-src-attr', 'inline only for style attributes');
         continue;
       }
+      // Where a page whose scripts the reader allowed is loaded from, which is a frame's and nothing else's.
+      if (/^(marxy-run:|http:\/\/marxy-run\.localhost)$/.test(source)) {
+        assert.equal(directive, 'frame-src');
+        continue;
+      }
       assert.ok(local.has(source) || /^http:\/\/(ipc|marxy-file|marxy-remote)\.localhost$/.test(source), `${directive} ${source}`);
     }
   }
@@ -228,7 +233,8 @@ test('the CSP has no eval and loads nothing from off the machine', () => {
 
 test('the release navigation guard refuses a local server on any port; only a debug build loads from one', () => {
   const main = readFileSync(join(srcTauri, 'src', 'main.rs'), 'utf8');
-  assert.match(main, /on_navigation\(\|_, url\| navigation_allowed\(url, cfg!\(debug_assertions\)\)\)/);
+  // And a page that runs, where the engine asks about frames too (run_page.rs's tests).
+  assert.match(main, /on_navigation\(\|webview, url\| \{\s*navigation_allowed\(url, cfg!\(debug_assertions\)\) \|\| run_page::may_load\(webview, url\)\s*\}\)/);
   // The cases themselves are cargo test's (main.rs, a_release_build_refuses_a_local_server_that_a_debug_build_loads_from).
   assert.match(main, /!navigation_allowed\(&local\.parse\(\)\.unwrap\(\), false\)/);
   assert.match(main, /"http:\/\/localhost:1234\/"/);
@@ -241,7 +247,45 @@ test('on Windows the main window has dragDropEnabled off and is otherwise the sa
   assert.equal(base[0].label, 'main');
   assert.equal(base[0].dragDropEnabled, undefined, 'the drop stays on where tab drag does not need it off');
   // A platform file's array replaces the base one whole (JSON merge patch), so the window is restated in full.
-  assert.deepEqual(windows, [{ ...base[0], dragDropEnabled: false }]);
+  const { additionalBrowserArgs, ...window } = windows[0];
+  assert.equal(windows.length, 1);
+  assert.deepEqual(window, { ...base[0], dragDropEnabled: false });
+  assert.equal(typeof additionalBrowserArgs, 'string');
+});
+
+test('on Windows the web view has no way to the network: WebRTC, which no page policy stops, and its name lookups included', () => {
+  const [{ additionalBrowserArgs: args }] = JSON.parse(readFileSync(join(srcTauri, 'tauri.windows.conf.json'), 'utf8')).app.windows;
+  // That each does what it says is the real window's to show (`check:tauri`): an argument the engine does not know is ignored.
+  assert.deepEqual(args.match(/--(?:"[^"]*"|\S)+/g), [
+    // What wry passes when it is given no arguments; given any, it passes none of its own.
+    '--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection',
+    '--autoplay-policy=no-user-gesture-required',
+    // No UDP, under the argument's name in WebView2 and its other name in Chromium's headless shell.
+    '--webrtc-ip-handling-policy=disable_non_proxied_udp',
+    '--force-webrtc-ip-handling-policy=disable_non_proxied_udp',
+    // TCP goes to a proxy nobody runs, this machine's own servers included.
+    '--proxy-server=127.0.0.1:9',
+    '--proxy-bypass-list=<-loopback>',
+    // A TURN server's name is looked up before the proxy is asked for it.
+    '--host-resolver-rules="MAP * ~NOTFOUND"',
+  ]);
+});
+
+test('on Linux the web view has no way to the network, and is otherwise the same window', () => {
+  const base = JSON.parse(readFileSync(join(srcTauri, 'tauri.conf.json'), 'utf8')).app.windows;
+  const windows = JSON.parse(readFileSync(join(srcTauri, 'tauri.linux.conf.json'), 'utf8')).app.windows;
+  // WebKitGTK connects ahead of a link (`preconnect`) whatever the page's policy says, so what connects goes to a proxy nobody
+  // runs. That nothing arrives is the real window's to show (`check:tauri`).
+  assert.deepEqual(windows, [{ ...base[0], proxyUrl: 'http://127.0.0.1:9' }]);
+});
+
+test('a page that runs its scripts is never given an origin: on Windows it would have every command', () => {
+  const runner = files.find((f) => f.rel === join('apps', 'desktop', 'src', 'viewers', 'run-page.ts')).text;
+  assert.deepEqual([...runner.matchAll(/setAttribute\('sandbox', ([^)]*)\)/g)].map((m) => m[1]), ["'allow-scripts'"]);
+  assert.doesNotMatch(runner, /allow-same-origin|\.sandbox\b/);
+  const policy = shippedRust(readFileSync(join(srcTauri, 'src', 'run_page.rs'), 'utf8'));
+  assert.match(policy, /; sandbox allow-scripts"/);
+  assert.doesNotMatch(policy, /allow-same-origin/);
 });
 
 test('run_command is sent a command id, never a program or its arguments', () => {

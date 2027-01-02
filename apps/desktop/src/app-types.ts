@@ -27,6 +27,13 @@ import type { OpenDocument } from './view/rendered-view.ts';
 /** For a module that keeps a file of Marxy's own: whether there is a folder for it, and where. */
 export type OwnFolderShell = Pick<Shell, 'configPaths'> & { readonly can: Pick<ShellCan, 'ownFolder'> };
 
+/** A page whose scripts run: where a frame loads it from, until it is stopped. */
+export interface RunningPage {
+  readonly address: string;
+  /** The address answers nothing from now on. Never throws. */
+  stop(): void;
+}
+
 /** The shell surface: frozen Shell members tauri.ts already implements, plus startup extras. */
 export type AppShell = Pick<
   Shell,
@@ -141,6 +148,14 @@ export type AppShell = Pick<
    * a URL the page may draw it from; the webview itself never reaches the network. `unsupported` without `can.fetchImages`.
    */
   fetchRemoteImage(url: string): Promise<string>;
+  /**
+   * Holds `text` (UTF-8), the page of the HTML file at `path` the reader opened, at an address of its own for a frame with
+   * `sandbox="allow-scripts"` and nothing more, where its scripts run under a policy with no network (src-tauri/src/run_page.rs).
+   * `unsupported` without `can.runPages`. Asked only for a file the reader allowed (`trust.runs`).
+   */
+  runPage(path: string, text: Uint8Array): Promise<RunningPage>;
+  /** Whether the engine leaves a page that runs no way to the network (`viewers/way-out.ts`); asked once. No page runs on a no. */
+  sealsPages(): Promise<boolean>;
   /**
    * Text that is not UTF-8 (src-tauri/src/encoding): `bytes` already read, as UTF-8 text with the byte map back to them,
    * read as `chosen` or as their BOM or a guess says. Nothing is read from disk.

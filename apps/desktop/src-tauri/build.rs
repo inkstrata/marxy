@@ -59,6 +59,8 @@ const COMMANDS: &[&str] = &[
     "tables_rows",
     "tables_blob",
     "fetch_remote_image",
+    "run_page",
+    "stop_page",
     "font_facts",
     "font_glyph",
     "history_log",

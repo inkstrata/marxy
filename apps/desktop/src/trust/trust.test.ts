@@ -199,3 +199,23 @@ test('a trust.json from a newer Marxy is not changed by a move', async () => {
   const store = createTrustStore({ version: 99, documents: { '/r/a.md': { html: true, at: 1 } } }, async () => { throw new Error('written'); });
   assert.equal(await store.move({ from: '/r/a.md', to: '/r/b.md', folder: false }), false);
 });
+
+test('a page allowed its scripts and a document allowed its HTML are two grants: one taken back leaves the other', async () => {
+  const disk: string[] = [];
+  const store = createTrustStore(emptyTrustEnvelope(), async (b) => { disk.push(new TextDecoder().decode(b)); });
+  await store.grant('/p.html', { run: true });
+  assert.deepEqual([store.runs('/p.html'), store.grantsFor('/p.html').html], [true, false]);
+  const back = parseTrustFile(new TextEncoder().encode(disk.at(-1)));
+  assert.equal(back.envelope.documents['/p.html']?.run, true, 'it is kept');
+  await store.grant('/p.html', { html: true });
+  await store.revoke('/p.html', 'run');
+  assert.deepEqual([store.runs('/p.html'), store.grantsFor('/p.html').html], [false, true]);
+  await store.revoke('/p.html', 'html');
+  assert.deepEqual(store.paths(), []);
+});
+
+test('only `true` allows a page its scripts', () => {
+  const parsed = parseTrustFile(new TextEncoder().encode(JSON.stringify({ version: 1, documents: { '/a.html': { run: 'yes', at: 1 }, '/b.html': { html: true, run: 1, at: 1 } } })));
+  assert.deepEqual(Object.keys(parsed.envelope.documents), ['/b.html']);
+  assert.equal(parsed.envelope.documents['/b.html']?.run, undefined);
+});

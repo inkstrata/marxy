@@ -477,7 +477,7 @@ export interface ShellCan {
    * was allowed before is not used while this is no.
    */
   readonly drawHtml: boolean;
-  /** An HTML page's own scripts may run, for a file the reader allowed it for. No shell runs one yet. */
+  /** An HTML page's own scripts may run, for a file the reader allowed it for (`runPage`), where `sealsPages` says yes too. */
   readonly runPages: boolean;
   /** The system draws a menu bar for it, which the app's commands fill. */
   readonly menuBar: boolean;

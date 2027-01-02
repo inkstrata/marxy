@@ -1,4 +1,4 @@
-// Per-document HTML grants in trust.json.
+// Per-document grants in trust.json: its HTML drawn in the page (`html`), and its own scripts run (`run`).
 import { normalizePath } from '@marxy/core/src/index-model/paths.ts';
 import { remapRecord, type PathMove } from '../files/moved.ts';
 
@@ -7,6 +7,8 @@ export const TRUST_LRU_CAP = 2000;
 
 export interface DocumentGrants {
   readonly html: boolean;
+  /** An HTML page's scripts run when it is opened. Only written when they do. */
+  readonly run?: true;
   readonly at: number;
 }
 
@@ -16,6 +18,8 @@ export interface TrustEnvelope {
 }
 
 export type Grants = Pick<DocumentGrants, 'html'>;
+/** One grant given or taken back; the file's other one stands. */
+export type GrantChange = { readonly html: boolean } | { readonly run: boolean };
 
 export type LoadTrustResult =
   | { readonly kind: 'ok'; readonly envelope: TrustEnvelope; readonly quarantineBytes?: Uint8Array }
@@ -74,9 +78,9 @@ export function parseTrustFile(bytes: Uint8Array): LoadTrustResult {
 function normalizeEntry(entry: unknown): DocumentGrants | null {
   if (typeof entry !== 'object' || entry === null) return null;
   const e = entry as Record<string, unknown>;
-  if (e.html !== true) return null;
+  if (e.html !== true && e.run !== true) return null;
   const at = typeof e.at === 'number' ? e.at : Date.now();
-  return { html: true, at };
+  return { html: e.html === true, ...(e.run === true ? { run: true as const } : {}), at };
 }
 
 export function serializeTrustFile(envelope: TrustEnvelope): Uint8Array {
@@ -87,10 +91,14 @@ export function serializeTrustFile(envelope: TrustEnvelope): Uint8Array {
 function upsertDocument(
   envelope: TrustEnvelope,
   path: string,
-  change: Pick<DocumentGrants, 'html'>,
+  change: GrantChange,
 ): TrustEnvelope {
   const at = Date.now();
-  const documents = { ...envelope.documents, [path]: { html: change.html, at } };
+  const had = envelope.documents[path];
+  const html = 'html' in change ? change.html : had?.html === true;
+  const run = 'run' in change ? change.run : had?.run === true;
+  const documents: Record<string, DocumentGrants> = { ...envelope.documents, [path]: { html, ...(run ? { run: true as const } : {}), at } };
+  if (!html && !run) delete documents[path];
   const keys = Object.keys(documents);
   if (keys.length <= TRUST_LRU_CAP) return { ...envelope, documents };
   const drop = keys
@@ -106,12 +114,14 @@ export interface TrustWriter {
 
 export interface TrustStore {
   grantsFor(path: string): Grants;
+  /** Whether the page's own scripts run. */
+  runs(path: string): boolean;
   /**
    * Resolves true once the change is in memory and on disk; false when trust.json comes from a newer
    * Marxy and is left untouched. Rejects, with the in-memory state put back, when the write fails.
    */
-  grant(path: string, change: Pick<DocumentGrants, 'html'>): Promise<boolean>;
-  revoke(path: string, what: 'html'): Promise<boolean>;
+  grant(path: string, change: GrantChange): Promise<boolean>;
+  revoke(path: string, what: 'html' | 'run'): Promise<boolean>;
   /**
    * A file or folder moved: what was granted to each file under it is granted to it at its new path, and what was granted to a
    * name it lands on (another file's, now replaced) is gone. Same answer as `grant`.
@@ -157,17 +167,13 @@ export function createTrustStore(
     }
     return true;
   };
-  const without = (env: TrustEnvelope, path: string): TrustEnvelope => {
-    const documents = { ...env.documents };
-    delete documents[path];
-    return { ...env, documents };
-  };
   return {
     newerVersion,
     grantsFor(path: string): Grants {
       const entry = state.documents[path];
       return { html: entry?.html === true };
     },
+    runs: (path) => state.documents[path]?.run === true,
     async grant(path, change) {
       if (newerVersion) return false;
       return persist((base) => upsertDocument(base, path, change));
@@ -180,9 +186,9 @@ export function createTrustStore(
       });
     },
     paths: () => Object.keys(state.documents),
-    async revoke(path) {
+    async revoke(path, what) {
       if (newerVersion) return false;
-      return persist((base) => (base.documents[path] ? without(base, path) : null));
+      return persist((base) => (base.documents[path] ? upsertDocument(base, path, what === 'html' ? { html: false } : { run: false }) : null));
     },
   };
 }

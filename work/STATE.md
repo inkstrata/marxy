@@ -29,7 +29,7 @@ wall, the third is in review. **Nothing that landed that evening has been tried 
 | Bet | Today | Its test |
 | --- | --- | --- |
 | Reports read as reports | 462 of this repository's 531 working pages do (87%), and their tables are set; findings, the list form and the outline are drawn and not built; links open what they name; a path written as text is still dead (#1144 is open); a session shows its tool calls | four in five; paths open what they name; tool calls shown |
-| Pages that run | nothing runs. The sealed frame was proved on Windows and macOS by a spike, and commands are now answered only for the app's own page; WebRTC leaves that frame in Chromium and has to be closed first (F71) | one press, offline, sealed; Lockdown turns it off |
+| Pages that run | an HTML page runs its scripts after one press, offline, on Windows and Linux; on a Mac nothing runs until WebRTC can be closed there (F71) | one press, offline, sealed; Lockdown turns it off |
 | Big pages open at once | measured on `main` at `b7c53404`, 1 and 2 January: 1 MB shows its first line in 0.3 to 0.5 s in Edge and 0.6 to 0.8 s in WebKit (six runs of `first-screen.test.mjs`, hosted Windows); at the end of a nightly's suite the last four gave up to 0.6 s and 1.6 s. With #1235 a click, the right button and a link to a heading there answer within 0.1 s, where they waited 1.0 to 1.7 s in Edge and 2.0 to 2.8 s in WebKit. The whole page still takes seconds, and a link further down waits for it (L24) | first screen within 1 s, and keys answered from then |
 
 The figures of the start are in `reports/2026-12-24-after-0-2/`. Of the groundwork beside the bets, one suite for every shell

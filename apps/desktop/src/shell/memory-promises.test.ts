@@ -58,7 +58,7 @@ const NOTHING: ShellCan = {
 test(LOCKDOWN.name, async () => {
   const locked = host();
   assert.equal(await keeps(LOCKDOWN, locked), undefined);
-  assert.deepEqual(heard(locked.shell).filter((m) => ASKED.includes(m)), ['fetchRemoteImage', 'historyLog', 'historyRead', 'openDialog', 'openExternal', 'openInSystem', 'revealInExternalEditor', 'runCommand']);
+  assert.deepEqual(heard(locked.shell).filter((m) => ASKED.includes(m)), ['fetchRemoteImage', 'historyLog', 'historyRead', 'openDialog', 'openExternal', 'openInSystem', 'revealInExternalEditor', 'runCommand', 'runPage']);
 });
 
 test('a shell in Lockdown from the start says why', () => {
@@ -73,7 +73,7 @@ test('a shell in Lockdown from the start says why', () => {
 const refusals = PROMISES.find((p) => p.name.startsWith('what the record says'))!;
 /** Each call the shell heard, once, but the harness's own: what the case must have asked for the test to say anything. */
 const heard = (shell: MemoryShell): string[] => [...new Set(shell.calls.map((c) => c.method).filter((m) => m !== 'remove'))].sort();
-const ASKED = ['computer', 'configPaths', 'fetchRemoteImage', 'historyLog', 'historyRead', 'openDialog', 'openExternal', 'openInSystem', 'revealInExternalEditor', 'runCommand', 'watch'];
+const ASKED = ['computer', 'configPaths', 'fetchRemoteImage', 'historyLog', 'historyRead', 'openDialog', 'openExternal', 'openInSystem', 'revealInExternalEditor', 'runCommand', 'runPage', 'watch'];
 
 test('a shell that can do nothing refuses every call its record speaks for', async () => {
   const none = host(NOTHING);

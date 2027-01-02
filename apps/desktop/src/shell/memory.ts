@@ -20,7 +20,7 @@ import type { OutlookMail } from '@marxy/core/src/mail/outlook.ts';
 import type { LegacyOffice } from '@marxy/core/src/office/legacy.ts';
 import { archiveCall, boundedInflate, PAGE_ARCHIVE_LIMITS } from '../viewers/archive-bytes.ts';
 import { clipboard } from './clipboard.ts';
-import type { CommandRun, Playable } from '../app-types.ts';
+import type { CommandRun, Playable, RunningPage } from '../app-types.ts';
 import type { HistoryLog } from '../versions/history.ts';
 
 const { BUNDLE_ID, CONCEALED, READABLE, SOURCE, TRANSIENT, checkWrite, shellError } = clipboard;
@@ -159,6 +159,8 @@ export type MemoryShell = Pick<
   /** Starts nothing: where the record lets programs run, one that prints what it was given (harness). */
   runCommand(id: string, input: Uint8Array, cwd: string | null): Promise<CommandRun>;
   fetchRemoteImage(url: string): Promise<string>;
+  runPage(path: string, text: Uint8Array): Promise<RunningPage>;
+  sealsPages(): Promise<boolean>;
   configPaths(): Promise<{ config: string; data: string }>;
   /**
    * Whether `path` is already in the store. Unrecorded: a missing positions.json or history.json
@@ -474,6 +476,8 @@ export function createMemoryShell(
      * Marxy's own, or one held to the file it shows. What it cannot, its calls refuse (`unsupported`).
      */
     readonly can?: Partial<ShellCan>;
+    /** Whether the engine leaves a page that runs no way out: yes unless said. */
+    readonly sealsPages?: boolean;
     /** Lockdown is on from the start, as config.toml has it on or cannot be read (harness): the shell itself reads no config. */
     readonly lockdown?: LockdownState['why'];
     /** What History answers (harness), by path: its log, and each commit's bytes or `'not-here'`. A path not named is in no repository. */
@@ -1201,6 +1205,22 @@ export function createMemoryShell(
       record('fetchRemoteImage', [url]);
       needs('fetchImages', 'fetching an image');
       return DATA_PNG;
+    },
+    async sealsPages() {
+      return options.sealsPages ?? true;
+    },
+    // The page from memory, under the desktop shell's policy but for what names an address: nothing beside it is served.
+    async runPage(path, text) {
+      record('runPage', [path]);
+      needs('runPages', 'running a page');
+      if (scope && !scope.served(path)) throw outside(path);
+      // After a doctype (`<!d`), or the page would be drawn by the old rules.
+      const first = text.subarray(0, 256).findIndex((b) => b > 0x20);
+      const doctype = first >= 0 && text[first] === 0x3c && text[first + 1] === 0x21 && (text[first + 2]! | 0x20) === 0x64;
+      const from = doctype ? text.indexOf(0x3e, first) + 1 : 0;
+      const policy = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'";
+      const address = URL.createObjectURL(new Blob([text.slice(0, from), `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}">`, text.slice(from)], { type: 'text/html' }));
+      return { address, stop: () => URL.revokeObjectURL(address) };
     },
     async configPaths() {
       record('configPaths');

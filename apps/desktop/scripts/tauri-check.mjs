@@ -28,6 +28,8 @@ import { newDataFolder, removeDataFolder, webviewsGone } from './data-folder.mjs
 import { frameColour, writeLargeMp4 } from './large-video.mjs';
 import { longPdf } from './pdf-fixture.mjs';
 import { describeDifference, embeddedSignature, largeLog, launchVerdict, minimalPe, treeMemory, utf16LeWithBom, utf8WithBom } from './real-window-fixtures.mjs';
+import { runPageProbe } from './run-page-probe.mjs';
+import { listenForReach, reachByWebRtc, REACH_OPENED } from './web-rtc-reach.mjs';
 import { takeLock } from '../../../scripts/lib/machine-lock.mjs';
 
 // One run per machine: port 9333 and the single-instance lock are shared by every checkout. MARXY_LOCK_WAIT_SEC waits for a running one.
@@ -53,11 +55,8 @@ const port = 9333;
 const dataDir = newDataFolder('marxy-data-');
 // The window is driven, not watched: a window another one covers must not stop drawing frames, or Playwright's clicks wait
 // forever for an element to be stable (seen on a loaded machine: the rail's buttons found, on top, and never clicked).
-const env = {
-  ...process.env,
-  MARXY_DATA_DIR: dataDir,
-  WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port} --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding`,
-};
+const browserArguments = (port) => `--remote-debugging-port=${port} --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding`;
+const env = { ...process.env, MARXY_DATA_DIR: dataDir, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: browserArguments(port) };
 const launch = (file) => spawn(exe, [join(demo, file)], { env, stdio: 'ignore' });
 // The first launch's stdout, where the app prints its `MARK <name> <epoch ms> <detail>` lines (a windowed program's stdout is
 // the pipe it was given, so a piped launch hands them over).
@@ -1885,6 +1884,64 @@ try {
     if (!share || !existsSync(share)) skip('a file on a network path opens', 'this account cannot read its own administrative share');
     else await opens('a network path (the loopback share)', share, 'share');
   });
+  // Nothing in a page's policy stops WebRTC in Chromium: the window's browser arguments do. A second Marxy, on a data folder of its
+  // own and with those undone, is what proves the servers would have heard.
+  await caseOf('WebRTC', async () => {
+    const reach = await listenForReach();
+    const openPort = port + 1;
+    const openData = newDataFolder('marxy-reach-');
+    const open = spawn(exe, [join(demo, 'plans/pg16-upgrade-plan.md')], {
+      env: { ...env, MARXY_DATA_DIR: openData, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `${browserArguments(openPort)} ${REACH_OPENED}` },
+      stdio: 'ignore',
+    });
+    let openBrowser;
+    const taken = () => {
+      const was = { udp: reach.heard.udp, tcp: reach.heard.tcp, names: [...reach.heard.names].sort() };
+      Object.assign(reach.heard, { udp: 0, tcp: 0 });
+      reach.heard.names.clear();
+      return was;
+    };
+    try {
+      const closedFrame = await reachByWebRtc(page, reach.ports, 'closed');
+      const closed = taken();
+      for (let i = 0; i < 60 && !openBrowser; i++) openBrowser = await chromium.connectOverCDP(`http://127.0.0.1:${openPort}`).catch(() => wait(500));
+      if (!openBrowser) throw new Error(`no WebView2 debugging port at ${openPort}`);
+      const openPage = openBrowser.contexts()[0].pages()[0];
+      await openPage.waitForSelector('.marxy-article h1', { timeout: 20000 });
+      const openFrame = await reachByWebRtc(openPage, reach.ports, 'open');
+      const opened = taken();
+      const said = JSON.stringify({ closed, closedFrame, opened, openFrame });
+      check('with the window\'s browser arguments undone, WebRTC in a sealed frame reaches a server over UDP and TCP (so the next line can fail)', openFrame.origin === 'null' && openFrame.gathered > 0 && opened.udp > 0 && opened.tcp > 0, said);
+      check('WebRTC in a sealed frame reaches no server, over UDP or TCP, and gathers no address', closedFrame.origin === 'null' && closedFrame.gathered === 0 && closed.udp === 0 && closed.tcp === 0, said);
+      const named = 'and looks up no name: a server\'s name would carry what the page put in it';
+      if (opened.names.includes('marxy-turn-open')) check(named, closed.names.length === 0, closed.names.join(', '));
+      else skip(named, 'this machine does not hear its own questions on the local network');
+    } finally {
+      reach.close();
+      await openBrowser?.close().catch(() => {});
+      if (open.exitCode === null) execFileSync('taskkill', ['/PID', String(open.pid), '/T', '/F'], { stdio: 'ignore' });
+      await removeDataFolder(openData);
+    }
+  });
+
+  await caseOf('a page that runs its scripts', async () => {
+    const file = real('runs/runs.html');
+    const probe = await runPageProbe(file);
+    const bar = '.marxy-pagerun-bar';
+    try {
+      await ev(probe.listen);
+      await openReal(file);
+      await page.click(`${bar} button:text-is("Run this page")`, { timeout: 20000 });
+      const ran = await page.waitForFunction(probe.said, null, { timeout: 40000 }).then((h) => h.jsonValue());
+      const wrong = await probe.wrong(ran);
+      check('an HTML page runs its scripts after one press, with the files beside it, and nothing of it gets out', wrong.length === 0, wrong.join('; '));
+      check('and it gives the window no command', !(await ev(() => window.__TAURI_INTERNALS__.invoke('is_fullscreen'))));
+      check('Stop puts the sandboxed page back', (await ev(probe.takeBack)) && await page.waitForFunction(() => !document.querySelector('iframe.marxy-pagerun') && !!document.querySelector('iframe.marxy-sandbox'), null, { timeout: 10000 }).then(() => true, () => false));
+    } finally {
+      probe.close();
+    }
+  });
+
   // After every case that reads the page as it was, since it reloads the app: a page at one of Marxy's own schemes, in a frame that keeps its origin. Tauri takes it for
   // the app, and WebView2 runs Tauri's scripts in every frame, so only own_address.rs refuses it. Marxy serves no such page and
   // the app's policy lets no such frame load; the page is made here and the policy lifted, to see the refusal by itself.

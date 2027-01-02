@@ -38,7 +38,10 @@ Run with `pnpm --filter @marxy/desktop <script>` from anywhere in the repository
 | Script | Is |
 | --- | --- |
 | `tauri-check.mjs` | `check:tauri`: launches the release binary with WebView2's debugging port open and checks the real window ([docs/testing.md](../../docs/testing.md#the-real-window)) |
-| `window-check.mjs`, `window-linux.mjs`, `window-mac.mjs` | `check:tauri` off Windows: its ten cases, and what presses the keys and reads the page on each system |
+| `window-check.mjs`, `window-linux.mjs`, `window-mac.mjs` | `check:tauri` off Windows: its eleven cases, and what presses the keys and reads the page on each system |
+| `run-page-probe.mjs` | the HTML page that runs in the real window and tries every way out, for both checks above, and the server that hears what gets through |
+| `web-rtc-reach.mjs` | WebRTC tried from a sealed frame, for `tauri-check.mjs`, and the servers that hear it |
+| `dev.mjs` | `pnpm dev`: `tauri dev` with the web view let through to Vite, which the shipped window's has no way to |
 | `shell-suite-rust.mjs` | the page's half of `cargo test shell_suite`, which starts it: every case of `test/support/shell-promises.ts` over the real commands |
 | `real-window-fixtures.mjs` | the samples `tauri-check.mjs` builds for its save, encoding, Lines and program-card cases: BOM encoders, a minimal PE, a 20 MB log, the process tree's memory |
 | `smoke-cli-open.mjs`, `smoke-verdict.mjs` | the smoke check at the end of `build`, and its pass, skip or fail ruling |

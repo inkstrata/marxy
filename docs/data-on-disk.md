@@ -42,7 +42,7 @@ Paths are relative to the data folder; modules are under `apps/desktop/src/` unl
 | `frame.json` | fold state, the panel shown, rail mode, saved tab sets, place order | `frame/state.ts` | launch |
 | `readings.json` | how each file or part is read: chosen readings, colour tier overrides, encodings, bytes views, code files put in Source (a `pages` list an earlier Marxy wrote is kept and no longer read) (up to 5,000 files) | `render/readings-file.ts` | each open |
 | `kinds.json` | "show as" choices by path | `commands/kind.ts` | each open |
-| `trust.json` | per-file grants for raw HTML and remote image hosts (up to 2,000) | `trust/trust.ts` | after first text |
+| `trust.json` | per-file grants for raw HTML, remote image hosts and an HTML page's own scripts (`run`) (up to 2,000) | `trust/trust.ts` | after first text |
 | `notes.json` | margin notes by path | `notes/store.ts` | first use |
 | `index-<sha1 of root>.json` | titles, headings and paths of a folder, for the Line; an agent's session has the title it gives itself once a row has shown it, and none of its text | `index/service.ts` | when a folder is indexed; removed by the shell when its folder is gone |
 | `versions-<key>.json`, `versions-<key>-NN` | a file's earlier copies and their manifest (20 per file by default, 30 days, 200 MB in all) | `versions/store.ts`, `versions/recorder.ts` | the Versions panel |
@@ -50,6 +50,10 @@ Paths are relative to the data folder; modules are under `apps/desktop/src/` unl
 | `<file>.bad-<ms>` | a state file that did not parse, set aside: the copy is made first, and only when it is made is a fresh file written (if it cannot be made, the file is left as it is and not written this session) | `notes/store.ts`, `palette/history.ts`, `position/persistence.ts`, `reading/part-choices.ts`, through `position/state-file.ts` | never |
 | `window.json` | window position, size and maximised state | Rust `window_state.rs` | before the window shows |
 | `decoded/<hash>.png` | decoded images (RAW previews, TIFF, EXR, HDR, QOI, JPEG XL, TGA), trimmed to 512 MB | Rust `file_scheme.rs` | when such an image is shown |
+
+`marxy-run-starting`, in the web view's own storage and not in a file here, is the path of an HTML page whose scripts are
+starting. It is gone 1.5 s later; left behind by a page that took the window with it, it keeps that page from being run again
+at the next start.
 
 `positions.json` keeps, for each path, a byte offset, a fraction, the mode and the time, and, for a place in the text of a file
 other than its very top, a `mark`: at most 100 characters by which the place is found again in a file that changed while no page
