@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 17:30 PT. Week of 2026-12-25.
+Updated Jan 1, 18:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -45,7 +45,6 @@ none
 - #1223 fix(kinds): a file opens as what its bytes say, and a cut or damaged archive says so
 - #1222 fix(app): a split comes back where it was left, a tab's question goes once answered, and Enter in the Line finds a match through unsaved changes
 - #1224 feat(print): Print… for the page in front, and all of Source and Table view on paper
-- #1218 feat(export): a bundle says what it gives away and which links will not work, and info/exclude is honoured
 
 ## Waiting for you
 - Decisions to tick in the plan: #1230
@@ -54,7 +53,7 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 1h ago
+- main CI: success, 2h ago
 - windows: ok, verify failed, 12h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
 - macos: ok, 47h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -62,6 +61,6 @@ none
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 2h ago
+- last usage reading: 3h ago
 - automation this week: 79% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
