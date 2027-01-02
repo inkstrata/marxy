@@ -56,6 +56,40 @@ fn a_root_the_index_lets_go_of_is_no_longer_read() {
     );
 }
 
+#[test]
+fn letting_go_of_a_root_asks_no_disk() {
+    let t = Tree::new("forgotten-unasked");
+    let set = RwLock::new(OpenedSet::default());
+    open_index_root(&set, &t.s("inside")).unwrap();
+    let lookups = || LOOKUPS.with(std::cell::Cell::get);
+    let before = lookups();
+    // One that is there and was never a root, and the root itself.
+    drop_root(&set, &t.s("outside"));
+    assert!(read_places(&set.read().unwrap()).count() == 1);
+    drop_root(&set, &t.s("inside"));
+    assert!(read_places(&set.read().unwrap()).count() == 0);
+    assert_eq!(lookups(), before, "the disk was asked");
+}
+
+/// The index names a root as it was given or as the disk resolved it, and lets go of it by either.
+#[cfg(unix)]
+#[test]
+fn a_root_reached_by_a_link_is_let_go_of_by_either_name() {
+    let t = Tree::new("forgotten-link");
+    std::os::unix::fs::symlink(t.0.join("inside"), t.0.join("link")).unwrap();
+    for name in ["link", "inside"] {
+        let set = RwLock::new(OpenedSet::default());
+        open_index_root(&set, &t.s("link")).unwrap();
+        assert!(read_file_in(&set, &t.s("inside/a.md")).is_ok());
+        drop_root(&set, &t.s(name));
+        assert_eq!(
+            code(read_file_in(&set, &t.s("inside/a.md"))),
+            "outside",
+            "{name}"
+        );
+    }
+}
+
 /// The end of a file is read under the rule of its head: a file in a place, never one outside, one gone, or a folder.
 #[test]
 fn the_end_of_a_file_is_read_where_its_head_is() {

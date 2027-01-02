@@ -770,7 +770,7 @@ do without it. What you copy goes to the system's clipboard, which other program
 - **Off from the next start,** and only from Settings (or config.toml by hand): it asks once, and Lockdown stays on until Marxy closes. No notice offers to lift it.
 - **Seen.** The word *Lockdown* stands at the right end of the tab row while it is on, or at the foot of the window where the row is not shown. A press on it opens Settings.
 - **When in doubt, on.** Marxy starts with it on if config.toml is there and cannot be read, or says anything but `true` or `false` for `lockdown`. The line has to stand above the first `[table]` of the file.
-- **What it is not.** It is Marxy choosing not to reach out, not a sandbox around it: a flaw in one of its readers that let a file run code would run it with your rights.
+- **What it is not.** It is Marxy choosing not to reach out, not a sandbox around it: a flaw in one of its readers that let a file run code would run it with your rights. A link or junction on your own disk that leads to a server is followed. On Linux, whether a sound or film file can make the system's player fetch another address has not been tried.
 
 ### Optional features
 

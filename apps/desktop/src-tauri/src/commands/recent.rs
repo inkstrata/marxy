@@ -1,15 +1,15 @@
 //! Windows' Recent list: Explorer's, and the Recent category of the taskbar jump list, which is built from it.
 
 use std::path::{Path, PathBuf};
+use std::sync::RwLock;
 
-/// The canonical path to record for `path`, or None when it must not be: not an absolute path to a regular file (an
+use crate::scope::{self, Need, OpenedSet};
+
+/// The canonical path to record for `path`, or None when it must not be: not one `set` holds for reading, which is judged
+/// before the disk is asked (a path outside may be on a server nobody opened anything from), not a regular file (an
 /// archive's entry is a virtual path and names none), or inside one of `excluded` (the app's own folders, temp).
-pub fn recordable(path: &str, excluded: &[PathBuf]) -> Option<PathBuf> {
-    let path = Path::new(path);
-    if !path.is_absolute() {
-        return None;
-    }
-    let canonical = dunce::canonicalize(path).ok()?;
+pub fn recordable(set: &RwLock<OpenedSet>, path: &str, excluded: &[PathBuf]) -> Option<PathBuf> {
+    let canonical = scope::check(set, path, Need::Read).ok()?;
     if !canonical.is_file() {
         return None;
     }
@@ -60,8 +60,7 @@ pub fn set_app_user_model_id(identifier: &str) {
 #[tauri::command]
 pub async fn note_recent(app: tauri::AppHandle, path: String) -> Result<(), String> {
     crate::commands::fs::off_main(move || {
-        let in_scope = crate::scope::admit(&path, crate::scope::Need::Read).is_ok();
-        if let Some(file) = recordable(&path, &excluded_folders(&app)).filter(|_| in_scope) {
+        if let Some(file) = recordable(scope::opened(), &path, &excluded_folders(&app)) {
             add_to_recent(&file);
         }
     })
@@ -70,8 +69,10 @@ pub async fn note_recent(app: tauri::AppHandle, path: String) -> Result<(), Stri
 
 #[cfg(test)]
 mod tests {
-    use super::recordable;
+    use crate::scope::{open_root, OpenedSet};
     use std::fs;
+    use std::path::PathBuf;
+    use std::sync::RwLock;
 
     #[test]
     fn a_file_outside_the_excluded_folders_is_recorded_and_the_rest_are_not() {
@@ -87,6 +88,9 @@ mod tests {
         fs::write(&note, "# a").unwrap();
         fs::write(&kept, "# a").unwrap();
         let excluded = vec![data.clone()];
+        let set = RwLock::new(OpenedSet::default());
+        open_root(&set, root.to_str().unwrap()).unwrap();
+        let recordable = |path: &str, excluded: &[PathBuf]| super::recordable(&set, path, excluded);
 
         assert!(recordable(note.to_str().unwrap(), &excluded).is_some());
         assert!(
@@ -111,6 +115,26 @@ mod tests {
             recordable(note.to_str().unwrap(), &[docs]).is_none(),
             "a folder listed as excluded"
         );
+        fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn a_path_nobody_opened_is_not_looked_up() {
+        let root = dunce::canonicalize(std::env::temp_dir())
+            .unwrap()
+            .join(format!("marxy-recent-outside-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let note = root.join("a.md");
+        fs::write(&note, "# a").unwrap();
+        let set = RwLock::new(OpenedSet::default());
+        let lookups = || crate::scope::LOOKUPS.with(std::cell::Cell::get);
+        let before = lookups();
+        assert!(super::recordable(&set, note.to_str().unwrap(), &[]).is_none());
+        assert_eq!(lookups(), before, "the disk was asked");
+        open_root(&set, root.to_str().unwrap()).unwrap();
+        let before = lookups();
+        assert!(super::recordable(&set, note.to_str().unwrap(), &[]).is_some());
+        assert!(lookups() > before, "the count sees a path that is held");
         fs::remove_dir_all(&root).unwrap();
     }
 }
