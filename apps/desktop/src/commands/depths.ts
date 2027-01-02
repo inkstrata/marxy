@@ -94,6 +94,7 @@ export function depthCommands(): readonly Command[] {
       title: 'Fold the section, or unfold it',
       key: 'z',
       group: 'selection',
+      readsParse: true,
       when: hasPart,
       async run(ctx) {
         const handle = appHandle();
@@ -131,6 +132,7 @@ export function depthCommands(): readonly Command[] {
       title: 'Fold every section to the second level, or open them all',
       key: 'Shift+Z',
       group: 'view',
+      readsParse: true,
       when: ready,
       async run() {
         const target = focusedTarget();

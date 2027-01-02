@@ -202,7 +202,8 @@ export function firstApplicable(ids: readonly string[], ctx: AppContext, registe
 export function verbKindIn(ctx: AppContext): VerbKind | null {
   if (ctx.selection.kind === 'none') return null;
   if (ctx.selection.kind === 'text') return 'text';
-  const doc = ctx.operationInputs?.()[0]?.document ?? ctx.operationInput()?.document;
+  const from = ctx.asked ?? ctx;
+  const doc = from.operationInputs?.()[0]?.document ?? from.operationInput()?.document;
   if (!doc) return null;
   return verbKindOf(ctx.selection, doc);
 }

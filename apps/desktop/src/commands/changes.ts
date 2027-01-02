@@ -134,6 +134,7 @@ function movePartCommand(dir: -1 | 1): Command {
     key: up ? 'Alt+ArrowUp' : 'Alt+ArrowDown',
     repeats: true,
     group: 'selection',
+    readsParse: true,
     // A chord, so the verbs setting is asked here: off, Alt+arrows still only select (selection-nav.ts).
     when: (ctx) => verbsOn() && hasPart(ctx) && changeable(ctx) && moveFromHere(),
     async run(ctx) {
@@ -156,6 +157,7 @@ function levelCommand(deeper: boolean): Command {
     key: deeper ? 'Shift+>' : 'Shift+<',
     keys: [deeper ? '>' : '<'],
     group: 'selection',
+    readsParse: true,
     when: (ctx) => ready() && changeable(ctx) && headingOf(ctx.selection) !== null,
     async run(ctx) {
       const heading = headingOf(ctx.selection);
@@ -228,6 +230,7 @@ export function changesCommands(): readonly Command[] {
       title: 'Remove the part',
       key: 'd',
       group: 'selection',
+      readsParse: true,
       when: (ctx) => hasPart(ctx) && changeable(ctx),
       async run(ctx) {
         const sel = ctx.selection;
