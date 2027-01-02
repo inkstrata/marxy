@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 2, 04:30 PT. Week of 2026-12-25.
+Updated Jan 2, 05:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270102-0829: 1 opened (draft), 1 repaired, stopped: queue piece needs a decision (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-02-night.md))
@@ -10,7 +10,12 @@ Updated Jan 2, 04:30 PT. Week of 2026-12-25.
 - cloud: cloud-20261224-2355: 75 opened, 75 merged by the gate, stopped: the owner's time was up (8d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-cloud.md))
 
 ## Asks
-none
+- #1237 Unfold the lines a report cites, in place: not started
+- #1238 Answer a report's questions where it asks them: held (label hold)
+- #1239 Show the files an agent's session touched: held (label hold)
+- #1240 Mark the names in a report whose files changed since: held (label hold)
+- #1241 Read a second review against the first, by finding: held (label hold)
+- #1242 Drag back through a page's earlier copies: held (label hold)
 
 ## Next up
 - 1 Carry-over, #1144: a path, a `path:line` or a file's name in a page l... (M): merged #1144
@@ -48,7 +53,7 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 4h ago
+- main CI: success, 5h ago
 - windows: ok, verify failed, 23h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
 - macos: ok, 2d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -56,6 +61,6 @@ none
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 13h ago
+- last usage reading: 14h ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5, ideas 52 4 * * * (PT)
