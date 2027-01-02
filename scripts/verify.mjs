@@ -30,17 +30,21 @@ const tryOne = async (label, file, extra) => {
   await wait(2000);
   return !!answer;
 };
-const ok = await tryOne('as it ships', closed, '');
-await tryOne('as it ships, again', closed, '');
-await tryOne('with the occlusion arguments', closed, '--disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding');
-await tryOne('--remote-allow-origins', closed, '--remote-allow-origins=*');
-if (!ok) {
-  const conf = JSON.parse(readFileSync(`${d}/src-tauri/tauri.windows.conf.json`, 'utf8'));
-  delete conf.app.windows[0].additionalBrowserArgs;
-  writeFileSync(`${d}/src-tauri/tauri.windows.conf.json`, JSON.stringify(conf, null, 2));
-  if (sh('pnpm exec tauri build --no-bundle -- --locked', d)) process.exit(1);
-  await tryOne('without the browser arguments', exe, '');
+const port = '--remote-debugging-port=9333 --disable-features=CalculateNativeWinOcclusion --disable-backgrounding-occluded-windows --disable-renderer-backgrounding';
+for (const hive of ['HKLM', 'HKCU']) {
+  const key = `${hive}:\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments`;
+  console.log(ps(`New-Item -Path '${key}' -Force | Out-Null; Set-ItemProperty -Path '${key}' -Name 'marxy.exe' -Value '${port}'; Set-ItemProperty -Path '${key}' -Name '*' -Value '${port}'; Get-ItemProperty '${key}' | Out-String`));
 }
-copyFileSync(closed, exe);
+let ok = await tryOne('by policy', exe, '');
+if (!ok) {
+  const file = `${d}/src-tauri/tauri.windows.conf.json`;
+  const conf = JSON.parse(readFileSync(file, 'utf8'));
+  conf.app.windows[0].additionalBrowserArgs += ` ${port}`;
+  writeFileSync(file, JSON.stringify(conf, null, 2));
+  if (sh('pnpm exec tauri build --no-bundle -- --locked', d)) process.exit(1);
+  ok = await tryOne('the port in the build', exe, '');
+}
 sh('node scripts/tauri-check.mjs > tauri.txt 2>&1', d);
-console.log(readFileSync(`${d}/tauri.txt`, 'utf8').split('\n').filter((l) => !l.startsWith('PASS') || /page|WebRTC|Stop|command/.test(l)).join('\n'));
+const said = readFileSync(`${d}/tauri.txt`, 'utf8').split('\n');
+console.log(`PASS lines: ${said.filter((l) => l.startsWith('PASS')).length}`);
+console.log(said.filter((l) => !l.startsWith('PASS') || /HTML page|WebRTC|Stop|command|sealed/.test(l)).join('\n').slice(0, 20000));
