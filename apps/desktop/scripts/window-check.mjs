@@ -225,9 +225,9 @@ export const CASES = [
         await m.hand(file);
         // The page of the case before has a line of its own, with the same button.
         need(await until(() => m.ev(() => document.title), (t) => t.startsWith('runs.html')).then((t) => t.startsWith('runs.html')), 'runs.html never came to the front');
-        const bar = () => m.ev(() => document.querySelector('.marxy-run-bar')?.textContent ?? '');
+        const bar = () => m.ev(() => document.querySelector('.marxy-pagerun-bar')?.textContent ?? '');
         const press = (words) => m.ev((w) => {
-          const button = [...document.querySelectorAll('.marxy-run-bar button')].find((b) => b.textContent === w);
+          const button = [...document.querySelectorAll('.marxy-pagerun-bar button')].find((b) => b.textContent === w);
           button?.click();
           return !!button;
         }, words);
@@ -246,7 +246,7 @@ export const CASES = [
         const kept = await until(() => m.kept('trust.json'), (t) => t.includes('runs.html'));
         need(kept.includes('runs.html'), `trust.json holds ${quote(kept)}`);
         need(await m.ev(probe.takeBack), 'there is no Stop');
-        need(await until(() => m.ev(() => !document.querySelector('iframe.marxy-run') && !!document.querySelector('iframe.marxy-sandbox'))), 'Stop left it running');
+        need(await until(() => m.ev(() => !document.querySelector('iframe.marxy-pagerun') && !!document.querySelector('iframe.marxy-sandbox'))), 'Stop left it running');
       } finally {
         probe.close();
       }

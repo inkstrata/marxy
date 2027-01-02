@@ -1927,7 +1927,7 @@ try {
   await caseOf('a page that runs its scripts', async () => {
     const file = real('runs/runs.html');
     const probe = await runPageProbe(file);
-    const bar = '.marxy-run-bar';
+    const bar = '.marxy-pagerun-bar';
     try {
       await ev(probe.listen);
       await openReal(file);
@@ -1936,7 +1936,7 @@ try {
       const wrong = await probe.wrong(ran);
       check('an HTML page runs its scripts after one press, with the files beside it, and nothing of it gets out', wrong.length === 0, wrong.join('; '));
       check('and it gives the window no command', !(await ev(() => window.__TAURI_INTERNALS__.invoke('is_fullscreen'))));
-      check('Stop puts the sandboxed page back', (await ev(probe.takeBack)) && await page.waitForFunction(() => !document.querySelector('iframe.marxy-run') && !!document.querySelector('iframe.marxy-sandbox'), null, { timeout: 10000 }).then(() => true, () => false));
+      check('Stop puts the sandboxed page back', (await ev(probe.takeBack)) && await page.waitForFunction(() => !document.querySelector('iframe.marxy-pagerun') && !!document.querySelector('iframe.marxy-sandbox'), null, { timeout: 10000 }).then(() => true, () => false));
     } finally {
       probe.close();
     }

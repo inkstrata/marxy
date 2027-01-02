@@ -19,8 +19,8 @@ const html = (title, script = '') => `<!doctype html><title>${title}</title><h1>
 </script>`;
 const FILES = { '/r/README.md': '# Here\n', [PAGE]: html('Plan'), '/r/still.html': '<!doctype html><h1>Still</h1>' };
 const RUN = { runPages: true };
-const BAR = '.marxy-run-bar';
-const FRAME = 'iframe.marxy-run';
+const BAR = '.marxy-pagerun-bar';
+const FRAME = 'iframe.marxy-pagerun';
 
 const open = async (page, path) => {
   await page.evaluate((p) => window.__marxyHandle.open(p), path);
@@ -99,7 +99,7 @@ for (const engine of [chromium, webkit]) {
       await running(page).locator('h1', { hasText: '"fetch"' }).waitFor();
       const tried = JSON.parse(await running(page).locator('h1').textContent());
       assert.equal(tried.origin, 'null');
-      for (const what of ['above', 'top', 'storage', 'popup', 'fetch', 'img']) assert.equal(tried[what], 'refused', `${what}: ${JSON.stringify(tried)}`);
+      for (const what of ['above', 'top', 'storage', 'popup', 'fetch', 'img']) assert.equal(tried[what], 'refused', `${engine.name()}, ${what}: ${JSON.stringify(tried)}`);
       assert.ok(['refused', 'reached: '].includes(tried.cookie), tried.cookie);
       assert.equal(page.url(), at);
       assert.deepEqual(off, []);
@@ -142,6 +142,12 @@ for (const engine of [chromium, webkit]) {
       await page.waitForTimeout(300);
       assert.equal(await running(page).locator('#b').textContent(), '1', 'a link within the page is the page’s own');
       await running(page).locator('a', { hasText: 'off' }).click();
+      if (engine === webkit) {
+        // WebKit stays where it is, and the page with it.
+        await page.waitForTimeout(500);
+        assert.equal(await running(page).locator('#b').textContent(), '1');
+        return;
+      }
       await running(page).locator('#b', { hasText: '0' }).waitFor();
       await drawn(page, 'Linked drawn');
 

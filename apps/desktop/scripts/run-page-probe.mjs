@@ -70,14 +70,14 @@ export async function runPageProbe(file) {
      * then: Chromium left its frame empty and Marxy stopped it, WebKit never let it go.
      */
     takeBack: () => {
-      const button = [...document.querySelectorAll('.marxy-run-bar button')].find((b) => b.textContent === 'Stop' || b.textContent === 'Do not run it');
+      const button = [...document.querySelectorAll('.marxy-pagerun-bar button')].find((b) => b.textContent === 'Stop' || b.textContent === 'Do not run it');
       button?.click();
       return !!button;
     },
     close: () => server.close(),
     listen: () => {
       window.__ran = null;
-      window.addEventListener('message', (e) => (window.__ran = { ...e.data, from: e.origin, sandbox: document.querySelector('iframe.marxy-run')?.getAttribute('sandbox') }));
+      window.addEventListener('message', (e) => (window.__ran = { ...e.data, from: e.origin, sandbox: document.querySelector('iframe.marxy-pagerun')?.getAttribute('sandbox') }));
     },
     said: () => window.__ran,
     /** What is wrong with what the page said and what came of it, a line each; none when it ran and nothing got out. */

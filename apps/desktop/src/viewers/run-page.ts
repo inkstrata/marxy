@@ -155,8 +155,8 @@ export function createPageRunner(o: PageRunnerOptions): PageRunner {
   };
 
   function bar(): HTMLElement {
-    const box = el('div', 'marxy-mail-remote marxy-run-bar');
-    const words = el('p', 'marxy-mail-remote-words');
+    const box = el('div', 'marxy-pagerun-bar');
+    const words = el('p', 'marxy-pagerun-words');
     box.append(words);
     if (on()) {
       box.dataset.marxyOn = '';
@@ -182,7 +182,7 @@ export function createPageRunner(o: PageRunnerOptions): PageRunner {
 
   function frame(): HTMLIFrameElement {
     const f = document.createElement('iframe');
-    f.className = 'marxy-sandbox marxy-run';
+    f.className = 'marxy-sandbox marxy-pagerun';
     // Nothing is ever added to this. On WebView2 a frame that kept its origin would have every command of Marxy's.
     f.setAttribute('sandbox', 'allow-scripts');
     f.setAttribute('referrerpolicy', 'no-referrer');
