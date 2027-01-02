@@ -19,6 +19,7 @@ function moveCommand(direction: 'up' | 'down'): Command {
     id: `outline.move-section-${direction}`,
     title: direction === 'up' ? 'Move section up' : 'Move section down',
     group: 'selection',
+    readsParse: true,
     when(ctx) {
       const start = targetOf(ctx);
       return start !== null && ctx.document !== null && canMoveSection(ctx.document, start, direction);

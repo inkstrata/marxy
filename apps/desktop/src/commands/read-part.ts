@@ -18,7 +18,9 @@ export function selectedPart(ctx: AppContext): Selected | null {
   const snap = ctx.document?.snapshot();
   if (!snap) return null;
   const { start, end } = sel.node.src;
-  const now = partsNow(snap.path, snap.ast, snap.buffer.bytes).find((p) => p.part.start === start && p.part.end === end);
+  // The document the selection is a node of: a page's first part, while the whole parse is on its way.
+  const ast = ctx.operationInput()?.document ?? snap.ast;
+  const now = partsNow(snap.path, ast, snap.buffer.bytes).find((p) => p.part.start === start && p.part.end === end);
   return now ? { now, path: snap.path, bytes: snap.buffer.bytes } : null;
 }
 
@@ -52,6 +54,7 @@ export function readPartCommands(): readonly Command[] {
       id: 'view.read-part',
       title: 'Read this part another way',
       group: 'selection',
+      readsParse: true,
       when: (ctx) => (selectedPart(ctx)?.now.part.ways.length ?? 0) > 1,
       detail: (ctx) => {
         const selected = selectedPart(ctx);

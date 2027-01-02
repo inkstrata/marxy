@@ -171,7 +171,7 @@ export async function startApp(
     mountThrough: (byteOffset) => view.mountThrough(byteOffset),
     landOn: (byte) => view.landOn(byte),
     coming: (byte) => view.coming(byte),
-    part: () => view.document()?.ast ?? null,
+    part: () => view.document(),
     names,
   });
   selection = renderedSelection;
