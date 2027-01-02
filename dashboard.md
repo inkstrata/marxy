@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 19:30 PT. Week of 2026-12-25.
+Updated Jan 1, 20:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -28,6 +28,7 @@ none
 
 ## Changelog
 **2027-01-01**
+- #1235 perf(selection): a big page's first part answers a click, the verbs and a link to a heading
 - #1232 feat(auto): new ideas come to the owner as demos to approve or deny
 - #1234 docs(decisions): Marxy may say what changed
 - #1231 fix(shell): Lockdown looks up no server the reader has not opened from
@@ -48,7 +49,7 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 1h ago
+- main CI: in_progress, 9m ago
 - windows: ok, verify failed, 14h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
 - macos: ok, 2d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -56,6 +57,6 @@ none
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 4h ago
-- automation this week: 79% of the weekly limit
+- last usage reading: 5h ago
+- automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5, ideas 52 4 * * * (PT)
