@@ -47,9 +47,9 @@ app still looks for a call itself in 88 places (Q12).
 | macOS | a check on 30 December at `8e7b307c`: the installer built and not installed, launch skipped (no frames); `ci`'s Mac job runs only by hand since 24 December (#1113) | 27 November |
 | Linux | `ci` on every push; the window check runs there since #1181 | never |
 
-`browser-nightly` on GitHub was red on every night from 25 December to 1 January; the last four runs had seven to ten red
-files each. #1150 mends two of them (`lifetimes`, `gate-entry`) and landed after the run of 1 January; `index-service`,
-`markdown-lines`, `pane-set` and `single-instance` were red in all four and have no row that names them.
+`browser-nightly` on GitHub was red on every night from 25 December to 1 January; the last four runs had seven to ten
+red files each. #1150 mends two of them (`lifetimes`, `gate-entry`) and landed after the run of 1 January;
+`index-service`, `markdown-lines`, `pane-set` and `single-instance` were red in all four and have no row about this.
 
 ## Known to be broken
 
@@ -61,9 +61,9 @@ files each. #1150 mends two of them (`lifetimes`, `gate-entry`) and landed after
 ## The automation
 
 Runs, budget, merge gate and owner's override: `scripts/auto/README.md`. In the week of 25 December the scheduled runs
-landed three pull requests; nine of eleven found nothing they could start. The owner's sessions of 1 January landed
-six more. The gate and the builds run on one PC, and nothing merges while it is off. Open and held for the owner: the
-file-verbs design #1067.
+landed three pull requests; ten of thirteen opened nothing. The owner's sessions of 1 January landed six more. The
+gate and the builds run on one PC, and nothing merges while it is off. Open and held for the owner: the file-verbs
+design #1067.
 
 ## Only on one disk
 
