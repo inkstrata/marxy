@@ -84,8 +84,8 @@ async function renderedInput(ctx: AppContext): Promise<CopyAsInput | null | unde
   const runtime = handle?.selection.runtime() ?? null;
   if (!handle || !runtime) return null;
   const held = handle.selection.state().selection;
-  // Its parse still on its way: copied once that is in, unless the reader has left the page.
-  if ((await handle.selection.whole()) === false) return undefined;
+  // Its parse still on its way: copied once that is in, unless the reader has left the page or it has changed.
+  if ((await handle.selection.whole()?.()) === false) return undefined;
   // A drag is recorded again with its bytes then; anything else is what was selected when the copy was asked for.
   const now = handle.selection.state().selection;
   const sel = held.kind === 'text' && now.kind === 'text' ? now : handle.selection.settled(held);

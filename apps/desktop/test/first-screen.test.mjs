@@ -339,6 +339,26 @@ test('before the rest is in: a change that waits is let go when the document cha
   });
 });
 
+test('before the rest is in: of two changes that wait, the second never acts on what the first has changed', async () => {
+  const one = '## One\n\nWords one.\n\n';
+  const two = '## Two\n\nWords two.\n\n';
+  const big = BIG.replace('# Big\n\n', `# Big\n\n${one}${two}## Three\n\n`);
+  for (const [keys, want] of [[['d', 'Shift+>'], big.replace(one, '')], [['Alt+ArrowDown', 'Alt+ArrowDown'], big.replace(one + two, two + one)]]) {
+    await withApp({ files: { ...FILES, '/r/big.md': big }, open: ['/r/home.md'] }, async (page, app) => {
+      await openHeld(page);
+      await page.evaluate(() => [...document.querySelectorAll('#doc h2')].find((h) => h.textContent === 'One').click());
+      await until(page, () => document.querySelector('#doc .marxy-selected')?.textContent === 'One');
+      for (const key of keys) await page.keyboard.press(key);
+      await letRest(page);
+      const bytes = () => page.evaluate(() => new TextDecoder().decode(window.__marxyHandle.document().snapshot().buffer.bytes));
+      await until(page, () => document.body.textContent.includes('Not done: the document changed'));
+      await app.contentComplete();
+      await app.frames(10);
+      assert.ok((await bytes()) === want, `${keys}: the first is made, and nothing else`);
+    });
+  }
+});
+
 test('before the rest is in: the link followed last is where the page stays', async () => {
   const big = BIG.replace('# Big\n\n', '# Big\n\n[far](#the-far-heading), [near](#the-next-one)\n\n');
   await withApp({ files: { ...FILES, '/r/big.md': big }, open: ['/r/home.md'] }, async (page, app) => {

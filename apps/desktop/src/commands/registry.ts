@@ -31,10 +31,11 @@ export interface AppContext {
    */
   readonly asked?: AppContext;
   /**
-   * With `asked`: this context once the whole parse is in, its selection as that parse has it; null when the reader has left
-   * the page meanwhile, or its bytes have changed. What a command that reads the parse is run with.
+   * With `asked`: runs a command that reads the parse once the whole is in, with this context and its selection as that parse
+   * has it, after those asked for before it; not at all when the page is gone or has changed meanwhile (`whole` in
+   * `selection/view.ts`).
    */
-  readonly rest?: Promise<AppContext | null>;
+  readonly rest?: (run: (ctx: AppContext) => unknown) => Promise<unknown>;
   /** The page the selection was made on and the bytes it was rendered from: a drag's copies read it. */
   renderedPage?(): { readonly article: HTMLElement; readonly buffer: Buffer; readonly version: number } | null;
   closePalette(): void;
@@ -112,8 +113,8 @@ export function offeredWhere(command: Command): Command {
     when: (ctx) => command.when(ctx.asked ?? ctx),
     ...(detail === undefined ? {} : { detail: (ctx: AppContext) => detail(ctx.asked ?? ctx) }),
     run: async (ctx) => {
-      const now = command.readsParse && ctx.rest !== undefined ? await ctx.rest : ctx;
-      if (now !== null) await command.run(now);
+      if (command.readsParse && ctx.rest !== undefined) await ctx.rest((whole) => command.run(whole));
+      else await command.run(ctx);
     },
   };
   if (cmd.needs === undefined) return cmd;

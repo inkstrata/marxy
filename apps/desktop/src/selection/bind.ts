@@ -100,7 +100,7 @@ export function buildAppContext(handle: AppHandle | null = appHandle()): AppCont
   const part = () => handle?.selection.drawn()?.ast;
   return {
     ...ctx,
-    rest: rest.then((here) => (here ? { ...ctx, selection: whole() } : null)),
+    rest: (run) => rest(() => run({ ...ctx, selection: whole() })),
     asked: {
       ...ctx,
       operationInput: () => { const ast = part(); return ast ? operationInputFor(selection, ast, runtime.buffer) : null; },

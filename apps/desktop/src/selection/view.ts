@@ -185,9 +185,11 @@ export interface RenderedSelection {
   drawn(): PageTree | null;
   /**
    * What an operation on the selection waits for while the page's parse is coming, so that it is not made on this thread;
-   * null when it is here. Resolves false when the reader has left the page meanwhile, or its bytes have changed.
+   * null when it is here. Given the operation, it runs it once the parse is in and every one asked for before it in the pane
+   * is over, and resolves true; or lets it go and resolves false, when the reader has left the page meanwhile, or its bytes
+   * are no longer those it was asked of (one before it may have changed them), which it says.
    */
-  whole(): Promise<boolean> | null;
+  whole(): ((act?: () => unknown) => Promise<boolean>) | null;
   /** The open document as the selection resolves against it; null when nothing is open. */
   runtime(): SelectionRuntime | null;
   clear(): void;
@@ -309,6 +311,8 @@ interface PaneRecord {
    * made in order once it is here.
    */
   later: ((stands: boolean) => void)[];
+  /** Settles when every operation asked for while the parse was coming (`whole`) is over. */
+  asked: Promise<unknown>;
   /** Lands on a fragment of this pane's page (`landing.ts`). */
   readonly land: (fragment: string) => void;
   /** Takes this article's listeners off. */
@@ -1022,6 +1026,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       shownPath: null,
       shownVersion: null,
       later: [],
+      asked: Promise.resolve(),
       land: landingOn(target, () => scrollerOf(record)),
       unlisten: () => {},
     };
@@ -1248,7 +1253,21 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       const record = active;
       const store = opts.store();
       const bytes = bytesNow();
-      return coming()?.then(() => active === record && opts.store() === store && bytesNow() === bytes) ?? null;
+      const here = coming();
+      if (here === null) return null;
+      return (act) => {
+        const turn = Promise.all([here, record.asked]).then(async () => {
+          if (active !== record || opts.store() !== store) return false;
+          if (bytesNow() !== bytes) {
+            notify({ kind: 'refused', text: 'Not done: the document changed while this waited for the rest of the page.', transient: true });
+            return false;
+          }
+          await act?.();
+          return true;
+        });
+        record.asked = turn.catch(() => undefined);
+        return turn;
+      };
     },
     runtime,
     selectAt: (target, how) => selectAt(target, how),
