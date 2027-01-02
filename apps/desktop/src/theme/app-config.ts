@@ -13,7 +13,7 @@ import type { AppHandle } from '../app-types.ts';
 import type { RenderedView } from '../view/rendered-view.ts';
 import { applySyntaxConfig } from './lang-colour.ts';
 import { applyWeightOffset, platformOf } from './offset.ts';
-import { applyColumn, applyReaderConfig, peekConfigRead, readReaderConfig, takeConfigNotices, takeConfigRead } from './reader-config.ts';
+import { applyColumn, applyReaderConfig, peekConfigRead, readReaderConfig, saysLockdown, takeConfigNotices, takeConfigRead } from './reader-config.ts';
 import { adoptThemeDirectory, maybeThemeDocumentNotice } from './theme-document.ts';
 import { DEFAULT_THEME, themeMeant } from './bundled-themes.ts';
 import { applyBundledTheme, currentThemeName, inferHomeFromConfig, resolveThemeChoice, startUserTheme, type ThemeChoice, type UserThemeContext } from './user-theme.ts';
@@ -157,7 +157,7 @@ export function createAppConfig(shell: AppShell, views: () => readonly RenderedV
   }
 
   async function startNamedTheme(): Promise<void> {
-    for (const text of takeConfigNotices()) notify({ kind: 'refused', text });
+    for (const text of takeConfigNotices()) notify({ kind: 'refused', text: shell.lockdown.why === 'unreadable' ? saysLockdown(text) : text });
     reportConfigWarnings(held);
     // No config.toml to read (or no answer) names nothing: the default theme.
     await startTheme(await themeChoice());

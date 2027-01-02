@@ -141,7 +141,7 @@ test('an Outline row, a panel\'s head, its empty body and its foot', async () =>
 });
 
 test('Places\' head: what its + adds, its order and grouping in place, then the section\'s rows', async () => {
-  await withFrame({ files: FILES, open: [NOTES] }, async (page) => {
+  await withFrame({ files: FILES, open: [NOTES], can: { pick: true } }, async (page) => {
     await page.waitForSelector(CSV);
     const head = await rightClick(page, '.marxy-drawer .marxy-l-head b');
     assert.equal(head.head, 'Places');

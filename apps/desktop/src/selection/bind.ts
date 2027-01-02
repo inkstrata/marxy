@@ -50,9 +50,10 @@ const nowhere = (): Promise<never> => Promise.reject(new Error('there is no shel
 const NO_SHELL: AppContext['shell'] = {
   can: {
     files: 'granted', ownFolder: false, watch: false, pick: false, openLinks: false, openFiles: false, reveal: false,
-    runPrograms: false, readHistory: false, fetchImages: false, menuBar: false,
+    runPrograms: false, readHistory: false, fetchImages: false, drawHtml: false, runPages: false, menuBar: false,
   },
   clipboardWrite: async () => {},
+  clipboardWriteItem: async () => {},
   readFile: nowhere,
   configPaths: nowhere,
 };
@@ -72,7 +73,7 @@ export function buildAppContext(handle: AppHandle | null = appHandle()): AppCont
   const selection: AppContext['selection'] =
     runtime && handle && !hidden ? handle.selection.state().selection : { kind: 'none' };
   const whole = (): AppContext['selection'] => handle?.selection.settled?.(selection) ?? selection;
-  return {
+  const ctx: AppContext = {
     // AppShell narrows the real shell; clipboardWrite is on every real one.
     shell: runtime?.shell ?? (handle?.shell as AppContext['shell'] | undefined) ?? NO_SHELL,
     selection,
@@ -91,6 +92,19 @@ export function buildAppContext(handle: AppHandle | null = appHandle()): AppCont
     closePalette: () => paletteCloser(),
     showNotice(text, opts) {
       notify({ kind: opts?.kind ?? 'info', text, transient: opts?.transient, fades: opts?.fades });
+    },
+  };
+  const rest = runtime ? (handle?.selection.whole?.() ?? null) : null;
+  if (!runtime || rest === null) return ctx;
+  // The page shows its first part: what may run is asked of that part's parse, and what runs waits for the whole.
+  const part = () => handle?.selection.drawn()?.ast;
+  return {
+    ...ctx,
+    rest: (run) => rest(() => run({ ...ctx, selection: whole() })),
+    asked: {
+      ...ctx,
+      operationInput: () => { const ast = part(); return ast ? operationInputFor(selection, ast, runtime.buffer) : null; },
+      operationInputs: () => { const ast = part(); return ast ? operationInputsFor(selection, ast, runtime.buffer) : []; },
     },
   };
 }
@@ -373,7 +387,7 @@ export function uninstallCommandKeys(handle: AppHandle): void {
 }
 
 /** A command that rejects is said, never an unhandled rejection that leaves the key doing nothing. */
-function runCommand(cmd: Command, ctx: AppContext): void {
+export function runCommand(cmd: Command, ctx: AppContext): void {
   void Promise.resolve(cmd.run(ctx)).catch((e: unknown) => {
     console.warn(`marxy: ${cmd.title} did not run: ${String(e)}`);
     notify({ kind: 'error', text: `${cmd.title} did not run: ${e instanceof Error ? e.message : String(e)}` });

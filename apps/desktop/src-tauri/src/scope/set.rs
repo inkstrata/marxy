@@ -141,6 +141,12 @@ pub enum Refusal {
     Io(String),
 }
 
+#[cfg(test)]
+thread_local! {
+    /// Paths the disk was asked about by `canonical`, for a test that one was refused before it was looked up.
+    pub(crate) static LOOKUPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// The canonical form of an absolute path, refusing `..` before the file system is asked: the page names files by
 /// their normalised absolute path, so a `..` is never the reader's.
 pub fn canonical(raw: &Path) -> Result<PathBuf, Refusal> {
@@ -150,6 +156,8 @@ pub fn canonical(raw: &Path) -> Result<PathBuf, Refusal> {
     {
         return Err(Refusal::Outside);
     }
+    #[cfg(test)]
+    LOOKUPS.with(|c| c.set(c.get() + 1));
     dunce::canonicalize(raw).map_err(|e| match e.kind() {
         io::ErrorKind::NotFound => Refusal::NotFound,
         _ => Refusal::Io(e.to_string()),

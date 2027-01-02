@@ -47,6 +47,20 @@ test('an edit by another program is taken and applied once; a look that finds wh
   r.config.stop();
 });
 
+test('a line an editor adds that asks for Lockdown turns it on as the file is taken, and one taken away turns nothing off', async () => {
+  const r = rig('size = 20\n');
+  let asked = 0;
+  const lockdown: { why: 'set' | null } = { why: null };
+  Object.assign(r.shell, { lockdown, lockDown: async () => void ((asked += 1), (lockdown.why = 'set')) });
+  r.set('size = 20\nlockdown = true\n');
+  await r.config.look();
+  assert.deepEqual([asked, lockdown.why], [1, 'set']);
+  r.set('size = 20\n');
+  await r.config.look();
+  assert.deepEqual([asked, lockdown.why], [1, 'set']);
+  r.config.stop();
+});
+
 test('Marxy\'s own write is told as its own, and the look the watch asks for after it finds nothing new', async () => {
   const r = rig('size = 20\n');
   await writeReaderKey(r.shell as never, 'size', '24');

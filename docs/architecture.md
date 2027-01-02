@@ -94,10 +94,16 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
    rendered in slices as ever, and `view/first-screen.ts` joins it to the page: a block equal to the one there leaves it in
    place, one that differs (a reference defined below the cut) takes its place, and the rest go behind. So the finished
    page is the whole render's, node for node, and where it cannot be made in pieces the page is set whole. Until then
-   `RenderedView.coming` says what is not here yet: a cursor key, a click on a block, a link to a heading and a landing
-   further down wait for it and are made in order when it comes, the panels say Reading, find counts so far, a copy of the
-   whole page is refused in words, export and the file watch start after it. A file with a place to land on past its
-   middle, and one with no safe cut, is shown whole.
+   `RenderedView.coming` says what is not here yet, and what the reader does is answered from the part's own parse
+   (`drawn()` in `selection/view.ts`), never by making the whole on the page's thread: a cursor key, a click, the verb bar
+   and the menu of a part, and a link to a heading of the part that nothing below can change (`headingInPart`). A command is
+   offered by what the part says (`AppContext.asked`); one whose run reads the parse (`readsParse` in
+   `commands/registry.ts`) runs when the whole is in, on what was selected when it was asked for: one at a
+   time, in order, and not at all, which it says, when the document has changed meanwhile. What leads past the part
+   (a key off its end, a link to a heading further down, a landing) waits and is made in order when it comes; of the links followed,
+   the last alone. The panels
+   say Reading, find counts so far, a copy of the whole page is refused in words, export and the file watch start after it.
+   A file with a place to land on past its middle, and one with no safe cut, is shown whole.
 7. **Mount.** `apps/desktop/src/view/rendered-view.ts` puts the page into the pane: two screens from the
    landing place at once, the rest in idle slices (`render/progressive.ts`), one a frame, each cut by the elements it
    brings (3,000) and by the time it takes, and put in with one insertion, with no layout read inside it. The names in a block's
@@ -334,7 +340,9 @@ folder of its own, and whether the shell watches, shows a picker, opens links an
 a repository, fetches an image, has a menu bar. A feature reads the record and is absent where the answer is no; a command names what it
 needs (`needs` in `commands/registry.ts`) and is then never offered. The call refuses as well (`unsupported`), which
 `shell-promises.ts` asks of every shell. A shell has one record for its whole life and an answer may turn to no while the app runs, so it
-is read when needed and never copied. The places that still look whether a call is there, from before the record,
+is read when needed and never copied; what is on screen when one turns follows at its next drawing, and a press on what was
+drawn before is refused in words. A web or mail address is followed through `openWebLink` (`commands/web-link.ts`), which offers it
+to copy where none is opened. The places that still look whether a call is there, from before the record,
 are counted by `check-shell-can` and may only shrink.
 
 **Scope.** The path commands answer only for files the reader opened, folders the reader chose and Marxy's own

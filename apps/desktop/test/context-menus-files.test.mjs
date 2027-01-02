@@ -176,6 +176,7 @@ test('ticked rows have one menu; Copy path, Copy paths and Copy link write the p
     // With the system reachable, Open with the system and Reveal join the menu; Reveal says the system's file manager.
     await page.evaluate(() => {
       window.__handed = [];
+      window.__marxyHandle.shell.allow({ openFiles: true, reveal: true });
       window.__marxyHandle.shell.openInSystem = async (path, how) => void window.__handed.push([path, how]);
     });
     await page.keyboard.press('Space');

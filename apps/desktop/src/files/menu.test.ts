@@ -18,14 +18,14 @@ interface Stand {
 }
 
 /** The app's calls, as a test sets them: `notes.md` in front, one pane, the system reachable, nothing pinned or unsaved. */
-function stand(o: Partial<{ front: string | null; two: boolean; handOver: boolean; pinned: string[]; unsaved: string[]; os: FileOs; compare: boolean; programs: string[] }> = {}): Stand {
+function stand(o: Partial<{ front: string | null; two: boolean; open: boolean; reveal: boolean; pinned: string[]; unsaved: string[]; os: FileOs; compare: boolean; programs: string[] }> = {}): Stand {
   const calls: string[] = [];
   const log = (name: string) => (...args: unknown[]): void => void calls.push(`${name} ${args.filter((a) => typeof a === 'string').join(' ')}`.trim());
   const env: FileEnv = {
     os: o.os ?? 'windows',
     front: () => (o.front === undefined ? NOTES : o.front),
     twoPanes: () => o.two ?? false,
-    canHandOver: () => o.handOver ?? true,
+    canHandOver: (how) => o[how] ?? true,
     scratch: (p) => p.startsWith('untitled:') || p.startsWith('marxy:'),
     isProgram: (p) => (o.programs ?? []).includes(p),
     isPinned: (p) => (o.pinned ?? []).includes(p),
@@ -134,8 +134,11 @@ test('every row that cannot run is left out, never drawn grey', () => {
   // Open with the system, never for a program; neither it nor Reveal where the system cannot be reached.
   assert.equal(has(fileMenu({ path: '/r/setup.exe' }, 'places', stand({ programs: ['/r/setup.exe'] }).env), 'Open with the system'), false);
   assert.equal(has(fileMenu({ path: '/r/setup.exe' }, 'places', stand({ programs: ['/r/setup.exe'] }).env), 'Reveal in Explorer'), true, 'a program is still revealed');
-  const browser = fileMenu({ path: PLAN }, 'places', stand({ handOver: false }).env);
+  const browser = fileMenu({ path: PLAN }, 'places', stand({ open: false, reveal: false }).env);
   assert.equal(has(browser, 'Open with the system') || has(browser, 'Reveal in Explorer'), false);
+  // Two answers: Reveal stays where only Open with the system is refused.
+  const shows = fileMenu({ path: PLAN }, 'places', stand({ open: false }).env);
+  assert.deepEqual([has(shows, 'Open with the system'), has(shows, 'Reveal in Explorer')], [false, true]);
   // Show in the other pane, with two.
   assert.equal(has(fileMenu({ path: PLAN }, 'places', stand({ two: true }).env), 'Show in the other pane'), true);
   // A scratch document's tab: no file to copy, show, reveal or pin.
@@ -277,14 +280,21 @@ test('the file commands in the Line act on the file in front, and hand-over says
   assert.deepEqual(calls, ['closed', `copy ${PLAN} Copied the path`, 'closed', `hand ${PLAN} reveal`, 'closed', `hand ${PLAN} open`]);
   assert.equal(fileCommands(() => stand({ front: null }).env)[0]!.when(c), false, 'nothing in front: nothing to copy');
   const said: string[] = [];
-  await handOver({ markOpened: async () => null }, PLAN, 'open', (t, k) => said.push(`${k}: ${t}`));
-  assert.deepEqual(said, ['info: This build cannot hand a file to another program: the desktop app can.']);
   const asked: string[] = [];
-  const shell = { openInSystem: async (p: string, how: string) => void asked.push(`${how} ${p}`), markOpened: async (p: string) => {
+  const shell = { can: { openFiles: true, reveal: true }, openInSystem: async (p: string, how: string) => void asked.push(`${how} ${p}`), markOpened: async (p: string) => {
     asked.push(`mark ${p}`);
     return p;
   } };
   await handOver(shell, '/r/setup.exe', 'open', () => {}, { program: true, asked: true });
   await handOver(shell, PLAN, 'reveal', () => {}, { asked: true });
   assert.deepEqual(asked, [`mark ${PLAN}`, `reveal ${PLAN}`], 'a program is never started');
+  // Each answer is read at the press, so one that turned to no since the row was drawn refuses it before the file is marked.
+  shell.can.openFiles = false;
+  await handOver(shell, PLAN, 'open', (t, k) => said.push(`${k}: ${t}`), { asked: true });
+  await handOver(shell, PLAN, 'reveal', (t, k) => said.push(`${k}: ${t}`));
+  assert.deepEqual(asked.slice(2), [`reveal ${PLAN}`], 'Reveal still works');
+  shell.can.reveal = false;
+  await handOver(shell, PLAN, 'reveal', (t, k) => said.push(`${k}: ${t}`));
+  assert.equal(asked.length, 3);
+  assert.deepEqual(said, ['refused: Marxy does not open files in other programs here · plan.md was not opened', 'refused: Marxy cannot show a file in its folder here · plan.md was not shown']);
 });

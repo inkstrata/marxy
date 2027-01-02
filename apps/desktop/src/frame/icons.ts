@@ -22,6 +22,7 @@ const PATHS = {
   toend: '<path d="M4 4l4 4 4-4M4 9l4 4 4-4"/>',
   copy: '<rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M11 5V3.5c0-.8-.7-1.5-1.5-1.5h-6C2.7 2 2 2.7 2 3.5v6c0 .8.7 1.5 1.5 1.5H5"/>',
   pin: '<path d="M8 10.5V14M5 2.5h6l-1 3.5 2 2.5H4l2-2.5z"/>',
+  lock: '<rect x="3.25" y="7" width="9.5" height="6.5" rx="1.5"/><path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2"/>',
   fold: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M5.5 2.75v10.5"/>',
   page: '<path d="M4 1.75h8v12.5H4z"/><path d="M6 5h4M6 7.5h4M6 10h2.5"/>',
   out: '<path d="M9 2.5h4.5V7M13.5 2.5 7.5 8.5M11.5 9.5v4h-9v-9h4"/>',

@@ -169,3 +169,20 @@ export function fragmentLanding(
   const hit = headingForFragment(starts, fragment);
   return hit === undefined ? undefined : { kind: 'heading', ...hit };
 }
+
+/**
+ * The heading `fragment` names in the first part of a document (`parseFirstPart`), when nothing below the part can change
+ * that; undefined when it must be asked of the whole. Ids are given in order, so a heading below takes none from one above;
+ * but one further down may fit the fragment better than any id here that is not the fragment as written, and a bracket in
+ * a heading may be a link whose definition is still to come, which changes that heading's id and those counted after it.
+ */
+export function headingInPart(part: Document, bytes: Uint8Array, fragment: string): { readonly id: string; readonly start: number } | undefined {
+  const want = fragmentId(fragment);
+  for (const [range, id] of headingIdsForDocument(part)) {
+    const dash = range.indexOf('-');
+    const start = Number(range.slice(0, dash));
+    if (bytes.subarray(start, Number(range.slice(dash + 1))).includes(0x5b)) return undefined;
+    if (id === want) return { id, start };
+  }
+  return undefined;
+}

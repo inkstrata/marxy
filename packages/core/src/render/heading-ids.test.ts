@@ -3,7 +3,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { parseMarkdown } from '../parse/parse.ts';
-import { authoredHeadingId, fragmentId, HeadingIdSlugger, headingIdsForDocument, headingForFragment, fragmentLanding, headingStartsById, lineFragment } from './heading-ids.ts';
+import { authoredHeadingId, fragmentId, HeadingIdSlugger, headingIdsForDocument, headingForFragment, headingInPart, fragmentLanding, headingStartsById, lineFragment } from './heading-ids.ts';
 import { renderSafeHtml } from './pipeline.ts';
 
 test('github-slugger duplicate suffixes are -1 then -2', () => {
@@ -139,4 +139,17 @@ test('a click on a line fragment lands on the line, as the Links panel goes; a h
   assert.equal(cache?.kind, 'heading');
   assert.equal(cache?.start, md.indexOf('## L2-cache'));
   assert.equal(fragmentLanding(starts, '#nowhere', lineByte), undefined);
+});
+
+test('a heading of the first part answers a fragment only when nothing below the part can change the answer', () => {
+  const at = (part: string, fragment: string) => headingInPart(parseMarkdown(part, { file: 't.md' }), new TextEncoder().encode(part), fragment);
+  const part = '# Top\n\n## Setup\n\n## Setup\n\n## See [one][far]\n\n## Last\n';
+  assert.deepEqual(at(part, '#setup'), { id: 'setup', start: part.indexOf('## Setup') });
+  assert.deepEqual(at(part, '#setup-1'), { id: 'setup-1', start: part.lastIndexOf('## Setup') });
+  assert.equal(at(part, '#Setup'), undefined, 'a heading below may be given {#Setup}');
+  assert.equal(at(part, '#last'), undefined, 'a link above it may be defined below, and its heading take the id');
+  assert.equal(at(part, '#nowhere'), undefined);
+  // What it says holds in the whole document, whatever follows.
+  const whole = parseMarkdown(`${part}\n## Setup\n\n[far]: /last\n`, { file: 't.md' });
+  for (const id of ['top', 'setup', 'setup-1']) assert.equal(at(part, `#${id}`)?.start, headingStartsById(whole).get(id));
 });

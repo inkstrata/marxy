@@ -9,7 +9,7 @@ import { test as nodeTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { generated, generatedHostile, random } from '../../../packages/core/src/parse/testing/structured.ts';
 import { bootTwoPanes, harnessBase } from './support/two-pane.mjs';
-import { holdBudget, inFreshPage, skip, until, withApp } from './support/kit.mjs';
+import { holdBudget, inFreshPage, recordTiming, skip, until, withApp } from './support/kit.mjs';
 import { launchChromiumSkippable, launchWebkit, skippingWithoutChromium } from '../../../scripts/playwright-webkit.mjs';
 import { generateLarge } from '../../../scripts/perf-harness.mjs';
 
@@ -146,6 +146,12 @@ const run = (page, id) =>
 /** How many whole parses this page's own thread has made. */
 const parses = (page) =>
   page.evaluate(async (at) => (await import(at)).parseCount(), `/@fs${repoRoot.replaceAll('\\', '/').replace(/^(?!\/)/, '/')}packages/core/src/parse/parse.ts`);
+/** The plain text last put on the clipboard, or null. */
+const lastCopy = () => {
+  const write = window.__marxyHandle.shell.calls.filter((c) => c.method === 'clipboardWriteItem').at(-1);
+  return write ? new TextDecoder().decode(write.args[0].find((r) => /plain/.test(r.type)).bytes) : null;
+};
+const copied = (page) => page.evaluate(lastCopy);
 const text = (page, selector) => page.evaluate((s) => document.querySelector(s)?.textContent ?? null, selector);
 
 test('the app shows the first part, and the finished page is the one it shows when drawn whole', async () => {
@@ -195,18 +201,22 @@ test('before the rest is in: keys move the cursor in the part, a key past it and
     await until(page, (want) => (document.querySelector('#doc .marxy-selected')?.textContent ?? '').startsWith(want), 'Paragraph 2899 ');
     await app.contentComplete();
   });
-  // An operation on what was selected in the part reads the whole parse, and acts on those bytes.
-  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page) => {
+  // An operation on what was selected in the part waits for the whole parse, made elsewhere, and acts on what was selected
+  // when it was asked for, wherever the cursor has gone since.
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
     await openHeld(page);
+    const before = await parses(page);
     await page.keyboard.press(']');
     await until(page, () => document.querySelector('#doc .marxy-selected')?.textContent === 'A near heading');
-    await run(page, 'copy-as.markdown');
-    const copied = await until(page, () => {
-      const write = window.__marxyHandle.shell.calls.find((c) => c.method === 'clipboardWriteItem');
-      return write ? new TextDecoder().decode(write.args[0].find((r) => /plain/.test(r.type)).bytes) : null;
-    });
-    assert.equal(copied.trim(), `## A near heading\n\n${paras(40, 3)}`);
+    const ran = run(page, 'copy-as.markdown');
+    await app.frames(3);
+    await page.keyboard.press('j');
+    await until(page, () => /^Paragraph 40 /.test(document.querySelector('#doc .marxy-selected')?.textContent ?? ''));
+    assert.equal(await copied(page), null, 'nothing is copied before the parse is in');
     await letRest(page);
+    await ran;
+    assert.equal((await until(page, lastCopy)).trim(), `## A near heading\n\n${paras(40, 3)}`);
+    assert.equal(await parses(page), before, 'the copy made no parse on the page');
   });
   // The cursor of the part is the whole page's when it comes: the next key goes on from it.
   await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
@@ -229,6 +239,166 @@ test('before the rest is in: keys move the cursor in the part, a key past it and
       const { top } = h.getBoundingClientRect();
       return top >= 0 && top < innerHeight;
     });
+  });
+});
+
+/** The middle of the paragraph that begins with `start`, for a real press there. */
+const middleOf = (page, start) =>
+  page.evaluate((start) => {
+    const box = [...document.querySelectorAll('#doc p')].find((p) => p.textContent.startsWith(start)).getBoundingClientRect();
+    return [box.left + 60, box.top + box.height / 2];
+  }, start);
+const selected = (page) => page.evaluate(() => [...document.querySelectorAll('#doc .marxy-selected')].map((el) => el.textContent.slice(0, 12)));
+
+test('before the rest is in: a click selects, the bar and the menu offer the verbs, and no parse is made on the page', async () => {
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    const before = await parses(page);
+    await page.mouse.click(...(await middleOf(page, 'Paragraph 1 ')));
+    await until(page, () => /^Paragraph 1 /.test(document.querySelector('#doc .marxy-selected')?.textContent ?? ''));
+    const bar = () => page.evaluate(() => [...document.querySelectorAll('.marxy-verb-bar:not([hidden]) [data-marxy-verb]')].map((b) => b.getAttribute('data-marxy-verb')));
+    const offered = await bar();
+    assert.ok(offered.includes('cursor.copy') && offered.includes('cursor.menu'), `the bar's verbs: ${offered}`);
+    // A Shift+click takes the blocks between, and the bar says how many.
+    await page.keyboard.down('Shift');
+    await page.mouse.click(...(await middleOf(page, 'Paragraph 3 ')));
+    await page.keyboard.up('Shift');
+    assert.deepEqual(await selected(page), ['Paragraph 1 ', 'Paragraph 2 ', 'Paragraph 3 ']);
+    assert.match(await text(page, '.marxy-verb-bar-what'), /3/);
+    // The right button selects what it is pressed on and opens its menu; Copy source waits for the parse, and is that part's.
+    await page.mouse.click(...(await middleOf(page, 'Paragraph 2 ')), { button: 'right' });
+    await page.waitForSelector('[role="menu"]');
+    assert.deepEqual(await selected(page), ['Paragraph 2 ']);
+    const rows = await page.evaluate(() => [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].map((r) => r.textContent));
+    assert.ok(rows.some((r) => r.startsWith('Copy source')), `the menu: ${rows.join(' | ')}`);
+    assert.equal(await parses(page), before, 'nothing so far was parsed on the page');
+    await page.evaluate(() => [...document.querySelectorAll('[role="menu"] [role="menuitem"]')].find((r) => r.textContent.startsWith('Copy source')).click());
+    await app.frames(3);
+    assert.equal(await copied(page), null);
+    await letRest(page);
+    assert.equal((await until(page, lastCopy)).trim(), para(2));
+    await app.contentComplete();
+    assert.deepEqual(await selected(page), ['Paragraph 2 '], 'what was selected is still selected on the whole page');
+    assert.deepEqual(await bar(), offered, 'the whole page offers the verbs the first part did');
+    assert.equal(await parses(page), before);
+  });
+});
+
+test('before the rest is in: every kind of part has its menu, with no parse made on the page, and a change waits and lands', async () => {
+  const shapes = '```json\n{ "a": 1 }\n```\n\n| one | two |\n| --- | --- |\n| cell | b |\n\n- [ ] a task\n- [ ] another\n\n> quoted words\n\nA line with a [web link](https://example.test/x) in it.\n\n## A section\n\nIts words.\n\n## After it\n\n';
+  const rich = BIG.replace('# Big\n\n', () => `# Big\n\n${shapes}`);
+  await withApp({ files: { ...FILES, '/r/big.md': rich }, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    const before = await parses(page);
+    const heads = [];
+    for (const [selector, words] of [['pre, .marxy-part', '1'], ['td', 'cell'], ['li', 'a task'], ['blockquote p', 'quoted'], ['a', 'web link'], ['h2', 'A section']]) {
+      heads.push(await page.evaluate(([selector, words]) => {
+        const el = [...document.querySelectorAll(`#doc :is(${selector})`)].find((e) => e.textContent.includes(words));
+        el.scrollIntoView({ block: 'center' });
+        const { left, top, height } = el.getBoundingClientRect();
+        el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: left + 9, clientY: top + height / 2 }));
+        const menu = document.querySelector('[role="menu"]');
+        return menu && `${menu.getAttribute('aria-label')}: ${menu.querySelectorAll('[role="menuitem"]').length > 2}`;
+      }, [selector, words]));
+      await page.keyboard.press('Escape');
+    }
+    assert.deepEqual(heads, ['Code block, json: true', 'Table: true', 'Task: true', 'Paragraph: true', 'example.test: true', 'Section · A section: true']);
+    assert.equal(await parses(page), before, 'no menu made a parse on the page');
+    // A section is removed whole, once the parse is in, though the cursor has moved on.
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => [...document.querySelectorAll('#doc h2')].find((h) => h.textContent === 'A section').click());
+    await until(page, () => document.querySelector('#doc .marxy-selected')?.textContent === 'A section');
+    await page.keyboard.press('d');
+    await page.keyboard.press('j');
+    await app.frames(3);
+    assert.match(await text(page, '#doc'), /Its words/, 'nothing is removed yet');
+    await letRest(page);
+    await until(page, () => ![...document.querySelectorAll('#doc h2')].some((h) => h.textContent === 'A section'));
+    await app.contentComplete();
+    const now = await page.evaluate(() => new TextDecoder().decode(window.__marxyHandle.document().snapshot().buffer.bytes));
+    assert.ok(now === rich.replace('## A section\n\nIts words.\n\n', ''), 'the section went, and nothing else');
+  });
+});
+
+test('before the rest is in: a change that waits is let go when the document changes under it', async () => {
+  await withApp({ files: FILES, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    await page.mouse.click(...(await middleOf(page, 'Paragraph 5 ')));
+    await until(page, () => /^Paragraph 5 /.test(document.querySelector('#doc .marxy-selected')?.textContent ?? ''));
+    await page.keyboard.press('d');
+    await app.frames(3);
+    // A paragraph of the same length above it: what has the old range now is another paragraph.
+    const put = `${para(5).replace('Paragraph 5', 'Paragraph X')}\n\n`;
+    const at = BIG.indexOf(para(5));
+    await page.evaluate(([at, put]) => window.__marxyHandle.document().apply({ range: { start: at, end: at }, replacement: put, label: 'type' }), [at, put]);
+    await letRest(page);
+    await app.contentComplete();
+    await app.frames(10);
+    const now = await page.evaluate(() => new TextDecoder().decode(window.__marxyHandle.document().snapshot().buffer.bytes));
+    assert.ok(now === BIG.slice(0, at) + put + BIG.slice(at), 'nothing was removed');
+  });
+});
+
+test('before the rest is in: of two changes that wait, the second never acts on what the first has changed', async () => {
+  const one = '## One\n\nWords one.\n\n';
+  const two = '## Two\n\nWords two.\n\n';
+  const big = BIG.replace('# Big\n\n', `# Big\n\n${one}${two}## Three\n\n`);
+  for (const [keys, want] of [[['d', 'Shift+>'], big.replace(one, '')], [['Alt+ArrowDown', 'Alt+ArrowDown'], big.replace(one + two, two + one)]]) {
+    await withApp({ files: { ...FILES, '/r/big.md': big }, open: ['/r/home.md'] }, async (page, app) => {
+      await openHeld(page);
+      await page.evaluate(() => [...document.querySelectorAll('#doc h2')].find((h) => h.textContent === 'One').click());
+      await until(page, () => document.querySelector('#doc .marxy-selected')?.textContent === 'One');
+      for (const key of keys) await page.keyboard.press(key);
+      await letRest(page);
+      const bytes = () => page.evaluate(() => new TextDecoder().decode(window.__marxyHandle.document().snapshot().buffer.bytes));
+      await until(page, () => document.body.textContent.includes('Not done: the document changed'));
+      await app.contentComplete();
+      await app.frames(10);
+      assert.ok((await bytes()) === want, `${keys}: the first is made, and nothing else`);
+    });
+  }
+});
+
+test('before the rest is in: the link followed last is where the page stays', async () => {
+  const big = BIG.replace('# Big\n\n', '# Big\n\n[far](#the-far-heading), [near](#the-next-one)\n\n');
+  await withApp({ files: { ...FILES, '/r/big.md': big }, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    await page.click('#doc a[href="#the-far-heading"]');
+    await page.click('#doc a[href="#the-next-one"]');
+    await letRest(page);
+    await app.contentComplete();
+    await app.typesetIdle();
+    const top = await page.evaluate(() => [...document.querySelectorAll('#doc h2')].find((h) => h.textContent === 'The next one').getBoundingClientRect().top);
+    assert.ok(top >= 0 && top < 900, `the heading is at ${top}`);
+  });
+});
+
+test('before the rest is in: a link to a heading of the first part goes there, and one that what follows could change waits', async () => {
+  const inView = (page, heading) =>
+    page.evaluate((heading) => {
+      const top = [...document.querySelectorAll('#doc h2')].find((h) => h.textContent === heading)?.getBoundingClientRect().top;
+      return top !== undefined && top >= 0 && top < innerHeight;
+    }, heading);
+  const links = '[near](#the-next-one), [as typed](#The-Next-One)';
+  const big = BIG.replace('# Big\n\n', `# Big\n\n${links}\n\n`);
+  await withApp({ files: { ...FILES, '/r/big.md': big }, open: ['/r/home.md'] }, async (page, app) => {
+    await openHeld(page);
+    const before = await parses(page);
+    // An id written below as `{#The-Next-One}` would be the better answer, so this one is not settled yet.
+    await page.click('#doc a[href="#The-Next-One"]');
+    await app.frames(3);
+    assert.equal(await inView(page, 'The next one'), false);
+    await page.click('#doc a[href="#the-next-one"]');
+    await until(page, () => {
+      const top = [...document.querySelectorAll('#doc h2')].find((h) => h.textContent === 'The next one').getBoundingClientRect().top;
+      return top >= 0 && top < innerHeight;
+    });
+    assert.ok(await page.evaluate(() => window.__held.length > 0), 'the rest is still held');
+    assert.equal(await parses(page), before);
+    await letRest(page);
+    await app.contentComplete();
+    await app.typesetIdle();
+    assert.equal(await inView(page, 'The next one'), true, 'it is held there while the rest comes in');
   });
 });
 
@@ -422,6 +592,59 @@ for (const [engine, launch] of [['WebKit', launchWebkit], ['Chromium', launchChr
       assert.deepEqual([seen.arriving, seen.answered, seen.selected], [true, true, true], 'the line and the key came before the rest of the page, and the cursor stayed');
       holdBudget(assert, `1 MB Markdown, first line (${engine})`, seen.first, 4000);
       holdBudget(assert, `1 MB Markdown, a key at the first line (${engine})`, seen.key, 2000);
+    } finally {
+      await browser.close();
+    }
+  }));
+}
+
+// What a reader does with the first screen as soon as it shows, on the same file: each in a page of its own, for what the
+// first one waits for is there for the next. `waits`: whether the page's parse was still on its way when it was answered.
+for (const [engine, launch] of [['WebKit', launchWebkit], ['Chromium', launchChromiumSkippable]]) {
+  test(`a 1 MB file answers a click, the right button and a link to a heading before its parse is in (${engine})`, (t) => skippingWithoutChromium(t, async () => {
+    const browser = await launch();
+    try {
+      const body = Buffer.from(generateLarge(1024 * 1024)).toString('utf8');
+      const cut = body.indexOf('\n\n## ', 15_000);
+      const large = `# Large\n\nPress here.\n\n[Near](#near-by)\n\n${body.slice(0, cut)}\n\n## Near by\n\nText.${body.slice(cut)}`;
+      const seen = [];
+      for (const what of ['a click', 'the right button', 'a link to a heading']) {
+        const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+        await bootTwoPanes(page, { files: { '/r/home.md': '# Home\n', '/r/large.md': large }, open: ['/r/home.md'], full: true });
+        const { ms, waits, agent } = await page.evaluate(async (what) => {
+          const doc = document.getElementById('doc');
+          const frame = () => new Promise((r) => requestAnimationFrame(r));
+          const opened = window.__marxyHandle.open('/r/large.md');
+          while (doc.childElementCount < 5) await frame();
+          const { view } = window.__marxyHandle.panes().panes[0];
+          const part = [...doc.querySelectorAll('p')].find((p) => p.textContent === 'Press here.');
+          const { left, top } = part.getBoundingClientRect();
+          const near = () => {
+            const at = [...doc.querySelectorAll('h2')].find((h) => h.textContent === 'Near by')?.getBoundingClientRect().top;
+            return at !== undefined && at >= 0 && at < innerHeight;
+          };
+          const [act, done] = {
+            'a click': [() => part.click(), () => part.matches('.marxy-selected')],
+            'the right button': [
+              () => part.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: left + 9, clientY: top + 9 })),
+              () => document.querySelector('[role="menu"]') !== null,
+            ],
+            'a link to a heading': [() => doc.querySelector('a[href="#near-by"]').click(), near],
+          }[what];
+          const t0 = performance.now();
+          act();
+          while (!done()) await frame();
+          const ms = performance.now() - t0;
+          const waits = view.coming() !== null;
+          await opened;
+          return { ms, waits, agent: navigator.userAgent };
+        }, what);
+        if (seen.length === 0) t.diagnostic(agent);
+        recordTiming(`1 MB Markdown, ${what} at the first line (${engine})`, ms, 1000);
+        seen.push([what, waits]);
+        await page.close();
+      }
+      assert.deepEqual(seen, [['a click', true], ['the right button', true], ['a link to a heading', true]], 'each was answered while the parse was still on its way');
     } finally {
       await browser.close();
     }

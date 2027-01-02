@@ -15,7 +15,8 @@ export interface BlockedNoticeOpts {
   readonly dismissed?: boolean;
   /** The pane that shows `path` (`section.marxy-pane`): the notice is said there. The focused pane when unset. */
   readonly pane?: HTMLElement;
-  onGrantHtml?(): void;
+  /** Shows the document's HTML; unset where it may not be shown, and then the notice offers nothing. */
+  readonly onGrantHtml?: (() => void) | undefined;
   onDismiss?(): void;
 }
 
@@ -73,7 +74,7 @@ export function trustBlockedNotices(opts: BlockedNoticeOpts): void {
   if (opts.dismissed || dismissedPaths.has(opts.path)) return;
 
   const text = blockedTrustNoticeText(opts.removed, opts.blockedImages);
-  const htmlAction = !opts.grants.html && htmlGrantWouldChangeForNotice(opts.removed);
+  const htmlAction = opts.onGrantHtml !== undefined && !opts.grants.html && htmlGrantWouldChangeForNotice(opts.removed);
 
   if (text === '' && !htmlAction) return;
 

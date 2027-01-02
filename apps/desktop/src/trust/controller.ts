@@ -3,7 +3,7 @@
 // arrives after first text. One instance per app; app.ts owns the page it re-renders.
 
 import type { Buffer } from '@marxy/core';
-import type { Shell } from '@marxy/shell-api';
+import type { Shell, ShellCan } from '@marxy/shell-api';
 import type { OwnFolderShell } from '../app-types.ts';
 import { policyFor, type Policy } from '@marxy/core/src/sanitize/policy.ts';
 import type { RenderRemoval } from '@marxy/core/src/render/pipeline.ts';
@@ -16,6 +16,7 @@ import {
   trustBlockedNotices,
 } from '../notices/blocked.ts';
 import { isUntitled } from '../document/untitled.ts';
+import { onLockdown } from '../lockdown.ts';
 import type { PathMove } from '../files/moved.ts';
 import { truncationNotices } from '../notices/truncation.ts';
 import { notify as showNotice, type NoticeInput } from '../notices/index.ts';
@@ -39,8 +40,11 @@ export interface TrustPosition {
  * `pane` is unset. A pane that has gone shows nothing: its path is null.
  */
 export interface TrustControllerDeps {
-  /** A shell with no folder of Marxy's own has nowhere to keep trust.json: nothing is granted, ever. */
-  readonly shell: Pick<Shell, 'readFile' | 'writeFileAtomic'> & OwnFolderShell;
+  /**
+   * A shell with no folder of Marxy's own has nowhere to keep trust.json: nothing is granted, ever. One that may not draw a
+   * document's HTML (`can.drawHtml`) uses no grant and offers none; what trust.json holds stays as it is.
+   */
+  readonly shell: Pick<Shell, 'readFile' | 'writeFileAtomic'> & OwnFolderShell & { readonly can: Pick<ShellCan, 'drawHtml'> };
   /** The open document's path, or null with none open. */
   currentPath(pane?: HTMLElement): string | null;
   /** The open document's bytes, read when a notice needs them (the truncation line's offset). */
@@ -85,10 +89,13 @@ export function createTrustController(deps: TrustControllerDeps): TrustControlle
   const notify = deps.notify ?? showNotice;
   let store: TrustStore | null = null;
   let loading: Promise<void> | null = null;
+  /** The files whose last render offered to show their HTML. */
+  const offered = new Set<string>();
   /** True after a read that failed for a reason other than the file being absent. */
   let loadFailed = false;
 
   function grantsFor(path: string): { html: boolean } {
+    if (!shell.can.drawHtml) return { html: false };
     return store?.grantsFor(path) ?? { html: false };
   }
 
@@ -147,6 +154,9 @@ export function createTrustController(deps: TrustControllerDeps): TrustControlle
     // Protocol-relative images are never loadable, so they are neither counted nor named.
     const blockedImages = grantableBlockedImages(allBlockedImages, removed);
     clearBlockedNotices(pane);
+    const offer = shell.can.drawHtml && !grantsFor(path).html && htmlGrantWouldChangeForNotice(removed);
+    if (offer) offered.add(path);
+    else offered.delete(path);
     if (blockedImages.length > 0 && !htmlGrantWouldChangeForNotice(removed)) {
       blockedContentNotice(blockedImages, pane);
     } else {
@@ -157,7 +167,7 @@ export function createTrustController(deps: TrustControllerDeps): TrustControlle
         blockedImages,
         grants: grantsFor(path),
         // Bound to this render's file and pane: a click lands after focus may have moved to the other pane.
-        onGrantHtml: () => { void grantHtml({ path, pane }); },
+        onGrantHtml: shell.can.drawHtml ? () => { void grantHtml({ path, pane }); } : undefined,
       });
     }
     truncationNotices({
@@ -225,6 +235,11 @@ export function createTrustController(deps: TrustControllerDeps): TrustControlle
     const pane = at?.pane;
     const path = at?.path ?? deps.currentPath();
     if (!path || deps.currentPath(pane) !== path || !deps.buffer(pane)) return;
+    // An offer drawn while it could may be pressed once it cannot.
+    if (!shell.can.drawHtml) {
+      notify({ kind: 'refused', text: 'Marxy does not show the HTML of a document here · nothing was changed.' });
+      return;
+    }
     // A grant is kept by file path, and a scratch document has none: it stays blocked until it is saved.
     if (isUntitled(path)) {
       notify({ kind: 'refused', text: 'Raw HTML in a document that is not saved yet stays blocked. Save it first, then allow it.' });
@@ -265,6 +280,17 @@ export function createTrustController(deps: TrustControllerDeps): TrustControlle
     if (!(await storeReady(false))) return;
     await store?.move(move);
   }
+
+  // Lockdown came on: each page drawn with its HTML is drawn without it, and each offer to show some goes.
+  onLockdown(() => {
+    if (shell.can.drawHtml) return;
+    clearGrantSummaryNotices();
+    const open = deps.panes?.().map((p) => p.path) ?? [deps.currentPath()];
+    for (const path of new Set(open)) {
+      if (path === null || !(offered.has(path) || store?.grantsFor(path).html)) continue;
+      rerenderShowing(path, undefined, positions(path));
+    }
+  });
 
   return {
     load,

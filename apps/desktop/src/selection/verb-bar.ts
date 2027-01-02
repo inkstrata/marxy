@@ -56,7 +56,8 @@ function contentFor(sel: RenderedSelection): { readonly where: string; readonly 
   if (!runtime || !range) return null;
   const { bytes, path } = runtime.buffer;
   const where = partAddress(basename(path), lineSpan(bytes, range.start, range.end));
-  const what = state.kind === 'blocks' ? runLabel(runBlocks(runtime.document, state.first, state.last).length) : partLabel(state);
+  const page = state.kind === 'blocks' ? sel.drawn() : null;
+  const what = state.kind !== 'blocks' ? partLabel(state) : page ? runLabel(runBlocks(page.ast, state.first, state.last).length) : null;
   return what === null ? null : { where, what };
 }
 
@@ -135,7 +136,7 @@ export function installVerbBar(deps: VerbBarDeps, signal: AbortSignal): { refres
       watchedHost = host;
     }
     const parts = verbsOn() ? partsHere() : null;
-    const content = parts ? (parts.head ? { where: hereAddress(parts), what: hereLabel(parts) } : null) : sel && !sel.waiting() ? contentFor(sel) : null;
+    const content = parts ? (parts.head ? { where: hereAddress(parts), what: hereLabel(parts) } : null) : sel ? contentFor(sel) : null;
     if (!content) {
       if (!bar.hidden) bar.hidden = true;
       bar.replaceChildren();

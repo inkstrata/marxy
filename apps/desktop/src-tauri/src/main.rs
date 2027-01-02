@@ -296,17 +296,19 @@ fn is_fullscreen(app: tauri::AppHandle) -> Result<bool, ShellError> {
 /// A save dialog's starting point from the webview's `defaultPath`: a bare name is only a file name, as
 /// it always was; a path with a folder in it starts the dialog in that folder (*New file here*),
 /// and only when the folder exists, since a name in a folder that is not there would start nowhere.
-/// Nothing is created or written: this only says where the dialog opens.
-fn save_dialog_start(default_path: &str) -> (Option<std::path::PathBuf>, String) {
-    let path = std::path::Path::new(default_path);
+/// Nothing is created or written: this only says where the dialog opens. With `name_only` the folder is not looked up
+/// and only the name is kept, which may be empty.
+fn save_dialog_start(default_path: &str, name_only: bool) -> (Option<PathBuf>, String) {
+    let path = Path::new(default_path);
+    if name_only {
+        let name = path.file_name().unwrap_or_default();
+        return (None, name.to_string_lossy().into_owned());
+    }
     let name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_else(|| default_path.to_string());
-    match path
-        .parent()
-        .filter(|d| !d.as_os_str().is_empty() && d.is_dir())
-    {
+    match path.parent().filter(|d| d.is_absolute() && d.is_dir()) {
         Some(dir) => (Some(dir.to_path_buf()), name),
         None => (None, name),
     }
@@ -315,13 +317,18 @@ fn save_dialog_start(default_path: &str) -> (Option<std::path::PathBuf>, String)
 #[tauri::command]
 async fn save_dialog(
     app: tauri::AppHandle,
+    lockdown: tauri::State<'_, commands::lockdown::Lockdown>,
     default_path: Option<String>,
 ) -> Result<Option<String>, ShellError> {
     use tauri_plugin_dialog::DialogExt;
+    // The folder is the page's to name, and the dialog opens in it before the reader has chosen anything.
+    let name_only = default_path
+        .as_deref()
+        .is_some_and(|path| lockdown.keeps_from(path));
     let path = tauri::async_runtime::spawn_blocking(move || {
         let mut picker = app.dialog().file();
         if let Some(path) = default_path {
-            let (dir, name) = save_dialog_start(&path);
+            let (dir, name) = save_dialog_start(&path, name_only);
             if let Some(dir) = dir {
                 picker = picker.set_directory(dir);
             }
@@ -668,10 +675,18 @@ fn resolve_watch_key(raw_roots: &HashMap<String, String>, root: &str) -> String 
 }
 
 /// `resolve_watch_key` for a folder or a tree watch: the same resolution, under that kind's key.
+/// A root on a server nothing is open from is not looked up, since that signs in to it: a watch there was let in when
+/// something was, and its recording answers. Nor is one that is not absolute, which no watch was ever let in for.
 fn resolve_table_key(raw_roots: &HashMap<String, String>, root: &str, recursive: bool) -> String {
-    match canonical_watch_root(root) {
-        Ok(canonical) => watch_table_key(&canonical, recursive),
-        Err(_) => raw_roots
+    let canonical =
+        if !Path::new(root).is_absolute() || scope::on_a_new_share(scope::opened(), root) {
+            None
+        } else {
+            canonical_watch_root(root).ok()
+        };
+    match canonical {
+        Some(canonical) => watch_table_key(&canonical, recursive),
+        None => raw_roots
             .get(&watch_table_key(root, recursive))
             .cloned()
             .unwrap_or_else(|| watch_table_key(root, recursive)),
@@ -1579,6 +1594,7 @@ fn main() {
     }
     #[allow(unused_mut)]
     let mut builder = tauri::Builder::default()
+        .plugin(commands::lockdown::held_from_the_start())
         .plugin(navigation_guard())
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_dialog::init())
@@ -1600,8 +1616,11 @@ fn main() {
     }
     builder
         .setup(move |_app| {
+            // It starts the reader's login shell, to learn where their programs are. Under Lockdown none is started.
             #[cfg(target_os = "macos")]
-            user_path::warm();
+            if !_app.state::<commands::lockdown::Lockdown>().on() {
+                user_path::warm();
+            }
             if let Some(dir) = &own_data_dir {
                 for window in _app.config().app.windows.clone() {
                     tauri::WebviewWindowBuilder::from_config(_app.handle(), &window)?
@@ -1693,6 +1712,8 @@ fn main() {
             detect::detect_files,
             commands::os::open_with_system,
             commands::recent::note_recent,
+            commands::lockdown::lockdown_state,
+            commands::lockdown::lock_down,
             commands::archive::list_archive,
             commands::archive::read_archive_entry,
             commands::archive::read_archive_heads,
@@ -1829,21 +1850,55 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("marxy-save-start-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let there = dir.join("Untitled.md");
-        let (start, name) = save_dialog_start(there.to_str().unwrap());
+        let (start, name) = save_dialog_start(there.to_str().unwrap(), false);
         assert_eq!(start.as_deref(), Some(dir.as_path()));
         assert_eq!(name, "Untitled.md");
         // A bare name is only a name, as before.
         assert_eq!(
-            save_dialog_start("Untitled.md"),
+            save_dialog_start("Untitled.md", false),
             (None, "Untitled.md".to_string())
         );
         // A folder that is not there starts nowhere in particular; the name is kept.
         let missing = dir.join("gone").join("Untitled.md");
         assert_eq!(
-            save_dialog_start(missing.to_str().unwrap()),
+            save_dialog_start(missing.to_str().unwrap(), false),
+            (None, "Untitled.md".to_string())
+        );
+        // A folder that is not absolute is there (this crate's own) and is nobody's place.
+        assert!(std::path::Path::new("src").is_dir());
+        assert_eq!(
+            save_dialog_start("src/Untitled.md", false),
+            (None, "Untitled.md".to_string())
+        );
+        // Lockdown, and a server nothing was opened from: the folder is there, and is not looked for.
+        assert_eq!(
+            save_dialog_start(there.to_str().unwrap(), true),
             (None, "Untitled.md".to_string())
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// This computer's own share, which is there to be looked up: the key would be its canonical form if it were.
+    #[cfg(windows)]
+    #[test]
+    fn a_watch_let_go_of_on_a_server_nothing_is_open_from_is_not_looked_up() {
+        use super::resolve_table_key;
+        let none = HashMap::new();
+        for share in [
+            r"\\localhost\C$\Windows",
+            r"\\.\UNC\localhost\C$\Windows",
+            r"\??\UNC\localhost\C$\Windows",
+        ] {
+            assert_eq!(resolve_table_key(&none, share, false), share);
+            let recorded = HashMap::from([(share.to_string(), "recorded".to_string())]);
+            assert_eq!(resolve_table_key(&recorded, share, false), "recorded");
+        }
+    }
+
+    #[test]
+    fn a_watch_let_go_of_by_a_path_that_is_not_absolute_is_not_looked_up() {
+        assert!(std::path::Path::new("src").is_dir());
+        assert_eq!(resolve_watch_key(&HashMap::new(), "src"), "src");
     }
 
     #[test]

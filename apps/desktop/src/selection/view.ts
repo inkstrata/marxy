@@ -4,7 +4,6 @@
 // It listens on every pane's article and acts on the focused one's: focusing another pane clears it.
 
 import {
-  isMarkdownPath,
   sectionRange,
   type Block,
   type Buffer,
@@ -13,18 +12,18 @@ import {
   type Inline,
   type Node,
 } from '@marxy/core';
-import { fragmentIdCandidates, fragmentLanding, headingStartsById, lineFragment } from '@marxy/core/src/render/heading-ids.ts';
-import { byteOfLine, lineCount } from '../line/refs.ts';
 import { readingLine } from '@marxy/core/src/position/blocks.ts';
 import { offsetThroughEdit } from '@marxy/core/src/position/restore.ts';
 import { drawnPlace, type DrawnPlace } from '@marxy/core/src/position/drawn.ts';
 import { drawnShare } from '../position/position.ts';
 import { readingPage } from '../parts/reading-parts.ts';
+import type { Shell } from '@marxy/shell-api';
 import type { AppShell } from '../app.ts';
 import type { OpenOptions } from '../document/open.ts';
-import type { DocumentStore } from '../document/store.ts';
+import type { DocumentSnapshot, DocumentStore } from '../document/store.ts';
 import { appHandle } from '../commands/app-handle.ts';
-import { notify } from '../notices/index.ts';
+import { openWebLink } from '../commands/web-link.ts';
+import { notify, paneOf } from '../notices/index.ts';
 import { splitRefusal } from '../pane/fit.ts';
 import { readLink, type Names } from '../names/follow.ts';
 import { goToLink, goToName, type Opening } from '../names/go.ts';
@@ -52,6 +51,7 @@ import { depthHidden, dressDepths, exposeAt, standIn } from '../depths/dress.ts'
 import { mapRange, type Range } from '../depths/depth-maths.ts';
 import { applyLinkDestinations } from '../render/link-dest.ts';
 import { recordDrag } from './drag.ts';
+import { landingOn } from './landing.ts';
 import { linesViewIn } from '../view/reading-lines.ts';
 import { resolve } from './resolve.ts';
 import { isMac } from '../platform.ts';
@@ -115,10 +115,7 @@ function paintSelected(article: HTMLElement, selection: Selection, head: Element
 /** A derived view's root (scripts/registry.json): the app's selection never resolves inside one. */
 const DERIVED = '[data-marxy-derived]';
 
-export type SelectionShell = AppShell & {
-  clipboardWrite(data: { readonly text: string; readonly html?: string }): Promise<void>;
-  openExternal?(url: string): Promise<void>;
-};
+export type SelectionShell = AppShell & Pick<Shell, 'clipboardWrite' | 'clipboardWriteItem'>;
 
 /** What an operation resolves and splices against: the store's snapshot as of `version`, and the page. */
 export interface SelectionRuntime {
@@ -160,8 +157,8 @@ export interface SelectionTarget {
    * `byte`. Null (or absent) when that is here.
    */
   coming?(byte?: number): Promise<void> | null;
-  /** While the page's parse is coming: the parse of the part that is shown. */
-  part?(): Document | null;
+  /** While the page's parse is coming: the parse of the part that is shown, and its node map. */
+  part?(): PageTree | null;
 }
 
 /** The first pane's article, which the selection starts on, and what every pane shares. */
@@ -171,15 +168,28 @@ export interface RenderedSelectionOptions extends SelectionTarget {
   readonly names: Names;
 }
 
+/** A parse and the map from a drawn element back to its node. */
+export type PageTree = Pick<DocumentSnapshot, 'ast' | 'nodeMap'>;
+
 export interface RenderedSelection {
   state(): SelectionState;
   /**
-   * `sel` as the whole parse has it. A cursor moved while the page's parse was coming is on a node of the part's parse, and
+   * `sel` as the whole parse has it. What is selected while the page's parse is coming is a node of the part's parse, and
    * an operation resolves against the whole one: asked here before the operation reads either.
    */
   settled(sel: Selection): Selection;
-  /** Whether the page's parse is still coming: what acts on the selection would make it here, and is offered once it is in. */
-  waiting(): boolean;
+  /**
+   * The parse the page on screen is drawn from: its first part's while the whole is coming, so that what may be done with
+   * the selection is known then. What is done with it reads the whole one (`runtime`), after `whole`.
+   */
+  drawn(): PageTree | null;
+  /**
+   * What an operation on the selection waits for while the page's parse is coming, so that it is not made on this thread;
+   * null when it is here. Given the operation, it runs it once the parse is in and every one asked for before it in the pane
+   * is over, and resolves true; or lets it go and resolves false, when the reader has left the page meanwhile, or its bytes
+   * are no longer those it was asked of (one before it may have changed them), which it says.
+   */
+  whole(): ((act?: () => unknown) => Promise<boolean>) | null;
   /** The open document as the selection resolves against it; null when nothing is open. */
   runtime(): SelectionRuntime | null;
   clear(): void;
@@ -301,6 +311,10 @@ interface PaneRecord {
    * made in order once it is here.
    */
   later: ((stands: boolean) => void)[];
+  /** Settles when every operation asked for while the parse was coming (`whole`) is over. */
+  asked: Promise<unknown>;
+  /** Lands on a fragment of this pane's page (`landing.ts`). */
+  readonly land: (fragment: string) => void;
   /** Takes this article's listeners off. */
   unlisten(): void;
   /** The selection as this article's view tells it (`forArticle`), made once. */
@@ -354,8 +368,10 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       });
     });
 
-  /** The parse the page on screen is drawn from: its part's, while the whole is coming. */
-  const treeHere = (): Document | null => (coming() === null ? null : active.target.part?.()) ?? opts.store()?.snapshot().ast ?? null;
+  /** The parse the page on screen is drawn from: its part's, while the whole is coming. Read its fields late: a store's makes the parse. */
+  const drawn = (): PageTree | null => (coming() === null ? null : active.target.part?.()) ?? opts.store()?.snapshot() ?? null;
+  const bytesNow = (): Uint8Array | undefined => opts.store()?.snapshot().buffer.bytes;
+  const treeHere = (): Document | null => drawn()?.ast ?? null;
 
   const runtimeOf = (record: PaneRecord): SelectionRuntime | null => {
     const snap = record.target.store()?.snapshot();
@@ -442,65 +458,6 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
   const scrollerOf = (record: PaneRecord): HTMLElement =>
     appHandle()?.panes().panes.find((pane) => pane.article === record.target.article)?.view.scroller ?? record.target.scroller;
 
-  /** Scroll the heading with `id` to the reading line of `record`'s pane; false when it is not on the page (yet). */
-  const scrollToFragment = (record: PaneRecord, fragment: string): boolean => {
-    const { article } = record.target;
-    const scroller = scrollerOf(record);
-    const ids = fragmentIdCandidates(fragment);
-    if (ids.length === 0 || !record.target.store()) return true;
-    let target: Element | null = null;
-    for (const id of ids) {
-      target = article.querySelector(`#${CSS.escape(id)}`); // scale: at most four candidate ids for one fragment
-      if (target) break;
-    }
-    if (!(target instanceof HTMLElement)) return false;
-    exposeAt(target);
-    const top = target.getBoundingClientRect().top + scroller.scrollTop - readingLine(scroller.clientHeight);
-    scroller.scrollTop = Math.max(0, top);
-    return true;
-  };
-
-  /** Where the fragment lands in the parsed document, mounted or not: a cited line (`L12`) or a heading. */
-  const fragmentTarget = (record: PaneRecord, fragment: string): ReturnType<typeof fragmentLanding> => {
-    const store = record.target.store();
-    const snap = store?.snapshot();
-    if (!store || !snap) return undefined;
-    const bytes = snap.buffer.bytes;
-    const lineByte = (line: number): number => byteOfLine(bytes, Math.min(line, lineCount(bytes))) ?? 0;
-    // A data file or code has lines and no headings: asked for its tree, it would be parsed whole as Markdown.
-    const starts = lineFragment(fragment) === undefined && (store.parsed() || isMarkdownPath(snap.path)) ? headingStartsById(snap.ast) : new Map<string, number>();
-    return fragmentLanding(starts, fragment, lineByte);
-  };
-
-  /**
-   * Land on a fragment. A long document mounts progressively, so the heading may not be on the page
-   * yet: the view mounts through it, at once, and lands, holding it while the passes set the page until the reader
-   * moves. Another id is scrolled to if it is on the page; an id with nothing to land on does nothing.
-   */
-  const landFragment = (record: PaneRecord, fragment: string): void => {
-    // Where it is, is read from the parse: a page that waits for that lands once it is in.
-    const here = record.target.coming?.() ?? null;
-    if (here !== null) {
-      const store = record.target.store();
-      void here.then(() => {
-        if (record.target.store() === store) landFragment(record, fragment);
-      });
-      return;
-    }
-    // A heading is landed on by the view, as an open lands on a place: held while the page is set around it, and newer
-    // than a place the view was still putting back (an open landing on its stored place when the link was followed).
-    const hit = fragmentTarget(record, fragment);
-    if (hit !== undefined) {
-      if (hit.kind === 'heading') {
-        const el = record.target.article.querySelector(`#${CSS.escape(hit.id)}`);
-        if (el instanceof HTMLElement) exposeAt(el);
-      }
-      record.target.landOn(hit.start);
-      return;
-    }
-    scrollToFragment(record, fragment);
-  };
-
   /** Nothing the reader clicked in the last document names anything in the next one (or in none). */
   const forgetClick = (record: PaneRecord): void => {
     record.lastClickTarget = null;
@@ -551,7 +508,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       landed.nav.history = [target];
       landed.nav.index = 0;
       historyMoved();
-      if (fragment) landFragment(landed, fragment);
+      if (fragment) landed.land(fragment);
     }
     if (panes.focused !== from) panes.focus(from);
   };
@@ -565,13 +522,13 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
 
     if (href.startsWith('#')) {
       ev?.preventDefault();
-      landFragment(record, href);
+      record.land(href);
       return;
     }
 
     if (isExternalHref(href) || anchor.classList.contains('marxy-external')) {
       ev?.preventDefault();
-      if (typeof opts.shell.openExternal === 'function') await opts.shell.openExternal(href);
+      await openWebLink(opts.shell, href, paneOf(anchor));
       return;
     }
 
@@ -588,7 +545,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     // A link to a heading of this very document (`[self](a.md#far)`) is the `#` branch with a path: land
     // on it. No open, no re-read of the file, no history entry, so unsaved edits are left alone.
     if (!beside && 'target' in link && link.target === record.target.currentPath()) {
-      if (link.fragment) landFragment(record, link.fragment);
+      if (link.fragment) record.land(link.fragment);
       return;
     }
 
@@ -617,7 +574,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       return;
     }
     if (to.open === record.target.currentPath()) {
-      if (to.fragment) landFragment(record, to.fragment);
+      if (to.fragment) record.land(to.fragment);
       return;
     }
 
@@ -633,7 +590,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
         historyMoved();
       },
       onLanded: () => {
-        if (to.fragment) landFragment(record, to.fragment);
+        if (to.fragment) record.land(to.fragment);
       },
     });
   };
@@ -721,6 +678,43 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     return { kind: 'blocks', first, last, range: runRange(first, last), els: elementsOfRun(snap.ast, first, last) };
   };
 
+  /** The selection is on a node of the part's parse: found again in the whole one before the cursor moves there. */
+  let onPart: PaneRecord | null = null;
+  /** The selections made so, and the bytes each was made on: an operation may still hold one when the whole parse is in (`settled`). */
+  const madeOnPart = new WeakMap<Selection, Uint8Array | undefined>();
+  const settlePart = (): void => {
+    if (onPart === active) reresolve();
+    onPart = null;
+  };
+
+  /** After a selection made on the page as it is drawn: while that is the first part, it is found again in the whole parse once that is in. */
+  const madeHere = (): void => {
+    const here = coming();
+    if (here === null) return;
+    madeOnPart.set(state.selection, bytesNow());
+    if (onPart === active) return;
+    const record = active;
+    onPart = record;
+    const store = opts.store();
+    void here.then(() => {
+      if (active !== record || opts.store() !== store || coming() !== null) return;
+      settlePart();
+      // What may be done with it is asked of the whole parse from here on.
+      changed();
+    });
+  };
+
+  /** `node` of the part's parse as the whole one has it: the node of its type with its range, or null when that is no longer one. */
+  const inWhole = <T extends Node>(node: T, map: NodeMap): T | null => {
+    const { start, end } = node.src;
+    let at: Node | undefined = map.get(`${start}-${end}`);
+    while (at !== undefined && at.type !== node.type) {
+      const inside: readonly Node[] = at.children ?? [];
+      at = inside.find((child) => child.src.start === start && child.src.end === end);
+    }
+    return (at as T | undefined) ?? null;
+  };
+
   /** Select the run `first`..`last`, painted together; the browser's own selection goes, so nothing competes with it. */
   const selectRun = (from: Block, to: Block): void => {
     const doc = treeHere();
@@ -735,10 +729,10 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
 
   /** The block a pressed element belongs to: the innermost block carrier at or above it. */
   const blockOfElement = (raw: Element): Block | null => {
-    const snap = opts.store()?.snapshot();
-    if (!snap) return null;
+    const page = drawn();
+    if (!page) return null;
     for (let carrier = raw.closest('[data-marxy-s]'); carrier; carrier = carrier.parentElement?.closest('[data-marxy-s]') ?? null) {
-      const resolved = resolve(carrier, snap.nodeMap, true);
+      const resolved = resolve(carrier, page.nodeMap, true);
       if (resolved && isBlock(resolved.node)) return resolved.node;
     }
     return null;
@@ -746,20 +740,17 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
 
   /** `Shift+click` with a block or a run selected: the run grows to the clicked block's sibling; elsewhere, nothing happens. */
   const extendTo = (raw: Element): void => {
-    const here = coming();
-    if (here !== null) {
-      const store = opts.store();
-      void here.then(() => {
-        if (opts.store() === store && raw.isConnected) extendTo(raw);
-      });
+    if (active.later.length > 0) {
+      void inTurn(() => (raw.isConnected ? extendTo(raw) : undefined), null);
       return;
     }
-    const snap = opts.store()?.snapshot();
+    const doc = treeHere();
     const target = blockOfElement(raw);
-    if (!snap || !target) return;
-    const run = extendRunTo(snap.ast, state.selection, target);
+    if (!doc || !target) return;
+    const run = extendRunTo(doc, state.selection, target);
     if (!run || run.first === run.last) return;
     selectRun(run.first, run.last);
+    madeHere();
   };
 
   /** The block carrier holding `byte`, the narrowest range winning; inline carriers are skipped. */
@@ -808,16 +799,12 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       selectNone();
       return Promise.resolve();
     }
-    // The parse of a page shown from its first part is still being made elsewhere: a click waits for it, as asking for it
-    // here would make it on this thread. A link needs none of it.
-    const here = how.link === 'follow' ? coming() : null;
-    if (here !== null || (how.link === 'follow' && record.later.length > 0)) {
-      const link = article.contains(raw) ? raw.closest('a[href]') : null;
-      if (link instanceof HTMLAnchorElement) return followLink(link, ev);
+    // What was asked before this click and still waits for the page (a key past the first part) is made first. A link waits
+    // for none of it.
+    if (how.link === 'follow' && record.later.length > 0 && raw.closest('a[href]') === null) {
       const { bytes } = snap.buffer;
-      return inTurn(() => (opts.store()?.snapshot().buffer.bytes === bytes && raw.isConnected ? selectAt(raw, how, ev) : undefined), here);
+      return inTurn(() => (opts.store()?.snapshot().buffer.bytes === bytes && raw.isConnected ? selectAt(raw, how, ev) : undefined), null);
     }
-    const { nodeMap } = snap;
     if (raw === article || !article.contains(raw)) {
       selectNone();
       return Promise.resolve();
@@ -842,13 +829,17 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       return Promise.resolve();
     }
 
-    const resolved = resolve(carrier, nodeMap);
+    // While the page's parse is being made elsewhere, what is on screen is the first part's: asked for here, the whole would
+    // be made on this thread.
+    const nodeMap = drawn()?.nodeMap;
+    const resolved = nodeMap && resolve(carrier, nodeMap);
     if (!resolved) return Promise.resolve();
 
     if (link instanceof HTMLAnchorElement) {
       state = select(state, { kind: 'node', node: resolved.node as Inline, el: carrier });
       record.lastClickTarget = carrier;
       paint();
+      madeHere();
       return Promise.resolve();
     }
 
@@ -859,6 +850,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
         state = select(state, { kind: 'node', node: blockResolved.node, el: blockEl });
         record.lastClickTarget = blockEl;
         paint();
+        madeHere();
         return Promise.resolve();
       }
     }
@@ -866,6 +858,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     record.lastClickTarget = carrier;
     state = select(state, { kind: 'node', node: resolved.node as Block | Inline, el: carrier });
     paint();
+    madeHere();
     return Promise.resolve();
   };
 
@@ -1033,6 +1026,8 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       shownPath: null,
       shownVersion: null,
       later: [],
+      asked: Promise.resolve(),
+      land: landingOn(target, () => scrollerOf(record)),
       unlisten: () => {},
     };
     record.unlisten = listen(record);
@@ -1188,15 +1183,6 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     return true;
   };
 
-  /** The cursor is on a node of the part's parse: found again in the whole one before it moves there. */
-  let onPart: PaneRecord | null = null;
-  /** The selections made so, which an operation may still hold when the whole parse is in. */
-  const madeOnPart = new WeakSet<Selection>();
-  const settlePart = (): void => {
-    if (onPart === active) reresolve();
-    onPart = null;
-  };
-
   const cursorMove = (move: CursorMove): boolean => {
     if (!controller.cursorReady()) return false;
     const here = coming();
@@ -1208,20 +1194,9 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     }
     // A key is answered from the part of the page that is here. What it cannot say waits for the whole: a move past its
     // end, and a heading whose section may go on below it.
-    const part = move === 'last' ? null : active.target.part?.() ?? null;
+    const part = move === 'last' ? null : active.target.part?.()?.ast ?? null;
     if (part === null || !moveIn(part, move, (block) => block.type !== 'heading' || sectionRange(part, block).end < part.src.end)) return moveLater(move, here);
-    madeOnPart.add(state.selection);
-    if (onPart !== active) {
-      const record = active;
-      onPart = record;
-      const store = opts.store();
-      void here.then(() => {
-        const same = active === record && opts.store() === store && coming() === null;
-        if (same) settlePart();
-        // What acts on the part under the cursor asks the whole parse, and was not shown until now.
-        if (same) changed();
-      });
-    }
+    madeHere();
     return true;
   };
 
@@ -1256,10 +1231,44 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
     state: () => state,
     settled(sel) {
       if (!madeOnPart.has(sel)) return sel;
-      settlePart();
-      return state.selection;
+      const snap = opts.store()?.snapshot();
+      // In other bytes its range may be another part's.
+      if (snap?.buffer.bytes !== madeOnPart.get(sel)) return { kind: 'none' };
+      // Found by its range, not read off the cursor, which may have moved on since the operation was asked for.
+      if (snap && sel.kind === 'node') {
+        const node = inWhole(sel.node, snap.nodeMap);
+        if (node) return { ...sel, node };
+      } else if (snap && sel.kind === 'section') {
+        const heading = inWhole(sel.heading, snap.nodeMap);
+        if (heading) return { ...sel, heading, range: sectionRange(snap.ast, heading) };
+      } else if (snap && sel.kind === 'blocks') {
+        const first = inWhole(sel.first, snap.nodeMap);
+        const last = inWhole(sel.last, snap.nodeMap);
+        if (first && last) return { ...sel, first, last };
+      }
+      return { kind: 'none' };
     },
-    waiting: () => coming() !== null,
+    drawn,
+    whole() {
+      const record = active;
+      const store = opts.store();
+      const bytes = bytesNow();
+      const here = coming();
+      if (here === null) return null;
+      return (act) => {
+        const turn = Promise.all([here, record.asked]).then(async () => {
+          if (active !== record || opts.store() !== store) return false;
+          if (bytesNow() !== bytes) {
+            notify({ kind: 'refused', text: 'Not done: the document changed while this waited for the rest of the page.', transient: true });
+            return false;
+          }
+          await act?.();
+          return true;
+        });
+        record.asked = turn.catch(() => undefined);
+        return turn;
+      };
+    },
     runtime,
     selectAt: (target, how) => selectAt(target, how),
     clear() {
@@ -1302,7 +1311,7 @@ export function createRenderedSelection(first: RenderedSelectionOptions): Render
       const doc = treeNow();
       if (doc) move(parentOf(doc, state.selection));
     },
-    land: (fragment) => landFragment(active, fragment),
+    land: (fragment) => active.land(fragment),
     cursorReady() {
       if (!opts.store()) return false;
       const { article } = active.target;

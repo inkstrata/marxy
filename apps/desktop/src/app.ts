@@ -164,14 +164,14 @@ export async function startApp(
     article: first.article,
     scroller: view.host.scroller,
     store: () => openPath.store(),
-    // AppShell narrows the real shell; clipboardWrite (and openExternal, where there is one) is on it.
+    // AppShell narrows the real shell; clipboardWrite is on it.
     shell: shell as RunningShell & SelectionShell,
     open: (path, o) => openPath.open(path, o),
     currentPath: openPath.currentPath,
     mountThrough: (byteOffset) => view.mountThrough(byteOffset),
     landOn: (byte) => view.landOn(byte),
     coming: (byte) => view.coming(byte),
-    part: () => view.document()?.ast ?? null,
+    part: () => view.document(),
     names,
   });
   selection = renderedSelection;

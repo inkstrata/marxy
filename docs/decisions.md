@@ -25,6 +25,9 @@ came to be and bind nobody.
 - When another program rewrites an open file, the page says so in a word and nothing moves; `w` marks the changes
   where they stand. They are measured from what the reader last saw, however many rewrites ago, held in memory and
   gone with the tab. A log or a transcript that grows says nothing. (24 Dec 2026)
+- Marxy may say what changed, in the file on screen and among the reader's files. The November 2026 ruling against
+  reporting it is withdrawn. What is current comes first, with a quick way back to an earlier working state; text not
+  yet saved keeps the protection above. (1 Jan 2027)
 - Marxy may delete, treated with rigor. (17 Dec 2026) To the system's trash, said as it happens and undoable;
   which verbs belong here at all is in [direction.md](direction.md#a-reader-not-a-file-manager).
 
@@ -129,6 +132,8 @@ came to be and bind nobody.
   record of both. The owner approves what touches the trust boundary, the automation or the direction page.
 - A rule worth having is a check. Where the code already breaks it, the check holds a count that may only
   shrink.
+- A new idea is shown to the owner as a working demo before it is built, and only the owner approves one. Five wait at most; one
+  nobody answers goes on waiting, and a denied one is not shown again. They are not questions, and do not count as such. (1 Jan 2027)
 - A question goes to the owner only when [direction.md](direction.md#how-things-get-decided) says it must.
 - Work planned after a change that waits for the owner is built on that change's branch once it is approved, and
   lands after it. (1 Jan 2027)

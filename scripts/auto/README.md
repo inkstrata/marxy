@@ -14,6 +14,7 @@ Pacific time. [`schedule.json`](schedule.json) holds the same list as data.
 | Friday 08:15 | `plan` | the same | the week's outcome and next week's plan (the `plan-week` skill) |
 | Friday 14:05 to 19:55 | `friday` | the same | a build run that spends what is left before the 20:00 reset |
 | when the owner says "run now" | `now` | the session asked in | a build run, at any hour, for at most three hours |
+| daily 04:52 | `ideas` | a Claude Code cloud task | files the ideas the owner approved as asks, then adds new demos to the ideas page (the `ideas` skill) |
 | every 30 minutes | `tick` | Task Scheduler on Osiris | the merge gate, then the dashboard issue |
 | daily 05:15 | `nightly` | Task Scheduler on Osiris | a full verify of `main` with `check:tauri`, and the Windows install check |
 | Sunday 04:30 | `clean` | Task Scheduler on Osiris | old worktrees, branches and logs, archived first |
@@ -26,7 +27,7 @@ gate itself needs only Node, `gh` logged in as the contributor, and a clone that
 `node scripts/auto/auto.mjs merge` works from any such clone, a cloud session included.
 
 **In the cloud.** A build run can also be a Claude Code cloud task, which needs no machine of the owner's: job `cloud`,
-two pieces a run, no budget meters. Nothing schedules one yet.
+two pieces a run, no budget meters. Nothing schedules one yet. The `ideas` task runs there every day, and builds nothing.
 
 Only the GitHub account `inkstrata` contributes. On the owner's machines, commands that write take
 `GH_TOKEN=$(gh auth token -u inkstrata)`, never `gh auth switch`.
@@ -96,8 +97,9 @@ piece of the week whose rows have all left it has landed, whatever its branch wa
 **No hunt while forty or more bug rows are open** (`HUNT_BACKLOG`). In ten days of December four hunts added 104 rows, and
 the tracker went from 26 rows to 188.
 
-**An ask** is an open issue labelled `ask` by `inkstrata`, filed by the `ask` skill or from the GitHub app. It is built on
-`agent/ask-<n>`, reviewed against the issue, and closed by its merge. One labelled `hold` waits.
+**An ask** is an open issue labelled `ask` by `inkstrata`, filed by the `ask` skill, from the GitHub app, or by the `ideas`
+skill when the owner approves a demo. It is built on `agent/ask-<n>`, reviewed against the issue, and closed by its merge.
+One labelled `hold` waits.
 
 ## The budget
 

@@ -28,7 +28,7 @@ async function addThisFolder(): Promise<void> {
 
 /** Asks for a folder with the system's picker and adds it; cancelling adds nothing and says nothing. */
 async function addChosenFolder(): Promise<void> {
-  const picked = await appHandle()?.shell.openDialog?.({ directory: true });
+  const picked = await appHandle()?.shell.openDialog({ directory: true });
   const folder = picked?.[0];
   if (folder !== undefined) await addRoot(folder);
 }
@@ -135,8 +135,8 @@ export function collectionCommands(): readonly Command[] {
       title: 'Add a folder to the Library…',
       group: 'app',
       needs: ['ownFolder'],
-      when: () => appHandle()?.shell.openDialog !== undefined,
-      unavailable: () => (appHandle()?.shell.openDialog === undefined ? 'This window has no folder picker: add the folder in collection.toml' : null),
+      when: (ctx) => ctx.shell.can.pick,
+      unavailable: (ctx) => (!ctx.shell.can.pick ? 'This window has no folder picker: add the folder in collection.toml' : null),
       run: async (ctx) => {
         ctx.closePalette();
         await addChosenFolder();
