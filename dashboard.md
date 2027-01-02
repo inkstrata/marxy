@@ -1,16 +1,16 @@
 # Marxy dashboard
-Updated Jan 2, 09:30 PT. Week of 2026-12-25.
+Updated Jan 2, 10:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270102-0829: 1 opened (draft), 1 repaired, stopped: queue piece needs a decision (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-02-night.md))
-- day: day-20270101-0849: 0 opened, 0 repaired, stopped: nothing startable (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-day.md))
+- day: day-20270102-0849: 1 opened, 0 repaired, stopped: queue empty (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-02-day.md))
 - now: now-20261231-1754: 2 opened, 3 repaired, stopped: the run's three-hour cap (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-now.md))
 - friday: friday-20270101-1410: 1 opened, 0 repaired, stopped: queue blocked (F73 waits on F71; F71's grant needs main.rs, which #1231 changes) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-friday.md))
 - plan: plan-20270101-0819: 1 opened, 0 repaired, stopped: plan written and approved (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-plan.md))
 - cloud: cloud-20261224-2355: 75 opened, 75 merged by the gate, stopped: the owner's time was up (8d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-cloud.md))
 
 ## Asks
-- #1237 Unfold the lines a report cites, in place: not started
+- #1237 Unfold the lines a report cites, in place: PR #1243 open (no approval of the current head; ci has not passed)
 - #1238 Answer a report's questions where it asks them: held (label hold)
 - #1239 Show the files an agent's session touched: held (label hold)
 - #1240 Mark the names in a report whose files changed since: held (label hold)
@@ -49,18 +49,18 @@ Updated Jan 2, 09:30 PT. Week of 2026-12-25.
 
 ## Waiting for you
 - Decisions to tick in the plan: #1230
+- PR #1243 feat(names): a name that cites a line shows those lines bel...: labelled hold
 - PR #1230 plan(week): 2027-01-01: plan has no intake
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 9h ago
+- main CI: success, 10h ago
 - windows: ok, verify failed, 4h ago, installer exit 0; kept D:\Dev\marxy\builds\20270102-0556-ecfccaea\Mar...
 - macos: ok, 3d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 13d ago
-- last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 18h ago
+- last usage reading: 19h ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5, ideas 52 4 * * * (PT)
