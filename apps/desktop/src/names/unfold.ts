@@ -2,10 +2,9 @@
 // in a box right below the paragraph, and pressed again takes them away. What the name leads to is asked as any name's is
 // (go.ts); this reads the file as far as the line and draws it. The box is the page's, not the file's: no verb acts on it,
 // find passes over it, a copy of the page leaves it out, and a page set again drops it.
-import { plural } from '@marxy/core';
-import { invisibleSegments } from '@marxy/core/src/render/index.ts';
+import { invisibleSegments, plural } from '@marxy/core';
 import type { AppShell } from '../app-types.ts';
-import { textThroughLine } from '../left/peek-read.ts';
+import { textThroughLine } from './peek-read.ts';
 import { appendInvisibleSegments, ELIDED_NOTE } from '../render/invisibles-dom.ts';
 import type { Opening } from './go.ts';
 import { nameIn } from './written.ts';

@@ -1,5 +1,5 @@
-// What a link peek reads: the file up to a few lines past the one it cites, never the whole file. The head first, then
-// windows of it until those lines are in, or a bound is reached.
+// What a look at a cited line reads (the Links panel's peek, the lines unfolded below a name): the file up to a few lines
+// past that one, never the whole file. The head first, then windows of it until those lines are in, or a bound is reached.
 import type { AppShell } from '../app-types.ts';
 import { pageText, textOfHead } from '../document/encoding.ts';
 
