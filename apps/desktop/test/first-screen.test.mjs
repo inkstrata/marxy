@@ -9,7 +9,7 @@ import { test as nodeTest } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { generated, generatedHostile, random } from '../../../packages/core/src/parse/testing/structured.ts';
 import { bootTwoPanes, harnessBase } from './support/two-pane.mjs';
-import { holdBudget, inFreshPage, skip, until, withApp } from './support/kit.mjs';
+import { holdBudget, inFreshPage, recordTiming, skip, until, withApp } from './support/kit.mjs';
 import { launchChromiumSkippable, launchWebkit, skippingWithoutChromium } from '../../../scripts/playwright-webkit.mjs';
 import { generateLarge } from '../../../scripts/perf-harness.mjs';
 
@@ -422,6 +422,58 @@ for (const [engine, launch] of [['WebKit', launchWebkit], ['Chromium', launchChr
       assert.deepEqual([seen.arriving, seen.answered, seen.selected], [true, true, true], 'the line and the key came before the rest of the page, and the cursor stayed');
       holdBudget(assert, `1 MB Markdown, first line (${engine})`, seen.first, 4000);
       holdBudget(assert, `1 MB Markdown, a key at the first line (${engine})`, seen.key, 2000);
+    } finally {
+      await browser.close();
+    }
+  }));
+}
+
+// What a reader does with the first screen as soon as it shows, on the same file: each in a page of its own, for what the
+// first one waits for is there for the next. `waits`: whether the page's parse was still on its way when it was answered.
+for (const [engine, launch] of [['WebKit', launchWebkit], ['Chromium', launchChromiumSkippable]]) {
+  test(`a 1 MB file answers a click, the right button and a link to a heading before its parse is in (${engine})`, (t) => skippingWithoutChromium(t, async () => {
+    const browser = await launch();
+    try {
+      const body = Buffer.from(generateLarge(1024 * 1024)).toString('utf8');
+      const cut = body.indexOf('\n\n## ', 15_000);
+      const large = `# Large\n\nPress here.\n\n[Near](#near-by)\n\n${body.slice(0, cut)}\n\n## Near by\n\nText.${body.slice(cut)}`;
+      const seen = [];
+      for (const what of ['a click', 'the right button', 'a link to a heading']) {
+        const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+        await bootTwoPanes(page, { files: { '/r/home.md': '# Home\n', '/r/large.md': large }, open: ['/r/home.md'], full: true });
+        const { ms, waits } = await page.evaluate(async (what) => {
+          const doc = document.getElementById('doc');
+          const frame = () => new Promise((r) => requestAnimationFrame(r));
+          const opened = window.__marxyHandle.open('/r/large.md');
+          while (doc.childElementCount < 5) await frame();
+          const { view } = window.__marxyHandle.panes().panes[0];
+          const part = [...doc.querySelectorAll('p')].find((p) => p.textContent === 'Press here.');
+          const { left, top } = part.getBoundingClientRect();
+          const near = () => {
+            const at = [...doc.querySelectorAll('h2')].find((h) => h.textContent === 'Near by')?.getBoundingClientRect().top;
+            return at !== undefined && at >= 0 && at < innerHeight;
+          };
+          const [act, done] = {
+            'a click': [() => part.click(), () => part.matches('.marxy-selected')],
+            'the right button': [
+              () => part.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: left + 9, clientY: top + 9 })),
+              () => document.querySelector('[role="menu"]') !== null,
+            ],
+            'a link to a heading': [() => doc.querySelector('a[href="#near-by"]').click(), near],
+          }[what];
+          const t0 = performance.now();
+          act();
+          while (!done()) await frame();
+          const ms = performance.now() - t0;
+          const waits = view.coming() !== null;
+          await opened;
+          return { ms, waits };
+        }, what);
+        recordTiming(`1 MB Markdown, ${what} at the first line (${engine})`, ms, 1000);
+        seen.push([what, waits]);
+        await page.close();
+      }
+      assert.deepEqual(seen, [['a click', true], ['the right button', true], ['a link to a heading', true]], 'each was answered while the parse was still on its way');
     } finally {
       await browser.close();
     }
