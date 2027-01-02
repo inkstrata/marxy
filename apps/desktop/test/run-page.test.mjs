@@ -89,7 +89,7 @@ for (const engine of [chromium, webkit]) {
       Promise.all([fetch('https://example.org/').then(() => 'reached', () => 'refused'), img]).then(([f, i]) => {
         document.querySelector('h1').textContent = JSON.stringify({ ...tried, fetch: f, img: i });
       });`);
-    return withPage({ files: { ...FILES, [PAGE]: probe } }, async (page) => {
+    return withPage({ files: { ...FILES, [PAGE]: probe } }, async (page, { errors }) => {
       const off = [];
       // What the policy refuses never comes to a route; the browser still names it as a request.
       await page.context().route(/example\.org/, (route) => { off.push(route.request().url()); return route.abort(); });
@@ -103,6 +103,8 @@ for (const engine of [chromium, webkit]) {
       assert.ok(['refused', 'reached: '].includes(tried.cookie), tried.cookie);
       assert.equal(page.url(), at);
       assert.deepEqual(off, []);
+      // WebKit says the refusal of the window's address aloud, as an error of the page.
+      for (let at = errors.length - 1; at >= 0; at--) if (/'allow-top-navigation' flag is not set/.test(errors[at])) errors.splice(at, 1);
     });
   });
 
