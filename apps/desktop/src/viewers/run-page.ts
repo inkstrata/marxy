@@ -160,7 +160,7 @@ export function createPageRunner(o: PageRunnerOptions): PageRunner {
     box.append(words);
     if (on()) {
       box.dataset.marxyOn = '';
-      words.append(el('b', '', 'This page runs its own scripts, offline.'), ' Everything below this line is the page’s own. A link in it that leads off the page only starts it again.');
+      words.append(el('b', '', 'This page runs its own scripts, offline.'), ' Everything below this line is the page’s own. A link that leads off it opens nothing.');
       box.append(
         button('Start again', 'marxy-linkish', () => void start()),
         button('Stop', 'marxy-btn', () => void trust.allowRun(path, false)),

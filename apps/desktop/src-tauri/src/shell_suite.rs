@@ -114,6 +114,7 @@ fn the_app_s_shell_keeps_every_promise_a_shell_makes() {
     let hears = heard.clone();
     let app = mock_builder()
         .manage(crate::commands::lockdown::Lockdown::off())
+        .manage(crate::run_page::Running::default())
         .channel_interceptor(move |_, callback, index, body| {
             if let (Some(out), InvokeResponseBody::Json(json)) = (hears.get(), body) {
                 let message: Value = serde_json::from_str(json).unwrap();

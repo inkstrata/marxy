@@ -138,7 +138,7 @@ the network nor your other files nor Marxy. It then runs each time you open that
 - The line above a page is always Marxy's. Whatever is drawn below it is the page's own, a question that looks like Marxy's too.
 - It runs the text as you have it, unsaved changes included, and runs again when the file changes.
 - Google Fonts that Marxy ships are drawn from its own copies; any other font from the network is not fetched.
-- A link in it that leads off the page only starts the page again; the **Links** panel opens one. A page that goes off by itself is stopped. What you did in it (a filled form, a moved slider) is gone when you leave its tab or press *Start again*.
+- A link in it that leads off the page opens nothing, and on Windows starts the page again. A page that goes off by itself is stopped. What you did in it (a filled form, a moved slider) is gone when you leave its tab or press *Start again*.
 - While you work inside the page the keys are the page's. Click outside it to have Marxy's back.
 - A page that hangs at its start, and takes the window with it, is not run again by itself at the next start.
 - On a Mac no page runs yet: the web view there has a way to the network that Marxy cannot close, and the line says so.

@@ -132,6 +132,8 @@ for (const engine of [chromium, webkit]) {
     const leaves = html('Leaves', "addEventListener('load', () => setTimeout(() => { location.href = 'https://example.org/?' + document.title; }, 50));");
     const linked = html('Linked').replace('<button', '<a href="https://example.org/">off</a> <a href="#b">here</a> <button');
     return withPage({ files: { ...FILES, [PAGE]: linked, '/r/leaves.html': leaves } }, async (page) => {
+      // Here no window policy stands over the frame, as the app's does: the address is refused instead.
+      await page.context().route(/example\.org/, (route) => route.abort());
       await open(page, PAGE);
       await press(page, 'Run this page');
       await running(page).locator('#b').click();
