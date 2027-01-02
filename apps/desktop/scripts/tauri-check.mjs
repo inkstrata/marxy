@@ -1933,11 +1933,10 @@ try {
       await openReal(file);
       await page.click(`${bar} button:text-is("Run this page")`, { timeout: 20000 });
       const ran = await page.waitForFunction(probe.said, null, { timeout: 40000 }).then((h) => h.jsonValue());
-      const wrong = await probe.wrong(ran, await ev(probe.sealed));
+      const wrong = await probe.wrong(ran);
       check('an HTML page runs its scripts after one press, with the files beside it, and nothing of it gets out', wrong.length === 0, wrong.join('; '));
       check('and it gives the window no command', !(await ev(() => window.__TAURI_INTERNALS__.invoke('is_fullscreen'))));
-      await page.click(`${bar} button:text-is("Stop")`);
-      check('Stop puts the sandboxed page back', await page.waitForFunction(() => !document.querySelector('iframe.marxy-run') && !!document.querySelector('iframe.marxy-sandbox'), null, { timeout: 10000 }).then(() => true, () => false));
+      check('Stop puts the sandboxed page back', (await ev(probe.takeBack)) && await page.waitForFunction(() => !document.querySelector('iframe.marxy-run') && !!document.querySelector('iframe.marxy-sandbox'), null, { timeout: 10000 }).then(() => true, () => false));
     } finally {
       probe.close();
     }

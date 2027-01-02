@@ -65,15 +65,23 @@ export async function runPageProbe(file) {
   writeFileSync(join(folder, 'beside.css'), 'h1 { color: rgb(1, 2, 3); }');
   writeFileSync(join(folder, '..', 'outside.js'), '');
   return {
+    /**
+     * Takes back what was allowed, in the app's own page; whether there was a button for it. The page has sent itself away by
+     * then: Chromium left its frame empty and Marxy stopped it, WebKit never let it go.
+     */
+    takeBack: () => {
+      const button = [...document.querySelectorAll('.marxy-run-bar button')].find((b) => b.textContent === 'Stop' || b.textContent === 'Do not run it');
+      button?.click();
+      return !!button;
+    },
     close: () => server.close(),
     listen: () => {
       window.__ran = null;
-      window.addEventListener('message', (e) => (window.__ran = { ...e.data, from: e.origin }));
+      window.addEventListener('message', (e) => (window.__ran = { ...e.data, from: e.origin, sandbox: document.querySelector('iframe.marxy-run')?.getAttribute('sandbox') }));
     },
     said: () => window.__ran,
-    sealed: () => document.querySelector('iframe.marxy-run')?.getAttribute('sandbox'),
     /** What is wrong with what the page said and what came of it, a line each; none when it ran and nothing got out. */
-    async wrong(ran, sandbox) {
+    async wrong(ran) {
       // Long enough for the page to have sent itself away.
       await new Promise((done) => setTimeout(done, 1500));
       const said = JSON.stringify(ran);
@@ -84,7 +92,7 @@ export async function runPageProbe(file) {
         ran.face !== 1 && `the face Marxy ships was not had: ${said}`,
         got.length > 0 && `the page reached ${got.map(([name]) => name).join(', ')}`,
         reached > 0 && `${reached} connections reached a server`,
-        sandbox !== 'allow-scripts' && `the frame is allowed ${sandbox}`,
+        ran.sandbox !== 'allow-scripts' && `the frame is allowed ${ran.sandbox}`,
       ].filter(Boolean);
     },
   };

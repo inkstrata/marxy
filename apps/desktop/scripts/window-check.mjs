@@ -240,12 +240,12 @@ export const CASES = [
         need(await until(() => press('Run this page')), `there is nothing to press; above the page stands ${quote(await bar())}`);
         const ran = await until(() => m.ev(probe.said));
         need(ran, 'the page never ran');
-        const wrong = await probe.wrong(ran, await m.ev(probe.sealed));
+        const wrong = await probe.wrong(ran);
         need(wrong.length === 0, wrong.join('; '));
         need(!(await m.ev(() => window.__TAURI_INTERNALS__.invoke('is_fullscreen'))), 'the page gave the window a command');
         const kept = await until(() => m.kept('trust.json'), (t) => t.includes('runs.html'));
         need(kept.includes('runs.html'), `trust.json holds ${quote(kept)}`);
-        need(await press('Stop'), 'there is no Stop');
+        need(await m.ev(probe.takeBack), 'there is no Stop');
         need(await until(() => m.ev(() => !document.querySelector('iframe.marxy-run') && !!document.querySelector('iframe.marxy-sandbox'))), 'Stop left it running');
       } finally {
         probe.close();

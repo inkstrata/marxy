@@ -29,6 +29,22 @@ test('a page that asks for none of them is the same text', () => {
   for (const html of ['<p>x', link('css2?family=Fraunces'), link('css2?family=constructor'), 'https://fonts.googleapis.com/css2?family=Inter']) assert.equal(withShippedFonts(html), html);
 });
 
+test('what a script or a comment holds as text is left as it is, and a letter that grows in lower case moves nothing', () => {
+  const held = (q: string): string => `<script>const t = '<link href="https://fonts.googleapis.com/css2?family=${q}">';</script><!-- <link href="//fonts.googleapis.com/css2?family=${q}"> -->`;
+  assert.equal(withShippedFonts(held('Inter')), held('Inter'));
+  const html = `<title>İİİ</title>${held('Literata')}${link('css2?family=Inter')}`;
+  const out = withShippedFonts(html);
+  assert.deepEqual(faces(out), ['Inter .marxy-fonts/InterVariable.woff2']);
+  assert.match(out, /<title>t<\/title><style>@font-face[^<]*<\/style><link rel/);
+});
+
+test('a page of tags that never close is read once', () => {
+  const at = performance.now();
+  withShippedFonts('<script '.repeat(200_000));
+  withShippedFonts('<!--<style'.repeat(200_000));
+  assert.ok(performance.now() - at < 1000);
+});
+
 test('the shipped faces are the ones the app declares for itself, and each is in the build', () => {
   const css = readFileSync(new URL('../fonts/fonts.css', import.meta.url), 'utf8');
   const own = [...css.matchAll(/@font-face\s*\{[^}]*\}/g)].map(([rule]) => {

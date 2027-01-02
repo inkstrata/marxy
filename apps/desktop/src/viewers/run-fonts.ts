@@ -21,15 +21,31 @@ export const SHIPPED: Readonly<Record<string, readonly { readonly file: string; 
 
 const ASKED = /(?:https?:)?\/\/fonts\.googleapis\.com\/css2?\?([^"'\s<>)]{1,4000})/gi;
 
-/** The families the page names in an address of Google Fonts' stylesheets, and where the first is named. */
+/** Each `<link>` tag and `<style>` element of the page, and where it starts: none a script holds as text, and none in a comment. */
+function* asking(html: string): Generator<{ at: number; text: string }> {
+  const open = /<(script|link|style)\b|<!--/gi;
+  for (let m = open.exec(html); m; m = open.exec(html)) {
+    const tag = m[1]?.toLowerCase();
+    const close = tag === undefined ? /-->/g : tag === 'link' ? />/g : tag === 'style' ? /<\/style/gi : /<\/script/gi;
+    close.lastIndex = open.lastIndex;
+    // Left open to the end of the page: nothing after it is a tag.
+    if (!close.test(html)) return;
+    if (tag === 'link' || tag === 'style') yield { at: m.index, text: html.slice(m.index, close.lastIndex) };
+    open.lastIndex = close.lastIndex;
+  }
+}
+
+/** The families the page asks Google Fonts' stylesheets for, and where the tag that asks first starts. */
 function asked(html: string): { families: Set<string>; at: number } {
   const families = new Set<string>();
   let at = -1;
-  for (const m of html.matchAll(ASKED)) {
-    if (at < 0) at = m.index;
-    for (const family of new URLSearchParams(m[1]!.replaceAll('&amp;', '&')).getAll('family')) {
-      // `css2` names a family to a parameter, with its weights after a colon; the older `css` has them all in one, `|` between.
-      for (const one of family.split('|')) families.add(one.split(':')[0]!.trim());
+  for (const tag of asking(html)) {
+    for (const m of tag.text.matchAll(ASKED)) {
+      if (at < 0) at = tag.at;
+      for (const family of new URLSearchParams(m[1]!.replaceAll('&amp;', '&')).getAll('family')) {
+        // `css2` names a family to a parameter, with its weights after a colon; the older `css` has them all in one, `|` between.
+        for (const one of family.split('|')) families.add(one.split(':')[0]!.trim());
+      }
     }
   }
   return { families, at };
@@ -43,10 +59,6 @@ export function withShippedFonts(html: string): string {
       ? SHIPPED[family]!.map((f) => `@font-face{font-family:"${family}";src:url("${AT}${f.file}");font-weight:${f.weight};font-style:${f.style};font-display:swap}`)
       : [],
   );
-  if (faces.length === 0) return html;
-  // Before the tag that asks, a <link> or the <style> of an @import: in the head, and never ahead of the doctype.
-  const before = html.slice(0, at).toLowerCase();
-  const tag = Math.max(before.lastIndexOf('<link'), before.lastIndexOf('<style'));
-  if (tag < 0) return html;
-  return `${html.slice(0, tag)}<style>${faces.join('')}</style>${html.slice(tag)}`;
+  // Before the tag that asks: in the head, and never ahead of the doctype.
+  return faces.length === 0 ? html : `${html.slice(0, at)}<style>${faces.join('')}</style>${html.slice(at)}`;
 }

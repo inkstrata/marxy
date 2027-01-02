@@ -645,7 +645,9 @@ another. `run_page` takes the text the reader has, saved or not (32 MB at most, 
   (`file_scheme.rs`): no climb, no dot name, no link that leads out, no other HTML page. In the home folder or a drive's root,
   only what lies directly beside it. A family of Google Fonts that Marxy ships comes from Marxy's copies
   (`viewers/run-fonts.ts`).
-- **What it does not do:** its links lead nowhere; what is done in it is gone when its tab is left or its file changes; and
+- **What it does not do:** go anywhere. A link that leads off it ends, in Chromium, on an empty frame: the page is started again when
+  the reader was at work in it, and stopped when it left by itself
+  (one that leaves before it has loaded cannot be told from one that is blank, and stands there empty under Stop). What is done in it is gone when its tab is left or its file changes; and
   while the keyboard is in it, Marxy's own keys are the page's until you click outside.
 - **A page that never lets go** holds the window where the engine runs it on the window's own thread (WebKitGTK). The file that
   was starting is remembered for 1.5 s, so the next start does not run it again by itself.

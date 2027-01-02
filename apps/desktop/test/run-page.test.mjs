@@ -41,7 +41,7 @@ for (const engine of [chromium, webkit]) {
     withPage({}, async (page) => {
       await open(page, PAGE);
       await page.waitForSelector(`${BAR} button`);
-      assert.match(await page.innerText(BAR), /^This page’s scripts are not run\. Run, it stays offline and sees only the files in its folder/);
+      assert.match(await page.innerText(BAR), /^This page’s scripts are not run\. If you run it, it stays offline and sees only the files in its folder/);
       assert.equal(await page.locator(FRAME).count(), 0);
       assert.equal(await page.evaluate(() => document.querySelector('iframe.marxy-sandbox').contentDocument.querySelector('h1').textContent), 'Plan');
 
@@ -127,6 +127,32 @@ for (const engine of [chromium, webkit]) {
       await drawn(page, 'Second drawn');
       assert.equal(await calls(), 2);
     }));
+
+  test('a link that leads off the page starts it again; a page that leaves by itself is stopped, and can be forgotten', () => {
+    const leaves = html('Leaves', "addEventListener('load', () => setTimeout(() => { location.href = 'https://example.org/?' + document.title; }, 50));");
+    const linked = html('Linked').replace('<button', '<a href="https://example.org/">off</a> <a href="#b">here</a> <button');
+    return withPage({ files: { ...FILES, [PAGE]: linked, '/r/leaves.html': leaves } }, async (page) => {
+      await open(page, PAGE);
+      await press(page, 'Run this page');
+      await running(page).locator('#b').click();
+      await page.waitForTimeout(1700);
+      await running(page).locator('a', { hasText: 'here' }).click();
+      await page.waitForTimeout(300);
+      assert.equal(await running(page).locator('#b').textContent(), '1', 'a link within the page is the page’s own');
+      await running(page).locator('a', { hasText: 'off' }).click();
+      await running(page).locator('#b', { hasText: '0' }).waitFor();
+      await drawn(page, 'Linked drawn');
+
+      await open(page, '/r/leaves.html');
+      await press(page, 'Run this page');
+      await page.waitForFunction((b) => /It went to another address by itself/.test(document.querySelector(b)?.textContent ?? ''), BAR);
+      assert.equal(await page.locator(FRAME).count(), 0);
+      assert.deepEqual(await buttons(page), ['Do not run it', 'Run this page']);
+      await press(page, 'Do not run it');
+      await page.waitForFunction((b) => document.querySelectorAll(`${b} button`).length === 1, BAR);
+      assert.deepEqual(Object.keys(await trusted(page)), [PAGE]);
+    });
+  });
 
   test('where the engine leaves a way out nothing is offered, and nothing already allowed runs', () =>
     withPage({ sealsPages: false, files: { ...FILES, '/data/trust.json': JSON.stringify({ version: 1, documents: { [PAGE]: { html: false, run: true, at: 1 } } }) } }, async (page) => {

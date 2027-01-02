@@ -75,7 +75,7 @@ export interface PageRunner {
 
 export function createPageRunner(o: PageRunnerOptions): PageRunner {
   const { shell, trust, path } = o;
-  endedStarting ??= keep.read();
+  if (endedStarting === undefined) endedStarting = keep.read();
   let gone = false;
   /** Whether the engine lets nothing out; null until it has answered. */
   let sealed: boolean | null = null;
@@ -90,6 +90,18 @@ export function createPageRunner(o: PageRunnerOptions): PageRunner {
   let started: ReturnType<typeof setTimeout> | undefined;
 
   const on = (): boolean => !gone && sealed === true && held === null && trust.runs(path);
+
+  /**
+   * The frame holds something else now: the page was led away, by a link or by itself. Nothing off it loads, so what stands
+   * there is empty. It is run again when the reader was at work in it; one that leaves by itself would do so for ever.
+   */
+  function ledAway(f: HTMLIFrameElement, since: number): void {
+    if (!on() || !f.isConnected || running?.address !== f.src) return;
+    if (document.activeElement === f && performance.now() - since > STARTED_MS) return void start();
+    letGo();
+    held = 'It went to another address by itself, where nothing loads, so it was stopped.';
+    o.redraw();
+  }
 
   function startedNow(): void {
     clearTimeout(started);
@@ -148,7 +160,7 @@ export function createPageRunner(o: PageRunnerOptions): PageRunner {
     box.append(words);
     if (on()) {
       box.dataset.marxyOn = '';
-      words.append(el('b', '', 'This page runs its own scripts, offline.'), ' Everything below this line is the page’s own. Its links lead nowhere.');
+      words.append(el('b', '', 'This page runs its own scripts, offline.'), ' Everything below this line is the page’s own. A link in it that leads off the page only starts it again.');
       box.append(
         button('Start again', 'marxy-linkish', () => void start()),
         button('Stop', 'marxy-btn', () => void trust.allowRun(path, false)),
@@ -161,7 +173,8 @@ export function createPageRunner(o: PageRunnerOptions): PageRunner {
     else if (sealed === false) words.append('This system’s web view leaves a page a way to the network that Marxy cannot close.');
     else if (sealed) {
       if (held !== null) words.append(held, ' ');
-      words.append('Run, it stays offline and sees only the files in its folder, each time you open it until you stop it.');
+      words.append('If you run it, it stays offline and sees only the files in its folder. It then runs each time you open it, until you stop it.');
+      if (trust.runs(path)) box.append(button('Do not run it', 'marxy-linkish', () => void trust.allowRun(path, false)));
       box.append(button('Run this page', 'marxy-btn', () => void press()));
     }
     return box;
@@ -179,6 +192,12 @@ export function createPageRunner(o: PageRunnerOptions): PageRunner {
       clearTimeout(started);
       started = setTimeout(startedNow, STARTED_MS);
       f.src = running.address;
+      const since = performance.now();
+      let shown = false;
+      f.addEventListener('load', () => {
+        if (shown) ledAway(f, since);
+        shown = true;
+      });
     } else void start();
     return f;
   }
