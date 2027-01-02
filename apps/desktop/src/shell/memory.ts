@@ -1214,8 +1214,10 @@ export function createMemoryShell(
       record('runPage', [path]);
       needs('runPages', 'running a page');
       if (scope && !scope.served(path)) throw outside(path);
-      const head = String.fromCharCode(...text.subarray(0, 256)); // scale: 256 bytes at most
-      const from = /^\s*<!doctype[^>]*>/i.exec(head)?.[0].length ?? 0;
+      // After a doctype (`<!d`), or the page would be drawn by the old rules.
+      const first = text.subarray(0, 256).findIndex((b) => b > 0x20);
+      const doctype = first >= 0 && text[first] === 0x3c && text[first + 1] === 0x21 && (text[first + 2]! | 0x20) === 0x64;
+      const from = doctype ? text.indexOf(0x3e, first) + 1 : 0;
       const policy = "default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; media-src data: blob:; form-action 'none'; base-uri 'none'";
       const address = URL.createObjectURL(new Blob([text.slice(0, from), `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${policy}">`, text.slice(from)], { type: 'text/html' }));
       return { address, stop: () => URL.revokeObjectURL(address) };
