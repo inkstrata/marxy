@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 2, 06:00 PT. Week of 2026-12-25.
+Updated Jan 2, 06:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270102-0829: 1 opened (draft), 1 repaired, stopped: queue piece needs a decision (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-02-night.md))
@@ -54,7 +54,7 @@ Updated Jan 2, 06:00 PT. Week of 2026-12-25.
 
 ## Health
 - main CI: success, 6h ago
-- windows: ok, verify failed, 3m ago, installer exit 0; kept D:\Dev\marxy\builds\20270102-0556-ecfccaea\Mar...
+- windows: ok, verify failed, 33m ago, installer exit 0; kept D:\Dev\marxy\builds\20270102-0556-ecfccaea\Mar...
 - macos: ok, 2d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 13d ago
