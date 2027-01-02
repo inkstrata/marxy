@@ -33,7 +33,7 @@ installed app by a person, or on a Mac.**
 | Bet | Today | Its test |
 | --- | --- | --- |
 | Reports read as reports | 462 of 531 working pages on 24 December (87%), not counted since; paths and `path:line` open what they name; a session shows its tool calls; commit ids are dead text (the owner's question); findings are not yet a list and the outline is an essay's (F121); a session shows its tool's words as the reader's (F120) | four in five; paths open what they name; tool calls shown |
-| Pages that run | nothing runs on `main`. Lockdown is in (#1148, with #1147 inside it, and #1231); Run (F71) is draft #1233, in an owner's session | one press, offline, sealed; Lockdown turns it off |
+| Pages that run | an HTML page runs its scripts after one press, offline, on Windows and Linux; on a Mac nothing runs until WebRTC can be closed there (F71) | one press, offline, sealed; Lockdown turns it off |
 | Big pages open at once | measured on `main` at `b7c53404`, 1 and 2 January: 1 MB shows its first line in 0.3 to 0.5 s in Edge and 0.6 to 0.8 s in WebKit (six runs of `first-screen.test.mjs`, hosted Windows); at the end of a nightly's suite the last four gave up to 0.6 s and 1.6 s. With #1235 a click, the right button and a link to a heading there answer within 0.1 s, where they waited 1.0 to 1.7 s in Edge and 2.0 to 2.8 s in WebKit. The whole page still takes seconds, and a link further down waits for it (L24) | first screen within 1 s, and keys answered from then |
 
 Of the groundwork beside the bets, one suite for every shell is in, and a shell says what it can do (#1139, #1148); the

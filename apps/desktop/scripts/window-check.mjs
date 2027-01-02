@@ -12,6 +12,7 @@ import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { newDataFolder, removeDataFolder } from './data-folder.mjs';
 import { describeDifference, utf8WithBom } from './real-window-fixtures.mjs';
+import { runPageProbe } from './run-page-probe.mjs';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const WAIT_MS = 20_000;
@@ -212,6 +213,43 @@ export const CASES = [
         });
       const drawn = await until(read, (d) => d.text.includes('Harbour notice') && d.tall > 0);
       need(drawn.sandbox === 'allow-same-origin' && drawn.text === 'Harbour notice\n\nThe channel is narrow.' && drawn.tall > 0 && drawn.high > 0, `the frame holds ${quote(drawn)}`);
+    },
+  ],
+  [
+    'an HTML page runs its scripts after one press, with the files beside it, and nothing of it gets out',
+    async (m) => {
+      const file = m.file('runs/runs.html');
+      const probe = await runPageProbe(file);
+      try {
+        await m.ev(probe.listen);
+        await m.hand(file);
+        // The page of the case before has a line of its own, with the same button.
+        need(await until(() => m.ev(() => document.title), (t) => t.startsWith('runs.html')).then((t) => t.startsWith('runs.html')), 'runs.html never came to the front');
+        const bar = () => m.ev(() => document.querySelector('.marxy-pagerun-bar')?.textContent ?? '');
+        const press = (words) => m.ev((w) => {
+          const button = [...document.querySelectorAll('.marxy-pagerun-bar button')].find((b) => b.textContent === w);
+          button?.click();
+          return !!button;
+        }, words);
+        if (process.platform === 'darwin') {
+          // WebKit has WebRTC there, and nothing closes it yet.
+          const why = await until(bar, (t) => /cannot close/.test(t));
+          need(/cannot close/.test(why) && !(await press('Run this page')), `above the page stands ${quote(why)}`);
+          return;
+        }
+        need(await until(() => press('Run this page')), `there is nothing to press; above the page stands ${quote(await bar())}`);
+        const ran = await until(() => m.ev(probe.said));
+        need(ran, 'the page never ran');
+        const wrong = await probe.wrong(ran);
+        need(wrong.length === 0, wrong.join('; '));
+        need(!(await m.ev(() => window.__TAURI_INTERNALS__.invoke('is_fullscreen'))), 'the page gave the window a command');
+        const kept = await until(() => m.kept('trust.json'), (t) => t.includes('runs.html'));
+        need(kept.includes('runs.html'), `trust.json holds ${quote(kept)}`);
+        need(await m.ev(probe.takeBack), 'there is no Stop');
+        need(await until(() => m.ev(() => !document.querySelector('iframe.marxy-pagerun') && !!document.querySelector('iframe.marxy-sandbox'))), 'Stop left it running');
+      } finally {
+        probe.close();
+      }
     },
   ],
   [

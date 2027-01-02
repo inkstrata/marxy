@@ -62,6 +62,8 @@
     "allow-tables-rows",
     "allow-tables-blob",
     "allow-fetch-remote-image",
+    "allow-run-page",
+    "allow-stop-page",
     "allow-font-facts",
     "allow-font-glyph",
     "allow-history-log",

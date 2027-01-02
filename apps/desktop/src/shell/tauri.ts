@@ -20,7 +20,8 @@ import { clipboard } from './clipboard.ts';
 import { listen } from './events.ts';
 import { createEarlyBuffer, eventsForWatch, isNotWatching, refusalForWatch } from './watch-filter.ts';
 import { diskPlayer } from '../viewers/play-linux.ts';
-import type { CommandRun, Playable } from '../app-types.ts';
+import { noWayOut } from '../viewers/way-out.ts';
+import type { CommandRun, Playable, RunningPage } from '../app-types.ts';
 import { lock, type Held } from '../lockdown.ts';
 import type { HistoryLog } from '../versions/history.ts';
 import type { FontFacts, GlyphFacts } from '@marxy/core/src/viewer/font.ts';
@@ -311,11 +312,14 @@ const can: Held<ShellCan> = {
   readHistory: true,
   fetchImages: true,
   drawHtml: true,
-  runPages: false,
+  // `sealsPages` has its say as well: on a Mac no page runs yet.
+  runPages: true,
   // Only a Mac has one: off it, `set_menu_enabled` finds no menu.
   menuBar: PLATFORM === 'macos',
 };
 const lockdown: Held<LockdownState> = { why: null };
+/** `sealsPages`' one answer. */
+let sealed: Promise<boolean> | undefined;
 
 /** Rust read the setting before there was a window, and refuses by it already: this is the record learning of it. */
 async function learnLockdown(): Promise<void> {
@@ -405,6 +409,9 @@ export const shell: Pick<
   openInSystem(path: string, how: 'open' | 'reveal'): Promise<void>;
   /** commands/recent.rs `note_recent`: a document opened, for the system's Recent list. */
   noteRecent(path: string): Promise<void>;
+  /** run_page.rs: a page whose scripts run, and whether the engine lets one out. */
+  runPage(path: string, text: Uint8Array): Promise<RunningPage>;
+  sealsPages(): Promise<boolean>;
   /** What each file's head says it is (src/detect.rs); null for a path that is not a readable regular file. */
   detectFiles(paths: readonly string[]): Promise<(ContentSignals | null)[]>;
   /** A character's Unicode name from the table compiled into the app (commands/chars.rs); null when it has none. */
@@ -949,6 +956,17 @@ export const shell: Pick<
   },
   // The narrow fetch, after the reader asked: the image is held in Rust and drawn from marxy-remote://.
   fetchRemoteImage: async (url) => convertFileSrc(await invoke<string>('fetch_remote_image', { url }), 'marxy-remote'),
+  sealsPages: () => (sealed ??= noWayOut()),
+  runPage: async (path, text) => {
+    onDiskOnly(path);
+    const id = crypto.randomUUID();
+    try {
+      const address = await invoke<string>('run_page', text, { headers: { 'x-marxy-path': encodeURIComponent(path), 'x-marxy-run-id': id } });
+      return { address, stop: () => void invoke('stop_page', { id }).catch(() => undefined) };
+    } catch (err) {
+      throw shellErrorFromInvoke(err);
+    }
+  },
   /** Rust reads `external_editor` and runs it without a shell; only the path and line cross. */
   revealInExternalEditor: async (path, line) => {
     try {

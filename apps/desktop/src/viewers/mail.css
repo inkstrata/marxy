@@ -13,12 +13,12 @@
 .marxy-mail-quiet { color: var(--marxy-color-text-faint); }
 .marxy-mail-bar { display: flex; align-items: center; gap: 12px; padding: 0 0 14px; margin: 0 0 16px; box-shadow: inset 0 -1px 0 var(--marxy-frame-hair); font-size: calc(12.5 * var(--marxy-c)); }
 .marxy-mail-grow { flex: 1 1 auto; }
-.marxy-mail-remote { display: flex; align-items: center; gap: 16px; margin: 0 0 14px; padding: 12px 14px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--marxy-frame-hair-2); font-size: calc(13 * var(--marxy-c)); }
-.marxy-mail-remote-words { flex: 1 1 auto; margin: 0; line-height: 1.55; color: var(--marxy-color-text); }
-.marxy-mail-remote-words b { color: var(--marxy-color-text-strong); font-weight: 640; }
-.marxy-mail-remote-words code { font-family: var(--marxy-face-mono, monospace); font-size: 0.95em; color: var(--marxy-color-text-strong); }
-.marxy-mail-remote .marxy-btn { flex: none; white-space: nowrap; }
-.marxy-mail-remote .marxy-linkish { flex: none; white-space: nowrap; }
+.marxy-mail-remote, .marxy-pagerun-bar { display: flex; align-items: center; gap: 16px; margin: 0 0 14px; padding: 12px 14px; border-radius: 8px; box-shadow: inset 0 0 0 1px var(--marxy-frame-hair-2); font-size: calc(13 * var(--marxy-c)); }
+.marxy-mail-remote-words, .marxy-pagerun-words { flex: 1 1 auto; margin: 0; line-height: 1.55; color: var(--marxy-color-text); }
+.marxy-mail-remote-words b, .marxy-pagerun-words b { color: var(--marxy-color-text-strong); font-weight: 640; }
+.marxy-mail-remote-words code, .marxy-pagerun-words code { font-family: var(--marxy-face-mono, monospace); font-size: 0.95em; color: var(--marxy-color-text-strong); }
+.marxy-mail-remote .marxy-btn, .marxy-pagerun-bar .marxy-btn { flex: none; white-space: nowrap; }
+.marxy-mail-remote .marxy-linkish, .marxy-pagerun-bar .marxy-linkish { flex: none; white-space: nowrap; }
 /* The message's own paper: what it set, or white, in every look. */
 .marxy-mail-paper { position: relative; border-radius: 6px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.18); }
 .marxy-sandbox { display: block; width: 100%; height: 160px; border: 0; background: #fff; }
@@ -60,3 +60,8 @@
 .marxy-mail-odd { margin: 2px 0 6px; padding-left: 10px; }
 .marxy-htmlpage-line { margin: 0 0 14px; color: var(--marxy-color-text-faint); font-size: calc(13 * var(--marxy-c)); line-height: 1.55; }
 .marxy-htmlpage .marxy-mail-paper { border-radius: 8px; }
+/* A page that runs has all the room under its line, and scrolls by itself. */
+.marxy-htmlpage[data-marxy-runs] { overflow: hidden; }
+.marxy-htmlpage[data-marxy-runs] .marxy-htmlpage-col { display: flex; flex-direction: column; max-width: none; height: 100%; padding: 24px; }
+.marxy-htmlpage[data-marxy-runs] .marxy-mail-paper { flex: 1 1 auto; min-height: 0; }
+.marxy-pagerun { height: 100%; }

@@ -30,6 +30,7 @@ fn refused() -> Vec<(&'static str, Value)> {
         ("open_with_system", json!({ "path": gone, "reveal": false })),
         ("reveal_in_editor", json!({ "path": gone, "line": 1 })),
         ("run_command", Value::Null),
+        ("run_page", Value::Null),
         ("history_log", json!({ "path": gone })),
         (
             "history_read",
@@ -97,6 +98,8 @@ const LEFT_ALONE: &[&str] = &[
     "tables_blob",
     "font_facts",
     "font_glyph",
+    // Lets go of a page that runs.
+    "stop_page",
     "media_facts",
     "media_envelope",
     // Linux's player is handed the one shown file, judged as `marxy-file://` judges it.
@@ -119,6 +122,7 @@ const LEFT_ALONE: &[&str] = &[
 fn window(lockdown: Lockdown) -> (tauri::App<MockRuntime>, WebviewWindow<MockRuntime>) {
     let app = mock_builder()
         .manage(lockdown)
+        .manage(crate::run_page::Running::default())
         .invoke_handler(tauri::generate_handler![
             crate::scope::mark_opened,
             crate::commands::fs::allow_asset_scope,
@@ -127,6 +131,7 @@ fn window(lockdown: Lockdown) -> (tauri::App<MockRuntime>, WebviewWindow<MockRun
             crate::commands::os::open_with_system,
             crate::commands::run::run_command,
             crate::remote::fetch_remote_image,
+            crate::run_page::run_page,
             crate::commands::history::history_log,
             crate::commands::history::history_read,
             super::lockdown_state,

@@ -44,7 +44,7 @@ export interface TrustControllerDeps {
    * A shell with no folder of Marxy's own has nowhere to keep trust.json: nothing is granted, ever. One that may not draw a
    * document's HTML (`can.drawHtml`) uses no grant and offers none; what trust.json holds stays as it is.
    */
-  readonly shell: Pick<Shell, 'readFile' | 'writeFileAtomic'> & OwnFolderShell & { readonly can: Pick<ShellCan, 'drawHtml'> };
+  readonly shell: Pick<Shell, 'readFile' | 'writeFileAtomic'> & OwnFolderShell & { readonly can: Pick<ShellCan, 'drawHtml'> & Partial<Pick<ShellCan, 'runPages'>> };
   /** The open document's path, or null with none open. */
   currentPath(pane?: HTMLElement): string | null;
   /** The open document's bytes, read when a notice needs them (the truncation line's offset). */
@@ -67,6 +67,12 @@ export interface TrustController {
   /** The sanitiser policy for `path` under the grants read so far (default until load settles). */
   policyFor(path: string): Policy;
   grantsFor(path: string): { html: boolean };
+  /** Whether the HTML file at `path` runs its own scripts: the reader allowed it, and the shell may. */
+  runs(path: string): boolean;
+  /** Allows the HTML file at `path` its scripts, or takes that back; true once it is kept. Every pane showing it is told (`onRuns`). */
+  allowRun(path: string, run: boolean): Promise<boolean>;
+  /** Told of a file whose scripts were allowed or stopped. Returns what ends it. */
+  onRuns(cb: (path: string) => void): () => void;
   /** The blocked-content (or grant-offering) notice and the truncation notices for one render. */
   showNotices(
     removed: readonly RenderRemoval[],
@@ -292,8 +298,25 @@ export function createTrustController(deps: TrustControllerDeps): TrustControlle
     }
   });
 
+  const runs = (path: string): boolean => shell.can.runPages === true && store?.runs(path) === true;
+  const hearRuns = new Set<(path: string) => void>();
+
+  async function allowRun(path: string, run: boolean): Promise<boolean> {
+    if (run && !shell.can.runPages) return false;
+    if (!(await storeReady(loading !== null))) return false;
+    if (!(await applyTrustChange((s) => (run ? s.grant(path, { run: true }) : s.revoke(path, 'run'))))) return false;
+    for (const cb of [...hearRuns]) cb(path);
+    return true;
+  }
+
   return {
     load,
+    runs,
+    allowRun,
+    onRuns(cb) {
+      hearRuns.add(cb);
+      return () => hearRuns.delete(cb);
+    },
     moved,
     known: () => store?.paths() ?? [],
     policyFor: (path) => policyFor({ html: grantsFor(path).html }),

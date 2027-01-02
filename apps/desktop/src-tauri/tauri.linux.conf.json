@@ -1,5 +1,21 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Marxy",
+        "width": 960,
+        "height": 760,
+        "minWidth": 564,
+        "minHeight": 480,
+        "resizable": true,
+        "visible": false,
+        "backgroundColor": "#000000",
+        "proxyUrl": "http://127.0.0.1:9"
+      }
+    ]
+  },
   "bundle": {
     "resources": {
       "../../../licences/LGPL-2.1.txt": "LGPL-2.1.txt"

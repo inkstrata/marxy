@@ -114,6 +114,7 @@ fn the_app_s_shell_keeps_every_promise_a_shell_makes() {
     let hears = heard.clone();
     let app = mock_builder()
         .manage(crate::commands::lockdown::Lockdown::off())
+        .manage(crate::run_page::Running::default())
         .channel_interceptor(move |_, callback, index, body| {
             if let (Some(out), InvokeResponseBody::Json(json)) = (hears.get(), body) {
                 let message: Value = serde_json::from_str(json).unwrap();
@@ -155,6 +156,8 @@ fn the_app_s_shell_keeps_every_promise_a_shell_makes() {
                 crate::commands::os::open_with_system,
                 crate::commands::run::run_command,
                 crate::remote::fetch_remote_image,
+                crate::run_page::run_page,
+                crate::run_page::stop_page,
                 crate::commands::history::history_log,
                 crate::commands::history::history_read,
                 crate::commands::lockdown::lockdown_state,

@@ -22,6 +22,7 @@ mod outlook;
 mod own_address;
 mod pasteboard;
 mod remote;
+mod run_page;
 mod scope;
 #[cfg(test)]
 mod shell_suite;
@@ -1041,11 +1042,13 @@ fn document_paths_from_drop(paths: &[PathBuf]) -> Vec<String> {
 /// remote page (or a relative path) into the window that shows it. Links are the app's to follow.
 fn navigation_guard<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("marxy-navigation")
-        .on_navigation(|_, url| navigation_allowed(url, cfg!(debug_assertions)))
+        .on_navigation(|webview, url| {
+            navigation_allowed(url, cfg!(debug_assertions)) || run_page::may_load(webview, url)
+        })
         .build()
 }
 
-/// The app's own address only (own_address.rs), and one more:
+/// The app's own address only (own_address.rs), and one more (a page that runs is run_page.rs's to let through):
 ///
 /// On macOS the guard is also asked about every frame inside the page: WebKit puts a frame's navigation to it as it
 /// does the window's, by the address alone. The HTML and mail viewers draw a page into a frame from its own text
@@ -1607,7 +1610,10 @@ fn main() {
         }))
         .register_asynchronous_uri_scheme_protocol(file_scheme::SCHEME, file_scheme::handle)
         // An image from the network the reader asked for, served from memory: the webview never fetches one.
-        .register_asynchronous_uri_scheme_protocol(remote::SCHEME, remote::handle);
+        .register_asynchronous_uri_scheme_protocol(remote::SCHEME, remote::handle)
+        // An HTML page whose scripts the reader allowed, for a sandboxed frame.
+        .manage(run_page::Running::default())
+        .register_asynchronous_uri_scheme_protocol(run_page::SCHEME, run_page::handle);
     // The webview never calls the dialog plugin: its pickers go through the app's own `save_dialog` and
     // `open_dialog`, so no `dialog:*` capability is granted.
     #[cfg(target_os = "macos")]
@@ -1721,6 +1727,8 @@ fn main() {
             commands::tables::tables_rows,
             commands::tables::tables_blob,
             remote::fetch_remote_image,
+            run_page::run_page,
+            run_page::stop_page,
             commands::font::font_facts,
             commands::font::font_glyph,
             commands::history::history_log,

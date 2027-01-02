@@ -72,7 +72,7 @@ unsaved changes.
 Each pane shows its document in one of two modes.
 
 - **Read** shows the file as a page: Markdown typeset, data as a tree or table, code coloured, an HTML file as
-  the sandboxed page a message's HTML part is drawn in (no scripts, nothing from the network until asked), logs,
+  the sandboxed page a message's HTML part is drawn in (no scripts until you [run it](#run-a-page), nothing from the network until asked), logs,
   patches and sessions drawn for what they are, binary files in their viewer. Every element carries the
   byte range it came from, so the cursor, copy and edits always name exact bytes. Prose is set in a column
   of the reader's measure; a file read as code or as a log has no measure and fills the pane from its left
@@ -128,6 +128,20 @@ another (a fenced block in Markdown, an entry previewed in an archive, a gzip's 
 its own. One press opens or folds it on every page, and the choice is kept across launches
 (`frame/account.ts`; each reading and viewer gives its sentences through
 `packages/core/src/reading/account.ts`). The Metadata panel lists the same sentences.
+
+### Run a page
+
+An HTML page with scripts opens with them left out, and a line above it offers **Run this page**. Press it and the page runs as
+its author made it, offline: it draws, answers clicks and reads the files in its own folder, and can reach nothing else, neither
+the network nor your other files nor Marxy. It then runs each time you open that file, until you press **Stop**.
+
+- The line above a page is always Marxy's. Whatever is drawn below it is the page's own, a question that looks like Marxy's too.
+- It runs the text as you have it, unsaved changes included, and runs again when the file changes.
+- Google Fonts that Marxy ships are drawn from its own copies; any other font from the network is not fetched.
+- A link in it that leads off the page opens nothing, and on Windows starts the page again. A page that goes off by itself is stopped. What you did in it (a filled form, a moved slider) is gone when you leave its tab or press *Start again*.
+- While you work inside the page the keys are the page's. Click outside it to have Marxy's back.
+- A page that hangs at its start, and takes the window with it, is not run again by itself at the next start.
+- On a Mac no page runs yet: the web view there has a way to the network that Marxy cannot close, and the line says so.
 
 ## The cursor
 
@@ -760,6 +774,7 @@ Lockdown keeps Marxy to the file it shows. Turn it on in Settings, under Privacy
 | Open with the system, or in the external editor | the other program starts | not offered, never started |
 | Run one of your own commands (`[[command]]`) | it runs | not offered, never run |
 | History in the Versions panel | git is started to read it | no History section, git is not started |
+| Run an HTML page's scripts | they run when you ask, offline | not offered; a page that runs stops, and what you allowed is kept |
 | Show a document's HTML you allowed | shown | not shown and not offered; what you allowed is kept |
 | Follow a link to a file on a server (`\\server\share`) nothing was opened from, on Windows | it opens, and Windows signs in to that server as you | refused; open a file there from Explorer, a drop or *Open…* first |
 
