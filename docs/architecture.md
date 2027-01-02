@@ -94,10 +94,14 @@ path ─ shell.detectFiles (head) ─ shell.readFile ─ decode if not UTF-8 ─
    rendered in slices as ever, and `view/first-screen.ts` joins it to the page: a block equal to the one there leaves it in
    place, one that differs (a reference defined below the cut) takes its place, and the rest go behind. So the finished
    page is the whole render's, node for node, and where it cannot be made in pieces the page is set whole. Until then
-   `RenderedView.coming` says what is not here yet: a cursor key, a click on a block, a link to a heading and a landing
-   further down wait for it and are made in order when it comes, the panels say Reading, find counts so far, a copy of the
-   whole page is refused in words, export and the file watch start after it. A file with a place to land on past its
-   middle, and one with no safe cut, is shown whole.
+   `RenderedView.coming` says what is not here yet, and what the reader does is answered from the part's own parse
+   (`drawn()` in `selection/view.ts`), never by making the whole on the page's thread: a cursor key, a click, the verb bar
+   and the menu of a part, and a link to a heading of the part that nothing below can change (`headingInPart`). A command is
+   offered by what the part says (`AppContext.asked`); one whose run reads the parse (`readsParse` in
+   `commands/registry.ts`) runs when the whole is in, on what was selected when it was asked for. What leads past the part
+   (a key off its end, a link to a heading further down, a landing) waits and is made in order when it comes. The panels
+   say Reading, find counts so far, a copy of the whole page is refused in words, export and the file watch start after it.
+   A file with a place to land on past its middle, and one with no safe cut, is shown whole.
 7. **Mount.** `apps/desktop/src/view/rendered-view.ts` puts the page into the pane: two screens from the
    landing place at once, the rest in idle slices (`render/progressive.ts`), one a frame, each cut by the elements it
    brings (3,000) and by the time it takes, and put in with one insertion, with no layout read inside it. The names in a block's

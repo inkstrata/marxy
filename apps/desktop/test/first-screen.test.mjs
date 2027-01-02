@@ -558,7 +558,7 @@ for (const [engine, launch] of [['WebKit', launchWebkit], ['Chromium', launchChr
       for (const what of ['a click', 'the right button', 'a link to a heading']) {
         const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
         await bootTwoPanes(page, { files: { '/r/home.md': '# Home\n', '/r/large.md': large }, open: ['/r/home.md'], full: true });
-        const { ms, waits } = await page.evaluate(async (what) => {
+        const { ms, waits, agent } = await page.evaluate(async (what) => {
           const doc = document.getElementById('doc');
           const frame = () => new Promise((r) => requestAnimationFrame(r));
           const opened = window.__marxyHandle.open('/r/large.md');
@@ -584,8 +584,9 @@ for (const [engine, launch] of [['WebKit', launchWebkit], ['Chromium', launchChr
           const ms = performance.now() - t0;
           const waits = view.coming() !== null;
           await opened;
-          return { ms, waits };
+          return { ms, waits, agent: navigator.userAgent };
         }, what);
+        if (seen.length === 0) t.diagnostic(agent);
         recordTiming(`1 MB Markdown, ${what} at the first line (${engine})`, ms, 1000);
         seen.push([what, waits]);
         await page.close();
