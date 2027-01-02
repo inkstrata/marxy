@@ -53,8 +53,11 @@ came to be and bind nobody.
   only the Line looks in every place. A link's own address comes first, with its refusals. (24 Dec 2026)
 - `plan.md:68` in a link is the file beside the page at a line, though a scheme may hold dots: a name, a dot, an ending and
   only digits after the colon. It goes into the page as `./plan.md:68`, never as written. (25 Dec 2026)
-- A name in a page's text that leads somewhere has dots under it, in the text's own colour, and opens beside; a link has a
-  line and the link's colour, and opens in its place. A name that leads nowhere is not marked. (24 Dec 2026)
+- A name in a page's text that leads somewhere has dots under it, in the text's own colour, and opens beside, unless it cites
+  a line (next); a link has a line and the link's colour, and opens in its place. A name that leads nowhere is not marked.
+  (24 Dec 2026)
+- One that cites a line, in a paragraph, a list or a heading, shows that line below it when pressed, by a click, Enter or
+  Space, and folds it when pressed again. Mod+click, and Go in its menu, open the file. (2 Jan 2027)
 - A name in an agent's session is read from the folder the session says it was in, not from beside its file. That folder is a
   claim: it counts only inside one of the reader's places, and gives no look at a file the index leaves out. (25 Dec 2026)
 - A middle click on a link is Mod+click: the other pane, as a browser's other tab. (25 Dec 2026)
