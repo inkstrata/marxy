@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 21:00 PT. Week of 2026-12-25.
+Updated Jan 1, 21:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -20,7 +20,7 @@ none
 - 5 Carry-over, built on its branch: what Marxy keeps of unsaved text is... (S): merged #1146
 - 6 A report's findings as they are drawn (`reports/2026-12-24-report-pag... (M): merged #1145
 - 7 Lockdown: one setting that holds every page at Read and refuses, in R... (M): merged #1148
-- 8 Run: one HTML file's scripts under a grant for that file, asked once... (M): PR #1233 open (draft; no approval of the current head)
+- 8 Run: one HTML file's scripts under a grant for that file, asked once... (M): PR #1233 open (draft; waits for the owner: CODEOWNERS paths apps/desktop/src-tauri/capabilities/main.jso...)
 - 9 A running page's console: its errors, what it logs and what it was re... (S): not started
 - 10 *What changed* marks what the other program changed, all of it and no... (M): not started
 - 11 *Open all* waits for the answer about each unsaved file, and a right-... (S): not started
@@ -49,8 +49,8 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 1h ago
-- windows: ok, verify failed, 15h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
+- main CI: success, 2h ago
+- windows: ok, verify failed, 16h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
 - macos: ok, 2d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 13d ago
