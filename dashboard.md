@@ -1,13 +1,13 @@
 # Marxy dashboard
-Updated Jan 1, 23:30 PT. Week of 2026-12-25.
+Updated Jan 2, 00:00 PT. Week of 2026-12-25.
 
 ## Last runs
-- night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
-- day: day-20270101-0849: 0 opened, 0 repaired, stopped: nothing startable (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-day.md))
-- now: now-20261231-1754: 2 opened, 3 repaired, stopped: the run's three-hour cap (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-now.md))
-- friday: friday-20270101-1410: 1 opened, 0 repaired, stopped: queue blocked (F73 waits on F71; F71's grant needs main.rs, which #1231 changes) (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-friday.md))
-- plan: plan-20270101-0819: 1 opened, 0 repaired, stopped: plan written and approved (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-plan.md))
-- cloud: cloud-20261224-2355: 75 opened, 75 merged by the gate, stopped: the owner's time was up (7d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-cloud.md))
+- night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
+- day: day-20270101-0849: 0 opened, 0 repaired, stopped: nothing startable (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-day.md))
+- now: now-20261231-1754: 2 opened, 3 repaired, stopped: the run's three-hour cap (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-now.md))
+- friday: friday-20270101-1410: 1 opened, 0 repaired, stopped: queue blocked (F73 waits on F71; F71's grant needs main.rs, which #1231 changes) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-friday.md))
+- plan: plan-20270101-0819: 1 opened, 0 repaired, stopped: plan written and approved (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-plan.md))
+- cloud: cloud-20261224-2355: 75 opened, 75 merged by the gate, stopped: the owner's time was up (8d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-25-cloud.md))
 
 ## Asks
 none
@@ -57,6 +57,6 @@ none
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 8h ago
+- last usage reading: 9h ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5, ideas 52 4 * * * (PT)
