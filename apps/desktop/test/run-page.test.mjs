@@ -194,4 +194,39 @@ for (const engine of [chromium, webkit]) {
       await drawn(page, 'Plan drawn');
       await page.waitForFunction(() => localStorage.getItem('marxy-run-starting') === null);
     }));
+  test('the console in the Side holds what the page logged, threw, asked for and was refused, and what it says of each', () => {
+    const noisy = html('Noisy', `
+      console.log('hello', { a: 1 });
+      console.warn('careful');
+      alert('Saved?');
+      if (confirm('Really?')) document.title = 'yes';
+      setTimeout(() => { throw new Error('it broke'); }, 0);
+      fetch('https://example.org/x').catch(() => {});
+      window.open('https://example.org/w');`);
+    return withPage({ files: { ...FILES, [PAGE]: noisy } }, async (page, { errors }) => {
+      await page.context().route(/example\.org/, (route) => route.abort());
+      await open(page, PAGE);
+      await press(page, 'Run this page');
+      await drawn(page, 'Noisy drawn');
+      await page.waitForFunction((b) => /^Console \(1 error\)$/.test(document.querySelector(`${b} button`)?.textContent ?? ''), BAR);
+      await press(page, 'Console (1 error)');
+      await page.waitForSelector('.marxy-pageconsole-row');
+      const rows = () => page.$$eval('.marxy-pageconsole-row', (r) => r.map((x) => x.textContent));
+      await page.waitForFunction(() => document.querySelectorAll('.marxy-pageconsole-row').length >= 6);
+      const said = (await rows()).join('\n');
+      assert.match(said, /log hello \{"a":1\}/);
+      assert.match(said, /warning careful/);
+      assert.match(said, /dialog asked to show an alert: Saved\? · nothing was shown/);
+      assert.match(said, /dialog asked you to confirm: Really\? · it was answered no/);
+      assert.match(said, /error (Uncaught )?Error: it broke|error Script error/);
+      assert.match(said, /refused opening a window at https:\/\/example\.org\/w · a page that runs opens no window/);
+      assert.match(said, /refused loading https:\/\/example\.org\/x · a page that runs reaches no network/);
+      // The page still ran: a dialog that got no answer did not stop it, and its title was not changed by a yes.
+      assert.equal(await running(page).locator('h1').textContent(), 'Noisy drawn');
+      // The harness counts an uncaught error as a failure; this one was thrown on purpose.
+      for (let at = errors.length - 1; at >= 0; at--) if (/it broke|Script error/.test(errors[at])) errors.splice(at, 1);
+      await page.click('.marxy-pageconsole button:text-is("Clear")');
+      await page.waitForFunction(() => document.querySelectorAll('.marxy-pageconsole-row').length === 0);
+    });
+  });
 }
