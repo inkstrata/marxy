@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 17:00 PT. Week of 2026-12-25.
+Updated Jan 1, 17:30 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -46,10 +46,6 @@ none
 - #1222 fix(app): a split comes back where it was left, a tab's question goes once answered, and Enter in the Line finds a match through unsaved changes
 - #1224 feat(print): Print… for the page in front, and all of Source and Table view on paper
 - #1218 feat(export): a bundle says what it gives away and which links will not work, and info/exclude is honoured
-- #1219 fix(settings): Settings and Look show what the files say, and never write over an edit made there
-- #1221 fix(export): a long table or a big log is exported and copied whole, not only the rows drawn
-- #1220 perf(parse): labels, titles in brackets and definitions parse in time in proportion to the text
-- #1216 perf(view): an edit, its undo and a reload work over the blocks they touch
 
 ## Waiting for you
 - Decisions to tick in the plan: #1230
@@ -58,9 +54,9 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: in_progress, 30m ago
-- windows: ok, verify failed, 11h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
-- macos: ok, 46h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
+- main CI: success, 1h ago
+- windows: ok, verify failed, 12h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
+- macos: ok, 47h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
 - last cleanup windows: 13d ago
 - last cleanup macos: 5d ago
