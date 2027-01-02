@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 2, 00:54 PT. Week of 2026-12-25.
+Updated Jan 2, 01:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270102-0829: 1 opened (draft), 1 repaired, stopped: queue piece needs a decision (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-02-night.md))
@@ -50,7 +50,7 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: success, 52m ago
+- main CI: success, 58m ago
 - windows: ok, verify failed, 19h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
 - macos: ok, 2d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
