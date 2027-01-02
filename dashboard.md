@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 15:30 PT. Week of 2026-12-25.
+Updated Jan 1, 16:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -20,7 +20,7 @@ none
 - 5 Carry-over, built on its branch: what Marxy keeps of unsaved text is... (S): merged #1146
 - 6 A report's findings as they are drawn (`reports/2026-12-24-report-pag... (M): merged #1145
 - 7 Lockdown: one setting that holds every page at Read and refuses, in R... (M): merged #1148
-- 8 Run: one HTML file's scripts under a grant for that file, asked once... (M): PR #1233 open (draft; ci has not passed)
+- 8 Run: one HTML file's scripts under a grant for that file, asked once... (M): PR #1233 open (draft)
 - 9 A running page's console: its errors, what it logs and what it was re... (S): not started
 - 10 *What changed* marks what the other program changed, all of it and no... (M): not started
 - 11 *Open all* waits for the answer about each unsaved file, and a right-... (S): not started
@@ -51,9 +51,6 @@ none
 - #1217 fix(sheets): text cells show in their number format, and dates, elapsed time and spaced digits as Excel has them
 - #1214 fix(position): a file changed on disk while it was away opens at the text the reader left
 - #1215 fix(files): a file gone is said once and its new place offered, and columns open by any case
-- #1206 fix(export): a long table or a big log prints every row, not the ones on screen
-- #1213 fix(open): a late save's answer opens nothing over a newer file, and two ends of playing on Linux
-- #1201 fix(left): Search's keys tick each file once, and bring the page and the cursor to any match
 
 ## Waiting for you
 - Decisions to tick in the plan: #1230
@@ -70,6 +67,6 @@ none
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 13m ago
+- last usage reading: 43m ago
 - automation this week: 79% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
