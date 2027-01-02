@@ -1,8 +1,8 @@
 # Marxy dashboard
-Updated Jan 2, 00:30 PT. Week of 2026-12-25.
+Updated Jan 2, 00:54 PT. Week of 2026-12-25.
 
 ## Last runs
-- night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
+- night: night-20270102-0829: 1 opened (draft), 1 repaired, stopped: queue piece needs a decision (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-02-night.md))
 - day: day-20270101-0849: 0 opened, 0 repaired, stopped: nothing startable (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-day.md))
 - now: now-20261231-1754: 2 opened, 3 repaired, stopped: the run's three-hour cap (2d ago, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2026-12-31-now.md))
 - friday: friday-20270101-1410: 1 opened, 0 repaired, stopped: queue blocked (F73 waits on F71; F71's grant needs main.rs, which #1231 changes) (yesterday, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-friday.md))
@@ -21,7 +21,7 @@ none
 - 6 A report's findings as they are drawn (`reports/2026-12-24-report-pag... (M): merged #1145
 - 7 Lockdown: one setting that holds every page at Read and refuses, in R... (M): merged #1148
 - 8 Run: one HTML file's scripts under a grant for that file, asked once... (M): merged #1233
-- 9 A running page's console: its errors, what it logs and what it was re... (S): not started
+- 9 A running page's console: its errors, what it logs and what it was re... (S): PR #1236 open (draft; no approval of the current head)
 - 10 *What changed* marks what the other program changed, all of it and no... (M): not started
 - 11 *Open all* waits for the answer about each unsaved file, and a right-... (S): not started
 - 12 The gate runs the quick checks over the tree a merge would make, and... (S): merged #1155
@@ -50,13 +50,14 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: in_progress, 28m ago
+- main CI: success, 52m ago
 - windows: ok, verify failed, 19h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
 - macos: ok, 2d ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
+- last cleanup windows: 13d ago
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 9h ago
+- last usage reading: 10h ago
 - automation this week: 0% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5, ideas 52 4 * * * (PT)
