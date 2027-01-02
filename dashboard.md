@@ -1,5 +1,5 @@
 # Marxy dashboard
-Updated Jan 1, 16:30 PT. Week of 2026-12-25.
+Updated Jan 1, 17:00 PT. Week of 2026-12-25.
 
 ## Last runs
 - night: night-20270101-0029: 0 opened, 0 repaired, stopped: gate said not allowed (owner is using this machine: input 9 min ago; a full-screen app... (today, [summary](https://github.com/inkstrata/marxy/blob/auto-state/nights/2027-01-01-night.md))
@@ -50,9 +50,6 @@ none
 - #1221 fix(export): a long table or a big log is exported and copied whole, not only the rows drawn
 - #1220 perf(parse): labels, titles in brackets and definitions parse in time in proportion to the text
 - #1216 perf(view): an edit, its undo and a reload work over the blocks they touch
-- #1217 fix(sheets): text cells show in their number format, and dates, elapsed time and spaced digits as Excel has them
-- #1214 fix(position): a file changed on disk while it was away opens at the text the reader left
-- #1215 fix(files): a file gone is said once and its new place offered, and columns open by any case
 
 ## Waiting for you
 - Decisions to tick in the plan: #1230
@@ -61,7 +58,7 @@ none
 - PR #1067 docs(work): design the verbs that change files: labelled hold
 
 ## Health
-- main CI: pending, 0m ago
+- main CI: in_progress, 30m ago
 - windows: ok, verify failed, 11h ago, installer exit 0; kept D:\Dev\marxy\builds\20270101-0555-474a18ea\Mar...
 - macos: ok, 46h ago, pull ok; installer exit 0 (no-install, /Applications untouched); smok...
 - linux: no data yet
@@ -69,6 +66,6 @@ none
 - last cleanup macos: 5d ago
 
 ## Budget
-- last usage reading: 1h ago
+- last usage reading: 2h ago
 - automation this week: 79% of the weekly limit
 - next agent runs: night 20 0 * * *, day 45 8 * * *, friday 5 14 * * 5, plan 15 8 * * 5 (PT)
