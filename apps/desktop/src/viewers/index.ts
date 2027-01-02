@@ -133,7 +133,7 @@ export async function createViewer(o: ViewerInputs): Promise<PaneViewer> {
   }
   if (viewer === 'html' && o.text) {
     const { createPageViewer } = await import('./html-page.ts');
-    return createPageViewer({ shell, file, text: o.text, paneHost: o.embed ? undefined : o.paneHost, remember: o.embed ? undefined : o.remember, trust: entry || o.embed ? undefined : o.trust });
+    return createPageViewer({ shell, file, text: o.text, paneHost: o.embed ? undefined : o.paneHost, remember: o.embed ? undefined : o.remember, trust: entry || o.embed ? undefined : o.trust, kit: o.embed ? undefined : o.kit });
   }
   if (viewer === 'archive' || said !== undefined) {
     if (asArchive) said = 'You chose to read this book as the archive it is packed in: r reads it as a book again.';

@@ -15,11 +15,13 @@ import { openWebLink } from '../commands/web-link.ts';
 import { el } from '../frame/dom.ts';
 import type { CardDef } from '../frame/cards/types.ts';
 import { notify } from '../notices/index.ts';
+import type { KitContext } from '../kits/context.ts';
 import type { ViewedFile } from './file.ts';
 import { cleanedDocument, linksCard } from './mail.ts';
 import css from './mail.css?inline';
 import { createPagePlace } from './page-place.ts';
 import { createRemoteImages } from './remote-images.ts';
+import { consolePanel } from './run-console-panel.ts';
 import { createPageRunner, type PageRunner, type RunTrust } from './run-page.ts';
 import { createSandboxFrame, type SandboxFrame } from './sandbox.ts';
 import { nextViewerId, viewerChanged } from './signal.ts';
@@ -39,6 +41,8 @@ export interface PageOptions {
   readonly remember?: ViewerMemory;
   /** What the reader allowed each file; unset for a page held in memory, whose scripts are never run. */
   readonly trust?: RunTrust;
+  /** What a page of the app's own is given: the Side, for a running page's console. Without it the page offers none. */
+  readonly kit?: KitContext;
 }
 
 export function createPageViewer(o: PageOptions): PaneViewer {
@@ -83,6 +87,7 @@ export function createPageViewer(o: PageOptions): PaneViewer {
       text: o.text,
       label: () => page().title || basename(path),
       pane,
+      openConsole: o.kit && ((c) => void o.kit!.side.show('page-console', consolePanel(c, page().title || basename(path)))),
       redraw: () => {
         if (gone) return;
         draw();

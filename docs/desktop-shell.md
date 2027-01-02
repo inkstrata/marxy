@@ -651,6 +651,14 @@ another. `run_page` takes the text the reader has, saved or not (32 MB at most, 
   while the keyboard is in it, Marxy's own keys are the page's until you click outside.
 - **A page that never lets go** holds the window where the engine runs it on the window's own thread (WebKitGTK). The file that
   was starting is remembered for 1.5 s, so the next start does not run it again by itself.
+- **Its console** (`viewers/run-console.ts`, `run-console-panel.ts`): a small script is put in front of the page's own before
+  the shell holds it, and reports to the frame's parent what the page logs, the errors and unhandled rejections it throws, the
+  dialogs it asks for (`alert`, `confirm` and `prompt` are answered as the sealed frame would, with nothing, and the console says
+  the page asked), and what its policy refuses, with why: a host, a picture, a script, `window.open`, a download link. Only
+  what comes from the frame last made is taken; 300 lines are kept for a run, and a new run starts it empty. The *Console*
+  button on the line above the page (with a count of its errors) shows it in the Side. It is the page's own account of itself,
+  kept for the reader and never acted on; a refusal the engine makes without a report (a link that leaves, a download started by
+  script) is not in it.
 - Everything a page tries is in `apps/desktop/scripts/run-page-probe.mjs`, which the real window's check opens.
 
 ## Lockdown

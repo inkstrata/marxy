@@ -9,6 +9,7 @@ import { onLockdown } from '../lockdown.ts';
 import { notHere } from '../notices/not-here.ts';
 import { notify } from '../notices/index.ts';
 import type { TrustController } from '../trust/controller.ts';
+import { createPageConsole, withConsoleTap, type PageConsole } from './run-console.ts';
 import { withShippedFonts } from './run-fonts.ts';
 
 /** What the page asks of trust.json. */
@@ -57,6 +58,8 @@ export interface PageRunnerOptions {
   readonly pane: () => HTMLElement | undefined;
   /** What `bar` and `frame` give has changed: the page is drawn again. */
   readonly redraw: () => void;
+  /** Shows the page's console in the Side; unset where there is no Side to show it in, and the bar offers none. */
+  readonly openConsole?: (console: PageConsole) => void;
 }
 
 export interface PageRunner {
@@ -66,6 +69,8 @@ export interface PageRunner {
   frame(): HTMLIFrameElement;
   /** The line above the page: the offer, or that it runs and how to stop it. */
   bar(): HTMLElement;
+  /** What the page that runs says and what it is refused; empty until a run starts, and again at each start. */
+  readonly console: PageConsole;
   /** The page's text may have changed. */
   again(): void;
   /** The page is no longer on screen: nothing of it runs on. */
@@ -86,6 +91,26 @@ export function createPageRunner(o: PageRunnerOptions): PageRunner {
   let ran: Uint8Array | null = null;
   /** Counts the asks: an answer to one that was overtaken is let go. */
   let ask = 0;
+  const pageConsole = createPageConsole();
+  /** The frame last made: only what it says is taken. */
+  let shown: HTMLIFrameElement | null = null;
+  /** The bar's console button, for its count to be kept while the page stays where it is. */
+  let consoleButton: HTMLButtonElement | null = null;
+  const consoleWords = (): string => {
+    const bad = pageConsole.entries().filter((e) => e.kind === 'error').length;
+    return bad > 0 ? `Console (${bad} ${bad === 1 ? 'error' : 'errors'})` : 'Console';
+  };
+  const listening = new AbortController();
+  window.addEventListener(
+    'message',
+    (e) => {
+      if (shown?.contentWindow && e.source === shown.contentWindow) pageConsole.take(e.data);
+    },
+    { signal: listening.signal },
+  );
+  const stopCount = pageConsole.onChange(() => {
+    if (consoleButton?.isConnected) consoleButton.textContent = consoleWords();
+  });
   let still: ReturnType<typeof setTimeout> | undefined;
   let started: ReturnType<typeof setTimeout> | undefined;
 
@@ -122,10 +147,10 @@ export function createPageRunner(o: PageRunnerOptions): PageRunner {
     letGo();
     const mine = ask;
     const text = o.text();
+    pageConsole.clear();
     try {
       const html = pageText(text);
-      const withFonts = withShippedFonts(html);
-      const page = await shell.runPage(path, withFonts === html ? text : new TextEncoder().encode(withFonts));
+      const page = await shell.runPage(path, new TextEncoder().encode(withConsoleTap(withShippedFonts(html))));
       if (mine !== ask || !on()) return page.stop();
       running = page;
       ran = text;
@@ -162,6 +187,7 @@ export function createPageRunner(o: PageRunnerOptions): PageRunner {
       box.dataset.marxyOn = '';
       words.append(el('b', '', 'This page runs its own scripts, offline.'), ' Everything below this line is the page’s own. A link that leads off it opens nothing.');
       box.append(
+        ...(o.openConsole ? [(consoleButton = button(consoleWords(), 'marxy-linkish', () => o.openConsole!(pageConsole)))] : []),
         button('Start again', 'marxy-linkish', () => void start()),
         button('Stop', 'marxy-btn', () => void trust.allowRun(path, false)),
       );
@@ -187,6 +213,7 @@ export function createPageRunner(o: PageRunnerOptions): PageRunner {
     f.setAttribute('sandbox', 'allow-scripts');
     f.setAttribute('referrerpolicy', 'no-referrer');
     f.setAttribute('title', o.label());
+    shown = f;
     if (running) {
       keep.write(path);
       clearTimeout(started);
@@ -222,6 +249,7 @@ export function createPageRunner(o: PageRunnerOptions): PageRunner {
     on,
     frame,
     bar,
+    console: pageConsole,
     again() {
       if (!on()) return;
       clearTimeout(still);
@@ -233,6 +261,8 @@ export function createPageRunner(o: PageRunnerOptions): PageRunner {
     destroy() {
       gone = true;
       letGo();
+      listening.abort();
+      stopCount();
       for (const end of ends) end();
     },
   };
