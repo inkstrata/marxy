@@ -26,6 +26,8 @@ export const NON_CONTENT = [
   '.marxy-diagram', '.marxy-diagram-note', '.marxy-note-margin', '.marxy-note-here',
   // The reader's own margin notes: kept beside the file, never its text.
   '.marxy-mnote',
+  // The lines a name cites, unfolded below it: another file's text.
+  '.marxy-cited',
   '.marxy-elided', '.marxy-line-omitted', '.marxy-link-dest', '.marxy-link-host-label', '.marxy-invisible-glyph',
   '.marxy-notices', '.marxy-notice', '.marxy-find-slot',
   // The front matter's keys, its rows other than the byline's and a byline value's quotes are not drawn, so none is

@@ -1160,6 +1160,22 @@ a:hover { text-decoration-color: currentColor; }
 }
 :is([data-marxy-name="one"], [data-marxy-name="several"]):is(:hover, :focus-visible) { text-decoration-style: solid; text-decoration-color: currentColor; }
 @media print { [data-marxy-name] { text-decoration: none; } }
+/* The lines a name cites, unfolded below its paragraph (apps/desktop/src/names/unfold.ts): set as code, the cited ones on
+   the ground of a find match with a bar at the start, so they are told apart without the colour. */
+.marxy-cited {
+  box-sizing: border-box; margin: 0 0 var(--lb); padding: var(--marxy-half) 0; border-radius: var(--marxy-code-radius);
+  font-family: var(--marxy-font-mono); font-size: var(--marxy-size-code); line-height: var(--marxy-line-box-code);
+  font-style: normal; font-weight: 400; color: var(--marxy-color-code-text); background: var(--marxy-color-code-bg);
+  text-align: start; text-indent: 0; text-transform: none; hyphens: manual;
+}
+:is(li, dd) > .marxy-cited { margin: var(--marxy-half) 0; }
+.marxy-cited-line { display: grid; grid-template-columns: minmax(4.2ch, max-content) minmax(0, 1fr); column-gap: 1.2ch; padding-inline-end: var(--marxy-half); }
+.marxy-cited-hit { background: var(--marxy-color-find); box-shadow: inset 3px 0 0 var(--marxy-color-find-edge); }
+.marxy-cited-no { text-align: end; padding-inline-start: 1ch; color: var(--marxy-color-text-faint); font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; }
+.marxy-cited-hit .marxy-cited-no { color: inherit; }
+.marxy-cited-text { white-space: pre-wrap; overflow-wrap: anywhere; tab-size: var(--marxy-tab-size, 4); }
+.marxy-article .marxy-cited-say { margin: 0; padding: 0 var(--marxy-half); font-family: var(--marxy-face-chrome); font-size: var(--marxy-size-caption); color: var(--marxy-color-text-secondary); }
+@media print { .marxy-cited { display: none; } }
 abbr[title] { text-decoration: underline dotted 1px; text-underline-offset: 0.18em; }
 
 /* Images: never wider than the measure, their box reserved before decode, centred when

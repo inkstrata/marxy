@@ -3,7 +3,7 @@
 // element, and an image clone fetches its source again.
 
 // A diagram copies as its source: its drawing and its note are the page's own (render/diagram.ts).
-const SKIP = new Set(['marxy-elided', 'marxy-invisible-glyph', 'marxy-link-dest', 'marxy-link-host-label', 'marxy-log-hidden-run', 'marxy-diagram', 'marxy-diagram-note', 'marxy-note-margin', 'marxy-note-here']);
+const SKIP = new Set(['marxy-elided', 'marxy-invisible-glyph', 'marxy-link-dest', 'marxy-link-host-label', 'marxy-log-hidden-run', 'marxy-diagram', 'marxy-diagram-note', 'marxy-note-margin', 'marxy-note-here', 'marxy-cited']);
 
 // What the page does not show: a folded or set-aside block, the log filter's hidden lines, the explanation card a page
 // opens with and the gutter's numbers. `textFromRange` leaves them out; the code mapping below needs them in.

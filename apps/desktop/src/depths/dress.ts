@@ -7,6 +7,7 @@ import { sectionRange, type Document, type Heading, type Node } from '@marxy/cor
 import type { DocumentSnapshot, DocumentStore, Transition } from '../document/store.ts';
 import { stillArriving } from '../render/progressive.ts';
 import { appendInvisibleSegments } from '../render/invisibles-dom.ts';
+import { CITED } from '../names/unfold.ts';
 import { lineSpan } from '../selection/cursor.ts';
 import { foldCount, foldedBlocks, headingAt, mapRange, type Range } from './depth-maths.ts';
 import { revealMarks, type MarkPlace, type RevealMark } from './reveal-marks.ts';
@@ -65,8 +66,9 @@ export function rangeAttr(el: Element): Range | null {
   return s === null || e === null ? null : { start: Number(s), end: Number(e) };
 }
 
-/** A top-level element's range: its own, or its first carrier's. */
+/** A top-level element's range: its own, or its first carrier's. Lines unfolded below a part go where it goes. */
 function unitRange(el: Element): Range | null {
+  if (el.classList.contains(CITED)) while ((el.classList.contains(CITED) || ownNode(el)) && el.previousElementSibling !== null) el = el.previousElementSibling;
   return rangeAttr(el) ?? (() => {
     const inner = el.querySelector('[data-marxy-s][data-marxy-e]');
     return inner ? rangeAttr(inner) : null;
@@ -266,7 +268,7 @@ function putFocus(article: HTMLElement, keep: readonly Range[], bytes: Uint8Arra
   const inKept = (r: Range): boolean => keep.some((k) => within(r, k));
   const elide = (run: { el: Element; range: Range | null }[]): void => {
     if (run.length === 0) return;
-    const ranged = run.filter((u) => u.range !== null);
+    const ranged = run.filter((u) => u.range !== null && !u.el.classList.contains(CITED));
     const first = ranged[0]?.range;
     const last = ranged.at(-1)?.range;
     const row = document.createElement('div');

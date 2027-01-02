@@ -14,7 +14,7 @@ export const NAME = 'data-marxy-name';
 export const WRITTEN = 'marxy-named';
 
 /** Text that is no name of its own: a link's or a button's words, a code block, a formula, a view made from the file's data. */
-const NOT_HERE = 'a, button, pre, kbd, .marxy-part, .marxy-math, .marxy-math-inline, .katex, [data-marxy-derived]';
+const NOT_HERE = 'a, button, pre, kbd, .marxy-part, .marxy-math, .marxy-math-inline, .katex, .marxy-cited, [data-marxy-derived]';
 
 /** A slash or an extension: without either a word is a word, though a folder may be called that (`docs`, `src`). */
 const SHAPE = /[\\/]|\.[A-Za-z0-9]{1,12}$/;
