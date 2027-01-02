@@ -316,7 +316,7 @@ export function createReading(c: OpenCtx) {
     const webPage = !untitled && isWebPage(file) && s.detected?.reasons.find((r) => r.decisive)?.tier !== 1 && !(await trust.load().then(() => trust.grantsFor(file).html));
     const textViewer =
       !untitled && (fileTypeFor(file).viewer === 'image' || fileTypeFor(file).viewer === 'mail' || fileTypeFor(file).id === 'rtf' || fileTypeFor(file).id === 'certificate' || webPage)
-        ? await (await import('../viewers/index.ts')).createViewer({ shell, path: file, signals: null, paneHost: paneHostOf(), text: () => opened.snapshot().buffer.bytes, remember: viewerMemory(c, file) })
+        ? await (await import('../viewers/index.ts')).createViewer({ shell, path: file, signals: null, paneHost: paneHostOf(), text: () => opened.snapshot().buffer.bytes, remember: viewerMemory(c, file), trust })
         : undefined;
     if (s.current !== opened) {
       textViewer?.destroy();

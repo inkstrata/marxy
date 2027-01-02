@@ -28,6 +28,7 @@ import { newDataFolder, removeDataFolder, webviewsGone } from './data-folder.mjs
 import { frameColour, writeLargeMp4 } from './large-video.mjs';
 import { longPdf } from './pdf-fixture.mjs';
 import { describeDifference, embeddedSignature, largeLog, launchVerdict, minimalPe, treeMemory, utf16LeWithBom, utf8WithBom } from './real-window-fixtures.mjs';
+import { runPageProbe } from './run-page-probe.mjs';
 import { listenForReach, reachByWebRtc, REACH_OPENED } from './web-rtc-reach.mjs';
 import { takeLock } from '../../../scripts/lib/machine-lock.mjs';
 
@@ -1920,6 +1921,25 @@ try {
       await openBrowser?.close().catch(() => {});
       if (open.exitCode === null) execFileSync('taskkill', ['/PID', String(open.pid), '/T', '/F'], { stdio: 'ignore' });
       await removeDataFolder(openData);
+    }
+  });
+
+  await caseOf('a page that runs its scripts', async () => {
+    const file = real('runs/runs.html');
+    const probe = await runPageProbe(file);
+    const bar = '.marxy-run-bar';
+    try {
+      await ev(probe.listen);
+      await openReal(file);
+      await page.click(`${bar} button:text-is("Run this page")`, { timeout: 20000 });
+      const ran = await page.waitForFunction(probe.said, null, { timeout: 40000 }).then((h) => h.jsonValue());
+      const wrong = await probe.wrong(ran, await ev(probe.sealed));
+      check('an HTML page runs its scripts after one press, with the files beside it, and nothing of it gets out', wrong.length === 0, wrong.join('; '));
+      check('and it gives the window no command', !(await ev(() => window.__TAURI_INTERNALS__.invoke('is_fullscreen'))));
+      await page.click(`${bar} button:text-is("Stop")`);
+      check('Stop puts the sandboxed page back', await page.waitForFunction(() => !document.querySelector('iframe.marxy-run') && !!document.querySelector('iframe.marxy-sandbox'), null, { timeout: 10000 }).then(() => true, () => false));
+    } finally {
+      probe.close();
     }
   });
 

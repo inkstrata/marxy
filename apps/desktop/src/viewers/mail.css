@@ -60,3 +60,8 @@
 .marxy-mail-odd { margin: 2px 0 6px; padding-left: 10px; }
 .marxy-htmlpage-line { margin: 0 0 14px; color: var(--marxy-color-text-faint); font-size: calc(13 * var(--marxy-c)); line-height: 1.55; }
 .marxy-htmlpage .marxy-mail-paper { border-radius: 8px; }
+/* A page that runs has all the room under its line, and scrolls by itself. */
+.marxy-htmlpage[data-marxy-runs] { overflow: hidden; }
+.marxy-htmlpage[data-marxy-runs] .marxy-htmlpage-col { display: flex; flex-direction: column; max-width: none; height: 100%; padding: 24px; }
+.marxy-htmlpage[data-marxy-runs] .marxy-mail-paper { flex: 1 1 auto; min-height: 0; }
+.marxy-run { height: 100%; }

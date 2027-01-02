@@ -16,14 +16,18 @@ which implements the `Shell` interface of `packages/shell-api`.
 - `tauri.conf.json`: identifier `dev.marxy.app`; one window `main`, 960×760, minimum 564×480,
   created hidden and shown once placed; `withGlobalTauri: false`; Tauri's asset protocol off.
 - `tauri.windows.conf.json` (replaces the base arrays on Windows): file drops handled by the app
-  (`dragDropEnabled: false`), the signing command, and a file association for Markdown only (the rest are offered by the installer
+  (`dragDropEnabled: false`), the browser arguments, the signing command, and a file association for Markdown only (the rest are offered by the installer
   hooks, below).
-- `tauri.linux.conf.json`: the LGPL's text, which travels with the Linux builds.
+- `tauri.linux.conf.json`: the LGPL's text, which travels with the Linux builds, and the same window with a `proxyUrl`.
+- **The web view has no network of its own** on Windows and Linux, so that a page that runs (below) has no way out its policy
+  does not govern. On Windows the window's browser arguments close WebRTC's UDP, send all that connects to a proxy nobody runs
+  (`127.0.0.1:9`, this machine's own servers included) and find no name; on Linux `proxyUrl` is that proxy. What Marxy fetches
+  (a remote image) is fetched in Rust and is not touched. macOS has neither.
 - `bundle.linux.deb`: the desktop entry template (the AppImage uses it too) and the MIME package in
   `src-tauri/linux/` (below).
 - Content-Security-Policy: `default-src 'none'; script-src 'self'; style-src 'self';
   style-src-attr 'unsafe-inline'`, images, fonts and media from `marxy-file:` (and images from
-  `marxy-remote:`), `connect-src` limited to IPC and `marxy-file:`. No `http(s)` source.
+  `marxy-remote:`), `connect-src` limited to IPC and `marxy-file:`, `frame-src` to `marxy-run:`. No `http(s)` source.
 
 ### File associations on macOS
 
@@ -129,11 +133,11 @@ record (`node scripts/gate-licences.mjs`).
 1. Prints `MARK main_start`. With `MARXY_DATA_DIR` set, the app identifier becomes
    `dev.marxy.app.data-<hash of the folder>` (`data_dir.rs`), so the run has its own
    single-instance lock and its own folders.
-2. Registers the navigation guard, the clipboard, dialog and single-instance plugins, and two URI
-   schemes: `marxy-file` (`file_scheme.rs`) and `marxy-remote` (`remote.rs`). The guard keeps the
+2. Registers the navigation guard, the clipboard, dialog and single-instance plugins, and three URI
+   schemes: `marxy-file` (`file_scheme.rs`), `marxy-remote` (`remote.rs`) and `marxy-run` (`run_page.rs`). The guard keeps the
    window on the app's own address. On macOS, WebKit also asks it about every frame in the page, by
    address alone, so it lets through `about:srcdoc`: the HTML and mail viewers draw into a frame
-   from its own text, and that frame would otherwise stay empty.
+   from its own text, and that frame would otherwise stay empty. Off Windows it also lets through a page that runs now, at its own address.
 3. `setup`: schedules the sweep of stale index files 20 s after launch, restores the window's
    bounds from `window.json` and shows it (`window_state.rs`), installs the Windows drop listener
    (`drop_windows.rs`), and on macOS builds the menu.
@@ -166,7 +170,7 @@ lines for the page's startup marks and exit after the first paint; a render with
 ## Commands
 
 **A command is answered only for the app's own page** (`own_address.rs`). Tauri takes a page at any scheme
-Marxy registers (`marxy-file:`, `marxy-remote:`) for the app itself, so every command first passes one check
+Marxy registers (`marxy-file:`, `marxy-remote:`, `marxy-run:`) for the app itself, so every command first passes one check
 in Rust: the window must be at the app's address (`tauri://localhost`, on Windows `http://tauri.localhost`, and
 a local dev server in a debug build only), and so must the `Origin` the engine wrote on the request, which names
 the frame that asks. Anyone else is refused, and the refusal goes to stderr with the page's scheme and host
@@ -226,6 +230,7 @@ header. Errors serialise as `{code, message, path?}` with codes `not-found`, `in
 | `history_log`, `history_read` | a file's commits, and its bytes as one commit held them, from the repository it sits in (see History below) | `commands/history.rs`, `history/` |
 | `run_command` | run one of the reader's `[[command]]` entries from `config.toml` | `commands/run.rs` |
 | `fetch_remote_image` | fetch one https image into memory, served as `marxy-remote://` | `remote.rs` |
+| `run_page`, `stop_page` | hold an HTML page whose scripts the reader allowed, and answer with the address its frame loads; let go of it (see [Pages that run](#pages-that-run)) | `run_page.rs` |
 | `lockdown_state`, `lock_down` | why Lockdown is on, if it is; turn it on (see Lockdown below) | `commands/lockdown.rs` |
 
 Rust tells the page of `fs-watch` (watch events), `marxy:open-files`, `marxy:close-requested` and, on
@@ -621,6 +626,31 @@ after resolution; environment proxies are ignored so that check sees the real ho
 same-host redirects by hand, accepts only status 200 and a confirmed `image/*` body of at most 10 MB,
 and keeps images in memory only (256 images or 128 MB). There is no updater and no telemetry.
 
+## Pages that run
+
+An HTML page's scripts run after one press for that file (`viewers/run-page.ts`; the grant is `run` in `trust.json`). The page
+is loaded from `marxy-run://localhost/<id>/<its name>` (on Windows `http://marxy-run.localhost/…`) into a frame inside the app's
+page. `<id>` is random and new for each run: every such frame's origin is `null`, so the address is what tells one page from
+another. `run_page` takes the text the reader has, saved or not (32 MB at most, 16 pages at once), and `stop_page` lets go.
+
+| What holds it | |
+| --- | --- |
+| `sandbox="allow-scripts"` and nothing more | no origin: no storage, no reach to the window around it, no form, popup, dialog or download, and no command of Marxy's |
+| the policy on every answer of the scheme | scripts, styles, pictures, fonts and media from its own address only; no connection, worker, frame or form |
+| the app's `frame-src` | the page cannot send its frame to another address |
+| the web view without a network (above) | what no policy governs: WebRTC, a connection opened ahead of a link |
+| `viewers/way-out.ts` | before any page runs, the engine is asked whether WebRTC is closed; where it is not, as on macOS, no page runs |
+
+- **What it reads** is the files of its own folder and below, through the same checks as a document's pictures
+  (`file_scheme.rs`): no climb, no dot name, no link that leads out, no other HTML page. In the home folder or a drive's root,
+  only what lies directly beside it. A family of Google Fonts that Marxy ships comes from Marxy's copies
+  (`viewers/run-fonts.ts`).
+- **What it does not do:** its links lead nowhere; what is done in it is gone when its tab is left or its file changes; and
+  while the keyboard is in it, Marxy's own keys are the page's until you click outside.
+- **A page that never lets go** holds the window where the engine runs it on the window's own thread (WebKitGTK). The file that
+  was starting is remembered for 1.5 s, so the next start does not run it again by itself.
+- Everything a page tries is in `apps/desktop/scripts/run-page-probe.mjs`, which the real window's check opens.
+
 ## Lockdown
 
 `lockdown = true` in `config.toml` keeps Marxy to the file it shows. `src/commands/lockdown.rs` holds whether it is on, and
@@ -637,6 +667,7 @@ when the page itself turns it on. There is one window; one made later in the sam
 | `open_with_system`, to open | another program. To show a file in its folder still works: nothing of it is opened |
 | `reveal_in_editor` | the external editor, or the system's own |
 | `run_command` | a `[[command]]` program |
+| `run_page` | an HTML page's own scripts. One that runs is taken away, and its address answers nothing more |
 | `history_log`, `history_read` | git. A log being read when Lockdown comes on is stopped |
 | `mark_opened`, `allow_asset_scope`, on Windows | a file on a server (`\\server\share`) from which nothing has been opened: a link can name any server, and looking it up signs in to it as you. A file opened from outside the page (Explorer, a drop, the picker) brings its share with it. A device name (`\\.\...`, `\\?\GLOBALROOT\...`) can lead to a server too and is refused with it. `mark_browsed` refuses a server's name always |
 | the login shell asked for its `PATH` at launch, on macOS | no program will be started, so none is looked for |

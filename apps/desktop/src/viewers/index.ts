@@ -20,6 +20,7 @@ import { databaseOf } from './table-cards.ts';
 import { intend } from '../frame/intent.ts';
 import { createImageViewer, folderSteps } from './image.ts';
 import { archiveChosen } from '../read-as/archive-choice.ts';
+import type { RunTrust } from './run-page.ts';
 import type { PaneViewer, ViewerMemory, ViewerPlace } from './types.ts';
 
 export type { PaneViewer, ViewerMemory, ViewerPlace } from './types.ts';
@@ -38,6 +39,8 @@ export interface ViewerInputs {
   readonly embed?: { open(): void };
   /** Where the page keeps the reader's place across launches, for a page that keeps one (a book's, an HTML page, a message). */
   readonly remember?: ViewerMemory;
+  /** What the reader allowed each file: an HTML page opened without it offers to run nothing. */
+  readonly trust?: RunTrust;
   /** What a page of the app's own is given to act in the app (kits/context.ts); a page opened without it cannot be drawn. */
   readonly kit?: KitContext;
 }
@@ -130,7 +133,7 @@ export async function createViewer(o: ViewerInputs): Promise<PaneViewer> {
   }
   if (viewer === 'html' && o.text) {
     const { createPageViewer } = await import('./html-page.ts');
-    return createPageViewer({ shell, file, text: o.text, paneHost: o.embed ? undefined : o.paneHost, remember: o.embed ? undefined : o.remember });
+    return createPageViewer({ shell, file, text: o.text, paneHost: o.embed ? undefined : o.paneHost, remember: o.embed ? undefined : o.remember, trust: entry || o.embed ? undefined : o.trust });
   }
   if (viewer === 'archive' || said !== undefined) {
     if (asArchive) said = 'You chose to read this book as the archive it is packed in: r reads it as a book again.';

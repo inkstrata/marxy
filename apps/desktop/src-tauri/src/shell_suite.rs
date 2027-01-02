@@ -155,6 +155,8 @@ fn the_app_s_shell_keeps_every_promise_a_shell_makes() {
                 crate::commands::os::open_with_system,
                 crate::commands::run::run_command,
                 crate::remote::fetch_remote_image,
+                crate::run_page::run_page,
+                crate::run_page::stop_page,
                 crate::commands::history::history_log,
                 crate::commands::history::history_read,
                 crate::commands::lockdown::lockdown_state,

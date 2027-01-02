@@ -48,6 +48,8 @@ pub enum Reach {
     Command,
     /// `history_log`, `history_read`: git, which reads the repository's settings.
     History,
+    /// `run_page`: an HTML page's own scripts. One that runs when Lockdown comes on is answered nothing more.
+    Page,
     /// `mark_opened` and `allow_asset_scope`, for a file or folder on another computer (`\\server\share`) from which
     /// nothing has been opened: looking the name up signs in to that server as the reader (`scope::on_a_new_share`).
     /// `save_dialog` asks the same and is not refused: it starts with the file's name alone.
@@ -63,6 +65,7 @@ impl Reach {
             Reach::Editor => "the external editor is not started",
             Reach::Command => "your own commands are not run",
             Reach::History => "git is not started, so History is not read",
+            Reach::Page => "a page's scripts are not run",
             Reach::Share => "a file on another computer is not opened from here",
         }
     }

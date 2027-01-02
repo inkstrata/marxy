@@ -1,5 +1,5 @@
 // An HTML file (`.html`, `.htm`, `.xhtml`) read: drawn as a page in the same sandbox as a message's HTML part, with no
-// scripts, nothing from the network until the reader asks for its images (the offer and the record are mail's, kept for
+// scripts (until the reader runs that file's: `run-page.ts`), nothing from the network until the reader asks for its images (the offer and the record are mail's, kept for
 // this file in its tab), links shown and not followed, a form shown and never sent, its own inline styles kept. The
 // account above the page says exactly what was left out. Read is this page; Source is the code, the store's text, one key
 // away, and the only place it is edited.
@@ -20,6 +20,7 @@ import { cleanedDocument, linksCard } from './mail.ts';
 import css from './mail.css?inline';
 import { createPagePlace } from './page-place.ts';
 import { createRemoteImages } from './remote-images.ts';
+import { createPageRunner, type PageRunner, type RunTrust } from './run-page.ts';
 import { createSandboxFrame, type SandboxFrame } from './sandbox.ts';
 import { nextViewerId, viewerChanged } from './signal.ts';
 import { tabState } from './tab-state.ts';
@@ -36,6 +37,8 @@ export interface PageOptions {
   readonly paneHost?: HTMLElement;
   /** Where the reader's place in the page is kept across launches (positions.json). */
   readonly remember?: ViewerMemory;
+  /** What the reader allowed each file; unset for a page held in memory, whose scripts are never run. */
+  readonly trust?: RunTrust;
 }
 
 export function createPageViewer(o: PageOptions): PaneViewer {
@@ -67,6 +70,27 @@ export function createPageViewer(o: PageOptions): PaneViewer {
     gone: () => gone,
     shown: () => host !== null || frame !== null,
   });
+
+  const hasScripts = (): boolean => page().left.scripts + page().left.handlers + page().left.scriptLinks > 0;
+  let runner: PageRunner | null = null;
+  /** What runs the page's scripts, made when it first has some. */
+  function ownScripts(): PageRunner | null {
+    if (!o.trust || !hasScripts()) return null;
+    return (runner ??= createPageRunner({
+      shell,
+      trust: o.trust,
+      path,
+      text: o.text,
+      label: () => page().title || basename(path),
+      pane,
+      redraw: () => {
+        if (gone) return;
+        draw();
+        viewerChanged();
+      },
+    }));
+  }
+  const runs = (): boolean => hasScripts() && runner?.on() === true;
 
   /** Its code: Source, in the pane showing the page, with the keys in the editor as the Source button leaves them. */
   async function toCode(): Promise<void> {
@@ -109,6 +133,18 @@ export function createPageViewer(o: PageOptions): PaneViewer {
     line.append(' ', codeButton());
     const paper = el('div', 'marxy-mail-paper');
     frame?.destroy();
+    const scripts = ownScripts();
+    if (scripts?.on()) {
+      // The page scrolls by itself, in all the room there is: how long it is cannot be asked of it.
+      frame = null;
+      wrap.dataset.marxyRuns = '';
+      line.firstChild!.textContent = 'A web page, running.';
+      paper.append(scripts.frame());
+      col.append(line, scripts.bar(), paper);
+      wrap.append(col);
+      host.replaceChildren(wrap);
+      return;
+    }
     frame = createSandboxFrame({
       label: c.title || basename(path),
       onLink: (href) => notify({ kind: 'info', transient: true, text: `${href}: links are not followed inside the page. The Links panel opens one.` }),
@@ -122,6 +158,7 @@ export function createPageViewer(o: PageOptions): PaneViewer {
       'The page is drawn with its own styles, on its own background. Source has its code, and is where it is edited.',
     ];
     col.append(accountBeside(line, account));
+    if (scripts) col.append(scripts.bar());
     const bar = remote.bar();
     if (bar) col.append(bar);
     col.append(paper);
@@ -139,12 +176,15 @@ export function createPageViewer(o: PageOptions): PaneViewer {
     relevant: () => true,
     render(body) {
       const line = el('p', 'marxy-card-line');
-      line.append('Shown as ', el('b', '', 'a page, sandboxed'));
+      const running = runs();
+      line.append('Shown as ', el('b', '', running ? 'a page, running' : 'a page, sandboxed'));
       const from = el('p', 'marxy-card-note');
       const why = el('button', 'marxy-linkish', whyOpen ? 'hide why' : 'why?');
       why.type = 'button';
       const list = el('ul', 'marxy-reasons');
-      list.append(el('li', '', 'The name ends in .html: read as the page it makes, drawn in a sandbox, no scripts, nothing from the network.'));
+      list.append(el('li', '', running
+        ? 'The name ends in .html: read as the page it makes, running its own scripts as you allowed, nothing from the network.'
+        : 'The name ends in .html: read as the page it makes, drawn in a sandbox, no scripts, nothing from the network.'));
       list.hidden = !whyOpen;
       why.addEventListener('click', () => {
         whyOpen = !whyOpen;
@@ -153,7 +193,7 @@ export function createPageViewer(o: PageOptions): PaneViewer {
       });
       from.append('by its name · ', why);
       const tiers = el('ol', 'marxy-tiers');
-      for (const [name, words, here] of [['A page, sandboxed', 'no scripts, nothing from the network: Read', true], ['Its code', 'coloured, as written: Source, where it is edited', false]] as const) {
+      for (const [name, words, here] of [[running ? 'A page, running' : 'A page, sandboxed', `${running ? 'its own scripts' : 'no scripts'}, nothing from the network: Read`, true], ['Its code', 'coloured, as written: Source, where it is edited', false]] as const) {
         const li = el('li');
         li.toggleAttribute('data-marxy-here', here);
         li.append(el('b', '', name), el('span', '', words));
@@ -178,17 +218,20 @@ export function createPageViewer(o: PageOptions): PaneViewer {
     },
     hide() {
       host = null;
+      runner?.rest();
     },
     refresh() {
       cleaned = null;
-      if (host) draw();
+      // A page that runs is started again by its runner, once the text is still, and never for a save of the same text.
+      if (runs()) runner!.again();
+      else if (host) draw();
       viewerChanged();
     },
     cards: (m: ViewMode) => (m === 'source' ? {} : { reading, links }),
     passing: () => [],
     headSay: () => null,
     key: () => false,
-    panelKey: () => `${id}:${page().links.length}:${remote.loaded() ? 'on' : 'off'}:${shell.can.openLinks}`,
+    panelKey: () => `${id}:${page().links.length}:${remote.loaded() ? 'on' : 'off'}:${runs()}:${shell.can.openLinks}`,
     exports: (m) =>
       m === 'rendered'
         ? [
@@ -207,6 +250,7 @@ export function createPageViewer(o: PageOptions): PaneViewer {
     destroy() {
       gone = true;
       place.destroy();
+      runner?.destroy();
       frame?.destroy();
       frame = null;
       host = null;

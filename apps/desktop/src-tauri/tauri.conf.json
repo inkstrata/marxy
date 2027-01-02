@@ -25,7 +25,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: marxy-file: http://marxy-file.localhost marxy-remote: http://marxy-remote.localhost; font-src 'self' marxy-file: http://marxy-file.localhost; media-src blob: marxy-file: http://marxy-file.localhost; connect-src ipc: http://ipc.localhost marxy-file: http://marxy-file.localhost"
+      "csp": "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: marxy-file: http://marxy-file.localhost marxy-remote: http://marxy-remote.localhost; font-src 'self' marxy-file: http://marxy-file.localhost; media-src blob: marxy-file: http://marxy-file.localhost; connect-src ipc: http://ipc.localhost marxy-file: http://marxy-file.localhost; frame-src marxy-run: http://marxy-run.localhost"
     }
   },
   "bundle": {

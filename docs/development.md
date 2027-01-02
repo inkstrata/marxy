@@ -73,8 +73,8 @@ pnpm --filter @marxy/desktop dev
 ```
 
 `tauri dev` starts Vite on port 1420 (which must be free) and opens the real window over it, with the
-real shell (`src/shell/tauri.ts`). On Windows the app's web view has no network, this machine's own servers included, so the
-script (`scripts/dev.mjs`) opens it to port 1420 for that launch; `tauri dev` run by itself shows no page there.
+real shell (`src/shell/tauri.ts`). On Windows and Linux the app's web view has no network, this machine's own servers included, so the
+script (`scripts/dev.mjs`) opens it for that launch; `tauri dev` run by itself shows no page there.
 
 ### The demo build
 
